@@ -25,13 +25,12 @@ val releaseKeyPassword = providers.environmentVariable("QG_ANDROID_KEY_PASSWORD"
 val signingAvailable = listOf(releaseKeystore, releaseStorePassword, releaseKeyAlias, releaseKeyPassword)
     .all { !it.isNullOrBlank() }
 
-// Dedicated non-production variant. Keep packaging fail-closed until the
-// separate verified Testing Release certification gate is implemented.
+// Non-production packaging requires a separate, exact-source trusted
+// Testing certification artifact. It never satisfies the Production gate.
 val playTestingEnabled = providers.environmentVariable("QG_ENABLE_PLAY_TESTING_VARIANT").orNull == "1"
-val verifyNativePlayTestingGate = tasks.register("verifyNativePlayTestingGate") {
-    doLast {
-        throw GradleException("Play Testing packaging blocked: verified isolated backend certification is not yet available")
-    }
+val verifyNativePlayTestingGate = tasks.register<Exec>("verifyNativePlayTestingGate") {
+    workingDir(rootProject.projectDir.parentFile)
+    commandLine("python3", rootProject.file("qa/verify-play-testing-release-gate.py").absolutePath)
 }
 
 val verifyNativeReleaseGate = tasks.register<Exec>("verifyNativeReleaseGate") {

@@ -456,6 +456,11 @@ assert.match(gradle,/isDebuggable = false/);
 assert.match(gradle,/signingConfig = nativeReleaseSigning/);
 assert.match(gradle,/name\.contains\("Release"\)/,'direct internal release tasks must also require the gate');
 assert.match(gradle,/dependsOn\(verifyNativeReleaseGate\)/);
+assert.match(gradle,/name\.contains\("PlayTesting"\)/,'direct testing tasks must require the isolated gate');
+assert.match(gradle,/dependsOn\(verifyNativePlayTestingGate\)/);
+assert.match(gradle,/verify-play-testing-release-gate\.py/);
+const testingVerifierUnit = require('node:child_process').spawnSync('python3',['tests/test-native-play-testing-gate.py'],{encoding:'utf8',timeout:15000,env:{...process.env,PYTHONDONTWRITEBYTECODE:'1'}});
+assert.strictEqual(testingVerifierUnit.status,0,testingVerifierUnit.stderr || 'Testing gate verifier unit cases failed');
 assert(!/signingConfigs.getByName\("debug"\)/.test(gradle),'release must not use debug signing');
 
 const roles=[
