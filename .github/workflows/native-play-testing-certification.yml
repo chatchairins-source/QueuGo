@@ -1,0 +1,144 @@
+name: QueueGo Native Play Testing Certification
+
+# Explicit owner-reviewed evidence intake. No recurring or automated release.
+on:
+  workflow_dispatch:
+    inputs:
+      evidence_object_path:
+        description: Actual reviewed ZIP in private Testing evidence bucket
+        required: true
+        type: string
+      evidence_bundle_sha256:
+        description: SHA-256 of the actual private Testing proof ZIP
+        required: true
+        type: string
+      ci_runs_json:
+        description: Exact source CI IDs for rc, native, customer_runtime and rider_offline
+        required: true
+        type: string
+      map_service_base_url:
+        description: Dedicated HTTPS Testing map origin
+        required: true
+        type: string
+      version_name:
+        description: Reviewed Testing versionName
+        required: true
+        type: string
+      customer_version_code:
+        description: Reviewed Customer versionCode
+        required: true
+        type: string
+      merchant_version_code:
+        description: Reviewed Merchant versionCode
+        required: true
+        type: string
+      rider_version_code:
+        description: Reviewed Rider versionCode
+        required: true
+        type: string
+      signing_certificate_sha256:
+        description: Existing observed upload certificate fingerprint
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: queuego-native-play-testing-certification
+  cancel-in-progress: false
+
+jobs:
+  certify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      QG_ENABLE_PLAY_TESTING_VARIANT: '1'
+      QG_PLAY_TESTING_BACKEND_URL: https://ddauuodnxnclabevwmgu.supabase.co
+      QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY: ${{ secrets.QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY }}
+      QG_MAP_SERVICE_BASE_URL: ${{ inputs.map_service_base_url }}
+      QG_NATIVE_VERSION_NAME: ${{ inputs.version_name }}
+      QG_CUSTOMER_VERSION_CODE: ${{ inputs.customer_version_code }}
+      QG_MERCHANT_VERSION_CODE: ${{ inputs.merchant_version_code }}
+      QG_RIDER_VERSION_CODE: ${{ inputs.rider_version_code }}
+      QG_ANDROID_SIGNING_CERT_SHA256: ${{ inputs.signing_certificate_sha256 }}
+      QG_TESTING_EVIDENCE_OBJECT_PATH: ${{ inputs.evidence_object_path }}
+      QG_TESTING_EVIDENCE_BUNDLE_SHA256: ${{ inputs.evidence_bundle_sha256 }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Require trusted exact Testing source
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$GITHUB_REF" in
+            refs/heads/main|refs/heads/work/play-testing-backend-20261128) ;;
+            *) echo "::error::Untrusted Testing source branch"; exit 1 ;;
+          esac
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Validate exact-source CI run references
+        shell: bash
+        env:
+          CI_RUNS_JSON: ${{ inputs.ci_runs_json }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, re
+          try:
+              refs = json.loads(os.environ["CI_RUNS_JSON"])
+          except Exception:
+              raise SystemExit("::error::Invalid CI run reference JSON")
+          names = {"rc", "native", "customer_runtime", "rider_offline"}
+          if not isinstance(refs, dict) or set(refs) != names:
+              raise SystemExit("::error::Four exact CI run IDs are required")
+          with open(os.environ["GITHUB_ENV"], "a") as out:
+              for name in sorted(names):
+                  value = str(refs[name])
+                  if not re.fullmatch(r"[1-9][0-9]*", value):
+                      raise SystemExit("::error::Invalid CI run ID: " + name)
+                  out.write(f"QG_TESTING_{name.upper()}_RUN_ID={value}\n")
+          PY
+      - name: Prepare only dedicated Testing Firebase configuration
+        shell: bash
+        env:
+          QG_TEST_FIREBASE_B64: ${{ secrets.QG_PLAY_TESTING_FIREBASE_GOOGLE_SERVICES_JSON_B64 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 - <<'PY'
+          import base64, json, os
+          from pathlib import Path
+          try:
+              data = base64.b64decode(os.environ["QG_TEST_FIREBASE_B64"], validate=True)
+              cfg = json.loads(data)
+          except Exception:
+              raise SystemExit("::error::Dedicated Testing Firebase configuration is required")
+          if not cfg.get("project_info", {}).get("project_id"):
+              raise SystemExit("::error::Testing Firebase project identity missing")
+          for role in ("customer","merchant","rider"):
+              p = Path("native-android") / role / "google-services.json"
+              p.write_bytes(data)
+              p.chmod(0o600)
+          PY
+      - name: Verify private raw Testing evidence and actual CI provenance
+        shell: bash
+        env:
+          QG_PLAY_TESTING_SERVICE_ROLE_KEY: ${{ secrets.QG_PLAY_TESTING_SERVICE_ROLE_KEY }}
+        run: |
+          set -euo pipefail
+          python3 native-android/qa/certify-play-testing-evidence.py "$RUNNER_TEMP/queuego-native-play-testing-certification"
+      - name: Retain sanitized certification artifact only
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: queuego-native-play-testing-certification
+          path: ${{ runner.temp }}/queuego-native-play-testing-certification/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Remove decoded Firebase configuration
+        if: always()
+        shell: bash
+        run: |
+          rm -f native-android/customer/google-services.json native-android/merchant/google-services.json native-android/rider/google-services.json

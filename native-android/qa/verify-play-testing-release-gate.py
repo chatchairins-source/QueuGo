@@ -204,6 +204,19 @@ def main() -> None:
         command(["gh", "run", "download", run_id, "--repo", REPO,
                  "--name", ARTIFACT, "--dir", temp], timeout=180)
         validate_evidence(Path(temp), source, run_id, env, ROOT / "native-android")
+        certified = read_json(safe_report(Path(temp), "testing-release-evidence.json"))
+        require(bool(re.fullmatch(r"[0-9a-f]{64}", str(certified.get("private_evidence_sha256", "")))),
+                "Missing private proof bundle digest")
+        counts = certified.get("raw_proof_counts")
+        require(isinstance(counts, dict) and set(counts) == set(REQUIRED_CHECKS) and
+                all(type(n) is int and 1 <= n <= 32 for n in counts.values()),
+                "Missing verified raw Testing proofs")
+        ci_runs = certified.get("ci_run_ids")
+        require(isinstance(ci_runs, dict) and set(ci_runs) == {"rc", "native", "customer_runtime", "rider_offline"} and
+                all(isinstance(x, str) and re.fullmatch(r"[1-9][0-9]*", x) for x in ci_runs.values()),
+                "Missing trusted exact-source CI provenance")
+        require(ci_runs["rider_offline"] == env.get("QG_REQUIRED_OFFLINE_RUN_ID"),
+                "Signed Rider bundle must use the certification-linked offline run")
     for name in ("QG_ANDROID_KEYSTORE_PATH", "QG_ANDROID_STORE_PASSWORD",
                  "QG_ANDROID_KEY_ALIAS", "QG_ANDROID_KEY_PASSWORD"):
         require(bool(env.get(name)), "Existing upload-key signing configuration incomplete")
