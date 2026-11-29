@@ -461,6 +461,12 @@ assert.match(gradle,/dependsOn\(verifyNativePlayTestingGate\)/);
 assert.match(gradle,/verify-play-testing-release-gate\.py/);
 const testingVerifierUnit = require('node:child_process').spawnSync('python3',['tests/test-native-play-testing-gate.py'],{encoding:'utf8',timeout:15000,env:{...process.env,PYTHONDONTWRITEBYTECODE:'1'}});
 assert.strictEqual(testingVerifierUnit.status,0,testingVerifierUnit.stderr || 'Testing gate verifier unit cases failed');
+const testingCollectorUnit = require('node:child_process').spawnSync('python3',['tests/test-play-testing-aab.py'],{encoding:'utf8',timeout:15000,env:{...process.env,PYTHONDONTWRITEBYTECODE:'1'}});
+assert.strictEqual(testingCollectorUnit.status,0,testingCollectorUnit.stderr || 'Testing AAB collector unit cases failed');
+const testingBuildWorkflow=fs.readFileSync('.github/workflows/native-play-testing-release.yml','utf8');
+assert.ok(testingBuildWorkflow.includes('workflow_dispatch:')&&!testingBuildWorkflow.includes('schedule:'),'Testing signed build must be explicitly dispatched');
+assert.ok(testingBuildWorkflow.indexOf('verify-play-testing-release-gate.py')<testingBuildWorkflow.indexOf('bundlePlayTesting'),'Testing certification must precede packaging');
+assert.ok(testingBuildWorkflow.includes('max-parallel: 3')&&testingBuildWorkflow.includes('fail-fast: false'),'Independent role delivery must remain parallel');
 assert(!/signingConfigs.getByName\("debug"\)/.test(gradle),'release must not use debug signing');
 
 const roles=[
