@@ -72,11 +72,9 @@ jobs:
       QG_ROLE: ${{ matrix.role }}
       GH_TOKEN: ${{ github.token }}
       QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY: ${{ secrets.QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY }}
-      QG_ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/queuego-testing-upload.keystore
       QG_ANDROID_STORE_PASSWORD: ${{ secrets.QG_ANDROID_STORE_PASSWORD }}
       QG_ANDROID_KEY_ALIAS: ${{ secrets.QG_ANDROID_KEY_ALIAS }}
       QG_ANDROID_KEY_PASSWORD: ${{ secrets.QG_ANDROID_KEY_PASSWORD }}
-      QG_BUNDLETOOL_JAR: ${{ runner.temp }}/bundletool-all-1.18.3.jar
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -91,6 +89,8 @@ jobs:
           esac
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           case "$QG_ROLE" in customer|merchant|rider) ;; *) exit 1 ;; esac
+          echo "QG_ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/queuego-testing-upload.keystore" >> "$GITHUB_ENV"
+          echo "QG_BUNDLETOOL_JAR=$RUNNER_TEMP/bundletool-all-1.18.3.jar" >> "$GITHUB_ENV"
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
