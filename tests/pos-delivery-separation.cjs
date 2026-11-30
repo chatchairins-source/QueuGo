@@ -4,7 +4,10 @@ const root=path.resolve(__dirname,'..'),read=p=>fs.readFileSync(path.join(root,p
 const pos=read('merchant/pos-table-v2.js'),merchant=read('merchant/index.html'),pricing=read('supabase/migrations/20261022084500_separate_pos_delivery_markup_from_gp.sql');
 let checks=0;const ok=(v,m)=>{assert.ok(v,m);checks++},eq=(a,b,m)=>{assert.deepEqual(a,b,m);checks++};
 ok(!/deliveryOrders|deliveryItems|qgPosDeliveryAction|pos_delivery_kitchen_action|pos_enable_delivery/.test(pos),'POS has no Delivery state or action endpoints');
-ok(!/QUEUEGO_DELIVERY|GP จาก|r\.GP|r\.DELIVERY/.test(pos),'POS report does not render Delivery or GP');
+ok(pos.includes('qgPosShopDeliverySummary'),'POS exposes a separate read-only shop-delivery accounting panel');
+ok(pos.includes('if(!el||!state.owner||!state.shop)return;'),'POS delivery accounting is owner-only and shop-scoped');
+ok(pos.includes('sales_channel=eq.QUEUEGO_DELIVERY&delivery_assignment_source=eq.merchant'),'POS accounting reads only merchant-assigned QueueGo Delivery orders');
+ok(pos.includes('gp_rate,gp_amount,merchant_delivery_funded,merchant_delivery_subsidy_amount'),'POS accounting reads per-order GP and store-funded delivery snapshots');
 ok(pos.includes('&sales_channel=eq.POS&created_at=gte.'),'POS history requests only POS orders');
 ok(!pos.includes('value="DELIVERY"'),'POS history has no Delivery filter');
 ok(merchant.includes('id="qgm-delivery-markup"'),'merchant product editor displays the shop Delivery markup');
