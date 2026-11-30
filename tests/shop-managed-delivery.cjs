@@ -531,6 +531,27 @@ function fnSchema(source,schema,name){
     await as(id(103));
     eq(await count('select count(*)::int n from public.orders where id=$1',[id(9002)]),0,'a stale assignment from the revoked membership epoch remains hidden after re-acceptance even with a future assignment timestamp');
     eq(await count('select count(*)::int n from public.orders where id=$1',[id(31)]),1,'pre-revocation assignments remain visible after re-acceptance');
+
+    // A privileged stale-row repair must not rewrite the assignment timestamp,
+    // source, or accepted epoch to make a revoked-gap assignment pass Rider RLS.
+    await db.exec('reset role');
+    await rejects(
+      db.query("update public.orders set rider_assigned_at=now()-interval '1 day' where id=$1",[id(9002)]),
+      /merchant assignment fields are immutable after assignment/,
+      'a stale merchant assignment cannot be retimestamped into the pre-revocation visibility window'
+    );
+    await rejects(
+      db.query("update public.orders set merchant_rider_membership_accepted_at=(select accepted_at from public.shop_rider_memberships where shop_id=$1 and rider_id=$2) where id=$3",[id(11),id(21),id(9002)]),
+      /merchant assignment fields are immutable after assignment/,
+      'a stale merchant assignment cannot be stamped with a later accepted membership epoch'
+    );
+    await rejects(
+      db.query("update public.orders set delivery_assignment_source='central',merchant_rider_membership_accepted_at=null where id=$1",[id(9002)]),
+      /merchant assignment fields are immutable after assignment/,
+      'a stale merchant assignment cannot be reclassified into the central Rider visibility path'
+    );
+    await as(id(103));
+    eq(await count('select count(*)::int n from public.orders where id=$1',[id(9002)]),0,'blocked assignment rewrites leave the stale order hidden after re-acceptance');
     await as(id(101));
     const normal=(await db.query(
       'select public.qg_shop_assign_orders($1,$2,$3::uuid[],false) result',
