@@ -38,6 +38,8 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
+      - name: Install focused Node test dependencies
+        run: npm ci --no-audit --no-fund
       - name: Check JavaScript syntax and Web/POS contracts
         run: |
           node --check merchant/shop-delivery.js
