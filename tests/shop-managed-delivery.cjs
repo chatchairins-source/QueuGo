@@ -175,6 +175,18 @@ function fnSchema(source,schema,name){
         [id(o[0]),'pending',o[10]]);
       await db.query('insert into public.queuego_cash_order_locks(order_id) values($1)',[id(o[0])]);
     }
+    // Seed one legacy order with a non-10% GP snapshot. It must not enter this feature.
+    await db.exec("create or replace function public.effective_gp_rate_at(uuid,timestamptz) returns numeric language sql stable as $ select 15::numeric $;");
+    await db.query(
+      "insert into public.orders(id,order_number,shop_id,customer_id,order_type,fulfillment_vertical,status,payment_status,subtotal,total_amount,delivery_fee,pickup_address,pickup_latitude,pickup_longitude,delivery_address,delivery_latitude,delivery_longitude) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,15,103,$13,$14,103)",
+      [id(37),'QT-SM-37',id(11),id(5),'shopping','food','searching_rider','unpaid',100,130,30,'Shop One','Customer GP',15.05]
+    );
+    await db.exec("create or replace function public.effective_gp_rate_at(uuid,timestamptz) returns numeric language sql stable as $ select 10::numeric $;");
+    await db.query("update public.orders set sales_channel='QUEUEGO_DELIVERY' where id=$1",[id(37)]);
+    await db.query("insert into public.payments(order_id,status,amount,payment_method) values($1,'pending',130,'cash')",[id(37)]);
+    await db.query("insert into public.deliveries(order_id,rider_id,status,delivery_fee) values($1,null,'pending',30)",[id(37)]);
+    await db.query("insert into public.queuego_cash_order_locks(order_id) values($1)",[id(37)]);
+
     await db.exec("insert into public.order_items(order_id,product_id) values('00000000-0000-4000-8000-000000000031','00000000-0000-4000-8000-000000000601'),('00000000-0000-4000-8000-000000000034','00000000-0000-4000-8000-000000000604');");
 
     const gpBefore=(await db.query(
@@ -283,6 +295,17 @@ function fnSchema(source,schema,name){
     eq(replay.replayed,true,'same request id and normalized payload is idempotent');
     eq(await countPrivileged("select count(*)::int n from public.audit_logs where action='merchant_rider_assign_order'"),2,'retry does not duplicate per-order audit');
     eq(await countPrivileged("select count(*)::int n from public.notifications where user_id=$1 and type='order'",[id(3)]),2,'retry does not duplicate notifications');
+
+    await rejects(
+      db.query('select public.qg_shop_assign_orders($1,$2,$3::uuid[],false)',[id(309),id(21),[id(37)]]),
+      /per-order 10 percent GP snapshot/,
+      'shop-managed assignment rejects an order without its own 10% GP snapshot'
+    );
+    eq((await db.query(
+      'select status,rider_id,gp_rate::float8 gp_rate,gp_amount::float8 gp_amount from public.orders where id=$1',[id(37)]
+    )).rows[0],{
+      status:'searching_rider',rider_id:null,gp_rate:15,gp_amount:13.04
+    },'rejected non-10% order remains unassigned with its original GP snapshot');
     await rejects(
       db.query('select public.qg_shop_assign_orders($1,$2,$3::uuid[],false)',[id(302),id(21),[id(31),id(32)]]),
       /request id already in use/,
