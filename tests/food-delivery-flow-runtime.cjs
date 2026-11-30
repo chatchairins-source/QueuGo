@@ -12,6 +12,9 @@ create table shop_open_states(shop_id uuid,is_open boolean,resume_at timestamptz
 create table products(id uuid primary key,shop_id uuid,name text,description text,price numeric,delivery_price numeric,available boolean,delivery_available boolean);
 create table order_items(order_id uuid,product_id uuid,item_type text,item_name text,description text,quantity integer,unit_price numeric,total_price numeric);
 alter table orders add column sales_channel text,add column created_by uuid,add column rider_search_started_at timestamptz,add column picked_up_at timestamptz,add column delivering_at timestamptz,add column completed_at timestamptz;
+alter table orders add column if not exists gp_rate numeric;
+create table if not exists shop_gp_rates(shop_user_id uuid,rate_percent numeric,promo_until date,note text,updated_at timestamptz,updated_by uuid);
+create table if not exists system_settings(key text primary key,value jsonb,updated_at timestamptz,updated_by uuid);
 alter table deliveries add primary key(order_id),add column pickup_address text,add column pickup_latitude float8,add column pickup_longitude float8,add column delivery_address text,add column delivery_latitude float8,add column delivery_longitude float8,add column distance_km numeric,add column note text,add column picked_up_at timestamptz;
 alter table payments add column payer_id uuid,add column note text;
 create table queuego_cash_order_locks(order_id uuid primary key);
