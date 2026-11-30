@@ -22,8 +22,8 @@ module.exports=()=>`create role anon;create role authenticated;create role servi
  create table qg_rider_presence_events(id uuid,rider_id uuid,online boolean,occurred_at timestamptz);
  create table qg_merchant_action_receipts(request_id uuid primary key,user_id uuid,kind text,payload jsonb,result jsonb,created_at timestamptz default now());
  create table queuego_platform_rules(rule_key text primary key,value jsonb,created_at timestamptz);
- create table shop_gp_rates(shop_user_id uuid,rate_percent numeric,promo_until date,note text,updated_at timestamptz,updated_by uuid);
- create table system_settings(key text primary key,value jsonb,updated_at timestamptz,updated_by uuid);
+ create table if not exists shop_gp_rates(shop_user_id uuid,rate_percent numeric,promo_until date,note text,updated_at timestamptz,updated_by uuid);
+ create table if not exists system_settings(key text primary key,value jsonb,updated_at timestamptz,updated_by uuid);
  create function queuego_rule_numeric(k text,d numeric,t timestamptz) returns numeric language sql as $$select coalesce((select (value#>>'{}')::numeric from queuego_platform_rules where rule_key=k),d)$$;
  create function queuego_feature_enabled(k text,t timestamptz) returns boolean language sql as $$select true$$;
  create function queuego_distance_km(a float8,b float8,c float8,d float8) returns numeric language sql as $$select (sqrt(power(a-c,2)+power(b-d,2))*111)::numeric$$;

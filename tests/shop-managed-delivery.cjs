@@ -82,8 +82,8 @@ function fnSchema(source,schema,name){
       "create function public.get_my_role() returns text language sql stable security definer set search_path=public as $$ select role from public.users where auth_user_id=auth.uid() and status='active' limit 1 $$;",
       "create function public.is_active_admin() returns boolean language sql stable security definer set search_path=public as $$ select coalesce(public.get_my_role()='admin',false) $$;",
       "create table public.queuego_platform_rules(rule_key text primary key,value jsonb);",
-      "create table public.shop_gp_rates(shop_user_id uuid,rate_percent numeric,promo_until date,note text,updated_at timestamptz,updated_by uuid);",
-      "create table public.system_settings(key text primary key,value jsonb,updated_at timestamptz,updated_by uuid);",
+      "create table if not exists public.shop_gp_rates(shop_user_id uuid,rate_percent numeric,promo_until date,note text,updated_at timestamptz,updated_by uuid);",
+      "create table if not exists public.system_settings(key text primary key,value jsonb,updated_at timestamptz,updated_by uuid);",
       "create function public.queuego_rule_numeric(p_key text,p_default numeric,p_at timestamptz) returns numeric language sql stable as $$ select coalesce((select (value #>> '{}')::numeric from public.queuego_platform_rules where rule_key=p_key),p_default) $$;",
       "insert into public.queuego_platform_rules(rule_key,value) values('merchant_rider.max_batch_orders','30'::jsonb),('merchant_rider.max_active_orders','30'::jsonb);",
       "insert into public.users(id,auth_user_id,name,phone,role,status) values"+
