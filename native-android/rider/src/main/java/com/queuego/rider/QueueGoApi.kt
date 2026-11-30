@@ -1941,6 +1941,63 @@ class QueueGoApi {
             Unit
         }
 
+    suspend fun shopInvitations(auth: QueueGoAuth): List<RiderShopInvitation> = withContext(Dispatchers.IO) {
+        val raw = rpc("qg_rider_shop_invitations", auth.session.accessToken, JSONObject())
+        val rows = when (raw) {
+            is JSONArray -> raw
+            is JSONObject -> raw.optJSONArray("data") ?: JSONArray()
+            else -> JSONArray()
+        }
+        (0 until rows.length()).mapNotNull { index ->
+            val row = rows.optJSONObject(index) ?: return@mapNotNull null
+            val membershipId = row.optString("membership_id").takeIf { it.isNotBlank() && it != "null" } ?: return@mapNotNull null
+            val shopId = row.optString("shop_id").takeIf { it.isNotBlank() && it != "null" } ?: return@mapNotNull null
+            RiderShopInvitation(
+                membershipId = membershipId,
+                shopId = shopId,
+                shopName = row.optString("shop_name"),
+                shopPhone = row.optString("shop_phone").takeIf { it.isNotBlank() && it != "null" },
+                status = row.optString("status"),
+                invitedAt = row.optString("invited_at").takeIf { it.isNotBlank() && it != "null" }
+            )
+        }
+    }
+
+    suspend fun respondShopInvitation(auth: QueueGoAuth, membershipId: String, accept: Boolean) =
+        withContext(Dispatchers.IO) {
+            rpc(
+                "qg_rider_shop_invitation_action",
+                auth.session.accessToken,
+                JSONObject().put("p_membership_id", membershipId).put("p_accept", accept)
+            )
+            Unit
+        }
+
+    suspend fun shopDeliveryQueue(auth: QueueGoAuth): List<RiderShopDeliveryQueueItem> = withContext(Dispatchers.IO) {
+        val rows = requestArray(
+            "GET",
+            "/rest/v1/orders?select=id,order_number,status,delivery_address,rider_delivery_payout,delivery_fee,merchant_delivery_funded,merchant_delivery_subsidy_amount" +
+                "&delivery_assignment_source=eq.merchant" +
+                "&status=in.(rider_assigned,preparing,ready,assigned,picked_up,in_progress)" +
+                "&order=created_at.asc&limit=500",
+            auth.session.accessToken
+        )
+        (0 until rows.length()).mapNotNull { index ->
+            val row = rows.optJSONObject(index) ?: return@mapNotNull null
+            val orderId = row.optString("id").takeIf { it.isNotBlank() && it != "null" } ?: return@mapNotNull null
+            val payout = if (row.isNull("rider_delivery_payout")) row.optDouble("delivery_fee", 0.0) else row.optDouble("rider_delivery_payout", 0.0)
+            RiderShopDeliveryQueueItem(
+                orderId = orderId,
+                orderNumber = row.optString("order_number").takeIf { it.isNotBlank() && it != "null" },
+                status = row.optString("status"),
+                deliveryAddress = row.optString("delivery_address").takeIf { it.isNotBlank() && it != "null" },
+                riderPayout = payout,
+                storeFundedFreeDelivery = row.optBoolean("merchant_delivery_funded", false),
+                subsidy = row.optDouble("merchant_delivery_subsidy_amount", 0.0)
+            )
+        }
+    }
+
     suspend fun claimLaundryJob(auth: QueueGoAuth, jobId: String) = withContext(Dispatchers.IO) {
         rpc(
             "queuego_claim_laundry_job",

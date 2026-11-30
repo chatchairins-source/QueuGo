@@ -1,0 +1,23 @@
+.qg-shop-delivery-page{display:grid;gap:12px;padding-bottom:18px}
+.qg-sd-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.qg-sd-head h2{margin:0 0 5px;font-size:20px}.qg-sd-head p,.qg-sd-panel p{margin:0;color:#7a818b;font-size:12px;line-height:1.5}
+.qg-sd-panel{background:#fff;border:1px solid #e7e9ed;border-radius:16px;padding:14px;box-shadow:0 4px 14px rgba(20,24,32,.035)}
+.qg-sd-panel h3{margin:0 0 7px;font-size:15px}
+.qg-sd-invite{display:flex;gap:8px;margin-top:12px}.qg-sd-invite input,.qg-sd-field select{min-width:0;flex:1;border:1px solid #dfe2e7;border-radius:11px;padding:11px;background:#fff;font:inherit}
+.qg-sd-invite button,.qg-sd-primary{border:0;border-radius:11px;background:#e6002d;color:#fff;font-weight:750;padding:11px 14px}
+.qg-sd-invite button:disabled,.qg-sd-primary:disabled,.qg-sd-quiet:disabled{opacity:.45}
+.qg-sd-field{display:grid;gap:6px;margin:12px 0;font-size:12px;font-weight:700}
+.qg-sd-roster,.qg-sd-order-list{display:grid;gap:7px;margin-top:10px}
+.qg-shop-delivery-row,.qg-sd-order{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #edf0f3;border-radius:12px;background:#fcfcfd}
+.qg-shop-delivery-row>div,.qg-sd-order-main{min-width:0;flex:1}.qg-shop-delivery-row b,.qg-shop-delivery-row small,.qg-sd-order-main b,.qg-sd-order-main small{display:block}
+.qg-shop-delivery-row small,.qg-sd-order-main small{margin-top:3px;color:#7b828b;font-size:11px;line-height:1.4}
+.qg-sd-order{align-items:flex-start}.qg-sd-order input,.qg-sd-selection input{width:18px;height:18px;flex:0 0 auto;accent-color:#e6002d;margin-top:2px}
+.qg-sd-selection{display:grid;gap:9px;margin-top:13px;padding-top:12px;border-top:1px solid #edf0f3}
+.qg-sd-selection>label{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700}
+.qg-sd-selection small,.qg-sd-foot,.qg-sd-note{color:#7b828b;font-size:11px;line-height:1.5}
+.qg-sd-primary{width:100%;min-height:46px}.qg-sd-quiet{border:1px solid #dfe2e7;border-radius:10px;background:#fff;color:#333;padding:8px 10px;font-size:11px;white-space:nowrap}
+.qg-sd-empty{padding:12px;text-align:center;color:#858b94;font-size:12px}
+.qg-sd-error{padding:9px 11px;border-radius:10px;background:#fff1f2;color:#b42335;font-size:12px}
+.qg-sd-note{padding:9px 11px;border-radius:10px;background:#fff8e8}
+.qg-sd-foot{margin:0;padding:0 3px}
+@media(max-width:380px){.qg-sd-invite{flex-direction:column}.qg-sd-head h2{font-size:18px}}
