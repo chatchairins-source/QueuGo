@@ -66,7 +66,7 @@ function bind(){
   document.getElementById('qgsd-assign')?.addEventListener('click',assign);
 }
 async function refresh(){state.loading=true;try{await load();render()}catch(e){window.qtShopLayout('จัดส่งโดยร้าน','<section class="qgm-card qgsd-card"><h3>โหลดข้อมูลจัดส่งไม่สำเร็จ</h3><p>'+esc(e.message||e)+'</p><button type="button" class="qgm-outline" onclick="qgRenderShopDelivery()">ลองใหม่</button></section>','shop-profile')}finally{state.loading=false}}
-async function mutate(action){if(state.busy)return;state.busy=true;try{await action();await load();render()}catch(e){toastError(e);render()}finally{state.busy=false}}
+async function mutate(action){if(state.busy)return;state.busy=true;try{await action();await load()}catch(e){toastError(e)}finally{state.busy=false;render()}}
 async function saveSettings(){
   const enabled=Boolean(document.getElementById('qgsd-free-enabled')?.checked);
   const minimum=Number(document.getElementById('qgsd-minimum')?.value);
@@ -88,7 +88,6 @@ async function assign(){
   const ids=[...state.selectedOrderIds];
   if(!state.selectedMembershipId||ids.length<1||ids.length>MAX_BATCH)return toastError('เลือกไรเดอร์และออเดอร์ 1–20 รายการ');
   await mutate(()=>rpc('queuego_shop_delivery_assign',{p_membership_id:state.selectedMembershipId,p_order_ids:ids}));
-  state.selectedOrderIds.clear();
 }
 window.qgRenderShopDelivery=async function(){
   if(!shopUser()){location.hash='#login';return}
