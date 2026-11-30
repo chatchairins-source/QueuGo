@@ -175,13 +175,19 @@ function fnSchema(source,schema,name){
         [id(o[0]),'pending',o[10]]);
       await db.query('insert into public.queuego_cash_order_locks(order_id) values($1)',[id(o[0])]);
     }
-    // Seed one legacy order with a non-10% GP snapshot. It must not enter this feature.
-    await db.exec("create or replace function public.effective_gp_rate_at(uuid,timestamptz) returns numeric language sql stable as $gp$ select 15::numeric $gp$;");
+    // Seed one historical order with an explicit non-10% GP snapshot.
+    // Disable only the GP INSERT trigger for this synthetic fixture row; normal
+    // order creation and all later UPDATE guards remain enabled and are exercised.
+    await db.exec("alter table public.orders disable trigger orders_set_gp");
     await db.query(
-      "insert into public.orders(id,order_number,shop_id,customer_id,order_type,fulfillment_vertical,status,payment_status,subtotal,total_amount,delivery_fee,pickup_address,pickup_latitude,pickup_longitude,delivery_address,delivery_latitude,delivery_longitude) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,15,103,$13,$14,103)",
-      [id(9001),'QT-SM-GP',id(11),id(5),'shopping','food','searching_rider','unpaid',100,130,30,'Shop One','Customer GP',15.05]
+      "insert into public.orders(id,order_number,shop_id,customer_id,order_type,fulfillment_vertical,status,payment_status,subtotal,total_amount,delivery_fee,pickup_address,pickup_latitude,pickup_longitude,delivery_address,delivery_latitude,delivery_longitude,gp_rate,gp_amount) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,15,103,$13,$14,103,$15,$16)",
+      [id(9001),'QT-SM-GP',id(11),id(5),'shopping','food','searching_rider','unpaid',100,130,30,'Shop One','Customer GP',15.05,15,13.04]
     );
-    await db.exec("create or replace function public.effective_gp_rate_at(uuid,timestamptz) returns numeric language sql stable as $gp$ select 10::numeric $gp$;");
+    await db.exec("alter table public.orders enable trigger orders_set_gp");
+    const legacyGp=(await db.query(
+      'select gp_rate::float8 gp_rate,gp_amount::float8 gp_amount from public.orders where id=$1',[id(9001)]
+    )).rows[0];
+    eq(legacyGp,{gp_rate:15,gp_amount:13.04},'legacy GP fixture preserves its explicit non-10% snapshot');
     await db.query("update public.orders set sales_channel='QUEUEGO_DELIVERY' where id=$1",[id(9001)]);
     await db.query("insert into public.payments(order_id,status,amount,payment_method) values($1,'pending',130,'cash')",[id(9001)]);
     await db.query("insert into public.deliveries(order_id,rider_id,status,delivery_fee) values($1,null,'pending',30)",[id(9001)]);
