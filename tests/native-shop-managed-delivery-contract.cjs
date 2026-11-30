@@ -58,6 +58,8 @@ assert(merchantApp.includes('MerchantMenuTile("ไรเดอร์ของร
 assert(riderApi.includes('"qg_rider_shop_invitations"'), 'Queue Rider must read invitations through the canonical RPC');
 assert(riderApi.includes('"qg_rider_shop_invitation_action"'), 'Queue Rider must accept or reject the exact membership invitation');
 assert(riderApi.includes('delivery_assignment_source=eq.merchant'), 'Rider profile list must query only merchant-assigned work');
+assert(riderApi.includes('status=in.(accepted,revoked)'), 'Rider must retain shop labels for pre-revocation assigned deliveries');
+assert(riderApi.includes('&offset=$offset'), 'Rider profile must paginate its RLS-scoped assigned queue');
 assert(riderApi.includes('rider_id=eq.'), 'Rider order read must be filtered to the authenticated Rider profile');
 assert(riderUi.includes('RiderShopDeliverySection('), 'existing Queue Rider profile must host invitations');
 assert(riderUi.includes('onInviteAction') && riderUi.includes('order.shopName'), 'Rider UI must show scoped invitations and assigned store orders');
