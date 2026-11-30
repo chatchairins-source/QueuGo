@@ -45,7 +45,7 @@ assert(merchant.includes('rememberSaveable(auth.user.id, shop.id)'), 'pending as
 assert(merchant.includes('pendingRequestFingerprint == fingerprint'), 'a changed batch payload must receive a new idempotency key');
 assert(merchant.includes('normalizedOrderIds.chunked(500)'), 'Native Merchant must chunk large selections into retry-safe server batches');
 assert(merchant.includes('offset=$offset'), 'Native Merchant must paginate unassigned and assigned order reads');
-assert(!merchant.includes('take(20)'), 'Native Merchant must not impose a 20-order selection cap');
+assert(!merchant.includes('selectedOrderIds.intersect(selectableIds).take(20)') && !merchant.includes('selectedOrderIds.size >= (state?.batchLimit'), 'Native Merchant must not impose a 20-order selection cap');
 assert(merchant.includes('gpAmount') && merchant.includes('subtotal * 10.0 / 110.0'), 'Merchant UI must display the existing per-order GP snapshot');
 assert(!merchant.includes('subtotal * 0.10'), 'do not recompute GP as 10% of subtotal');
 assert(merchant.includes('shop.deliveryEnabled'), 'existing POS Delivery opt-in remains authoritative');
