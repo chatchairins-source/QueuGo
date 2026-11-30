@@ -84,7 +84,7 @@ function fnSchema(source,schema,name){
       "create function public.effective_gp_rate_at(uuid,timestamptz) returns numeric language sql stable as $$ select 10::numeric $$;",
       "create table public.queuego_platform_rules(rule_key text primary key,value jsonb);",
       "create function public.queuego_rule_numeric(p_key text,p_default numeric,p_at timestamptz) returns numeric language sql stable as $$ select coalesce((select (value #>> '{}')::numeric from public.queuego_platform_rules where rule_key=p_key),p_default) $$;",
-      "insert into public.queuego_platform_rules(rule_key,value) values('merchant_rider.max_batch_orders','30'::jsonb),('merchant_rider.max_active_orders','30'::jsonb);",
+      "insert into public.queuego_platform_rules(rule_key,value) values('merchant_rider.max_batch_orders','500'::jsonb),('merchant_rider.max_active_orders','500'::jsonb);",
       "insert into public.users(id,auth_user_id,name,phone,role,status) values"+
         "($1,$2,'Shop One','0800000001','shop','active'),"+
         "($3,$4,'Shop Two','0800000002','shop','active'),"+
@@ -174,6 +174,19 @@ function fnSchema(source,schema,name){
       await db.query('insert into public.deliveries(order_id,rider_id,status,delivery_fee) values($1,null,$2,$3)',
         [id(o[0]),'pending',o[10]]);
       await db.query('insert into public.queuego_cash_order_locks(order_id) values($1)',[id(o[0])]);
+    }
+    // Exercise a batch larger than the former 20-order UI cap. Each order keeps its own GP snapshot and delivery row.
+    const batchOrderIds=Array.from({length:25},(_,index)=>id(100+index));
+    for(let index=0;index<batchOrderIds.length;index++){
+      const orderId=batchOrderIds[index];
+      await db.query(
+        "insert into public.orders(id,order_number,shop_id,customer_id,order_type,fulfillment_vertical,status,payment_status,subtotal,total_amount,delivery_fee,pickup_address,pickup_latitude,pickup_longitude,delivery_address,delivery_latitude,delivery_longitude) values($1,$2,$3,$4,'shopping','food','searching_rider','unpaid',100,110,10,'Shop One',15,103,'Batch Customer',15,103)",
+        [orderId,'QT-SM-BATCH-'+String(index+1).padStart(2,'0'),id(11),id(5)]
+      );
+      await db.query("update public.orders set sales_channel='QUEUEGO_DELIVERY' where id=$1",[orderId]);
+      await db.query("insert into public.payments(order_id,status,amount,payment_method) values($1,'pending',110,'cash')",[orderId]);
+      await db.query("insert into public.deliveries(order_id,rider_id,status,delivery_fee) values($1,null,'pending',10)",[orderId]);
+      await db.query("insert into public.queuego_cash_order_locks(order_id) values($1)",[orderId]);
     }
     // Seed one historical order with an explicit non-10% GP snapshot.
     // Disable only the GP INSERT trigger for this synthetic fixture row; normal
@@ -321,6 +334,17 @@ function fnSchema(source,schema,name){
     eq(await countPrivileged("select count(*)::int n from public.audit_logs where action='merchant_rider_assign_order'"),2,'retry does not duplicate per-order audit');
     eq(await countPrivileged("select count(*)::int n from public.notifications where user_id=$1 and type='order'",[id(3)]),2,'retry does not duplicate notifications');
 
+    const largeBatch=(await db.query(
+      'select public.qg_shop_assign_orders($1,$2,$3::uuid[],false) result',
+      [id(700),id(21),batchOrderIds]
+    )).rows[0].result;
+    eq(largeBatch.assigned_count,25,'shop can assign a 25-order batch without a 20-order business cap');
+    eq(await count(
+      "select count(*)::int n from public.orders where id=any($1::uuid[]) and rider_id=$2 and delivery_assignment_source='merchant' and gp_rate=10 and gp_amount=9.09",
+      [batchOrderIds,id(21)]
+    ),25,'large batch preserves each order independent 10% GP snapshot');
+
+
     await rejects(
       db.query('select public.qg_shop_assign_orders($1,$2,$3::uuid[],false)',[id(9002),id(21),[id(9001)]]),
       /per-order 10 percent GP snapshot/,
@@ -338,7 +362,7 @@ function fnSchema(source,schema,name){
     );
 
     await as(id(103));
-    eq(await count('select count(*)::int n from public.orders'),2,'Rider RLS exposes only the two orders assigned to this Rider');
+    eq(await count('select count(*)::int n from public.orders'),27,'Rider RLS exposes only this Rider two original plus 25 batched shop orders');
     eq(await count('select count(*)::int n from public.shop_rider_memberships'),1,'Rider can read only its own shop membership');
 
     await as(id(104));
@@ -369,13 +393,21 @@ function fnSchema(source,schema,name){
     const revoked=(await db.query('select public.qg_shop_revoke_rider($1) result',[id(21)])).rows[0].result;
     eq(revoked.status,'revoked','shop can revoke Rider access');
     eq(revoked.existing_assignments_retained,true,'already assigned work remains visible for safe completion');
+    await db.exec('reset role');
+    await db.query(
+      "insert into public.orders(id,shop_id,rider_id,status,delivery_assignment_source,rider_assigned_at) values($1,$2,$3,'rider_assigned','merchant',now()+interval '1 day')",
+      [id(9002),id(11),id(21)]
+    );
+    await as(id(103));
+    eq(await count('select count(*)::int n from public.orders where id=$1',[id(9002)]),0,'Rider cannot read a merchant assignment created after the shop membership was revoked');
+    await as(id(101));
     await rejects(
       db.query('select public.qg_shop_assign_orders($1,$2,$3::uuid[],false)',[id(303),id(21),[id(33)]]),
       /accepted shop Rider membership required/,
       'revoked Rider cannot receive new shop assignments'
     );
     await as(id(103));
-    eq(await count('select count(*)::int n from public.orders'),2,'revocation does not strand existing assigned orders');
+    eq(await count('select count(*)::int n from public.orders'),27,'revocation does not strand any existing assigned shop orders');
 
     await as(id(101));
     const reinvited=(await db.query('select public.qg_shop_invite_rider($1) result',['0810000001'])).rows[0].result;
