@@ -22,6 +22,7 @@ assert(index.includes("case'shop-delivery':return typeof qgRenderShopDelivery===
 assert(index.includes('shop-delivery.js')&&index.includes('shop-delivery.css'),'Merchant page must load the dedicated module');
 assert(index.includes('ไรเดอร์ของร้าน · จัดส่งเอง'),'Merchant settings must link to shop delivery');
 assert(pos.includes("location.hash='#shop-delivery'")&&pos.includes('จัดส่งโดยร้าน'),'Existing POS navigation must expose the delivery module');
+assert(pos.includes('shopDeliveryReportPanel()')&&pos.includes('qg-pos-shop-delivery-summary')&&pos.includes('window.qgPosShopDeliverySummary'),'Existing POS reports must show per-order delivery GP and subsidy snapshots');
 assert(css.includes('.qgsd-order')&&css.includes('.qgsd-totals'),'Mobile Web UI styles must exist');
 for(const field of ['shop_delivery_free_enabled','shop_delivery_free_minimum_order','shop_delivery_free_max_subsidy'])assert(sql.includes(field),'Settings migration missing '+field);
 for(const fn of ['queuego_shop_delivery_settings','queuego_shop_delivery_save_settings','queuego_shop_delivery_funding_guard'])assert(sql.includes(fn),'Settings migration missing '+fn);
