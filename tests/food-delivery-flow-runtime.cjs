@@ -30,6 +30,7 @@ await db.exec(read('QueueGo-Pilot-Service-Area.sql').split('CREATE OR REPLACE FU
 await db.exec(read('supabase/migrations/20261007043952_unify_laundry_visible_order_codes.sql'));
 await db.exec(read('QueueGo-Market-Checkout-Migration.sql'));
 await db.exec(read('supabase/migrations/20261013023547_grocery_cash_checkout_lock_order.sql'));
+await db.exec(read('supabase/migrations/20261201042500_queuego_delivery_gp_snapshot.sql'));
 await db.exec(read('supabase/migrations/20261014234500_rider_continuous_dispatch_phase1.sql'));
 await db.exec(fn('QueueGo-Rider-Shop-Arrival-Notifications.sql','queuego_shop_delivery_transition'));
 await db.exec(read('supabase/migrations/20261005205000_merchant_order_action_repeat_safe.sql'));
@@ -49,8 +50,12 @@ const state=async()=>(await db.query('select status from orders where id=$1',[id
 await actor(160);
 const placed=(await db.query('select queuego_place_cash_order($1,$2,$3::jsonb,15.002,103,$4,100,30,$5) r',[id(80),id(50),JSON.stringify([{product_id:id(90),qty:1}]),'Isolated customer address','No spicy'])).rows[0].r;
 eq(placed.id,id(80));eq(await state(),'searching_rider');
+eq(placed.gp_rate,10);eq(placed.gp_amount,9.09);
+const gpSnapshot=(await db.query('select gp_rate::float8 gp_rate,gp_amount::float8 gp_amount from orders where id=$1',[id(80)])).rows[0];
+eq(gpSnapshot,{gp_rate:10,gp_amount:9.09});
 const replay=(await db.query('select queuego_place_cash_order($1,$2,$3::jsonb,15.002,103,$4,100,30,$5) r',[id(80),id(50),JSON.stringify([{product_id:id(90),qty:1}]),'Isolated customer address','No spicy'])).rows[0].r;
 eq(replay.replayed,true);
+eq(replay.gp_rate,10);eq(replay.gp_amount,9.09);
 for(const table of ['orders','payments','deliveries'])eq((await db.query('select count(*)::int n from '+table+(table==='orders'?' where id=$1':' where order_id=$1'),[id(80)])).rows[0].n,1);
 await rejects(db.query("select qg_merchant_action_once($1,'order',$2::jsonb)",[id(195),JSON.stringify({p_order_id:id(80),p_action:'ready'})]),/active shop/);
 await actor(151);
