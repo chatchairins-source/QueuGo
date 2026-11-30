@@ -7,7 +7,9 @@ const migration = read('supabase/migrations/20261130112200_shop_managed_delivery
 const riderRosterMigration = read('supabase/migrations/20261130172314_shop_rider_membership_roster_rpc.sql');
 const membershipEpochMigration = read('supabase/migrations/20261201005000_shop_rider_membership_epoch_rls.sql');
 const assignmentIdentityMigration = read('supabase/migrations/20261201012000_shop_rider_assignment_identity_immutable.sql');
+const gpSnapshotMigration = read('supabase/migrations/20261201042500_queuego_delivery_gp_snapshot.sql');
 const backendDeliveryTest = read('tests/shop-managed-delivery.cjs');
+const foodDeliveryRuntimeTest = read('tests/food-delivery-flow-runtime.cjs');
 const merchant = read('native-android/merchant/src/main/java/com/queuego/merchant/MerchantShopDeliveryScreen.kt');
 const merchantApp = read('native-android/merchant/src/main/java/com/queuego/merchant/QueueGoMerchantApp.kt');
 const riderApi = read('native-android/rider/src/main/java/com/queuego/rider/QueueGoApi.kt');
@@ -21,6 +23,7 @@ assert(nativeWorkflow.split("'supabase/migrations/20261130112200_shop_managed_de
 assert(nativeWorkflow.split("'supabase/migrations/20261130172314_shop_rider_membership_roster_rpc.sql'").length - 1 >= 2, 'Native CI must run for 20261130172314_shop_rider_membership_roster_rpc.sql changes on both push and pull request');
 assert(nativeWorkflow.split("'supabase/migrations/20261201005000_shop_rider_membership_epoch_rls.sql'").length - 1 >= 2, 'Native CI must run for 20261201005000_shop_rider_membership_epoch_rls.sql changes on both push and pull request');
 assert(nativeWorkflow.split("'supabase/migrations/20261201012000_shop_rider_assignment_identity_immutable.sql'").length - 1 >= 2, 'Native CI must run for 20261201012000_shop_rider_assignment_identity_immutable.sql changes on both push and pull request');
+assert(nativeWorkflow.split("'supabase/migrations/20261201042500_queuego_delivery_gp_snapshot.sql'").length - 1 >= 2, 'Native CI must run for 20261201042500_queuego_delivery_gp_snapshot.sql changes on both push and pull request');
 assert(migration.includes('create table if not exists public.shop_rider_memberships'), 'one canonical shop/Rider membership table must exist');
 assert(riderRosterMigration.includes('create or replace function public.qg_rider_shop_memberships'), 'Rider shop labels and membership states use a dedicated read-only scoped RPC');
 assert(riderRosterMigration.includes('grant execute on function public.qg_rider_shop_memberships() to authenticated'), 'Rider roster RPC is authenticated-only');
@@ -65,6 +68,13 @@ assert(merchant.includes('pendingRequestId == null'), 'free-delivery policy edit
 assert(merchant.includes('minimumOrderAmount') && merchant.includes('maxSubsidyAmount'), 'Native Merchant exposes the minimum order and per-order subsidy cap');
 
 assert(migration.includes('round(') && migration.includes('10::numeric/110::numeric'), 'GP must use the existing per-order 10% inclusive-price formula');
+assert(gpSnapshotMigration.includes('public.effective_gp_rate_at') && gpSnapshotMigration.includes('qg_private.queuego_delivery_gp_snapshot_guard'), 'QueueGo Delivery must snapshot the effective GP rate at the order row boundary');
+assert(gpSnapshotMigration.includes("new.sales_channel is distinct from 'QUEUEGO_DELIVERY'") && gpSnapshotMigration.includes('100+v_rate'), 'per-order GP uses the inclusive markup formula only for QueueGo Delivery');
+assert(gpSnapshotMigration.includes('new.gp_rate:=old.gp_rate') && gpSnapshotMigration.includes('old.gp_amount'), 'existing QueueGo Delivery GP snapshots remain immutable across later updates');
+assert(gpSnapshotMigration.includes('before insert or update of sales_channel,subtotal,gp_rate,gp_amount'), 'the database trigger covers order creation, subtotal changes and GP-field tampering');
+assert(!gpSnapshotMigration.includes('pos_price') && !gpSnapshotMigration.includes('update public.products'), 'QueueGo Delivery GP snapshot must not rewrite POS storefront pricing');
+assert(backendDeliveryTest.includes("20261201042500_queuego_delivery_gp_snapshot.sql") && backendDeliveryTest.includes('qg_queuego_delivery_gp_snapshot'), 'backend PGlite applies the scoped GP snapshot trigger and preserves POS rows');
+assert(foodDeliveryRuntimeTest.includes("20261201042500_queuego_delivery_gp_snapshot.sql") && foodDeliveryRuntimeTest.includes('eq(placed.gp_rate,10)') && foodDeliveryRuntimeTest.includes('eq(placed.gp_amount,9.09)'), 'ordinary checkout must create and replay an individual 10% GP snapshot');
 assert(migration.includes('qg_merchant_action_receipts'), 'batch assignment must be idempotent');
 assert(!/drop\s+table|truncate\s+table|delete\s+from\s+public\.orders/i.test(migration), 'migration must be additive');
 assert(!/settlements/i.test(migration), 'no settlement ledger is introduced');
