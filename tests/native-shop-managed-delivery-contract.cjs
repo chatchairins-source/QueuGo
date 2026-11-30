@@ -4,6 +4,7 @@ const fs = require('node:fs');
 
 const read = path => fs.readFileSync(path, 'utf8');
 const migration = read('supabase/migrations/20261130112200_shop_managed_delivery_memberships.sql');
+const riderRosterMigration = read('supabase/migrations/20261201001000_shop_rider_membership_roster_rpc.sql');
 const merchant = read('native-android/merchant/src/main/java/com/queuego/merchant/MerchantShopDeliveryScreen.kt');
 const merchantApp = read('native-android/merchant/src/main/java/com/queuego/merchant/QueueGoMerchantApp.kt');
 const riderApi = read('native-android/rider/src/main/java/com/queuego/rider/QueueGoApi.kt');
@@ -13,6 +14,9 @@ const riderApp = read('native-android/rider/src/main/java/com/queuego/rider/Queu
 const riderProfile = read('native-android/rider/src/main/java/com/queuego/rider/RiderProfileScreen.kt');
 
 assert(migration.includes('create table if not exists public.shop_rider_memberships'), 'one canonical shop/Rider membership table must exist');
+assert(riderRosterMigration.includes('create or replace function public.qg_rider_shop_memberships'), 'Rider shop labels and membership states use a dedicated read-only scoped RPC');
+assert(riderRosterMigration.includes('grant execute on function public.qg_rider_shop_memberships() to authenticated'), 'Rider roster RPC is authenticated-only');
+assert(riderRosterMigration.includes('revoke all on function public.qg_rider_shop_memberships() from public,anon'), 'anonymous access to the Rider roster RPC is revoked');
 assert(!migration.includes('shop_delivery_assignments'), 'do not add a duplicate assignment/GP ledger table');
 for (const fn of [
   'qg_shop_invite_rider',
@@ -73,6 +77,9 @@ assert(merchantApp.includes('"shop-delivery" -> shop?.let { MerchantShopDelivery
 assert(merchantApp.includes('MerchantMenuTile("ไรเดอร์ของร้าน"'), 'Merchant dashboard must expose the delivery console');
 
 assert(riderApi.includes('"qg_rider_shop_invitations"'), 'Queue Rider must read invitations through the canonical RPC');
+assert(riderApi.includes('"qg_rider_shop_memberships"'), 'Queue Rider must read own shop names and membership states through the scoped roster RPC');
+assert(!riderApi.includes('/rest/v1/shop_rider_memberships?select=shop_id,status'), 'Rider must not depend on direct membership REST reads for its roster');
+assert(!riderApi.includes('/rest/v1/shop_profiles?select=id,shop_name'), 'Rider must not depend on shop_profiles SELECT access to render shop labels');
 assert(riderApi.includes('"qg_rider_shop_invitation_action"'), 'Queue Rider must accept or reject the exact membership invitation');
 assert(riderApi.includes('delivery_assignment_source=eq.merchant'), 'Rider profile list must query only merchant-assigned work');
 assert(riderApi.includes('shop_rider_memberships?select=shop_id,status&rider_id=eq.'), 'Rider must read its own membership states to retain labels after revocation and re-invitation');

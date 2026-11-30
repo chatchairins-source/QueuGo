@@ -1965,36 +1965,19 @@ class QueueGoApi {
             ?.takeIf { it.isNotBlank() && it != "null" }
             ?: return@withContext RiderShopDeliveryState(invites = invites)
 
-        val membershipRows = requestArray(
-            "GET",
-            // Read all own membership states so pre-revocation orders keep their shop label after a re-invite is pending or rejected.
-            "/rest/v1/shop_rider_memberships?select=shop_id,status&rider_id=eq." + enc(riderId),
-            token
-        )
+        // Shop names and all own membership states come from a narrow Rider-only RPC.
+        // Do not broaden shop_profiles SELECT or expose other shops' profile columns to Riders.
+        val membershipRows = rpc("qg_rider_shop_memberships", token, JSONObject()) as? JSONArray ?: JSONArray()
         val membershipEntries = buildList {
             for (index in 0 until membershipRows.length()) {
                 val row = membershipRows.optJSONObject(index) ?: continue
                 val id = row.optString("shop_id").takeIf { it.isNotBlank() && it != "null" } ?: continue
-                add(id to row.optString("status"))
+                val name = row.optString("shop_name").takeIf { it.isNotBlank() && it != "null" } ?: "ร้านค้า"
+                add(Triple(id, row.optString("status"), name))
             }
         }
-        val shopIds = membershipEntries.map { it.first }.distinct()
         val activeShopIds = membershipEntries.filter { it.second == "accepted" }.map { it.first }.distinct()
-        val shopNames = if (shopIds.isEmpty()) emptyMap() else {
-            val rows = requestArray(
-                "GET",
-                "/rest/v1/shop_profiles?select=id,shop_name&id=in.(" + shopIds.joinToString(",") + ")",
-                token
-            )
-            buildMap {
-                for (index in 0 until rows.length()) {
-                    val row = rows.optJSONObject(index) ?: continue
-                    val id = row.optString("id")
-                    val name = row.optString("shop_name")
-                    if (id.isNotBlank() && name.isNotBlank() && name != "null") put(id, name)
-                }
-            }
-        }
+        val shopNames = membershipEntries.associate { it.first to it.third }
         val orderRows = JSONArray()
         val orderPath = "/rest/v1/orders?select=id,order_number,status,delivery_address,rider_delivery_payout,shop_id,rider_assigned_at" +
             "&delivery_assignment_source=eq.merchant&rider_id=eq." + enc(riderId) +
