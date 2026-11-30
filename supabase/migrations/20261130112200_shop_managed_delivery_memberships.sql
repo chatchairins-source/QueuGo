@@ -1192,9 +1192,6 @@ begin
   limit 1;
 
   if v_user is null then raise exception 'active shop login required'; end if;
-  if v_delivery_enabled is distinct from true then
-    raise exception 'shop Delivery must be enabled';
-  end if;
   if p_request_id is null or p_rider_id is null or p_order_ids is null then
     raise exception 'complete batch assignment request required';
   end if;
@@ -1240,6 +1237,10 @@ begin
       raise exception 'request id already in use';
     end if;
     return v_existing.result||jsonb_build_object('replayed',true);
+  end if;
+
+  if v_delivery_enabled is distinct from true then
+    raise exception 'shop Delivery must be enabled';
   end if;
 
   select rp.user_id,u.status into v_rider_user,v_rider_status
