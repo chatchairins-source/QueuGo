@@ -475,6 +475,7 @@ function fnSchema(source,schema,name){
     await as(id(101));
     const revoked=(await db.query('select public.qg_shop_revoke_rider($1) result',[id(21)])).rows[0].result;
     eq(revoked.status,'revoked','shop can revoke Rider access');
+    await as(id(103));
     const revokedRoster=(await db.query('select public.qg_rider_shop_memberships() result')).rows[0].result;
     eq(revokedRoster[0].status,'revoked','Rider roster retains the revoked membership state');
     ok(Boolean(revokedRoster[0].last_revoked_at),'Rider roster preserves the revocation boundary for existing assigned work');
