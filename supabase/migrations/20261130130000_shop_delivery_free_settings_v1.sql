@@ -154,3 +154,56 @@ revoke all on function public.queuego_shop_delivery_save_settings(boolean,numeri
 grant execute on function public.queuego_shop_delivery_settings() to authenticated;
 grant execute on function public.queuego_shop_delivery_save_settings(boolean,numeric,numeric) to authenticated;
 revoke all on function public.queuego_shop_delivery_funding_guard() from public,anon,authenticated;
+
+
+create or replace function public.queuego_shop_delivery_report()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path=public,pg_temp
+as $$
+declare
+  v_user uuid:=public.get_my_user_id();
+  v_shop uuid;
+begin
+  if auth.uid() is null or v_user is null or public.get_my_role()<>'shop' then
+    raise exception 'shop login required';
+  end if;
+  select s.id into v_shop
+  from public.shop_profiles s
+  where s.user_id=v_user and s.status='active'
+    and s.onboarding_status='approved' and s.archived_at is null
+  order by s.created_at desc limit 1;
+  if v_shop is null then raise exception 'approved active shop unavailable'; end if;
+
+  return jsonb_build_object(
+    'shop_id',v_shop,
+    'orders',coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'order_id',q.order_id,'order_number',q.order_number,'status',q.status,
+        'rider_name',q.rider_name,'gp_rate',q.gp_rate_snapshot,
+        'gp_amount',q.platform_fee_snapshot,
+        'customer_delivery_fee',q.customer_delivery_fee_snapshot,
+        'shop_delivery_subsidy',q.shop_delivery_subsidy_snapshot,
+        'assigned_at',q.assigned_at
+      ) order by q.assigned_at desc)
+      from (
+        select a.order_id,o.order_number,o.status,
+          coalesce(r.rider_name,u.name,'Queue Rider') as rider_name,
+          a.gp_rate_snapshot,a.platform_fee_snapshot,
+          a.customer_delivery_fee_snapshot,a.shop_delivery_subsidy_snapshot,a.assigned_at
+        from public.shop_delivery_assignments a
+        join public.orders o on o.id=a.order_id
+        join public.rider_profiles r on r.id=a.rider_id
+        join public.users u on u.id=r.user_id
+        where a.shop_id=v_shop
+        order by a.assigned_at desc
+        limit 200
+      ) q
+    ),'[]'::jsonb)
+  );
+end $$;
+
+revoke all on function public.queuego_shop_delivery_report() from public,anon;
+grant execute on function public.queuego_shop_delivery_report() to authenticated;
