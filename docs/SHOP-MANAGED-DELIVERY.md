@@ -20,7 +20,7 @@
 | qg_rider_shop_invitations() | active Rider | Read invitations addressed to that Rider |
 | qg_rider_shop_invitation_action(uuid,boolean) | invited Rider | Accept or reject; same-decision retries are idempotent |
 | qg_shop_revoke_rider(uuid) | active shop | Revoke future assignment permission |
-| qg_shop_assign_orders(uuid,uuid,uuid[],boolean) | active shop | Idempotently assign 1–20 own orders to an accepted Rider |
+| qg_shop_assign_orders(uuid,uuid,uuid[],boolean) | active shop | Idempotently assign 1..configured-limit own orders to an accepted Rider (default 100; hard ceiling 500) |
 
 All RPCs are SECURITY DEFINER with a fixed search path, authenticated-only execution, and actor/role checks. Direct client INSERT/UPDATE/DELETE on the membership table is revoked. Membership SELECT RLS is limited to the owning shop, the associated Rider, or an active admin. The existing `orders_rider_select` policy is narrowed so merchant-source orders require the caller's Rider profile and a matching shop/Rider membership row; central assignments remain visible through the original rider_id rule. Membership status is deliberately not used for reads so already-assigned work stays visible during revocation or re-invitation. New assignments still require accepted status. The same unassigned-order predicate is added to `order_items`, `deliveries`, and `payments`, so a shop can inspect only its own QueueGo Delivery order details after a Rider accepts.
 
@@ -34,7 +34,7 @@ All RPCs are SECURITY DEFINER with a fixed search path, authenticated-only execu
 
 ## Important client integration still required
 
-This backend PR does not add Merchant UI controls or Rider invitation screens. The Merchant client must call the invite/roster/revoke/batch RPCs, and the existing Queue Rider client must surface qg_rider_shop_invitations() and call qg_rider_shop_invitation_action(). The current native Rider snapshot processes the current job sequentially (its existing active-order query is limited to five rows); this backend's 20-order batch is a queued assignment, not twenty simultaneous navigation routes. Do not describe it as multi-stop route optimization.
+This backend PR does not add Merchant UI controls or Rider invitation screens. The Merchant client must call the invite/roster/revoke/batch RPCs, and the existing Queue Rider client must surface qg_rider_shop_invitations() and call qg_rider_shop_invitation_action(). The current native Rider snapshot processes assigned jobs sequentially and its existing active-order query is limited to a five-row window. The backend queue defaults to 100 active orders and is configurable up to 500, but the existing Rider client must paginate/refresh that queue before all assigned jobs are visible in the UI. A batch is queued work, not simultaneous navigation routes; this feature does not change Route Bundle caps or claim multi-stop route optimization.
 
 ## Verification and release boundaries
 
