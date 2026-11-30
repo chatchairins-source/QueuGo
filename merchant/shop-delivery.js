@@ -1,7 +1,7 @@
 (()=> {
 'use strict';
 const MAX_BATCH=20;
-const state={data:null,settings:null,report:[],busy:false,loading:false,selectedOrderIds:new Set(),selectedMembershipId:''};
+const state={data:null,settings:null,report:[],reportTotals:{},busy:false,loading:false,selectedOrderIds:new Set(),selectedMembershipId:''};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=v=>Number(v||0).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
 const object=v=>Array.isArray(v)?(v[0]||{}):(v||{});
@@ -18,7 +18,7 @@ async function load(){
     rpc('queuego_shop_delivery_settings',{}),
     rpc('queuego_shop_delivery_report',{})
   ]);
-  state.data=object(data);state.settings=object(settings);state.report=Array.isArray(object(report).orders)?object(report).orders:[];
+  state.data=object(data);state.settings=object(settings);state.report=Array.isArray(object(report).orders)?object(report).orders:[];state.reportTotals=object(report).totals||{};
   const accepted=(state.data.riders||[]).filter(r=>r.status==='accepted');
   if(!accepted.some(r=>r.membership_id===state.selectedMembershipId))state.selectedMembershipId=accepted[0]?.membership_id||'';
   const ready=new Set((state.data.orders||[]).map(o=>String(o.order_id||o.id)));
@@ -32,7 +32,7 @@ function render(){
   const d=state.data||{},s=state.settings||{},riders=Array.isArray(d.riders)?d.riders:[],orders=Array.isArray(d.orders)?d.orders:[];
   const accepted=riders.filter(r=>r.status==='accepted'),pending=riders.filter(r=>r.status==='pending');
   const assigned=state.report;
-  const selected=assigned.reduce((sum,o)=>sum+Number(o.gp_amount||0),0),subsidy=assigned.reduce((sum,o)=>sum+Number(o.shop_delivery_subsidy||0),0);
+  const selected=Number(state.reportTotals.gp_amount??assigned.reduce((sum,o)=>sum+Number(o.gp_amount||0),0)),subsidy=Number(state.reportTotals.shop_delivery_subsidy??assigned.reduce((sum,o)=>sum+Number(o.shop_delivery_subsidy||0),0));
   let html='<div class="qgsd-head"><button type="button" class="qgm-iconbtn" onclick="location.hash=\'#pos\'">← POS</button><div><h2>จัดส่งโดยร้านค้า</h2><small>ใช้บัญชี Queue Rider เดิม · จำกัดสิทธิ์เฉพาะร้านนี้</small></div></div>';
   if(!s.delivery_enabled)html+='<div class="qgsd-alert">ร้านยังไม่ได้เปิด QueueGo Delivery กรุณาเปิด Delivery ในการตั้งค่าร้านก่อน</div>';
   html+='<section class="qgm-card qgsd-card"><h3>ตั้งค่าส่งฟรีโดยร้านรับภาระ</h3><p>กำหนดว่าออเดอร์ส่งฟรีแบบใดที่ร้านยอมรับ และวงเงินค่าส่งสูงสุดที่ร้านรับผิดชอบต่อออเดอร์</p>';
@@ -49,7 +49,7 @@ function render(){
   }).join(''):'<p class="qgsd-empty">ยังไม่มีออเดอร์ READY ที่ลูกค้าไม่เสียค่าส่งและมีค่าตอบแทนไรเดอร์</p>')+'</div>';
   html+='<button id="qgsd-assign" type="button" class="qgm-primary" '+(state.busy||!s.free_delivery_enabled||!state.selectedMembershipId||state.selectedOrderIds.size<1?'disabled':'')+'>มอบหมาย '+state.selectedOrderIds.size+' ออเดอร์ให้ไรเดอร์</button><p class="qgsd-note">ระบบตรวจสิทธิ์ร้าน/ไรเดอร์และเงื่อนไขทุกออเดอร์ซ้ำที่ Server ก่อนมอบหมาย การยกเลิกสิทธิ์หยุดงานใหม่ แต่ไม่ซ่อนงานที่ไรเดอร์รับไปแล้ว</p></section>';
   html+='<section class="qgm-card qgsd-card"><h3>สรุปบัญชีต่อออเดอร์ใน POS</h3><div class="qgsd-totals"><div><small>GP 10% ตาม snapshot</small><b>฿'+money(selected)+'</b></div><div><small>ร้านรับภาระค่าส่งตาม snapshot</small><b>฿'+money(subsidy)+'</b></div></div>';
-  html+='<p class="qgsd-note">แสดงยอดจากรายการจัดส่งที่ผูกกับ Order ID เดิม คำนวณ GP 10% แยกทีละออเดอร์ ไม่รวมเป็น GP ก้อนเดียว และไม่สร้างบัญชีรับ-จ่ายหรือ settlement ใหม่</p>';
+  html+='<p class="qgsd-note">ยอดรวมสะสมจาก snapshot ทุกออเดอร์; ตารางแสดงรายการล่าสุดไม่เกิน 200 ออเดอร์ คำนวณ GP 10% แยกทีละออเดอร์ ไม่สร้างบัญชีรับ-จ่ายหรือ settlement ใหม่</p>';
   html+='<div class="qgsd-assigned">'+(assigned.length?assigned.map(o=>'<article><div><b>'+esc(o.order_number||o.order_id)+'</b><small>'+esc(o.rider_name||'Queue Rider')+' · '+esc(o.status||'')+'</small></div><div><b>GP ฿'+money(o.gp_amount)+'</b><small>ร้านออกค่าส่ง ฿'+money(o.shop_delivery_subsidy)+'</small></div></article>').join(''):'<p class="qgsd-empty">ยังไม่มีออเดอร์ที่ร้านมอบหมาย</p>')+'</div></section>';
   window.qtShopLayout('จัดส่งโดยร้าน',html,'shop-profile');
   bind();
