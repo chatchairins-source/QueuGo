@@ -21,3 +21,10 @@
 .qg-sd-note{padding:9px 11px;border-radius:10px;background:#fff8e8}
 .qg-sd-foot{margin:0;padding:0 3px}
 @media(max-width:380px){.qg-sd-invite{flex-direction:column}.qg-sd-head h2{font-size:18px}}
+.qg-sd-setting-toggle{display:flex;align-items:center;gap:9px;margin-top:12px;padding:10px 11px;border:1px solid #edf0f3;border-radius:12px;background:#fcfcfd;font-size:13px;font-weight:750}
+.qg-sd-setting-toggle input{width:18px;height:18px;accent-color:#e6002d}
+.qg-sd-settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.qg-sd-field input{width:100%;min-width:0;border:1px solid #dfe2e7;border-radius:11px;padding:11px;background:#fff;color:#202329;font:inherit;font-weight:500}
+.qg-sd-save-settings{width:100%;min-height:42px;font-weight:750}
+.qg-sd-setting-help{display:block;margin-top:8px;color:#7b828b;font-size:11px;line-height:1.5}
+@media(max-width:520px){.qg-sd-settings-grid{grid-template-columns:1fr}}
