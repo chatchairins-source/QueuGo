@@ -45,9 +45,9 @@ function fnSchema(source,schema,name){
   };
   const count=async(sql,params=[])=>Number((await db.query(sql,params)).rows[0].n);
   const countPrivileged=async(sql,params=[])=>{
-    await db.exec('reset role');
+    await db.exec('reset role; set role service_role');
     const n=await count(sql,params);
-    await db.exec('set role authenticated');
+    await db.exec('reset role; set role authenticated');
     return n;
   };
 
@@ -108,6 +108,7 @@ function fnSchema(source,schema,name){
       "create policy payments_shop_select on public.payments for select to authenticated using (order_id in (select o.id from public.orders o join public.shop_profiles s on s.id=o.shop_id where s.user_id=public.get_my_user_id() and (o.sales_channel is distinct from 'QUEUEGO_DELIVERY' or (o.rider_id is not null and o.status not in ('pending','accepted','searching_rider')))));"+
       "grant usage on schema public,auth to authenticated,anon,service_role;"+
       "grant select on public.shop_profiles,public.rider_profiles,public.orders,public.order_items,public.deliveries,public.payments to authenticated;"+
+      "grant select on public.notifications,public.audit_logs to service_role;"+
       "grant update on public.orders,public.payments,public.deliveries to service_role;"
     );
 
