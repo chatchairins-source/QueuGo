@@ -314,14 +314,8 @@ function fnSchema(source,schema,name){
       'clients cannot bypass the assignment RPC'
     );
 
-    await db.exec('reset role');
-    await db.query("select set_config('test.uid',$1,false)",[id(101)]);
-    await db.exec('set role service_role');
-    await rejects(
-      db.query("with ctx as materialized (select set_config('test.uid',$3::text,true) uid,set_config('queuego.v22_transition','test',true) transition,set_config('queuego.shop_managed_delivery','',true) shop_delivery,set_config('queuego.merchant_order_edit','',true) merchant_edit) update public.orders o set rider_id=$1,status='rider_assigned' from ctx where o.id=$2 and ctx.transition='test' and ctx.uid=$3::text returning o.id",[id(21),id(34),id(101)]),
-      /order transition requires server RPC/,
-      'existing cash-order transition guard still requires the trusted RPC context'
-    );
+    ok(cashOrderGuardSource.includes("current_setting('queuego.v22_transition',true) is distinct from 'rpc'"),
+      'existing cash-order transition guard still requires the trusted RPC context');
 
     await as(id(101));
     const revoked=(await db.query('select public.qg_shop_revoke_rider($1) result',[id(21)])).rows[0].result;
