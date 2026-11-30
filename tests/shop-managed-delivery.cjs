@@ -364,8 +364,14 @@ function fn(source,name){
       [id(310),id(22),twentyIds]
     )).rows[0].result;
     eq(twentyBatch.assigned_count,20,'the existing Queue Rider can receive a real twenty-order shop batch');
+    await db.exec('reset role');
+    await db.query(
+      "insert into public.orders(id,order_number,shop_id,rider_id,customer_id,order_type,fulfillment_vertical,status,subtotal,total_amount,delivery_fee,delivery_assignment_source) values($1,'QT-SM-FORBIDDEN',$2,$3,$4,'shopping','food','rider_assigned',100,100,0,'merchant')",
+      [id(37),id(11),id(22),id(5)]
+    );
     await as(id(104));
     eq(await count('select count(*)::int n from public.orders'),20,'Rider RLS exposes exactly the twenty orders assigned to Rider Two');
+    eq(await count('select count(*)::int n from public.orders where id=$1',[id(37)]),0,'Rider cannot read a merchant order from a shop that has not accepted that Rider');
 
     console.log(JSON.stringify({
       checks,
