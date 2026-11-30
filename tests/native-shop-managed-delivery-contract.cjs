@@ -20,10 +20,10 @@ const riderProfile = read('native-android/rider/src/main/java/com/queuego/rider/
 const nativeWorkflow = read('.github/workflows/native-shop-managed-delivery.yml');
 
 const eventBlock = event => {
-  const marker = `  ${event}:\\n`;
+  const marker = `  ${event}:`;
   const start = nativeWorkflow.indexOf(marker);
   assert(start >= 0, `Native CI must define the ${event} event`);
-  const endMarker = event === 'push' ? '\\n  pull_request:\\n' : '\\npermissions:\\n';
+  const endMarker = event === 'push' ? '  pull_request:' : 'permissions:';
   const end = nativeWorkflow.indexOf(endMarker, start + marker.length);
   assert(end > start, `Native CI must close the ${event} event block`);
   return nativeWorkflow.slice(start, end);
