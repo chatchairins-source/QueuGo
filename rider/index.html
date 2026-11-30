@@ -1799,6 +1799,8 @@ function riderEarning(o){
   // Product/order cash is not rider income. For a Market Trip the authoritative
   // rider income is the parent delivery fee + multi-shop rider bonus.
   if(Number.isFinite(Number(o?._marketRiderEarning)))return Number(o._marketRiderEarning);
+  // Store-funded free delivery changes the customer's fee, not the Rider's per-order payout.
+  if(o?.merchant_delivery_funded===true&&o?.rider_delivery_payout!=null&&Number.isFinite(Number(o.rider_delivery_payout)))return Number(o.rider_delivery_payout);
   if(Number.isFinite(Number(o?._poolDeliveryFee)))return Number(o._poolDeliveryFee);
   return (Number(o?.delivery_fee ?? o?.rider_fee ?? 0)||0)+(Number(o?.rider_multi_shop_bonus||0)||0);
 }
