@@ -71,7 +71,7 @@
     }).join('');
     const riderOptions=accepted.map(r=>'<option value="'+esc(r.rider_id)+'" '+(String(selectedRider)===String(r.rider_id)?'selected':'')+'>'+esc(r.rider_name||'Queue Rider')+' · '+esc(r.phone||'')+'</option>').join('');
     const error=state.error?'<p class="qg-sd-error" role="alert">'+esc(state.error)+'</p>':'';
-    const pending=state.pendingRequest?'<p class="qg-sd-note" role="status">มีคำขอมอบหมายที่รอการยืนยัน ระบบจะใช้รหัสคำขอเดิมเมื่อกดตรวจผลอีกครั้ง</p>':'';
+    const pending=state.pendingRequest?'<p class="qg-sd-note" role="status">มีคำขอมอบหมายที่รอการยืนยัน ระบบจะใช้รหัสคำขอเดิมของแต่ละชุดเมื่อกดตรวจผลอีกครั้ง</p>':'';
     const html='<div class="qg-shop-delivery-page">'+
       '<div class="qg-sd-head"><div><h2>จัดส่งโดยร้าน</h2><p>เชิญไรเดอร์ Queue Rider ที่มีบัญชีอยู่แล้ว และมอบหมายออเดอร์ของร้านให้ทำงานตามคิวเดิม</p></div>'+
       '<button type="button" class="qg-sd-quiet" onclick="qgShopDeliveryRefresh()" '+(state.busy?'disabled':'')+'>โหลดใหม่</button></div>'+
