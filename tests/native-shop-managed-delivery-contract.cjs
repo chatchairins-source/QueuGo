@@ -83,8 +83,8 @@ assert(!riderApi.includes('/rest/v1/shop_rider_memberships?select=shop_id,status
 assert(!riderApi.includes('/rest/v1/shop_profiles?select=id,shop_name'), 'Rider must not depend on shop_profiles SELECT access to render shop labels');
 assert(riderApi.includes('"qg_rider_shop_invitation_action"'), 'Queue Rider must accept or reject the exact membership invitation');
 assert(riderApi.includes('delivery_assignment_source=eq.merchant'), 'Rider profile list must query only merchant-assigned work');
-assert(riderApi.includes('shop_rider_memberships?select=shop_id,status&rider_id=eq.'), 'Rider must read its own membership states to retain labels after revocation and re-invitation');
-assert(riderApi.includes('membershipEntries.filter { it.second == "accepted" }'), 'only accepted memberships are shown as active shops');
+assert(riderApi.includes('membershipEntries.associate { it.shopId to it.shopName }'), 'Rider must retain all own membership labels, including revoked, for already-assigned deliveries');
+assert(riderApi.includes('membershipEntries.filter { it.status == "accepted" }'), 'only accepted memberships are shown as active shops');
 assert(riderApi.includes('&offset=$offset'), 'Rider profile must paginate its RLS-scoped assigned queue');
 assert(riderApi.includes('rider_id=eq.'), 'Rider order read must be filtered to the authenticated Rider profile');
 assert(riderUi.includes('RiderShopDeliverySection('), 'existing Queue Rider profile must host invitations');
