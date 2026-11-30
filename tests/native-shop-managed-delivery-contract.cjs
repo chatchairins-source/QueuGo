@@ -51,6 +51,10 @@ assert(merchant.includes('merchantShopDeliveryRequestFingerprint'), 'batch retri
 assert(merchant.includes('orderIds.distinct().sorted()'), 'batch retry fingerprint must be stable regardless of selection order');
 assert(merchant.includes('rememberSaveable(auth.user.id, shop.id)'), 'pending assignment idempotency must survive Android activity/process recreation');
 assert(merchant.includes('pendingRequestFingerprint == fingerprint'), 'a changed batch payload must receive a new idempotency key');
+assert(merchant.includes('merchantShopDeliveryRequestPayload(pendingRequestFingerprint)'), 'a process-restored pending request must recover its exact rider/order/funding payload');
+assert(merchant.includes('if (pendingRequestId == null) {'), 'periodic refresh must preserve the original selection while a receipt is unresolved');
+assert(merchant.includes('pendingRequestId == null && eligible'), 'order selection must remain locked until the pending receipt is replayed or resolved');
+assert(merchant.includes('ลองยืนยันคำขอเดิม'), 'the Merchant UI must expose an exact-payload retry after an ambiguous network result');
 assert(merchant.includes('normalizedOrderIds.chunked(500)'), 'Native Merchant must chunk large selections into retry-safe server batches');
 assert(merchant.includes('offset=$offset'), 'Native Merchant must paginate unassigned and assigned order reads');
 assert(!merchant.includes('selectedOrderIds.intersect(selectableIds).take(20)') && !merchant.includes('selectedOrderIds.size >= (state?.batchLimit'), 'Native Merchant must not impose a 20-order selection cap');
