@@ -30,6 +30,12 @@ function fn(source,name){
     await db.exec('set role authenticated');
   };
   const count=async(sql,params=[])=>Number((await db.query(sql,params)).rows[0].n);
+  const countPrivileged=async(sql,params=[])=>{
+    await db.exec('reset role');
+    const n=await count(sql,params);
+    await db.exec('set role authenticated');
+    return n;
+  };
 
   try{
     const bootstrap=[
@@ -126,7 +132,7 @@ function fn(source,name){
     const invited=(await db.query('select public.qg_shop_invite_rider($1) result',['081-000-0001'])).rows[0].result;
     eq(invited.status,'pending','shop can invite an existing active Rider by phone');
     eq(invited.rider_id,id(21),'invite resolves the existing Rider profile');
-    eq(await count('select count(*)::int n from public.notifications where user_id=$1',[id(3)]),1,'Rider gets one invitation notification');
+    eq(await countPrivileged('select count(*)::int n from public.notifications where user_id=$1',[id(3)]),1,'Rider gets one invitation notification');
 
     const shopRoster=(await db.query('select public.qg_shop_rider_memberships() result')).rows[0].result;
     eq(shopRoster.length,1,'shop roster is scoped to the current shop');
@@ -148,7 +154,7 @@ function fn(source,name){
     eq(accepted.status,'accepted','Rider accepts invitation from the existing QueueGo account');
     const acceptedReplay=(await db.query('select public.qg_rider_shop_invitation_action($1,true) result',[invited.membership_id])).rows[0].result;
     eq(acceptedReplay.replayed,true,'same Rider acceptance can be safely retried');
-    eq(await count('select count(*)::int n from public.notifications where user_id=$1',[id(1)]),1,'shop receives one acceptance notification');
+    eq(await countPrivileged('select count(*)::int n from public.notifications where user_id=$1',[id(1)]),1,'shop receives one acceptance notification');
 
     await as(id(102));
     const shopTwoInvite=(await db.query('select public.qg_shop_invite_rider($1) result',['0810000002'])).rows[0].result;
@@ -200,8 +206,8 @@ function fn(source,name){
 
     eq((await db.query('select amount::float8 from public.payments where order_id=$1',[id(31)])).rows[0].amount,100,'only pending payment amount is repriced');
     eq((await db.query('select delivery_fee::float8 from public.deliveries where order_id=$1',[id(31)])).rows[0].delivery_fee,0,'delivery record matches customer zero-fee snapshot');
-    eq(await count("select count(*)::int n from public.audit_logs where action='merchant_rider_assign_order'"),2,'one audit entry is written per order');
-    eq(await count("select count(*)::int n from public.notifications where user_id=$1 and type='order'",[id(3)]),2,'Rider gets one assignment notification per order');
+    eq(await countPrivileged("select count(*)::int n from public.audit_logs where action='merchant_rider_assign_order'"),2,'one audit entry is written per order');
+    eq(await countPrivileged("select count(*)::int n from public.notifications where user_id=$1 and type='order'",[id(3)]),2,'Rider gets one assignment notification per order');
 
     const replay=(await db.query(
       'select public.qg_shop_assign_orders($1,$2,$3::uuid[],true) result',
