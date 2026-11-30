@@ -51,12 +51,18 @@ declare
   v_accepted_at timestamptz;
   v_membership_status text;
 begin
-  if tg_op='UPDATE' then
-    if new.rider_id is not distinct from old.rider_id
-       and new.delivery_assignment_source is not distinct from old.delivery_assignment_source
-       and new.merchant_rider_membership_accepted_at is not distinct from old.merchant_rider_membership_accepted_at then
-      return new;
+  if tg_op='UPDATE' and old.delivery_assignment_source='merchant' then
+    -- Once assigned by a shop, the Rider, source, assignment timestamp and
+    -- membership epoch are immutable. In particular, do not let a privileged
+    -- stale-row repair retimestamp an assignment into the pre-revocation window
+    -- or stamp it with a later accepted epoch after re-invitation.
+    if new.rider_id is distinct from old.rider_id
+       or new.delivery_assignment_source is distinct from old.delivery_assignment_source
+       or new.rider_assigned_at is distinct from old.rider_assigned_at
+       or new.merchant_rider_membership_accepted_at is distinct from old.merchant_rider_membership_accepted_at then
+      raise exception 'merchant assignment fields are immutable after assignment';
     end if;
+    return new;
   end if;
 
   if new.delivery_assignment_source is distinct from 'merchant' then
@@ -100,7 +106,7 @@ for each row execute function qg_private.capture_shop_rider_membership_epoch();
 
 drop trigger if exists orders_shop_rider_membership_epoch_update_guard on public.orders;
 create trigger orders_shop_rider_membership_epoch_update_guard
-before update of rider_id,delivery_assignment_source,merchant_rider_membership_accepted_at
+before update of rider_id,delivery_assignment_source,rider_assigned_at,merchant_rider_membership_accepted_at
 on public.orders
 for each row execute function qg_private.capture_shop_rider_membership_epoch();
 
