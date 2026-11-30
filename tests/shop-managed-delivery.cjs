@@ -281,8 +281,8 @@ function fnSchema(source,schema,name){
       [id(302),id(21),[id(31),id(32)]]
     )).rows[0].result;
     eq(replay.replayed,true,'same request id and normalized payload is idempotent');
-    eq(await count("select count(*)::int n from public.audit_logs where action='merchant_rider_assign_order'"),2,'retry does not duplicate per-order audit');
-    eq(await count("select count(*)::int n from public.notifications where user_id=$1 and type='order'",[id(3)]),2,'retry does not duplicate notifications');
+    eq(await countPrivileged("select count(*)::int n from public.audit_logs where action='merchant_rider_assign_order'"),2,'retry does not duplicate per-order audit');
+    eq(await countPrivileged("select count(*)::int n from public.notifications where user_id=$1 and type='order'",[id(3)]),2,'retry does not duplicate notifications');
     await rejects(
       db.query('select public.qg_shop_assign_orders($1,$2,$3::uuid[],false)',[id(302),id(21),[id(31),id(32)]]),
       /request id already in use/,
