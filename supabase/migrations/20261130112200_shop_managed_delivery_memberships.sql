@@ -24,6 +24,11 @@ begin
      or to_regprocedure('public.is_active_admin()') is null then
     raise exception 'QueueGo identity/admin helpers are missing';
   end if;
+  if not exists (select 1 from pg_policies where schemaname='public' and tablename='order_items' and policyname='order_items_shop_select')
+     or not exists (select 1 from pg_policies where schemaname='public' and tablename='deliveries' and policyname='deliveries_shop_select')
+     or not exists (select 1 from pg_policies where schemaname='public' and tablename='payments' and policyname='payments_shop_select') then
+    raise exception 'existing shop order-detail RLS policies are required';
+  end if;
   if not exists (
     select 1 from information_schema.columns
     where table_schema='public' and table_name='orders' and column_name='rider_delivery_payout'
@@ -181,32 +186,10 @@ grant execute on function qg_private.shop_can_view_unassigned_delivery(uuid) to 
 -- the related detail rows needed to dispatch them. Existing rider-first
 -- policies remain unchanged for shops without an accepted Rider.
 alter table public.orders enable row level security;
-alter table public.order_items enable row level security;
-alter table public.deliveries enable row level security;
-alter table public.payments enable row level security;
-
 drop policy if exists shop_managed_unassigned_delivery_orders_select on public.orders;
 create policy shop_managed_unassigned_delivery_orders_select
   on public.orders for select to authenticated
   using (qg_private.shop_can_view_unassigned_delivery(id));
-
-drop policy if exists shop_managed_unassigned_delivery_items_select on public.order_items;
-create policy shop_managed_unassigned_delivery_items_select
-  on public.order_items for select to authenticated
-  using (qg_private.shop_can_view_unassigned_delivery(order_id));
-
-drop policy if exists shop_managed_unassigned_delivery_deliveries_select on public.deliveries;
-create policy shop_managed_unassigned_delivery_deliveries_select
-  on public.deliveries for select to authenticated
-  using (qg_private.shop_can_view_unassigned_delivery(order_id));
-
-drop policy if exists shop_managed_unassigned_delivery_payments_select on public.payments;
-create policy shop_managed_unassigned_delivery_payments_select
-  on public.payments for select to authenticated
-  using (
-    qg_private.shop_can_view_unassigned_delivery(order_id)
-    and lower(coalesce(status,'')) in ('pending','unpaid','created','awaiting_payment')
-  );
 
 comment on table public.shop_rider_memberships is
   'One shop/rider relationship. Pending is an invitation; accepted grants future merchant assignment; revoked blocks future assignment but does not strand already assigned orders.';
