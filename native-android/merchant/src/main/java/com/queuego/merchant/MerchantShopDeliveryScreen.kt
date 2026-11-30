@@ -109,6 +109,42 @@ internal fun merchantShopDeliveryRequestFingerprint(
     append(storeFundedFreeDelivery)
 }
 
+internal data class MerchantShopDeliveryRequestPayload(
+    val riderId: String,
+    val orderIds: List<String>,
+    val storeFundedFreeDelivery: Boolean
+)
+
+/**
+ * The persisted fingerprint is also the minimal durable retry payload. It lets
+ * an Android process recreated after an ambiguous network result replay the
+ * exact same idempotent batch without depending on transient Compose state.
+ */
+internal fun merchantShopDeliveryRequestPayload(
+    fingerprint: String?
+): MerchantShopDeliveryRequestPayload? {
+    val parts = fingerprint?.split('|', limit = 3) ?: return null
+    if (parts.size != 3) return null
+    val riderId = parts[0].trim()
+    val orderIds = parts[1].split(',').filter { it.isNotBlank() }
+    val storeFundedFreeDelivery = when (parts[2]) {
+        "true" -> true
+        "false" -> false
+        else -> return null
+    }
+    if (riderId.isBlank() || orderIds.isEmpty()) return null
+    val payload = MerchantShopDeliveryRequestPayload(
+        riderId = riderId,
+        orderIds = orderIds,
+        storeFundedFreeDelivery = storeFundedFreeDelivery
+    )
+    return payload.takeIf {
+        merchantShopDeliveryRequestFingerprint(
+            it.riderId, it.orderIds, it.storeFundedFreeDelivery
+        ) == fingerprint
+    }
+}
+
 internal class MerchantShopDeliveryApi(
     private val http: QueueGoNativeApi = QueueGoNativeApi()
 ) {
@@ -336,7 +372,12 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
             val selectableIds = state?.readyOrders.orEmpty()
                 .filter { it.selectable && (!storeFundedFreeDelivery || it.paymentCanBeRepriced) }
                 .map { it.id }.toSet()
-            selectedOrderIds = selectedOrderIds.intersect(selectableIds)
+            // Keep the exact original selection while a request receipt is unresolved.
+            // Retrying the same idempotency key must replay even if the first attempt
+            // already assigned some/all orders before the client lost the response.
+            if (pendingRequestId == null) {
+                selectedOrderIds = selectedOrderIds.intersect(selectableIds)
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -563,7 +604,7 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                         RadioButton(
                             selected = selectedRiderId == rider.riderId,
                             onClick = { selectedRiderId = rider.riderId },
-                            enabled = !busy
+                            enabled = !busy && pendingRequestId == null
                         )
                         Text(rider.name + (rider.phone?.let { " · " + it } ?: ""))
                     }
@@ -624,7 +665,7 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                                     selectedOrderIds + order.id
                                 } else selectedOrderIds - order.id
                             },
-                            enabled = !busy && eligible
+                            enabled = !busy && pendingRequestId == null && eligible
                         )
                         Column(Modifier.weight(1f)) {
                             Text("ออเดอร์ " + order.number, fontWeight = FontWeight.SemiBold)
@@ -666,26 +707,66 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                     )
                 }
 
+                val pendingPayload = merchantShopDeliveryRequestPayload(pendingRequestFingerprint)
+                val hasPendingRequest = pendingRequestId != null
+                val canSubmitBatch = if (hasPendingRequest) {
+                    // A replay is authorized by the existing receipt and must not
+                    // depend on current POS/settings/rider controls being unchanged.
+                    pendingPayload != null
+                } else {
+                    shop.deliveryEnabled && selectedRiderId.isNotBlank() &&
+                        selectedOrderIds.isNotEmpty() &&
+                        (!storeFundedFreeDelivery || (policyReady && freeEligible))
+                }
+                if (hasPendingRequest) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        if (pendingPayload != null) {
+                            "มีคำขอมอบหมายเดิม ${pendingPayload.orderIds.size} ออเดอร์ที่ยังไม่ได้รับการยืนยัน " +
+                                "กดปุ่มด้านล่างเพื่อส่งคำขอเดิมซ้ำด้วยรหัสเดิม ระบบจะคืนผลเดิมหากบันทึกสำเร็จแล้ว"
+                        } else {
+                            "ข้อมูลคำขอมอบหมายเดิมไม่สมบูรณ์ จึงปิดการส่งคำขอใหม่เพื่อป้องกันการมอบหมายซ้ำ"
+                        },
+                        color = if (pendingPayload != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
                 Spacer(Modifier.height(8.dp))
                 Button(
-                    enabled = !busy && shop.deliveryEnabled && selectedRiderId.isNotBlank() &&
-                        selectedOrderIds.isNotEmpty() && (!storeFundedFreeDelivery || (policyReady && freeEligible)),
+                    enabled = !busy && canSubmitBatch,
                     onClick = {
-                        val ids = selectedOrderIds.sorted()
-                        val fingerprint = merchantShopDeliveryRequestFingerprint(
-                            selectedRiderId,
-                            ids,
-                            storeFundedFreeDelivery
-                        )
-                        val requestId = if (pendingRequestId != null && pendingRequestFingerprint == fingerprint) {
-                            pendingRequestId!!
+                        val existingRequestId = pendingRequestId
+                        val payload = if (existingRequestId != null) {
+                            pendingPayload ?: run {
+                                error = "ไม่สามารถกู้คืนข้อมูลคำขอเดิมได้ กรุณาให้ QA ตรวจสอบก่อนส่งคำขอใหม่"
+                                return@Button
+                            }
                         } else {
-                            UUID.randomUUID().toString()
+                            val ids = selectedOrderIds.sorted()
+                            if (selectedRiderId.isBlank() || ids.isEmpty()) {
+                                error = "กรุณาเลือกไรเดอร์และออเดอร์ก่อนมอบหมาย"
+                                return@Button
+                            }
+                            MerchantShopDeliveryRequestPayload(
+                                riderId = selectedRiderId,
+                                orderIds = ids,
+                                storeFundedFreeDelivery = storeFundedFreeDelivery
+                            )
                         }
-                        pendingRequestId = requestId
-                        pendingRequestFingerprint = fingerprint
-                        mutate("มอบหมาย " + ids.size + " ออเดอร์แล้ว · GP แยกรายออเดอร์") {
-                            api.assign(auth, requestId, selectedRiderId, ids, storeFundedFreeDelivery)
+                        val requestId = existingRequestId ?: UUID.randomUUID().toString().also { id ->
+                            pendingRequestId = id
+                            pendingRequestFingerprint = merchantShopDeliveryRequestFingerprint(
+                                payload.riderId, payload.orderIds, payload.storeFundedFreeDelivery
+                            )
+                        }
+                        mutate("มอบหมาย " + payload.orderIds.size + " ออเดอร์แล้ว · GP แยกรายออเดอร์") {
+                            api.assign(
+                                auth,
+                                requestId,
+                                payload.riderId,
+                                payload.orderIds,
+                                payload.storeFundedFreeDelivery
+                            )
                             if (pendingRequestId == requestId) {
                                 pendingRequestId = null
                                 pendingRequestFingerprint = null
@@ -693,7 +774,15 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                             selectedOrderIds = emptySet()
                         }
                     }
-                ) { Text("มอบหมาย " + selectedOrderIds.size + " ออเดอร์") }
+                ) {
+                    Text(
+                        if (hasPendingRequest) {
+                            "ลองยืนยันคำขอเดิม (${pendingPayload?.orderIds?.size ?: 0} ออเดอร์)"
+                        } else {
+                            "มอบหมาย " + selectedOrderIds.size + " ออเดอร์"
+                        }
+                    )
+                }
                 Text(
                     "GP 10% ใช้ snapshot เดิมของแต่ละออเดอร์ ไม่รวมยอดเป็นก้อนเดียว · ไม่มีการชำระเงินจริง",
                     color = QgMuted,
