@@ -111,6 +111,7 @@ create policy shop_rider_memberships_participant_read
       select 1 from public.rider_profiles rp
       where rp.id=shop_rider_memberships.rider_id
         and rp.user_id=public.get_my_user_id()
+        and rp.status='active'
     )
     or public.is_active_admin()
   );
@@ -133,6 +134,7 @@ create policy shop_managed_rider_assigned_orders_select
     and rider_id in (
       select rp.id from public.rider_profiles rp
       where rp.user_id=public.get_my_user_id()
+        and rp.status='active'
     )
     and exists (
       select 1 from public.shop_rider_memberships m
