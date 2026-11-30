@@ -21,7 +21,7 @@ assert.doesNotMatch(web,/localStorage|sessionStorage/,'Web must not persist auth
 assert(index.includes("case'shop-delivery':return typeof qgRenderShopDelivery==='function'?qgRenderShopDelivery()"),'Merchant route must expose the page');
 assert(index.includes('shop-delivery.js')&&index.includes('shop-delivery.css'),'Merchant page must load the dedicated module');
 assert(index.includes('ไรเดอร์ของร้าน · จัดส่งเอง'),'Merchant settings must link to shop delivery');
-assert(pos.includes("location.hash='#shop-delivery'")&&pos.includes('จัดส่งโดยร้าน'),'Existing POS navigation must expose the delivery module');
+assert(pos.includes('state.owner?')&&pos.includes('qg-pos-shop-delivery')&&pos.includes('จัดส่งโดยร้าน'),'Existing POS navigation must expose the delivery module only to the shop owner');
 assert(pos.includes('shopDeliveryReportPanel()')&&pos.includes('qg-pos-shop-delivery-summary')&&pos.includes('window.qgPosShopDeliverySummary')&&pos.includes('queuego_shop_delivery_report'),'Existing POS reports must show per-order delivery GP and subsidy snapshots');
 assert(css.includes('.qgsd-order')&&css.includes('.qgsd-totals'),'Mobile Web UI styles must exist');
 for(const field of ['shop_delivery_free_enabled','shop_delivery_free_minimum_order','shop_delivery_free_max_subsidy'])assert(sql.includes(field),'Settings migration missing '+field);
