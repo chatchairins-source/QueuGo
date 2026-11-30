@@ -109,12 +109,20 @@ jobs:
           path: artifacts/rider-authenticated-review/status.json
           retention-days: 7
 
+
+  skip-production-review:
+    if: github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'work-native-shop-managed-delivery-canonical-v4-20261201' || github.event.pull_request.head.ref == 'fix/shop-delivery-customer-identity-guard-20261201')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Keep shop-managed feature QA isolated from Production
+        run: echo "Native shop-managed delivery uses source-contract and isolated CI; Production authenticated FCM capture is intentionally skipped."
+
   capture:
     concurrency:
       group: queuego-authenticated-review-accounts
       cancel-in-progress: false
-    needs: credential-check
-    if: needs.credential-check.outputs.ready == 'true' && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || github.event_name == 'workflow_dispatch' || github.ref_name == 'work-native-rider-auth-review-20261024' || github.ref_name == 'work-rider-diagnostics-visual-gate-20261102' || (github.ref_name == 'work-native-web-parity-20261026' && contains(github.event.head_commit.message, '[authenticated-review]')) || ((github.ref_name == 'work-native-pos-tax-foundation-20261029' || github.ref_name == 'work-native-rider-nav-unified-offline-20261030' || github.ref_name == 'fix-rider-invalid-step-metrics-20261106') && contains(github.event.head_commit.message, '[merchant-visual-review]')))
+    needs: [credential-check, skip-production-review]
+    if: always() && needs.credential-check.outputs.ready == 'true' && needs.skip-production-review.result == 'skipped' && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || github.event_name == 'workflow_dispatch' || github.ref_name == 'work-native-rider-auth-review-20261024' || github.ref_name == 'work-rider-diagnostics-visual-gate-20261102' || (github.ref_name == 'work-native-web-parity-20261026' && contains(github.event.head_commit.message, '[authenticated-review]')) || ((github.ref_name == 'work-native-pos-tax-foundation-20261029' || github.ref_name == 'work-native-rider-nav-unified-offline-20261030' || github.ref_name == 'fix-rider-invalid-step-metrics-20261106') && contains(github.event.head_commit.message, '[merchant-visual-review]'))) && github.event.pull_request.head.ref != 'work-native-shop-managed-delivery-canonical-v4-20261201' && github.event.pull_request.head.ref != 'fix/shop-delivery-customer-identity-guard-20261201'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
