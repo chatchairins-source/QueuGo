@@ -1,0 +1,35 @@
+name: Shop-managed Delivery Cash Guard ACL
+on:
+  push:
+    branches:
+      - 'fix/**'
+  pull_request:
+    branches:
+      - main
+      - feature/shop-managed-delivery-backend-20261130
+    paths:
+      - 'supabase/migrations/*shop_managed*'
+      - 'supabase/migrations/*cash_guard*'
+      - 'tests/shop-managed-delivery.cjs'
+      - '.github/workflows/shop-managed-cash-guard-acl.yml'
+permissions:
+  contents: read
+concurrency:
+  group: shop-managed-cash-guard-acl-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  pglite-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Run isolated shop-managed delivery and cash-guard ACL regression
+        run: node tests/shop-managed-delivery.cjs
