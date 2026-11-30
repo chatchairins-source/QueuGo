@@ -484,7 +484,7 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                             settingsDraftDirty = true
                             storeFundedFreeDelivery = false
                         },
-                        enabled = !busy
+                        enabled = !busy && pendingRequestId == null
                     )
                     Text("เปิดใช้งานร้านออกค่าส่งแทนลูกค้า")
                 }
@@ -498,7 +498,7 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("ยอดสั่งซื้อขั้นต่ำ (บาท)") },
                     singleLine = true,
-                    enabled = !busy
+                    enabled = !busy && pendingRequestId == null
                 )
                 OutlinedTextField(
                     value = freeDeliveryMaxSubsidy,
@@ -511,10 +511,10 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                     label = { Text("วงเงินอุดหนุนสูงสุดต่อออเดอร์ (บาท)") },
                     placeholder = { Text("เว้นว่าง = ไม่จำกัด") },
                     singleLine = true,
-                    enabled = !busy
+                    enabled = !busy && pendingRequestId == null
                 )
                 Button(
-                    enabled = !busy,
+                    enabled = !busy && pendingRequestId == null,
                     onClick = {
                         val minimum = freeDeliveryMinimum.trim().toDoubleOrNull()
                         val capText = freeDeliveryMaxSubsidy.trim()
@@ -590,7 +590,7 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                                 selectedOrderIds = selectedOrderIds.intersect(eligible)
                             }
                         },
-                        enabled = !busy && policyReady && selectedOrderIds.isNotEmpty()
+                        enabled = !busy && pendingRequestId == null && policyReady && selectedOrderIds.isNotEmpty()
                     )
                     Column(Modifier.weight(1f)) {
                         Text("ร้านสนับสนุนค่าส่ง ลูกค้าจ่ายค่าส่ง 0 บาท", fontWeight = FontWeight.SemiBold)
