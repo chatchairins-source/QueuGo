@@ -545,6 +545,15 @@ function fnSchema(source,schema,name){
       /merchant assignment fields are immutable after assignment/,
       'a stale merchant assignment cannot be stamped with a later accepted membership epoch'
     );
+    const shopRebindError=await db.query(
+      "update public.orders set shop_id=$1 where id=$2",
+      [id(12),id(9002)]
+    ).then(()=>null,error=>error);
+    ok(Boolean(shopRebindError),'a stale merchant assignment cannot be moved into another shop');
+    ok(
+      /(merchant assignment fields are immutable after assignment|shop-managed delivery snapshot requires authoritative RPC)/.test(String(shopRebindError?.message||'')),
+      'cross-shop reassignment is rejected by the membership-epoch or existing cash-order guard; actual error: '+String(shopRebindError?.message||'no error')
+    );
     const sourceReclassifyError=await db.query(
       "update public.orders set delivery_assignment_source='central',merchant_rider_membership_accepted_at=null where id=$1",
       [id(9002)]
