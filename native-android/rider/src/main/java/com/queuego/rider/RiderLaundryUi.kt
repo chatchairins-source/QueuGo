@@ -203,7 +203,8 @@ internal fun RiderLaundryPoolCard(
 internal fun RiderLaundryInvites(
     invites: List<RiderLaundryInvite>,
     busy: Boolean,
-    onAction: (RiderLaundryInvite, Boolean) -> Unit
+    onAction: (RiderLaundryInvite, Boolean) -> Unit,
+    title: String = "คำเชิญงานฝากซัก"
 ) {
     if (invites.isEmpty()) return
     Column(Modifier.fillMaxWidth().padding(top = 10.dp)) {
@@ -215,7 +216,7 @@ internal fun RiderLaundryInvites(
                 border = BorderStroke(1.dp, Color(0xFFEEE6E8))
             ) {
                 Column(Modifier.padding(12.dp)) {
-                    Text("คำเชิญงานฝากซัก", fontSize = 11.sp, fontWeight = FontWeight.Black)
+                    Text(title, fontSize = 11.sp, fontWeight = FontWeight.Black)
                     Text(invite.shopName.ifBlank { invite.hubName }, color = QgMuted, fontSize = 9.sp)
                     Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         Button(
