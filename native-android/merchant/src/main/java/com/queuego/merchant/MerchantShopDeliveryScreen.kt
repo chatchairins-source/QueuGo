@@ -1,0 +1,534 @@
+package com.queuego.merchant
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.queuego.shared.NativeAuth
+import com.queuego.shared.QgMuted
+import com.queuego.shared.QueueGoNativeApi
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.Locale
+import java.util.UUID
+import kotlin.math.abs
+
+internal data class MerchantShopRiderMember(
+    val membershipId: String,
+    val riderId: String,
+    val name: String,
+    val phone: String?,
+    val status: String
+)
+
+internal data class MerchantShopDeliveryOrder(
+    val id: String,
+    val number: String,
+    val status: String,
+    val subtotal: Double,
+    val deliveryFee: Double,
+    val riderPayout: Double,
+    val gpRate: Double,
+    val gpAmount: Double,
+    val paymentStatus: String
+) {
+    val gpSnapshotValid: Boolean
+        get() = abs(gpRate - 10.0) < 0.0001 &&
+            abs(gpAmount - subtotal * 10.0 / 110.0) < 0.02
+
+    val paymentCanBeRepriced: Boolean
+        get() = paymentStatus.lowercase() in setOf("", "unpaid", "pending", "created", "awaiting_payment")
+
+    val selectable: Boolean
+        get() = gpSnapshotValid && riderPayout > 0.0
+}
+
+internal data class MerchantShopAssignedOrder(
+    val orderId: String,
+    val number: String,
+    val status: String,
+    val riderName: String,
+    val gpAmount: Double,
+    val shopSubsidy: Double
+)
+
+internal data class MerchantShopDeliveryState(
+    val riders: List<MerchantShopRiderMember>,
+    val readyOrders: List<MerchantShopDeliveryOrder>,
+    val assignedOrders: List<MerchantShopAssignedOrder>,
+    val batchLimit: Int = 20,
+    val deliveryEnabled: Boolean
+)
+
+internal class MerchantShopDeliveryApi(
+    private val http: QueueGoNativeApi = QueueGoNativeApi()
+) {
+    suspend fun load(auth: NativeAuth, shop: MerchantShop): MerchantShopDeliveryState {
+        val token = auth.session.accessToken
+        val memberRows = http.array(
+            http.rpc("qg_shop_rider_memberships", token, JSONObject())
+        )
+        val riders = buildList {
+            for (index in 0 until memberRows.length()) {
+                val row = memberRows.optJSONObject(index) ?: continue
+                val membershipId = row.textOrNull("membership_id") ?: continue
+                val riderId = row.textOrNull("rider_id") ?: continue
+                add(
+                    MerchantShopRiderMember(
+                        membershipId = membershipId,
+                        riderId = riderId,
+                        name = row.textOrNull("rider_name") ?: "Queue Rider",
+                        phone = row.textOrNull("phone"),
+                        status = row.optString("status")
+                    )
+                )
+            }
+        }
+
+        val readyRows = http.array(
+            http.get(
+                "orders?select=id,order_number,status,subtotal,delivery_fee,rider_delivery_payout,gp_rate,gp_amount,payment_status" +
+                    "&shop_id=eq." + http.enc(shop.id) +
+                    "&order_type=eq.shopping&sales_channel=eq.QUEUEGO_DELIVERY" +
+                    "&fulfillment_vertical=in.(food,grocery)" +
+                    "&delivery_assignment_source=eq.central&market_order_id=is.null&route_bundle_id=is.null" +
+                    "&rider_id=is.null&status=eq.searching_rider&order=created_at.asc&limit=100",
+                token
+            )
+        )
+        val readyOrders = buildList {
+            for (index in 0 until readyRows.length()) {
+                val row = readyRows.optJSONObject(index) ?: continue
+                val id = row.textOrNull("id") ?: continue
+                val subtotal = row.optDouble("subtotal", 0.0)
+                val deliveryFee = row.optDouble("delivery_fee", 0.0)
+                add(
+                    MerchantShopDeliveryOrder(
+                        id = id,
+                        number = row.textOrNull("order_number") ?: id.take(8),
+                        status = row.optString("status"),
+                        subtotal = subtotal,
+                        deliveryFee = deliveryFee,
+                        riderPayout = row.optDouble("rider_delivery_payout", deliveryFee),
+                        gpRate = row.optDouble("gp_rate", 0.0),
+                        gpAmount = row.optDouble("gp_amount", 0.0),
+                        paymentStatus = row.textOrNull("payment_status") ?: ""
+                    )
+                )
+            }
+        }
+
+        val assignedRows = http.array(
+            http.get(
+                "orders?select=id,order_number,status,rider_id,gp_amount,merchant_delivery_subsidy_amount" +
+                    "&shop_id=eq." + http.enc(shop.id) +
+                    "&delivery_assignment_source=eq.merchant" +
+                    "&status=in.(rider_assigned,preparing,ready,assigned,picked_up,in_progress)" +
+                    "&order=created_at.desc&limit=100",
+                token
+            )
+        )
+        val riderNames = riders.associate { it.riderId to it.name }
+        val assignedOrders = buildList {
+            for (index in 0 until assignedRows.length()) {
+                val row = assignedRows.optJSONObject(index) ?: continue
+                val id = row.textOrNull("id") ?: continue
+                val riderId = row.textOrNull("rider_id")
+                add(
+                    MerchantShopAssignedOrder(
+                        orderId = id,
+                        number = row.textOrNull("order_number") ?: id.take(8),
+                        status = row.optString("status"),
+                        riderName = riderId?.let { riderNames[it] } ?: "Queue Rider",
+                        gpAmount = row.optDouble("gp_amount", 0.0),
+                        shopSubsidy = row.optDouble("merchant_delivery_subsidy_amount", 0.0)
+                    )
+                )
+            }
+        }
+
+        return MerchantShopDeliveryState(
+            riders = riders,
+            readyOrders = readyOrders,
+            assignedOrders = assignedOrders,
+            batchLimit = 20,
+            deliveryEnabled = shop.deliveryEnabled
+        )
+    }
+
+    suspend fun invite(auth: NativeAuth, phone: String) {
+        val rawDigits = phone.filter(Char::isDigit)
+        val digits = if (rawDigits.length == 11 && rawDigits.startsWith("66")) {
+            "0" + rawDigits.drop(2)
+        } else rawDigits
+        require(digits.length in 9..10) { "กรุณากรอกเบอร์โทรของบัญชี Queue Rider ให้ครบ" }
+        http.rpc(
+            "qg_shop_invite_rider",
+            auth.session.accessToken,
+            JSONObject().put("p_phone", digits)
+        )
+    }
+
+    suspend fun revoke(auth: NativeAuth, riderId: String) {
+        http.rpc(
+            "qg_shop_revoke_rider",
+            auth.session.accessToken,
+            JSONObject().put("p_rider_id", riderId)
+        )
+    }
+
+    suspend fun assign(
+        auth: NativeAuth,
+        requestId: String,
+        riderId: String,
+        orderIds: List<String>,
+        storeFundedFreeDelivery: Boolean
+    ) {
+        require(runCatching { UUID.fromString(requestId) }.isSuccess) { "รหัสคำขอมอบหมายไม่ถูกต้อง" }
+        require(orderIds.size in 1..20) { "เลือกออเดอร์ได้ 1–20 รายการต่อชุด" }
+        http.rpc(
+            "qg_shop_assign_orders",
+            auth.session.accessToken,
+            JSONObject()
+                .put("p_request_id", requestId)
+                .put("p_rider_id", riderId)
+                .put("p_order_ids", JSONArray(orderIds))
+                .put("p_store_funded_free_delivery", storeFundedFreeDelivery)
+        )
+    }
+}
+
+@Composable
+internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
+    val api = remember { MerchantShopDeliveryApi() }
+    val scope = rememberCoroutineScope()
+    var state by remember(auth.user.id, shop.id) { mutableStateOf<MerchantShopDeliveryState?>(null) }
+    var loading by remember(auth.user.id, shop.id) { mutableStateOf(true) }
+    var busy by remember(auth.user.id, shop.id) { mutableStateOf(false) }
+    var phone by remember(auth.user.id, shop.id) { mutableStateOf("") }
+    var selectedRiderId by remember(auth.user.id, shop.id) { mutableStateOf("") }
+    var selectedOrderIds by remember(auth.user.id, shop.id) { mutableStateOf<Set<String>>(emptySet()) }
+    var storeFundedFreeDelivery by remember(auth.user.id, shop.id) { mutableStateOf(true) }
+    var pendingRequestId by remember(auth.user.id, shop.id) { mutableStateOf<String?>(null) }
+    var message by remember(auth.user.id, shop.id) { mutableStateOf<String?>(null) }
+    var error by remember(auth.user.id, shop.id) { mutableStateOf<String?>(null) }
+
+    suspend fun refresh() {
+        try {
+            state = api.load(auth, shop)
+            error = null
+            val accepted = state?.riders.orEmpty().firstOrNull { it.status == "accepted" }
+            if (selectedRiderId.isBlank() ||
+                state?.riders.orEmpty().none { it.riderId == selectedRiderId && it.status == "accepted" }) {
+                selectedRiderId = accepted?.riderId.orEmpty()
+            }
+            val selectableIds = state?.readyOrders.orEmpty()
+                .filter { it.selectable && (!storeFundedFreeDelivery || it.paymentCanBeRepriced) }
+                .map { it.id }.toSet()
+            selectedOrderIds = selectedOrderIds.intersect(selectableIds).take(20).toSet()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            error = e.message ?: "โหลดข้อมูลไรเดอร์ของร้านไม่สำเร็จ"
+        } finally {
+            loading = false
+        }
+    }
+
+    LaunchedEffect(auth.user.id, auth.session.accessToken, shop.id) {
+        while (true) {
+            if (!busy) refresh()
+            delay(15_000)
+        }
+    }
+
+    fun mutate(successMessage: String, action: suspend () -> Unit) {
+        if (busy) return
+        busy = true
+        message = null
+        scope.launch {
+            try {
+                action()
+                refresh()
+                message = successMessage
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                error = e.message ?: "ดำเนินการไม่สำเร็จ"
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp)) {
+        Text("จัดส่งโดยร้านค้า", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
+        Text(
+            "ใช้บัญชี Queue Rider เดิม · จำกัดสิทธิ์ตามร้าน · ใช้คิวและระบบนำทางเดิม",
+            color = QgMuted,
+            style = MaterialTheme.typography.bodySmall
+        )
+        if (!shop.deliveryEnabled) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "ร้านยังไม่ได้เปิด Delivery ใน POS จึงยังเชิญหรือมอบหมายออเดอร์ไม่ได้",
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        message?.takeIf { it.isNotBlank() }?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
+        error?.takeIf { it.isNotBlank() }?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        if (loading && state == null) {
+            Text("กำลังโหลดข้อมูลร้านและไรเดอร์…", color = QgMuted)
+            return
+        }
+
+        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+            Column(Modifier.padding(14.dp)) {
+                Text("เชิญไรเดอร์ที่มีบัญชีอยู่แล้ว", fontWeight = FontWeight.Bold)
+                Text(
+                    "กรอกเบอร์โทรของบัญชี Queue Rider รวมถึงบัญชีไรเดอร์ที่เจ้าของร้านใช้อยู่",
+                    color = QgMuted,
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = phone,
+                    onValueChange = { phone = it.filter { ch -> ch.isDigit() || ch == '+' || ch == '-' || ch == ' ' }.take(20) },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("เบอร์โทร Queue Rider") },
+                    singleLine = true
+                )
+                Spacer(Modifier.height(8.dp))
+                Button(
+                    enabled = !busy && shop.deliveryEnabled && phone.filter(Char::isDigit).let { it.length in 9..10 || (it.length == 11 && it.startsWith("66")) },
+                    onClick = {
+                        mutate("ส่งคำเชิญแล้ว") {
+                            api.invite(auth, phone)
+                            phone = ""
+                        }
+                    }
+                ) { Text(if (busy) "กำลังดำเนินการ…" else "ส่งคำเชิญ") }
+            }
+        }
+
+        Spacer(Modifier.height(10.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(14.dp)) {
+                Text("ไรเดอร์ของร้าน", fontWeight = FontWeight.Bold)
+                if (state?.riders.orEmpty().isEmpty()) {
+                    Text("ยังไม่มีคำเชิญหรือไรเดอร์ที่ตอบรับ", color = QgMuted, style = MaterialTheme.typography.bodySmall)
+                }
+                Text(
+                    "ถอนสิทธิ์จะหยุดการมอบหมายงานใหม่ งานที่มอบหมายอยู่แล้วจะยังอยู่ในคิวของไรเดอร์จนส่งสำเร็จ",
+                    color = QgMuted,
+                    style = MaterialTheme.typography.bodySmall
+                )
+                state?.riders.orEmpty().forEach { rider ->
+                    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(rider.name, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                listOfNotNull(rider.phone, merchantShopRiderStatus(rider.status)).joinToString(" · "),
+                                color = QgMuted,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                        if (rider.status == "accepted" || rider.status == "pending") {
+                            TextButton(
+                                enabled = !busy,
+                                onClick = { mutate("ถอนสิทธิ์ร้านแล้ว") { api.revoke(auth, rider.riderId) } }
+                            ) { Text("ถอนสิทธิ์") }
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(10.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(14.dp)) {
+                Text("มอบหมายออเดอร์เป็นชุด", fontWeight = FontWeight.Bold)
+                Text(
+                    "เลือกไรเดอร์ที่ตอบรับแล้ว · ไม่เกิน " + (state?.batchLimit ?: 20) + " ออเดอร์ต่อชุด",
+                    color = QgMuted,
+                    style = MaterialTheme.typography.bodySmall
+                )
+                state?.riders.orEmpty().filter { it.status == "accepted" }.forEach { rider ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(
+                            selected = selectedRiderId == rider.riderId,
+                            onClick = { selectedRiderId = rider.riderId },
+                            enabled = !busy
+                        )
+                        Text(rider.name + (rider.phone?.let { " · " + it } ?: ""))
+                    }
+                }
+                if (state?.riders.orEmpty().none { it.status == "accepted" }) {
+                    Text("ต้องรอให้ไรเดอร์ตอบรับคำเชิญก่อน", color = QgMuted, style = MaterialTheme.typography.bodySmall)
+                }
+
+                Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(
+                        checked = storeFundedFreeDelivery,
+                        onCheckedChange = { checked ->
+                            storeFundedFreeDelivery = checked
+                            if (checked) {
+                                val eligible = state?.readyOrders.orEmpty()
+                                    .filter { it.selectable && it.paymentCanBeRepriced }
+                                    .map { it.id }.toSet()
+                                selectedOrderIds = selectedOrderIds.intersect(eligible)
+                            }
+                        },
+                        enabled = !busy
+                    )
+                    Column(Modifier.weight(1f)) {
+                        Text("ร้านสนับสนุนค่าส่ง ลูกค้าจ่ายค่าส่ง 0 บาท", fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "ใช้ได้ก่อนชำระเงินเท่านั้น ระบบคงค่าตอบแทนไรเดอร์เดิมและลดเฉพาะค่าส่งของลูกค้า",
+                            color = QgMuted,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+
+                state?.readyOrders.orEmpty().forEach { order ->
+                    val eligible = order.selectable && (!storeFundedFreeDelivery || order.paymentCanBeRepriced)
+                    Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(
+                            checked = order.id in selectedOrderIds,
+                            onCheckedChange = { checked ->
+                                selectedOrderIds = if (checked) {
+                                    if (selectedOrderIds.size >= (state?.batchLimit ?: 20)) selectedOrderIds
+                                    else selectedOrderIds + order.id
+                                } else selectedOrderIds - order.id
+                            },
+                            enabled = !busy && eligible
+                        )
+                        Column(Modifier.weight(1f)) {
+                            Text("ออเดอร์ " + order.number, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                "ยอดสินค้า ฿" + merchantShopDeliveryMoney(order.subtotal) +
+                                    " · GP 10% ฿" + merchantShopDeliveryMoney(order.gpAmount),
+                                color = QgMuted,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            Text(
+                                if (storeFundedFreeDelivery) {
+                                    "ลูกค้าค่าส่ง ฿0 · ร้านสนับสนุนไรเดอร์ ฿" + merchantShopDeliveryMoney(order.riderPayout)
+                                } else {
+                                    "ลูกค้าค่าส่ง ฿" + merchantShopDeliveryMoney(order.deliveryFee) +
+                                        " · ค่าตอบแทนไรเดอร์ ฿" + merchantShopDeliveryMoney(order.riderPayout)
+                                },
+                                color = MaterialTheme.colorScheme.primary,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            if (!order.gpSnapshotValid) {
+                                Text("GP ของออเดอร์นี้ไม่ตรง snapshot 10% จึงมอบหมายไม่ได้", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                            } else if (storeFundedFreeDelivery && !order.paymentCanBeRepriced) {
+                                Text("ออเดอร์ชำระแล้ว จึงไม่สามารถเปลี่ยนค่าส่งเป็นฟรีได้", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                }
+                if (state?.readyOrders.orEmpty().isEmpty()) {
+                    Text(
+                        "ยังไม่มีออเดอร์ QueueGo Delivery ที่รอรับไรเดอร์และผ่านเงื่อนไข GP",
+                        color = QgMuted,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+
+                Spacer(Modifier.height(8.dp))
+                Button(
+                    enabled = !busy && shop.deliveryEnabled && selectedRiderId.isNotBlank() && selectedOrderIds.isNotEmpty(),
+                    onClick = {
+                        val ids = selectedOrderIds.toList()
+                        val requestId = pendingRequestId ?: UUID.randomUUID().toString().also { pendingRequestId = it }
+                        mutate("มอบหมาย " + ids.size + " ออเดอร์แล้ว · GP แยกรายออเดอร์") {
+                            api.assign(auth, requestId, selectedRiderId, ids, storeFundedFreeDelivery)
+                            pendingRequestId = null
+                            selectedOrderIds = emptySet()
+                        }
+                    }
+                ) { Text("มอบหมาย " + selectedOrderIds.size + " ออเดอร์") }
+                Text(
+                    "GP 10% ใช้ snapshot เดิมของแต่ละออเดอร์ ไม่รวมยอดเป็นก้อนเดียว · ไม่มีการชำระเงินจริง",
+                    color = QgMuted,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+
+        Spacer(Modifier.height(10.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(14.dp)) {
+                Text("งานที่ร้านมอบหมายแล้ว", fontWeight = FontWeight.Bold)
+                if (state?.assignedOrders.orEmpty().isEmpty()) {
+                    Text("ยังไม่มีงานที่ร้านมอบหมาย", color = QgMuted, style = MaterialTheme.typography.bodySmall)
+                }
+                state?.assignedOrders.orEmpty().forEach { order ->
+                    Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                        Text("ออเดอร์ " + order.number + " · " + order.riderName, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            order.status + " · GP ฿" + merchantShopDeliveryMoney(order.gpAmount) +
+                                " · ร้านสนับสนุนค่าส่ง ฿" + merchantShopDeliveryMoney(order.shopSubsidy),
+                            color = QgMuted,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+                Text(
+                    "สถานะจัดส่งและการนำทางยังใช้ Queue Rider เดิม งานส่วนกลางไม่ถูกย้ายหรือรวมกับคิวของร้าน",
+                    color = QgMuted,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+    }
+}
+
+private fun JSONObject.textOrNull(key: String): String? =
+    optString(key).takeIf { it.isNotBlank() && it != "null" }
+
+private fun merchantShopRiderStatus(status: String): String = when (status) {
+    "accepted" -> "ตอบรับแล้ว"
+    "pending" -> "รอตอบรับ"
+    "rejected" -> "ปฏิเสธ"
+    "revoked" -> "ถอนสิทธิ์แล้ว"
+    else -> status
+}
+
+private fun merchantShopDeliveryMoney(amount: Double): String =
+    String.format(Locale.US, "%.2f", amount)
