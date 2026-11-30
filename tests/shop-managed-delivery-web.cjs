@@ -1,0 +1,33 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const read=p=>fs.readFileSync(p,'utf8');
+const web=read('merchant/shop-delivery.js');
+const css=read('merchant/shop-delivery.css');
+const index=read('merchant/index.html');
+const pos=read('merchant/pos-table-v2.js');
+const sql=read('supabase/migrations/20261130130000_shop_delivery_free_settings_v1.sql');
+const fixture=read('tests/fixtures/shop-managed-delivery-settings-flow.sql');
+for(const rpc of ['queuego_shop_delivery_state','queuego_shop_delivery_settings','queuego_shop_delivery_save_settings','queuego_shop_delivery_invite','queuego_shop_delivery_revoke','queuego_shop_delivery_assign']){
+  assert(web.includes(rpc),'Web screen must reuse existing shop-delivery RPC '+rpc);
+}
+assert(web.includes('const MAX_BATCH=20'),'Web batch limit must be 20');
+assert(web.includes('p_order_ids:ids'),'Web must send a single server-validated batch');
+assert(web.includes('GP 10% ตาม snapshot'),'Web must expose per-order GP accounting');
+assert(web.includes('ร้านรับภาระค่าส่งตาม snapshot'),'Web must expose per-order shop subsidy');
+assert(web.includes('ไม่สร้างบัญชีรับ-จ่ายหรือ settlement ใหม่'),'Web must not create a second financial ledger');
+assert(web.includes('delivery_fee')&&web.includes('rider_delivery_payout'),'Web must display the existing order fee and rider payout');
+assert.doesNotMatch(web,/qtSupabaseTable\(['"](?:orders|payments|shop_profiles|shop_delivery_assignments)/,'Web must not directly mutate protected order, payment, shop or assignment tables');
+assert.doesNotMatch(web,/localStorage|sessionStorage/,'Web must not persist auth tokens or order data locally');
+assert(index.includes("case'shop-delivery':return typeof qgRenderShopDelivery==='function'?qgRenderShopDelivery()"),'Merchant route must expose the page');
+assert(index.includes('shop-delivery.js')&&index.includes('shop-delivery.css'),'Merchant page must load the dedicated module');
+assert(index.includes("onclick=\\"location.hash='#shop-delivery'\\"")||index.includes("onclick=\\"location.hash=\\\\'#shop-delivery\\\\'\\""),'Merchant settings must link to shop delivery');
+assert(pos.includes("location.hash='#shop-delivery'")&&pos.includes('จัดส่งโดยร้าน'),'Existing POS navigation must expose the delivery module');
+assert(css.includes('.qgsd-order')&&css.includes('.qgsd-totals'),'Mobile Web UI styles must exist');
+for(const field of ['shop_delivery_free_enabled','shop_delivery_free_minimum_order','shop_delivery_free_max_subsidy'])assert(sql.includes(field),'Settings migration missing '+field);
+for(const fn of ['queuego_shop_delivery_settings','queuego_shop_delivery_save_settings','queuego_shop_delivery_funding_guard'])assert(sql.includes(fn),'Settings migration missing '+fn);
+assert(sql.includes('before insert on public.shop_delivery_assignments'),'Server must enforce funding settings on assignment');
+assert(sql.includes('customer delivery fee must already be zero'),'Settings must not rewrite customer checkout prices');
+assert(sql.includes('per-order GP 10 percent snapshot mismatch'),'Server must enforce 10% GP per order');
+assert(fixture.includes('below shop-funded free delivery minimum')&&fixture.includes('rider payout exceeds shop subsidy limit'),'SQL fixture must test both funding boundaries');
+assert.doesNotMatch(sql,/update\s+public\.(orders|payments)|insert\s+into\s+public\.(payments|settlements)/i,'Settings migration must not write payments, orders or settlement ledgers');
+console.log('Merchant Web/POS shop-managed delivery contracts: PASS');
