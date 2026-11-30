@@ -250,7 +250,7 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
     var phone by remember(auth.user.id, shop.id) { mutableStateOf("") }
     var selectedRiderId by remember(auth.user.id, shop.id) { mutableStateOf("") }
     var selectedOrderIds by remember(auth.user.id, shop.id) { mutableStateOf<Set<String>>(emptySet()) }
-    var storeFundedFreeDelivery by remember(auth.user.id, shop.id) { mutableStateOf(true) }
+    var storeFundedFreeDelivery by remember(auth.user.id, shop.id) { mutableStateOf(false) }
     var pendingRequestId by rememberSaveable(auth.user.id, shop.id) { mutableStateOf<String?>(null) }
     var pendingRequestFingerprint by rememberSaveable(auth.user.id, shop.id) { mutableStateOf<String?>(null) }
     var message by remember(auth.user.id, shop.id) { mutableStateOf<String?>(null) }
