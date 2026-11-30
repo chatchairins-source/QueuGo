@@ -545,10 +545,14 @@ function fnSchema(source,schema,name){
       /merchant assignment fields are immutable after assignment/,
       'a stale merchant assignment cannot be stamped with a later accepted membership epoch'
     );
-    await rejects(
-      db.query("update public.orders set delivery_assignment_source='central',merchant_rider_membership_accepted_at=null where id=$1",[id(9002)]),
-      /merchant assignment fields are immutable after assignment/,
-      'a stale merchant assignment cannot be reclassified into the central Rider visibility path'
+    const sourceReclassifyError=await db.query(
+      "update public.orders set delivery_assignment_source='central',merchant_rider_membership_accepted_at=null where id=$1",
+      [id(9002)]
+    ).then(()=>null,error=>error);
+    ok(Boolean(sourceReclassifyError),'a stale merchant assignment cannot be reclassified into the central Rider visibility path');
+    ok(
+      /merchant assignment fields are immutable after assignment/.test(String(sourceReclassifyError?.message||'')),
+      'source reclassification is rejected by the membership-epoch trigger; actual error: '+String(sourceReclassifyError?.message||'no error')
     );
     await as(id(103));
     eq(await count('select count(*)::int n from public.orders where id=$1',[id(9002)]),0,'blocked assignment rewrites leave the stale order hidden after re-acceptance');
