@@ -1476,9 +1476,9 @@ begin
   values(p_request_id,v_user,'rider_batch_assign',v_payload,v_result);
 
   -- Do not leave trusted transition context active for later statements in a pooled session.
-  perform set_config('queuego.v22_transition','',true);
-  perform set_config('queuego.shop_managed_delivery','',true);
-  perform set_config('queuego.merchant_order_edit','',true);
+  perform set_config('queuego.v22_transition','',false);
+  perform set_config('queuego.shop_managed_delivery','',false);
+  perform set_config('queuego.merchant_order_edit','',false);
   return v_result;
 end
 $function$;
@@ -1644,7 +1644,7 @@ begin
     )
   );
 
-  perform set_config('queuego.shop_delivery_settings_rpc','',true);
+  perform set_config('queuego.shop_delivery_settings_rpc','',false);
   return public.qg_shop_delivery_settings()||jsonb_build_object('updated',true);
 end
 $function$;
