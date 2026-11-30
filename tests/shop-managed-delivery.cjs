@@ -138,6 +138,7 @@ function fnSchema(source,schema,name){
 
     await db.query("insert into public.users(id,auth_user_id,name,phone,role,status) values($1,$2,'Rider Three','0810000003','rider','active')",[id(6),id(106)]);
     await db.query("insert into public.rider_profiles(id,user_id,status,rider_name) values($1,$2,'active','Rider Three')",[id(23),id(6)]);
+    await db.exec("create table qg_private.rider_dispatch_preferences(rider_id uuid primary key,bundle_enabled boolean not null default false);");
     await db.exec("create function qg_private.rider_work_allows(p_rider uuid,p_order uuid) returns boolean language sql stable security definer set search_path='' as $$ select p_rider <> '"+id(23)+"'::uuid $$;");
     const workPreferenceSource=read('supabase/migrations/20261023075430_rider_web_work_preferences.sql');
     await db.exec(fnSchema(workPreferenceSource,'qg_private','guard_rider_work_choice'));
