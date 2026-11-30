@@ -660,9 +660,17 @@ function fnSchema(source,schema,name){
     );
     await db.query("select set_config('queuego.shop_managed_delivery','rpc',false)");
     await db.query(
-      "insert into public.orders(id,order_number,shop_id,rider_id,customer_id,order_type,fulfillment_vertical,status,subtotal,total_amount,delivery_fee,delivery_assignment_source) values($1,'QT-SM-FORBIDDEN',$2,$3,$4,'shopping','food','rider_assigned',100,100,0,'merchant')",
+      "insert into public.shop_rider_memberships(id,shop_id,rider_id,status,accepted_at,revoked_at,last_revoked_at) values($1,$2,$3,'revoked',now()-interval '1 day',now(),now())",
+      [id(902),id(11),id(22)]
+    );
+    // Simulate a stale row left by a legacy/privileged writer; the active
+    // assignment trigger is tested separately above and remains enabled in app paths.
+    await db.exec('alter table public.orders disable trigger orders_shop_rider_membership_epoch_insert_guard');
+    await db.query(
+      "insert into public.orders(id,order_number,shop_id,rider_id,customer_id,order_type,fulfillment_vertical,status,subtotal,total_amount,delivery_fee,delivery_assignment_source,merchant_rider_membership_accepted_at) values($1,'QT-SM-FORBIDDEN',$2,$3,$4,'shopping','food','rider_assigned',100,100,0,'merchant',(select accepted_at from public.shop_rider_memberships where shop_id=$2 and rider_id=$3))",
       [id(37),id(11),id(22),id(5)]
     );
+    await db.exec('alter table public.orders enable trigger orders_shop_rider_membership_epoch_insert_guard');
     await db.query("select set_config('queuego.shop_managed_delivery','',false)");
     await db.query(
       "insert into public.orders(id,order_number,shop_id,rider_id,customer_id,order_type,fulfillment_vertical,status,subtotal,total_amount,delivery_fee,delivery_assignment_source) values($1,'QT-SM-CENTRAL',$2,$3,$4,'shopping','food','rider_assigned',100,100,0,'central')",
