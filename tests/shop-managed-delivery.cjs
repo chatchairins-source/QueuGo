@@ -13,14 +13,14 @@ function fn(source,name){
   const start=source.search(new RegExp('create or replace function public\\.'+name+'\\s*\\(','i'));
   assert(start>=0,'missing function '+name);
   const tail=source.slice(start);
-  const open=tail.match(/\\bAS\\s+(\\$[a-zA-Z0-9_]*\\$)/i);
+  const open=tail.match(/\bAS\s+(\$[a-zA-Z0-9_]*\$)/i);
   assert(open,'missing function dollar-quote '+name);
   const delimiter=open[1];
   const openAt=tail.indexOf(delimiter);
   const closeAt=tail.indexOf(delimiter,openAt+delimiter.length);
   assert(closeAt>=0,'missing function closing delimiter '+name);
   const end=closeAt+delimiter.length;
-  const suffix=tail.slice(end).match(/^\\s*;/);
+  const suffix=tail.slice(end).match(/^\s*;/);
   return tail.slice(0,end+(suffix?suffix[0].length:0))+(suffix?'':';');
 }
 function fnSchema(source,schema,name){
