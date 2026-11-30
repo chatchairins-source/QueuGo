@@ -17,6 +17,14 @@ function fn(source,name){
   assert(match,'missing function terminator '+name);
   return tail.slice(0,match.index+match[0].length);
 }
+function fnSchema(source,schema,name){
+  const start=source.search(new RegExp('create or replace function '+schema+'\\.'+name+'\\s*\\(','i'));
+  assert(start>=0,'missing function '+schema+'.'+name);
+  const tail=source.slice(start);
+  const match=tail.match(/\\$(function|qg)?\\$\\s*;/i);
+  assert(match,'missing function terminator '+schema+'.'+name);
+  return tail.slice(0,match.index+match[0].length);
+}
 
 (async()=>{
   const db=new PGlite();
@@ -95,6 +103,13 @@ function fn(source,name){
     await db.exec("create trigger qg_v22_order_transition_guard before update on public.orders for each row execute function public.qg_v22_order_transition_guard();");
 
     await db.exec(read('supabase/migrations/20261130112200_shop_managed_delivery_memberships.sql'));
+
+    await db.query("insert into public.users(id,auth_user_id,name,phone,role,status) values($1,$2,'Rider Three','0810000003','rider','active')",[id(6),id(106)]);
+    await db.query("insert into public.rider_profiles(id,user_id,status,rider_name) values($1,$2,'active','Rider Three')",[id(23),id(6)]);
+    await db.exec("create function qg_private.rider_work_allows(p_rider uuid,p_order uuid) returns boolean language sql stable security definer set search_path='' as $ select p_rider <> '"+id(23)+"'::uuid $;");
+    const workPreferenceSource=read('supabase/migrations/20261023075430_rider_web_work_preferences.sql');
+    await db.exec(fnSchema(workPreferenceSource,'qg_private','guard_rider_work_choice'));
+    await db.exec("create trigger orders_rider_work_choice before update of rider_id on public.orders for each row execute function qg_private.guard_rider_work_choice()");
 
     const orderRows=[
       [31,'QT-SM-31',11,5,'shopping','food','searching_rider','unpaid',100,130,30,'Shop One','Customer A',15.01,103.01],
@@ -372,6 +387,26 @@ function fn(source,name){
     await as(id(104));
     eq(await count('select count(*)::int n from public.orders'),20,'Rider RLS exposes exactly the twenty orders assigned to Rider Two');
     eq(await count('select count(*)::int n from public.orders where id=$1',[id(37)]),0,'Rider cannot read a merchant order from a shop that has not accepted that Rider');
+
+    await as(id(102));
+    const riderThreeInvite=(await db.query('select public.qg_shop_invite_rider($1) result',['0810000003'])).rows[0].result;
+    eq(riderThreeInvite.status,'pending','shop can invite a third existing Rider account');
+    await as(id(106));
+    await db.query('select public.qg_rider_shop_invitation_action($1,true)',[riderThreeInvite.membership_id]);
+    await db.exec('reset role');
+    await db.query(
+      "insert into public.orders(id,order_number,shop_id,customer_id,order_type,fulfillment_vertical,status,payment_status,subtotal,total_amount,delivery_fee,pickup_address,delivery_address) values($1,'QT-SM-WORK-PREF',$2,$3,'shopping','food','searching_rider','unpaid',100,110,10,'Shop Two','Customer')",
+      [id(39),id(12),id(5)]
+    );
+    await as(id(102));
+    await rejects(
+      db.query('select public.qg_shop_assign_orders($1,$2,$3::uuid[],false)',[id(311),id(23),[id(39)]]),
+      /rider has not selected this service/,
+      'existing Rider work-preference guard still blocks a service the Rider has not enabled'
+    );
+    eq((await db.query('select status,rider_id from public.orders where id=$1',[id(39)])).rows[0],
+      {status:'searching_rider',rider_id:null},
+      'work-preference rejection rolls back the assignment atomically');
 
     console.log(JSON.stringify({
       checks,
