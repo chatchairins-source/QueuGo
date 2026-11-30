@@ -33,7 +33,10 @@ await db.exec(read('QueueGo-Pilot-Service-Area.sql').split('CREATE OR REPLACE FU
 await db.exec(read('supabase/migrations/20261007043952_unify_laundry_visible_order_codes.sql'));
 await db.exec(read('QueueGo-Market-Checkout-Migration.sql'));
 await db.exec(read('supabase/migrations/20261013023547_grocery_cash_checkout_lock_order.sql'));
-await db.exec(read('supabase/migrations/20261201042500_queuego_delivery_gp_snapshot.sql'));
+// Reuse the canonical Production GP trigger. Do not create a parallel delivery-only GP guard.
+await db.exec("create or replace function public.effective_gp_rate_at(p_shop_profile_id uuid,p_at timestamptz default now()) returns numeric language sql stable security definer set search_path to 'public','pg_temp' as $ select 10::numeric $;");
+await db.exec(fn('supabase/migrations/20261017113000_passenger_ride_production_enable.sql','orders_set_gp'));
+await db.exec("create trigger orders_set_gp_trg before insert or update on public.orders for each row execute function public.orders_set_gp();");
 await db.exec(read('supabase/migrations/20261014234500_rider_continuous_dispatch_phase1.sql'));
 await db.exec(fn('QueueGo-Rider-Shop-Arrival-Notifications.sql','queuego_shop_delivery_transition'));
 await db.exec(read('supabase/migrations/20261005205000_merchant_order_action_repeat_safe.sql'));
