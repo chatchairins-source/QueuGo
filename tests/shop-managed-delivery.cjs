@@ -136,7 +136,7 @@ function fnSchema(source,schema,name){
     await db.exec("create trigger zz_queuego_cash_delivery_guard before insert or update or delete on public.deliveries for each row execute function public.queuego_guard_cash_delivery();");
 
     const migrationSource=read('supabase/migrations/20261130112200_shop_managed_delivery_memberships.sql');
-    const riderRosterMigration=read('supabase/migrations/20261201001000_shop_rider_membership_roster_rpc.sql');
+    const riderRosterMigration=read('supabase/migrations/20261130172314_shop_rider_membership_roster_rpc.sql');
     ok(migrationSource.includes('faec72ee314f12ef37a2c72005c44bc0') &&
        migrationSource.includes('cd73f6eec0a50bb8fd02fa2684ed685d') &&
        migrationSource.includes('034a0abb8a4743ae46325d1923022126'),
