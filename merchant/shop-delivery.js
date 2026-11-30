@@ -171,7 +171,11 @@
   if(typeof baseRoute==='function'&&!baseRoute.__qgShopDelivery){
     const wrapped=function(){
       const page=(location.hash.replace('#','')||'dashboard').split('/')[0];
-      if(page==='shop-delivery')return window.qgShopDeliveryRender();
+      if(page==='shop-delivery'){
+        const user=typeof shopUser==='function'?shopUser():null;
+        if(!user||user.status!=='approved')return baseRoute.apply(this,arguments);
+        return window.qgShopDeliveryRender();
+      }
       return baseRoute.apply(this,arguments);
     };
     wrapped.__qgShopDelivery=true;
