@@ -79,7 +79,76 @@ async function verifyStaleShopLoadCannotOverwriteCurrentSession() {
 }
 ok(page.includes('loadRequest:0') && page.includes('loadRequest===state.loadRequest'), 'Shop delivery reads must discard superseded requests');
 ok(page.includes('isCurrentShopDelivery()') && page.includes("page!=='shop-delivery'"), 'Shop delivery reads must stop rendering after route or session changes');
-verifyStaleShopLoadCannotOverwriteCurrentSession().then(() => {
+ok(page.includes('actorId:null') && page.includes('contextSnapshot()') && page.includes('actionToken(context)'), 'Shop delivery reads and mutations must be bound to the authenticated actor, not only the shop profile');
+
+async function verifySameShopDifferentActorCannotReusePreviousRoster() {
+  let session = { shopId: 'same-shop', token: 'token-a' };
+  let resolveShopA;
+  const delayedShopA = new Promise(resolve => { resolveShopA = resolve; });
+  const rendered = [];
+  const context = {
+    window: { qtShopRoute: function () {} },
+    location: { hash: '#shop-delivery' },
+    shopUser: () => ({ id: session.token, status: 'approved' }),
+    profileId: () => session.shopId,
+    qtGetAccessToken: () => session.token,
+    qtSupabaseTable: async (endpoint, options) => {
+      if (endpoint === 'rpc/qg_shop_rider_memberships') {
+        if (options.accessToken === 'token-a') return delayedShopA;
+        return [{ rider_id: 'rider-b', status: 'accepted', rider_name: 'Rider B', phone: '0000000002' }];
+      }
+      if (endpoint === 'rpc/qg_shop_delivery_settings') return { enabled: false, minimum_order_amount: 0, max_subsidy_amount: null };
+      if (endpoint.startsWith('orders?')) return [];
+      throw new Error('Unexpected endpoint in same-shop actor-isolation test: ' + endpoint);
+    },
+    qtShopLayout: (_title, html) => rendered.push(html)
+  };
+  vm.runInNewContext(page, context, { filename: 'merchant/shop-delivery.js' });
+  const oldActorLoad = context.window.qgShopDeliveryRender();
+  session = { shopId: 'same-shop', token: 'token-b' };
+  resolveShopA([{ rider_id: 'rider-a', status: 'accepted', rider_name: 'Rider A', phone: '0000000001' }]);
+  await oldActorLoad;
+  ok(rendered.every(html => !html.includes('Rider A')), 'Late response from a different actor must not render when the shop profile ID is unchanged');
+  await context.window.qgShopDeliveryRender();
+  ok(rendered.some(html => html.includes('Rider B')) && rendered.every(html => !html.includes('Rider A')), 'New actor must load only its own shop roster');
+}
+
+async function verifyInviteCannotCrossAuthenticatedActor() {
+  let session = { shopId: 'same-shop', token: 'token-a' };
+  let deferredToken = null;
+  let resolveToken;
+  const inviteCalls = [];
+  const rendered = [];
+  const context = {
+    window: { qtShopRoute: function () {} },
+    location: { hash: '#shop-delivery' },
+    document: { getElementById: id => id === 'qg-shop-delivery-phone' ? { value: '0812345678' } : null },
+    shopUser: () => ({ id: session.token, status: 'approved' }),
+    profileId: () => session.shopId,
+    qtGetAccessToken: () => deferredToken || session.token,
+    qtSupabaseTable: async (endpoint, options) => {
+      if (endpoint === 'rpc/qg_shop_rider_memberships') return [];
+      if (endpoint === 'rpc/qg_shop_delivery_settings') return { enabled: false, minimum_order_amount: 0, max_subsidy_amount: null };
+      if (endpoint.startsWith('orders?')) return [];
+      if (endpoint === 'rpc/qg_shop_invite_rider') { inviteCalls.push(options); return {}; }
+      throw new Error('Unexpected endpoint in invite actor-isolation test: ' + endpoint);
+    },
+    qtShopLayout: (_title, html) => rendered.push(html)
+  };
+  vm.runInNewContext(page, context, { filename: 'merchant/shop-delivery.js' });
+  await context.window.qgShopDeliveryRender();
+  deferredToken = new Promise(resolve => { resolveToken = resolve; });
+  const invite = context.window.qgShopDeliveryInvite();
+  session = { shopId: 'same-shop', token: 'token-b' };
+  resolveToken('token-b');
+  await invite;
+  ok(inviteCalls.length === 0, 'Invite must abort before RPC when authentication changes while the token is being refreshed');
+  ok(rendered.every(html => !html.includes('0812345678')), 'Aborted invite must not leave the previous actor form rendered');
+}
+verifyStaleShopLoadCannotOverwriteCurrentSession()
+  .then(verifySameShopDifferentActorCannotReusePreviousRoster)
+  .then(verifyInviteCannotCrossAuthenticatedActor)
+  .then(() => {
   console.log(JSON.stringify({ checks, failures: 0, scope: 'Merchant Web/POS only; canonical qg_shop_* RPCs; POS totals remain POS-only; stale shop/session responses discarded; no Production writes or settlement' }));
 }).catch(error => {
   console.error(error);
