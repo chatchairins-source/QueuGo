@@ -1,6 +1,6 @@
 -- QueueGo-Testing only. Apply ONLY to Supabase project ref ddauuodnxnclabevwmgu.
 -- Never apply to Production. This restores the existing central targeted-offer path
--- for the isolated food/grocery/market E2E; it does not create a second dispatcher.
+-- for isolated food/grocery/market E2E; it does not create a second dispatcher.
 -- Ride/Express remain disabled in QueueGo-Testing. No cron is scheduled here.
 -- Source: main 20261014234500 rider_continuous_dispatch_phase1 + main
 -- 20261023075430 rider_web_work_preferences predicate + 20261006143738
@@ -45,8 +45,8 @@ BEGIN
 END
 $preflight$;
 
--- These nullable linkage columns are part of the existing Queue Rider dispatch
--- contract; no rows are updated and no order is assigned by this migration.
+-- Nullable linkage columns from the existing Queue Rider dispatch contract.
+-- No rows are updated and no order is assigned by this migration.
 ALTER TABLE public.orders
   ADD COLUMN IF NOT EXISTS next_after_order_id uuid REFERENCES public.orders(id);
 ALTER TABLE public.qg_rider_order_offers
@@ -161,7 +161,6 @@ begin
   return 'rider_assigned';
 end
 $function$;
-revoke all on function qg_private.claim_rider_order(uuid,uuid) from public,anon,authenticated;
 
 CREATE OR REPLACE FUNCTION public.qg_dispatch_rider_offers()
  RETURNS integer
@@ -388,22 +387,6 @@ begin
 end
 $function$;
 
--- Short-lived routing evidence, not a second route-bundle or assignment system.
-create table if not exists qg_private.route_bundle_road_matrices(
- primary_order_id uuid not null references public.orders(id),
- candidate_order_id uuid not null references public.orders(id),
- primary_updated_at timestamptz not null,candidate_updated_at timestamptz not null,
- rider_id uuid not null references public.rider_profiles(id),
- rider_latitude double precision not null,rider_longitude double precision not null,
- edges jsonb not null check(jsonb_typeof(edges)='object'),
- expires_at timestamptz not null,primary key(primary_order_id,candidate_order_id)
-);
-alter table qg_private.route_bundle_road_matrices enable row level security;
-revoke all on qg_private.route_bundle_road_matrices from public,anon,authenticated;
-create index if not exists route_bundle_road_matrices_candidate_idx on qg_private.route_bundle_road_matrices(candidate_order_id);
-create index if not exists route_bundle_road_matrices_rider_idx on qg_private.route_bundle_road_matrices(rider_id);
-create index if not exists route_bundle_road_matrices_expiry_idx on qg_private.route_bundle_road_matrices(expires_at);
-
 CREATE OR REPLACE FUNCTION public.qg_dispatch_on_searching_rider()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -413,7 +396,7 @@ AS $function$
 begin
  if new.order_type='shopping' and new.status='searching_rider' and (tg_op='INSERT' or old.status is distinct from new.status) then perform public.qg_dispatch_rider_offers(); end if;
  return new;
-end $function$
+end $function$;
 
 CREATE OR REPLACE FUNCTION public.qg_get_my_rider_offer()
  RETURNS TABLE(order_id uuid, expires_at timestamp with time zone, attempt integer)
@@ -431,7 +414,7 @@ begin
  join public.orders o on o.id=f.order_id
  where f.rider_id=rr and qg_private.rider_work_allows(rr,o.id) and f.expires_at>now() and o.status='searching_rider' and o.rider_id is null
  order by f.offered_at limit 1;
-end $function$
+end $function$;
 
 REVOKE ALL ON FUNCTION qg_private.claim_rider_order(uuid,uuid)
   FROM PUBLIC, anon, authenticated, service_role;
