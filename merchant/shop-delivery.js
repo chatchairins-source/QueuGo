@@ -1,7 +1,7 @@
 (function(){
   'use strict';
   const RPC_CHUNK_SIZE=500;
-  const state={shopId:null,riders:[],unassigned:[],assigned:[],selected:new Set(),selectedRider:'',freeDelivery:false,pendingRequest:null,busy:false,loading:false,error:''};
+  const state={shopId:null,riders:[],unassigned:[],assigned:[],selected:new Set(),selectedRider:'',freeDelivery:false,settings:{enabled:false,minimum_order_amount:0,max_subsidy_amount:null},settingsDraft:{enabled:false,minimum:'0',maxSubsidy:''},settingsBusy:false,pendingRequest:null,busy:false,loading:false,error:''};
   const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const money=value=>Number(value||0).toLocaleString('th-TH',{minimumFractionDigits:0,maximumFractionDigits:2})+' ฿';
   const arr=value=>Array.isArray(value)?value:(value&&Array.isArray(value.data)?value.data:[]);
@@ -45,11 +45,18 @@
   function render(){
     const accepted=state.riders.filter(r=>r.status==='accepted');
     const selectedIds=state.pendingRequest?state.pendingRequest.orderIds:Array.from(state.selected);
-    const locked=state.busy||!!state.pendingRequest;
+    const locked=state.busy||!!state.pendingRequest||state.settingsBusy;
     const selectedRider=state.pendingRequest?state.pendingRequest.riderId:state.selectedRider;
     const free=state.pendingRequest?state.pendingRequest.free:state.freeDelivery;
     const selectedOrders=state.unassigned.filter(o=>selectedIds.includes(o.id));
-    const freeEligible=selectedOrders.every(o=>['','unpaid','pending','created','awaiting_payment'].includes(String(o.payment_status||'').toLowerCase()));
+    const freeConfigured=state.settings.enabled===true;
+    const freeMinimum=Number(state.settings.minimum_order_amount||0);
+    const freeCap=state.settings.max_subsidy_amount==null?null:Number(state.settings.max_subsidy_amount);
+    const freeEligible=selectedOrders.length>0&&selectedOrders.every(o=>{
+      const paymentOk=['','unpaid','pending','created','awaiting_payment'].includes(String(o.payment_status||'').toLowerCase());
+      const subsidy=Number(o.rider_delivery_payout??o.delivery_fee??0);
+      return paymentOk&&Number(o.subtotal||0)>=freeMinimum&&(freeCap===null||subsidy<=freeCap);
+    });
     const roster=state.riders.map(r=>{
       const label={pending:'รอไรเดอร์ยอมรับ',accepted:'พร้อมรับงานจากร้าน',rejected:'ปฏิเสธ',revoked:'ยกเลิกสิทธิ์'}[r.status]||r.status;
       return '<div class="qg-shop-delivery-row"><div><b>'+esc(r.rider_name||'Queue Rider')+'</b><small>'+esc(r.phone||'บัญชี Queue Rider')+' · '+esc(label)+'</small></div>'+
@@ -80,13 +87,19 @@
       '<div class="qg-sd-invite"><input id="qg-shop-delivery-phone" type="tel" inputmode="tel" maxlength="15" placeholder="เบอร์โทรศัพท์ Queue Rider" '+(locked?'disabled':'')+'>'+
       '<button type="button" onclick="qgShopDeliveryInvite()" '+(locked?'disabled':'')+'>ส่งคำเชิญ</button></div>'+
       '<div class="qg-sd-roster">'+(roster||'<p class="qg-sd-empty">ยังไม่มีไรเดอร์ที่เชิญ</p>')+'</div></section>'+
+      '<section class="qg-sd-panel"><h3>ตั้งค่าส่งฟรีโดยร้าน</h3><p>กำหนดนโยบายที่ Server จะตรวจสอบกับทุกออเดอร์ก่อนให้ร้านรับภาระค่าส่ง</p>'+
+      '<label class="qg-sd-setting-toggle"><input type="checkbox" '+(state.settingsDraft.enabled?'checked ':'')+(state.settingsBusy||state.busy||state.pendingRequest?'disabled ':'')+'onchange="qgShopDeliverySettingsChange(\'enabled\',this.checked)"> เปิดให้ร้านออกค่าส่งแทนลูกค้า</label>'+
+      '<div class="qg-sd-settings-grid"><label class="qg-sd-field">ยอดสั่งซื้อขั้นต่ำ (บาท)<input type="number" min="0" max="999999.99" step="0.01" value="'+esc(state.settingsDraft.minimum)+'" '+(state.settingsBusy||state.busy||state.pendingRequest?'disabled ':'')+'onchange="qgShopDeliverySettingsChange(\'minimum\',this.value)"></label>'+
+      '<label class="qg-sd-field">วงเงินอุดหนุนสูงสุดต่อออเดอร์ (บาท)<input type="number" min="0" max="999999.99" step="0.01" placeholder="ไม่จำกัด" value="'+esc(state.settingsDraft.maxSubsidy)+'" '+(state.settingsBusy||state.busy||state.pendingRequest?'disabled ':'')+'onchange="qgShopDeliverySettingsChange(\'maxSubsidy\',this.value)"></label></div>'+
+      '<button type="button" class="qg-sd-quiet qg-sd-save-settings" onclick="qgShopDeliverySaveSettings()" '+(state.settingsBusy||state.busy||state.pendingRequest?'disabled':'')+'>บันทึกการตั้งค่า</button>'+
+      '<small class="qg-sd-setting-help">เพดานว่าง = ไม่จำกัด · การปิดใช้งานมีผลกับการมอบหมายส่งฟรีครั้งใหม่ ไม่เปลี่ยนงานที่มอบหมายไปแล้ว</small></section>'+
       '<section class="qg-sd-panel"><h3>มอบหมายออเดอร์หลายรายการ</h3><p>เลือกได้ตามกำลังร้าน · ระบบแบ่งคำขออัตโนมัติชุดละไม่เกิน '+RPC_CHUNK_SIZE+' ออเดอร์ และตรวจสิทธิ์ที่ Server ก่อนบันทึก</p>'+
       '<label class="qg-sd-field">ไรเดอร์ที่ยอมรับคำเชิญ<select id="qg-shop-delivery-rider" onchange="qgShopDeliverySelectRider(this.value)" '+(locked||!accepted.length?'disabled':'')+'><option value="">เลือกไรเดอร์</option>'+riderOptions+'</select></label>'+
       '<div class="qg-sd-order-list">'+(orderCards||'<p class="qg-sd-empty">'+(accepted.length?'ยังไม่มีออเดอร์ที่พร้อมให้ร้านมอบหมาย':'เชิญไรเดอร์และรอการยอมรับก่อน ออเดอร์จึงจะแสดงตามสิทธิ์ของร้าน')+'</p>')+'</div>'+
       '<div class="qg-sd-selection"><b>เลือกแล้ว '+selectedIds.length+' ออเดอร์</b>'+
-      '<label><input type="checkbox" '+(free?'checked ':'')+(locked||!selectedIds.length?'disabled ':'')+'onchange="qgShopDeliveryToggleFree(this.checked)"> ร้านออกค่าส่งให้ลูกค้า (ส่งฟรี)</label>'+
-      '<small>เมื่อเลือกส่งฟรี ระบบลดเฉพาะค่าส่งลูกค้าและยอดชำระที่ยังไม่ชำระ รักษาค่าตอบแทนไรเดอร์เดิม และบันทึกเงินที่ร้านรับภาระเป็นรายออเดอร์</small>'+
-      (free&&!freeEligible?'<p class="qg-sd-error">มีออเดอร์ที่ไม่อยู่ในสถานะรอชำระ กรุณาตรวจสอบก่อนเลือกส่งฟรี</p>':'')+
+      '<label><input type="checkbox" '+(free?'checked ':'')+(locked||!selectedIds.length||!freeConfigured?'disabled ':'')+'onchange="qgShopDeliveryToggleFree(this.checked)"> ร้านออกค่าส่งให้ลูกค้า (ส่งฟรี)</label>'+
+      '<small>'+(freeConfigured?'นโยบายร้าน: ขั้นต่ำ '+money(freeMinimum)+' · เพดานอุดหนุน '+(freeCap===null?'ไม่จำกัด':money(freeCap))+' ต่อออเดอร์ · Server ตรวจสอบซ้ำทุกครั้ง':'เปิดใช้งานนโยบายส่งฟรีในหัวข้อการตั้งค่าก่อน')+'</small>'+
+      (free&&!freeEligible?'<p class="qg-sd-error">ออเดอร์ที่เลือกไม่ผ่านเงื่อนไขขั้นต่ำ วงเงินอุดหนุน หรือสถานะการชำระเงิน กรุณาปรับรายการหรือปิดส่งฟรี</p>':'')+
       '<button type="button" class="qg-sd-primary" onclick="qgShopDeliveryAssign()" '+(locked||!selectedIds.length||!selectedRider||(free&&!freeEligible)?'disabled':'')+'>'+
       (state.pendingRequest?'ตรวจผลคำขอเดิมอีกครั้ง':'มอบหมาย '+selectedIds.length+' ออเดอร์')+'</button></div></section>'+
       '<section class="qg-sd-panel"><h3>ออเดอร์ที่ร้านมอบหมายแล้ว</h3><p>สิทธิ์ที่ถูกยกเลิกจะหยุดการมอบหมายงานใหม่ แต่งานที่ไรเดอร์รับไปแล้วจะยังอยู่ในคิวเพื่อไม่ให้การจัดส่งค้าง</p>'+
@@ -102,9 +115,13 @@
     const results=await Promise.all([
       rpc('qg_shop_rider_memberships',{}),
       requestAll('orders?select='+orderFields+base+'&delivery_assignment_source=eq.central&status=eq.searching_rider&rider_id=is.null&order=created_at.asc,id.asc'),
-      requestAll('orders?select='+orderFields+base+'&delivery_assignment_source=eq.merchant&status=in.(rider_assigned,preparing,ready,assigned,picked_up,in_progress)&order=created_at.asc,id.asc')
+      requestAll('orders?select='+orderFields+base+'&delivery_assignment_source=eq.merchant&status=in.(rider_assigned,preparing,ready,assigned,picked_up,in_progress)&order=created_at.asc,id.asc'),
+      rpc('qg_shop_delivery_settings',{})
     ]);
     state.riders=arr(results[0]);state.unassigned=arr(results[1]);state.assigned=arr(results[2]);
+    const policy=Array.isArray(results[3])?results[3][0]:results[3];
+    state.settings={enabled:policy?.enabled===true,minimum_order_amount:Number(policy?.minimum_order_amount||0),max_subsidy_amount:policy?.max_subsidy_amount==null?null:Number(policy.max_subsidy_amount)};
+    state.settingsDraft={enabled:state.settings.enabled,minimum:String(state.settings.minimum_order_amount),maxSubsidy:state.settings.max_subsidy_amount==null?'':String(state.settings.max_subsidy_amount)};
     const accepted=state.riders.filter(r=>r.status==='accepted');
     if(!accepted.some(r=>String(r.rider_id)===String(state.selectedRider)))state.selectedRider=accepted[0]?.rider_id||'';
     state.selected=new Set(Array.from(state.selected).filter(id=>state.unassigned.some(o=>String(o.id)===String(id))));
@@ -151,7 +168,24 @@
     render();
   };
   window.qgShopDeliverySelectRider=function(riderId){if(state.busy||state.pendingRequest)return;state.selectedRider=String(riderId||'');render()};
-  window.qgShopDeliveryToggleFree=function(checked){if(state.busy||state.pendingRequest)return;state.freeDelivery=checked===true;render()};
+  window.qgShopDeliverySettingsChange=function(field,value){if(state.settingsBusy||state.busy||state.pendingRequest)return;if(field==='enabled')state.settingsDraft.enabled=value===true;else if(field==='minimum')state.settingsDraft.minimum=String(value??'');else if(field==='maxSubsidy')state.settingsDraft.maxSubsidy=String(value??'')};
+  window.qgShopDeliverySaveSettings=async function(){
+    if(state.settingsBusy||state.busy||state.pendingRequest)return;
+    const enabled=state.settingsDraft.enabled===true;
+    const minimum=Number(state.settingsDraft.minimum);
+    const capText=String(state.settingsDraft.maxSubsidy??'').trim();
+    const cap=capText===''?null:Number(capText);
+    if(!Number.isFinite(minimum)||minimum<0||minimum>999999.99||(!Number.isFinite(cap)&&cap!==null)||cap!==null&&(cap<0||cap>999999.99)){return notify('กรุณาตรวจสอบยอดขั้นต่ำและวงเงินอุดหนุน');}
+    state.settingsBusy=true;state.error='';render();
+    try{
+      await rpc('qg_shop_update_delivery_settings',{p_enabled:enabled,p_minimum_order_amount:minimum,p_max_subsidy_amount:cap});
+      state.freeDelivery=false;
+      await load();
+      notify('บันทึกนโยบายส่งฟรีของร้านแล้ว');
+    }catch(e){state.error=String(e?.message||e);render();notify('บันทึกการตั้งค่าไม่สำเร็จ: '+state.error.slice(0,110))}
+    finally{state.settingsBusy=false;render()}
+  };
+  window.qgShopDeliveryToggleFree=function(checked){if(state.busy||state.pendingRequest||state.settingsBusy)return;if(checked===true&&state.settings.enabled!==true)return notify('กรุณาเปิดใช้งานนโยบายส่งฟรีของร้านก่อน');state.freeDelivery=checked===true;render()};
   window.qgShopDeliveryAssign=async function(){
     if(state.busy)return;
     if(!state.pendingRequest){
