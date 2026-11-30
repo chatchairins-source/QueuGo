@@ -31,6 +31,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.queuego.shared.NativeAuth
 import com.queuego.shared.QgMuted
 import com.queuego.shared.QueueGoNativeApi
@@ -338,6 +341,7 @@ internal class MerchantShopDeliveryApi(
 internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
     val api = remember { MerchantShopDeliveryApi() }
     val scope = rememberCoroutineScope()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     var state by remember(auth.user.id, shop.id) { mutableStateOf<MerchantShopDeliveryState?>(null) }
     var loading by remember(auth.user.id, shop.id) { mutableStateOf(true) }
     var busy by remember(auth.user.id, shop.id) { mutableStateOf(false) }
@@ -387,10 +391,12 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
         }
     }
 
-    LaunchedEffect(auth.user.id, auth.session.accessToken, shop.id) {
-        while (true) {
-            if (!busy) refresh()
-            delay(15_000)
+    LaunchedEffect(auth.user.id, auth.session.accessToken, shop.id, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                if (!busy) refresh()
+                delay(15_000)
+            }
         }
     }
 
