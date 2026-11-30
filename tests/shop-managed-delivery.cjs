@@ -109,6 +109,7 @@ function fnSchema(source,schema,name){
       "alter table public.payments enable row level security;"+
       "create policy orders_shop_select on public.orders for select to authenticated using (shop_id in (select id from public.shop_profiles where user_id=public.get_my_user_id()) and (sales_channel is distinct from 'QUEUEGO_DELIVERY' or (rider_id is not null and status not in ('pending','accepted','searching_rider'))));"+
       "create policy orders_rider_select on public.orders for select to authenticated using (rider_id in (select id from public.rider_profiles where user_id=public.get_my_user_id()));"+
+      "create policy deliveries_rider_select on public.deliveries for select to authenticated using (rider_id in (select id from public.rider_profiles where user_id=public.get_my_user_id()));"+
       "create policy order_items_shop_select on public.order_items for select to authenticated using (order_id in (select o.id from public.orders o join public.shop_profiles s on s.id=o.shop_id where s.user_id=public.get_my_user_id() and (o.sales_channel is distinct from 'QUEUEGO_DELIVERY' or (o.rider_id is not null and o.status not in ('pending','accepted','searching_rider')))));"+
       "create policy deliveries_shop_select on public.deliveries for select to authenticated using (order_id in (select o.id from public.orders o join public.shop_profiles s on s.id=o.shop_id where s.user_id=public.get_my_user_id() and (o.sales_channel is distinct from 'QUEUEGO_DELIVERY' or (o.rider_id is not null and o.status not in ('pending','accepted','searching_rider')))));"+
       "create policy payments_shop_select on public.payments for select to authenticated using (order_id in (select o.id from public.orders o join public.shop_profiles s on s.id=o.shop_id where s.user_id=public.get_my_user_id() and (o.sales_channel is distinct from 'QUEUEGO_DELIVERY' or (o.rider_id is not null and o.status not in ('pending','accepted','searching_rider')))));"+
@@ -137,6 +138,7 @@ function fnSchema(source,schema,name){
 
     const migrationSource=read('supabase/migrations/20261130112200_shop_managed_delivery_memberships.sql');
     const riderRosterMigration=read('supabase/migrations/20261130172314_shop_rider_membership_roster_rpc.sql');
+    const deliveryRlsMigration=read('supabase/migrations/20261130172400_shop_managed_delivery_detail_rls.sql');
     ok(migrationSource.includes('faec72ee314f12ef37a2c72005c44bc0') &&
        migrationSource.includes('cd73f6eec0a50bb8fd02fa2684ed685d') &&
        migrationSource.includes('034a0abb8a4743ae46325d1923022126'),
@@ -148,6 +150,7 @@ function fnSchema(source,schema,name){
     const migrationForPglite=migrationSource.replace(/do \$cash_guard_preflight\$[\s\S]*?\$cash_guard_preflight\$;/i,'');
     await db.exec(migrationForPglite);
     await db.exec(riderRosterMigration);
+    await db.exec(deliveryRlsMigration);
 
     await db.query("insert into public.users(id,auth_user_id,name,phone,role,status) values($1,$2,'Rider Three','0810000003','rider','active')",[id(6),id(106)]);
     await db.query("insert into public.rider_profiles(id,user_id,status,rider_name) values($1,$2,'active','Rider Three')",[id(23),id(6)]);
@@ -485,8 +488,14 @@ function fnSchema(source,schema,name){
       "insert into public.orders(id,shop_id,rider_id,status,delivery_assignment_source,rider_assigned_at) values($1,$2,$3,'rider_assigned','merchant',now()+interval '1 day')",
       [id(9002),id(11),id(21)]
     );
+    await db.query(
+      "insert into public.deliveries(order_id,rider_id,status,delivery_fee) values($1,$2,'assigned',0)",
+      [id(9002),id(21)]
+    );
     await as(id(103));
     eq(await count('select count(*)::int n from public.orders where id=$1',[id(9002)]),0,'Rider cannot read a merchant assignment created after the shop membership was revoked');
+    eq(await count('select count(*)::int n from public.deliveries where order_id=$1',[id(9002)]),0,'Rider cannot read delivery address/details when the parent merchant order is hidden after revocation');
+    eq(await count("select count(*)::int n from public.deliveries d join public.orders o on o.id=d.order_id where d.rider_id=$1 and o.delivery_assignment_source='merchant'",[id(21)]),27,'pre-revocation merchant deliveries remain visible for safe completion');
     await as(id(101));
     await rejects(
       db.query('select public.qg_shop_assign_orders($1,$2,$3::uuid[],false)',[id(303),id(21),[id(33)]]),
@@ -629,8 +638,13 @@ function fnSchema(source,schema,name){
       "insert into public.orders(id,order_number,shop_id,rider_id,customer_id,order_type,fulfillment_vertical,status,subtotal,total_amount,delivery_fee,delivery_assignment_source) values($1,'QT-SM-CENTRAL',$2,$3,$4,'shopping','food','rider_assigned',100,100,0,'central')",
       [id(38),id(11),id(22),id(5)]
     );
+    await db.query(
+      "insert into public.deliveries(order_id,rider_id,status,delivery_fee) values($1,$2,'assigned',0)",
+      [id(38),id(22)]
+    );
     await as(id(104));
     eq(await count('select count(*)::int n from public.orders'),26,'Rider RLS exposes 25 own merchant orders plus the existing central assignment');
+    eq(await count('select count(*)::int n from public.deliveries where order_id=$1',[id(38)]),1,'central Rider delivery details remain visible through the parent-order policy');
     eq(await count('select count(*)::int n from public.orders where id=$1',[id(37)]),0,'Rider cannot read a merchant order from a shop that has not accepted that Rider');
     eq(await count('select count(*)::int n from public.orders where id=$1',[id(38)]),1,'existing central Rider assignments remain visible without merchant membership');
 
