@@ -8,7 +8,7 @@
 - public.shop_rider_memberships is one shop/Rider relationship with pending, accepted, rejected, and revoked states. The same row represents the invitation and accepted membership; there is no second invitation table.
 - The state transition follows the existing Laundry shop-managed invite/accept pattern. Laundry's existing hub/job tables and central Rider dispatch are not rewritten.
 - orders.delivery_assignment_source defaults to central; only the new shop RPC changes an eligible order to merchant. POS, Market Trip, route-bundle, Ride, and non-food/grocery orders are excluded.
-- A shop may assign 1–20 of its own searching_rider orders to one accepted Rider in one transaction. The Rider is locked during assignment; active work from another shop or central dispatch blocks mixing queues. The Rider's existing order state machine remains authoritative.
+- A shop may assign 1–20 of its own searching_rider orders to one accepted Rider in one transaction. The Rider is locked during assignment; active work from another shop or central dispatch blocks mixing queues. The existing Rider service-preference trigger remains authoritative: the Rider must have selected the order's food/grocery service. The Rider's existing order state machine remains authoritative.
 - Revocation blocks new assignments. Already-assigned work remains visible to the assigned Rider so a revocation cannot strand a live delivery; re-invitation reuses the same membership row.
 
 ## RPC contract
