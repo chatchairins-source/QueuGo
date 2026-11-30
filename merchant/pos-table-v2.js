@@ -1,7 +1,7 @@
 /* QueueGo counter sales — Supabase is the only source of order and payment data. */
 (()=>{
   'use strict';
-  const state={shop:null,shopName:'',shopCategory:'',owner:false,staff:null,staffRows:[],tables:[],products:[],orders:[],items:[],selected:null,mode:'DINE_IN',table:null,noTable:false,view:'counter',channel:null,client:null,loading:false,pendingCreate:null,shift:null,shiftHistory:[],cashEvents:[],pendingMovement:null,shiftLoading:false,shiftError:'',reportDays:1,reportRows:[],codes:[],codesLoaded:false,codesLoading:false,codeProduct:null,scanQueue:[],scanBusy:false,scanAddInProgress:false,scanContext:null,offlineDrafts:[],activeDraft:null,offlineOnly:false,offlineCachedAt:null,draftSaving:false,productCategory:'all'};
+  const state={shop:null,shopName:'',shopCategory:'',owner:false,staff:null,staffRows:[],tables:[],products:[],orders:[],items:[],selected:null,mode:'DINE_IN',table:null,noTable:false,view:'counter',channel:null,client:null,loading:false,pendingCreate:null,shift:null,shiftHistory:[],cashEvents:[],pendingMovement:null,shiftLoading:false,shiftError:'',reportDays:1,reportRows:[],deliveryHistoryOffset:0,deliveryHistoryHasNext:false,deliveryHistoryLoading:false,deliveryHistoryRequest:0,deliveryHistoryShop:null,codes:[],codesLoaded:false,codesLoading:false,codeProduct:null,scanQueue:[],scanBusy:false,scanAddInProgress:false,scanContext:null,offlineDrafts:[],activeDraft:null,offlineOnly:false,offlineCachedAt:null,draftSaving:false,productCategory:'all'};
   let generation=0,loadTask=null,reloadRequested=false,subscribeTask=null,reconnectTimer=null,cancelSdkLoad=null;
   const requestStore='queuego-pos-pending-create';
   try{state.pendingCreate=JSON.parse(sessionStorage.getItem(requestStore)||'null')}catch(_){sessionStorage.removeItem(requestStore)}
@@ -138,7 +138,63 @@
   function staff(){if(!state.owner&&!can('manage_staff'))return '<p>ไม่มีสิทธิ์จัดการพนักงาน</p>';return `${tabs()}<div id="qg-pos-error" role="alert"></div><section class="qg-pos-panel"><h2>บัญชีพนักงาน</h2><p>พนักงานสมัครด้วยอีเมลของตนเอง แล้วใช้รหัสเชิญที่ร้านออกให้</p><label>หน้าที่พนักงาน<select id="qg-pos-invite-role"><option value="WAITER">พนักงานเสิร์ฟ</option><option value="CASHIER">แคชเชียร์</option>${kitchenEnabled()?'<option value="KITCHEN">ครัว</option>':''}</select></label><button data-write onclick="qgPosInvite()">สร้างรหัสเชิญ (ใช้ครั้งเดียว ภายใน 24 ชม.)</button><div id="qg-pos-invite"></div><div id="qg-pos-staff-list"></div></section>`}
   function codesView(){if(!can('manage_staff'))return '<p>ไม่มีสิทธิ์จัดการรหัสสินค้า</p>';const p=state.products.find(x=>x.id===state.codeProduct);return `${tabs()}<div id="qg-pos-error" role="alert"></div><section class="qg-pos-panel"><h2>รหัสสินค้า · SKU / บาร์โค้ด</h2><p class="qg-pos-code-help">ผูกรหัสหลายรายการเข้ากับสินค้าในร้าน ระบบใช้รหัสที่สแกนเพื่อเพิ่มสินค้านี้ลงบิลด้วยราคาหน้าร้านปัจจุบัน</p><label for="qg-pos-code-product-search">ค้นหาสินค้าในร้าน</label><input id="qg-pos-code-product-search" type="search" placeholder="พิมพ์ชื่อสินค้า" oninput="qgPosCodeFilter(this.value)"><div id="qg-pos-code-products"></div>${p?`<section class="qg-pos-code-selected"><div><b>${esc(p.name)}</b><small>${money(p.pos_price??p.price)}</small></div><label>ชนิดรหัส<select id="qg-pos-code-type"><option value="barcode">บาร์โค้ด (EAN/UPC 8–14 หลัก)</option><option value="sku">SKU ของร้าน</option></select></label><label>รหัสสินค้า<input id="qg-pos-code-value" maxlength="64" autocomplete="off" autocapitalize="characters" placeholder="สแกนหรือกรอกรหัส"></label><button class="qg-pos-add" data-write onclick="qgPosCodeSave()">บันทึกรหัสให้สินค้านี้</button><button class="qg-pos-code-back" type="button" onclick="qgPosCodeSelect(null)">เลือกสินค้าอื่น</button></section>`:''}<h3 class="qg-pos-code-heading">รหัสที่บันทึกแล้ว</h3><div id="qg-pos-codes-list">${state.codesLoading?'กำลังโหลดรหัสสินค้า...':state.codesLoaded?'':'กำลังโหลดรหัสสินค้า...'}</div></section>`}
   function reports(){return `${tabs()}<div id="qg-pos-error" role="alert"></div><section class="qg-pos-panel qg-pos-report-panel"><h2>ยอดขายและสินค้าขายดี</h2><div class="qg-pos-switch qg-pos-report-periods" role="group" aria-label="ช่วงยอดขาย">${[1,7,30].map(n=>`<button type="button" data-report-days="${n}" class="${state.reportDays===n?'on':''}" aria-pressed="${state.reportDays===n}" onclick="qgPosReport(${n})">${n===1?'วันนี้':n+' วัน'}</button>`).join('')}</div><div id="qg-pos-report" role="region" aria-live="polite">กำลังโหลด...</div></section><section class="qg-pos-panel"><h2>การจัดส่งโดยร้าน</h2><p>รายงานแบบอ่านอย่างเดียวจากออเดอร์ QueueGo Delivery ที่ร้านมอบหมาย แสดง GP และเงินที่ร้านรับภาระแยกเป็นรายออเดอร์</p><div id="qg-pos-shop-delivery" role="region" aria-live="polite">กำลังโหลด...</div></section><h2>บิลที่ชำระแล้ว</h2><div class="qg-pos-bills">${state.orders.filter(o=>o.payment_status==='PAID').map(o=>`<div class="qg-pos-row"><button onclick="qgPosReceipt('${o.id}')">${esc(o.order_number)} · ${esc(o.order_type==='DINE_IN'?tableName(o.table_id):'รับกลับ')} · ${money(o.total_amount)}</button>${can('refund')?`<button onclick="qgPosRefund('${o.id}')">บันทึกคืนเงินจริง</button>`:''}</div>`).join('')||'<p>ยังไม่มีบิล</p>'}</div>`}
-  window.qgPosShopDeliverySummary=async()=>{const el=document.getElementById('qg-pos-shop-delivery');if(!el||!state.owner||!state.shop)return;try{const rows=await request('orders?select=id,order_number,status,delivery_fee,rider_delivery_payout,gp_rate,gp_amount,merchant_delivery_funded,merchant_delivery_subsidy_amount,created_at&shop_id=eq.'+encodeURIComponent(state.shop)+'&sales_channel=eq.QUEUEGO_DELIVERY&delivery_assignment_source=eq.merchant&order=created_at.desc&limit=200');if(!el.isConnected)return;el.innerHTML=(rows||[]).map(o=>'<div class="qg-pos-row"><span><b>'+esc(o.order_number||o.id)+'</b><small>'+esc(o.status)+' · '+new Date(o.created_at).toLocaleString('th-TH')+'</small><small>GP '+esc(o.gp_rate)+'% · '+money(o.gp_amount)+'</small><small>'+(o.merchant_delivery_funded?'ร้านรับภาระค่าส่ง '+money(o.merchant_delivery_subsidy_amount):'ค่าส่งลูกค้า '+money(o.delivery_fee))+'</small></span><strong>ไรเดอร์ '+money(o.rider_delivery_payout||o.delivery_fee)+'</strong></div>').join('')||'<p>ยังไม่มีออเดอร์ที่ร้านมอบหมาย</p>'}catch(e){if(el.isConnected)el.innerHTML='<p role="alert">โหลดรายงานการจัดส่งไม่สำเร็จ</p>';message(e)}};
+  const DELIVERY_HISTORY_PAGE_SIZE=50;
+  window.qgPosShopDeliverySummary=async()=>{
+    const el=document.getElementById('qg-pos-shop-delivery');
+    if(!el||!state.owner||!state.shop)return;
+    if(state.deliveryHistoryShop!==state.shop){
+      state.deliveryHistoryShop=state.shop;
+      state.deliveryHistoryOffset=0;
+      state.deliveryHistoryHasNext=false;
+    }
+    const requestId=++state.deliveryHistoryRequest;
+    const offset=state.deliveryHistoryOffset;
+    state.deliveryHistoryLoading=true;
+    el.setAttribute('aria-busy','true');
+    el.innerHTML='<p>กำลังโหลดประวัติการจัดส่ง...</p>';
+    try{
+      const rows=await request(
+        'orders?select=id,order_number,status,delivery_fee,rider_delivery_payout,gp_rate,gp_amount,merchant_delivery_funded,merchant_delivery_subsidy_amount,created_at'+
+        '&shop_id=eq.'+encodeURIComponent(state.shop)+
+        '&sales_channel=eq.QUEUEGO_DELIVERY&delivery_assignment_source=eq.merchant'+
+        '&order=created_at.desc,id.desc&limit='+(DELIVERY_HISTORY_PAGE_SIZE+1)+'&offset='+offset
+      );
+      if(requestId!==state.deliveryHistoryRequest||!el.isConnected)return;
+      const result=Array.isArray(rows)?rows:[];
+      state.deliveryHistoryHasNext=result.length>DELIVERY_HISTORY_PAGE_SIZE;
+      const page=result.slice(0,DELIVERY_HISTORY_PAGE_SIZE);
+      const cards=page.map(o=>'<div class="qg-pos-row"><span><b>'+esc(o.order_number||o.id)+'</b><small>'+esc(o.status)+' · '+new Date(o.created_at).toLocaleString('th-TH')+'</small><small>GP '+esc(o.gp_rate)+'% · '+money(o.gp_amount)+'</small><small>'+(o.merchant_delivery_funded?'ร้านรับภาระค่าส่ง '+money(o.merchant_delivery_subsidy_amount):'ค่าส่งลูกค้า '+money(o.delivery_fee))+'</small></span><strong>ไรเดอร์ '+money(o.rider_delivery_payout||o.delivery_fee)+'</strong></div>').join('');
+      const first=page.length?offset+1:0,last=offset+page.length;
+      const empty=offset===0?'<p>ยังไม่มีออเดอร์ที่ร้านมอบหมาย</p>':'<p>ไม่พบรายการในหน้านี้ ลองย้อนกลับไปหน้าก่อนหน้า</p>';
+      el.innerHTML=(cards||empty)+
+        '<div class="qg-pos-switch qg-pos-report-periods" role="group" aria-label="หน้าประวัติการจัดส่ง">'+
+        '<span aria-live="polite">รายการ '+first+'–'+last+(state.deliveryHistoryHasNext?' · ยังมีรายการถัดไป':'')+'</span>'+
+        '<button type="button" onclick="qgPosShopDeliveryPage(-1)" '+(offset===0?'disabled':'')+'>ก่อนหน้า</button>'+
+        '<button type="button" onclick="qgPosShopDeliveryPage(1)" '+(!state.deliveryHistoryHasNext?'disabled':'')+'>ถัดไป</button></div>';
+    }catch(e){
+      if(requestId===state.deliveryHistoryRequest&&el.isConnected){
+        el.innerHTML='<p role="alert">โหลดรายงานการจัดส่งไม่สำเร็จ</p>';
+        message(e);
+      }
+    }finally{
+      if(requestId===state.deliveryHistoryRequest){
+        state.deliveryHistoryLoading=false;
+        if(el.isConnected)el.setAttribute('aria-busy','false');
+      }
+    }
+  };
+  window.qgPosShopDeliveryPage=async direction=>{
+    const step=Number(direction);
+    if(!Number.isInteger(step)||![-1,1].includes(step)||state.deliveryHistoryLoading)return;
+    if(step<0){
+      if(state.deliveryHistoryOffset===0)return;
+      state.deliveryHistoryOffset=Math.max(0,state.deliveryHistoryOffset-DELIVERY_HISTORY_PAGE_SIZE);
+    }else{
+      if(!state.deliveryHistoryHasNext)return;
+      state.deliveryHistoryOffset+=DELIVERY_HISTORY_PAGE_SIZE;
+    }
+    await window.qgPosShopDeliverySummary();
+  };
   function shifts(){return `${tabs()}<div id="qg-pos-error" role="alert"></div><section class="qg-pos-panel"><div class="qg-pos-shift-head"><div><p class="qg-pos-eyebrow">เครื่องคิดเงิน</p><h2>กะรับเงินสด</h2></div><button class="qg-pos-shift-reload" onclick="qgPosShiftLoad()" aria-label="โหลดกะใหม่">↻</button></div><div id="qg-pos-shift-content">${state.shiftLoading?'กำลังโหลดข้อมูลกะ...':state.shiftError?`<p role="alert">${esc(state.shiftError)}</p><button class="qg-pos-add" onclick="qgPosShiftLoad()">ลองอีกครั้ง</button>`:'กำลังโหลดข้อมูลกะ...'}</div></section><section class="qg-pos-panel"><h2>วิธีนับยอด</h2><p>ยอดคาดหมาย = เงินตั้งต้น + เงินสดสุทธิจากบิลในกะนี้ ระบบคำนวณจากรายการชำระและรายการคืนเงินจริงใน POS</p><p>ยอดต่างและหมายเหตุจะถูกเก็บในประวัติกะ เพื่อให้ร้านตรวจสอบย้อนหลังได้</p></section>`}
 
   function tablesView(){
