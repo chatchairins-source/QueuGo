@@ -682,7 +682,6 @@ alter policy orders_rider_select on public.orders
     rider_id in (
       select rp.id from public.rider_profiles rp
       where rp.user_id=public.get_my_user_id()
-        and rp.status='active'
     )
     and (
       delivery_assignment_source is distinct from 'merchant'
