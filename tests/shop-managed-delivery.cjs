@@ -150,6 +150,7 @@ function fnSchema(source,schema,name){
         "insert into public.orders(id,order_number,shop_id,customer_id,order_type,fulfillment_vertical,status,payment_status,subtotal,total_amount,delivery_fee,pickup_address,pickup_latitude,pickup_longitude,delivery_address,delivery_latitude,delivery_longitude) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,15,103,$13,$14,103)",
         [id(o[0]),o[1],id(o[2]),id(o[3]),o[4],o[5],o[6],o[7],o[8],o[9],o[10],o[11],o[12],o[13]]
       );
+      await db.query('update public.orders set sales_channel=$2 where id=$1',[id(o[0]),o[0]===35?'POS':'QUEUEGO_DELIVERY']);
     }
     for(const o of orderRows){
       const paymentStatus=o[0]===36?'paid':'pending';
@@ -160,6 +161,7 @@ function fnSchema(source,schema,name){
         [id(o[0]),'pending',o[10]]);
       await db.query('insert into public.queuego_cash_order_locks(order_id) values($1)',[id(o[0])]);
     }
+    await db.exec("insert into public.order_items(order_id,product_id) values('00000000-0000-4000-8000-000000000031','00000000-0000-4000-8000-000000000601'),('00000000-0000-4000-8000-000000000034','00000000-0000-4000-8000-000000000604');");
 
     const gpBefore=(await db.query(
       'select id,gp_rate::float8 gp_rate,gp_amount::float8 gp_amount from public.orders where id=any($1::uuid[]) order by id',
@@ -177,6 +179,8 @@ function fnSchema(source,schema,name){
     const shopRoster=(await db.query('select public.qg_shop_rider_memberships() result')).rows[0].result;
     eq(shopRoster.length,1,'shop roster is scoped to the current shop');
     eq(shopRoster[0].status,'pending','shop roster shows pending invitation');
+    eq(await count('select count(*)::int n from public.orders where id=$1',[id(31)]),0,'shop cannot see unassigned QueueGo orders before Rider acceptance');
+    eq(await count('select count(*)::int n from public.order_items where order_id=$1',[id(31)]),0,'shop cannot see order items before Rider acceptance');
 
     await as(id(104));
     const wrongRiderInvites=(await db.query('select public.qg_rider_shop_invitations() result')).rows[0].result;
@@ -195,6 +199,12 @@ function fnSchema(source,schema,name){
     const acceptedReplay=(await db.query('select public.qg_rider_shop_invitation_action($1,true) result',[invited.membership_id])).rows[0].result;
     eq(acceptedReplay.replayed,true,'same Rider acceptance can be safely retried');
     eq(await countPrivileged('select count(*)::int n from public.notifications where user_id=$1',[id(1)]),1,'shop receives one acceptance notification');
+    await as(id(101));
+    eq(await count('select count(*)::int n from public.orders where id=$1',[id(31)]),1,'accepted shop sees its own unassigned QueueGo order');
+    eq(await count('select count(*)::int n from public.order_items where order_id=$1',[id(31)]),1,'accepted shop sees only that order items');
+    eq(await count('select count(*)::int n from public.deliveries where order_id=$1',[id(31)]),1,'accepted shop sees its delivery row');
+    eq(await count('select count(*)::int n from public.payments where order_id=$1',[id(31)]),1,'accepted shop sees its pending payment row');
+    eq(await count('select count(*)::int n from public.orders where id=$1',[id(34)]),0,'accepted shop cannot read another shop unassigned order');
 
     await as(id(102));
     const shopTwoInvite=(await db.query('select public.qg_shop_invite_rider($1) result',['0810000002'])).rows[0].result;
@@ -203,6 +213,9 @@ function fnSchema(source,schema,name){
     await db.query('select public.qg_rider_shop_invitation_action($1,true)',[shopTwoInvite.membership_id]);
 
     await as(id(102));
+    eq(await count('select count(*)::int n from public.orders where id=$1',[id(34)]),1,'second shop sees its own unassigned QueueGo order after acceptance');
+    eq(await count('select count(*)::int n from public.order_items where order_id=$1',[id(34)]),1,'second shop sees only its own order item');
+
     await rejects(
       db.query('select public.qg_shop_assign_orders($1,$2,$3::uuid[],false)',[id(301),id(22),[id(31)]]),
       /order unavailable/,
@@ -346,10 +359,10 @@ function fnSchema(source,schema,name){
     );
     await rejects(
       db.query('select public.qg_shop_assign_orders($1,$2,$3::uuid[],false)',[
-        id(307),id(21),Array.from({length:21},(_,i)=>id(500+i))
+        id(307),id(21),Array.from({length:31},(_,i)=>id(500+i))
       ]),
-      /1 to 20 orders/,
-      'batch size is bounded at twenty orders'
+      /batch exceeds configured limit/,
+      'batch limit follows the configured platform rule rather than a hard-coded twenty'
     );
     await rejects(
       db.query('select public.qg_shop_assign_orders($1,$2,$3::uuid[],false)',[id(308),id(21),[id(33),id(33)]]),
@@ -392,27 +405,48 @@ function fnSchema(source,schema,name){
     const nativeApi=read('native-android/rider/src/main/java/com/queuego/rider/QueueGoApi.kt');
     ok(nativeApi.includes('deliveryFee = o.doubleOrNull("rider_delivery_payout") ?: o.doubleOrNull("delivery_fee")'),
       'existing Queue Rider Android app already reads per-order Rider payout without a new app');
-    const twentyIds=Array.from({length:20},(_,i)=>id(40+i));
-    for(let i=0;i<twentyIds.length;i++){
+    const batchIds=Array.from({length:25},(_,i)=>id(40+i));
+    for(let i=0;i<batchIds.length;i++){
       await db.query(
-        "insert into public.orders(id,order_number,shop_id,customer_id,order_type,fulfillment_vertical,status,payment_status,subtotal,total_amount,delivery_fee,pickup_address,pickup_latitude,pickup_longitude,delivery_address,delivery_latitude,delivery_longitude) values($1,$2,$3,$4,'shopping','food','searching_rider','unpaid',100,100,0,'Shop Two',15,103,'Batch Customer',15.1,103.1)",
-        [twentyIds[i],'QT-SM-B'+i,id(12),id(5)]
+        "insert into public.orders(id,order_number,shop_id,customer_id,order_type,fulfillment_vertical,status,payment_status,sales_channel,subtotal,total_amount,delivery_fee,pickup_address,pickup_latitude,pickup_longitude,delivery_address,delivery_latitude,delivery_longitude) values($1,$2,$3,$4,'shopping','food','searching_rider','unpaid','QUEUEGO_DELIVERY',100,100,0,'Shop Two',15,103,'Batch Customer',15.1,103.1)",
+        [batchIds[i],'QT-SM-B'+i,id(12),id(5)]
       );
+      await db.query("insert into public.deliveries(order_id,rider_id,status,delivery_fee) values($1,null,'pending',0)",[batchIds[i]]);
     }
     await as(id(102));
-    const twentyBatch=(await db.query(
+    const batch=(await db.query(
       'select public.qg_shop_assign_orders($1,$2,$3::uuid[],false) result',
-      [id(310),id(22),twentyIds]
+      [id(310),id(22),batchIds]
     )).rows[0].result;
-    eq(twentyBatch.assigned_count,20,'the existing Queue Rider can receive a real twenty-order shop batch');
+    eq(batch.assigned_count,25,'existing Queue Rider accepts a configurable batch larger than twenty orders');
+    await db.exec('reset role');
+    const capacityIds=Array.from({length:6},(_,i)=>id(80+i));
+    for(let i=0;i<capacityIds.length;i++){
+      await db.query(
+        "insert into public.orders(id,order_number,shop_id,customer_id,order_type,fulfillment_vertical,status,payment_status,sales_channel,subtotal,total_amount,delivery_fee,pickup_address,delivery_address) values($1,$2,$3,$4,'shopping','food','searching_rider','unpaid','QUEUEGO_DELIVERY',100,100,0,'Shop Two','Capacity Customer')",
+        [capacityIds[i],'QT-SM-C'+i,id(12),id(5)]
+      );
+      await db.query("insert into public.deliveries(order_id,rider_id,status,delivery_fee) values($1,null,'pending',0)",[capacityIds[i]]);
+    }
+    await as(id(102));
+    await rejects(
+      db.query('select public.qg_shop_assign_orders($1,$2,$3::uuid[],false)',[id(312),id(22),capacityIds]),
+      /configured active-order limit/,
+      'active Rider queue capacity is configurable and enforced server-side'
+    );
     await db.exec('reset role');
     await db.query(
       "insert into public.orders(id,order_number,shop_id,rider_id,customer_id,order_type,fulfillment_vertical,status,subtotal,total_amount,delivery_fee,delivery_assignment_source) values($1,'QT-SM-FORBIDDEN',$2,$3,$4,'shopping','food','rider_assigned',100,100,0,'merchant')",
       [id(37),id(11),id(22),id(5)]
     );
+    await db.query(
+      "insert into public.orders(id,order_number,shop_id,rider_id,customer_id,order_type,fulfillment_vertical,status,subtotal,total_amount,delivery_fee,delivery_assignment_source) values($1,'QT-SM-CENTRAL',$2,$3,$4,'shopping','food','rider_assigned',100,100,0,'central')",
+      [id(38),id(11),id(22),id(5)]
+    );
     await as(id(104));
-    eq(await count('select count(*)::int n from public.orders'),20,'Rider RLS exposes exactly the twenty orders assigned to Rider Two');
+    eq(await count('select count(*)::int n from public.orders'),26,'Rider RLS exposes 25 own merchant orders plus the existing central assignment');
     eq(await count('select count(*)::int n from public.orders where id=$1',[id(37)]),0,'Rider cannot read a merchant order from a shop that has not accepted that Rider');
+    eq(await count('select count(*)::int n from public.orders where id=$1',[id(38)]),1,'existing central Rider assignments remain visible without merchant membership');
 
     await as(id(102));
     const riderThreeInvite=(await db.query('select public.qg_shop_invite_rider($1) result',['0810000003'])).rows[0].result;
@@ -421,7 +455,7 @@ function fnSchema(source,schema,name){
     await db.query('select public.qg_rider_shop_invitation_action($1,true)',[riderThreeInvite.membership_id]);
     await db.exec('reset role');
     await db.query(
-      "insert into public.orders(id,order_number,shop_id,customer_id,order_type,fulfillment_vertical,status,payment_status,subtotal,total_amount,delivery_fee,pickup_address,delivery_address) values($1,'QT-SM-WORK-PREF',$2,$3,'shopping','food','searching_rider','unpaid',100,110,10,'Shop Two','Customer')",
+      "insert into public.orders(id,order_number,shop_id,customer_id,order_type,fulfillment_vertical,status,payment_status,sales_channel,subtotal,total_amount,delivery_fee,pickup_address,delivery_address) values($1,'QT-SM-WORK-PREF',$2,$3,'shopping','food','searching_rider','unpaid','QUEUEGO_DELIVERY',100,110,10,'Shop Two','Customer')",
       [id(39),id(12),id(5)]
     );
     await as(id(102));
@@ -437,7 +471,7 @@ function fnSchema(source,schema,name){
     console.log(JSON.stringify({
       checks,
       failures:0,
-      scope:'isolated shop/rider membership RLS, invite/accept/revoke, 20-order bound, server-side order isolation, free-delivery snapshots, existing Rider payout, per-order GP and receipt idempotency'
+      scope:'isolated shop/rider membership and detail-row RLS, invite/accept/revoke, 25-order configurable batch and active capacity, cash-guard integration, central-flow preservation, store-funded free-delivery snapshots, existing Rider payout, per-order GP and receipt idempotency'
     }));
   }finally{
     await db.close();
