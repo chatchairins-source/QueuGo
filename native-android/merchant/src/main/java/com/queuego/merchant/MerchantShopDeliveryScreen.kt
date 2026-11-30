@@ -24,6 +24,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -88,6 +89,18 @@ internal data class MerchantShopDeliveryState(
     val batchLimit: Int = 20,
     val deliveryEnabled: Boolean
 )
+
+internal fun merchantShopDeliveryRequestFingerprint(
+    riderId: String,
+    orderIds: List<String>,
+    storeFundedFreeDelivery: Boolean
+): String = buildString {
+    append(riderId.trim())
+    append('|')
+    append(orderIds.distinct().sorted().joinToString(","))
+    append('|')
+    append(storeFundedFreeDelivery)
+}
 
 internal class MerchantShopDeliveryApi(
     private val http: QueueGoNativeApi = QueueGoNativeApi()
@@ -238,7 +251,8 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
     var selectedRiderId by remember(auth.user.id, shop.id) { mutableStateOf("") }
     var selectedOrderIds by remember(auth.user.id, shop.id) { mutableStateOf<Set<String>>(emptySet()) }
     var storeFundedFreeDelivery by remember(auth.user.id, shop.id) { mutableStateOf(true) }
-    var pendingRequestId by remember(auth.user.id, shop.id) { mutableStateOf<String?>(null) }
+    var pendingRequestId by rememberSaveable(auth.user.id, shop.id) { mutableStateOf<String?>(null) }
+    var pendingRequestFingerprint by rememberSaveable(auth.user.id, shop.id) { mutableStateOf<String?>(null) }
     var message by remember(auth.user.id, shop.id) { mutableStateOf<String?>(null) }
     var error by remember(auth.user.id, shop.id) { mutableStateOf<String?>(null) }
 
@@ -474,11 +488,25 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                 Button(
                     enabled = !busy && shop.deliveryEnabled && selectedRiderId.isNotBlank() && selectedOrderIds.isNotEmpty(),
                     onClick = {
-                        val ids = selectedOrderIds.toList()
-                        val requestId = pendingRequestId ?: UUID.randomUUID().toString().also { pendingRequestId = it }
+                        val ids = selectedOrderIds.sorted()
+                        val fingerprint = merchantShopDeliveryRequestFingerprint(
+                            selectedRiderId,
+                            ids,
+                            storeFundedFreeDelivery
+                        )
+                        val requestId = if (pendingRequestId != null && pendingRequestFingerprint == fingerprint) {
+                            pendingRequestId!!
+                        } else {
+                            UUID.randomUUID().toString()
+                        }
+                        pendingRequestId = requestId
+                        pendingRequestFingerprint = fingerprint
                         mutate("มอบหมาย " + ids.size + " ออเดอร์แล้ว · GP แยกรายออเดอร์") {
                             api.assign(auth, requestId, selectedRiderId, ids, storeFundedFreeDelivery)
-                            pendingRequestId = null
+                            if (pendingRequestId == requestId) {
+                                pendingRequestId = null
+                                pendingRequestFingerprint = null
+                            }
                             selectedOrderIds = emptySet()
                         }
                     }
