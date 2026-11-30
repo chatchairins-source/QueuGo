@@ -487,11 +487,24 @@ function fnSchema(source,schema,name){
     eq(revoked.existing_assignments_retained,true,'already assigned work remains visible for safe completion');
     await db.exec('reset role');
     await db.query("select set_config('queuego.shop_managed_delivery','rpc',false)");
-    await db.query(
-      "insert into public.orders(id,shop_id,rider_id,status,delivery_assignment_source,rider_assigned_at) values($1,$2,$3,'rider_assigned','merchant',now()+interval '1 day')",
-      [id(9002),id(11),id(21)]
+    await rejects(
+      db.query(
+        "insert into public.orders(id,shop_id,rider_id,status,delivery_assignment_source,rider_assigned_at) values($1,$2,$3,'rider_assigned','merchant',now()+interval '1 day')",
+        [id(9002),id(11),id(21)]
+      ),
+      /shop Rider membership acceptance epoch is required/,
+      'assignment trigger rejects a new merchant assignment while the membership is revoked, even with trusted context'
     );
     await db.query("select set_config('queuego.shop_managed_delivery','',false)");
+    // Seed a stale row from a legacy/privileged path to prove the Rider RLS
+    // policy still hides it after re-invitation. Disable only this new trigger
+    // inside isolated PGlite; never disable it in a hosted database.
+    await db.exec('alter table public.orders disable trigger orders_shop_rider_membership_epoch_insert_guard');
+    await db.query(
+      "insert into public.orders(id,shop_id,rider_id,status,delivery_assignment_source,rider_assigned_at,merchant_rider_membership_accepted_at) values($1,$2,$3,'rider_assigned','merchant',now()+interval '1 day',(select accepted_at from public.shop_rider_memberships where shop_id=$2 and rider_id=$3))",
+      [id(9002),id(11),id(21)]
+    );
+    await db.exec('alter table public.orders enable trigger orders_shop_rider_membership_epoch_insert_guard');
     await db.query(
       "insert into public.deliveries(order_id,rider_id,status,delivery_fee) values($1,$2,'assigned',0)",
       [id(9002),id(21)]
