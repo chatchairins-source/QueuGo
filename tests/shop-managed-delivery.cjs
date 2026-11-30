@@ -21,7 +21,7 @@ function fnSchema(source,schema,name){
   const start=source.search(new RegExp('create or replace function '+schema+'\\.'+name+'\\s*\\(','i'));
   assert(start>=0,'missing function '+schema+'.'+name);
   const tail=source.slice(start);
-  const match=tail.match(/\\$(function|qg)?\\$\\s*;/i);
+  const match=tail.match(/\$(function|qg)?\$\s*;/i);
   assert(match,'missing function terminator '+schema+'.'+name);
   return tail.slice(0,match.index+match[0].length);
 }
