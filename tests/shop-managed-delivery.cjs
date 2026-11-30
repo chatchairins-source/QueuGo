@@ -131,7 +131,7 @@ function fnSchema(source,schema,name){
        'the canonical Production orders_set_gp trigger preserves ride exclusion and historical GP proportions');
     await db.exec("create or replace function public.effective_gp_rate_at(p_shop_profile_id uuid,p_at timestamptz default now()) returns numeric language sql stable security definer set search_path to 'public','pg_temp' as $qg$ select 10::numeric $qg$;");
     await db.exec(ordersSetGp);
-    await db.exec("create trigger orders_set_gp_trg before insert or update on public.orders for each row execute function public.orders_set_gp();");
+    await db.exec("drop trigger if exists orders_set_gp_trg on public.orders; create trigger orders_set_gp_trg before insert or update on public.orders for each row execute function public.orders_set_gp();");
     await db.exec("revoke all on function public.orders_set_gp() from public,anon,authenticated; grant execute on function public.orders_set_gp() to service_role;");
     eq(await count("select count(*)::int n from pg_trigger where tgrelid='public.orders'::regclass and not tgisinternal and tgfoid='public.orders_set_gp()'::regprocedure"),1,
       'exactly one canonical orders_set_gp trigger owns per-order GP snapshots');
