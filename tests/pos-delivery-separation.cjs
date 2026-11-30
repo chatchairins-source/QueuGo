@@ -18,7 +18,7 @@ ok(pos.includes('state.deliveryHistoryOffset+=DELIVERY_HISTORY_PAGE_SIZE'),'POS 
 ok(pos.includes('deliveryHistoryActor:null'),'POS delivery pagination records the current owner session as well as the shop');
 ok(pos.includes('const requestShop=String(state.shop)')&&pos.includes('const requestActor=qtSessionRead()?.authUserId??null'),'POS delivery report captures the exact shop and authenticated actor before querying');
 ok(pos.includes('requestGeneration===generation')&&pos.includes("root()==='pos'")&&pos.includes('state.owner===true'),'POS delivery report discards responses after route, generation, or owner changes');
-ok(pos.includes('&shop_id=eq.'+'+encodeURIComponent(requestShop)'),'POS delivery report query remains bound to its captured shop');
+ok(pos.includes("&shop_id=eq.'+encodeURIComponent(requestShop)+'"),'POS delivery report query remains bound to its captured shop');
 const payoutMatch=pos.match(/money\((o\.rider_delivery_payout\?\?o\.delivery_fee\?\?0)\)/);
 ok(Boolean(payoutMatch),'POS delivery report uses nullish payout fallback so a valid zero payout is preserved');
 const payoutForDisplay=new Function('o','return '+payoutMatch[1]);
