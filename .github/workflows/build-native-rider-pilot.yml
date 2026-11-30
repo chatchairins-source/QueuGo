@@ -118,6 +118,8 @@ on:
       - 'supabase/migrations/*pos_edit_bill_idempotency.sql'
       - 'ops/pos-edit-idempotency-schema-baseline-*.sql'
       - '.github/workflows/build-native-rider-pilot.yml'
+      - '.github/workflows/native-customer-p0.yml'
+      - '.github/workflows/rider-offline-routing.yml'
 
 permissions:
   contents: read
