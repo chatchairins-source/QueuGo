@@ -297,7 +297,7 @@ function fnSchema(source,schema,name){
     eq(await countPrivileged("select count(*)::int n from public.notifications where user_id=$1 and type='order'",[id(3)]),2,'retry does not duplicate notifications');
 
     await rejects(
-      db.query('select public.qg_shop_assign_orders($1,$2,$3::uuid[],false)',[id(312),id(21),[id(40)]]),
+      db.query('select public.qg_shop_assign_orders($1,$2,$3::uuid[],false)',[id(9002),id(21),[id(9001)]]),
       /per-order 10 percent GP snapshot/,
       'shop-managed assignment rejects an order without its own 10% GP snapshot'
     );
