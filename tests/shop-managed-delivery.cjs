@@ -445,6 +445,9 @@ function fnSchema(source,schema,name){
       /not eligible for shop-managed assignment/,
       'POS storefront orders are excluded from merchant delivery'
     );
+    await db.exec('reset role');
+    await db.query("update public.queuego_platform_rules set value='30'::jsonb where rule_key='merchant_rider.max_batch_orders'");
+    await as(id(101));
     await rejects(
       db.query('select public.qg_shop_assign_orders($1,$2,$3::uuid[],false)',[
         id(307),id(21),Array.from({length:31},(_,i)=>id(500+i))
@@ -452,6 +455,9 @@ function fnSchema(source,schema,name){
       /batch exceeds configured limit/,
       'batch limit follows the configured platform rule rather than a hard-coded twenty'
     );
+    await db.exec('reset role');
+    await db.query("update public.queuego_platform_rules set value='500'::jsonb where rule_key='merchant_rider.max_batch_orders'");
+    await as(id(101));
     await rejects(
       db.query('select public.qg_shop_assign_orders($1,$2,$3::uuid[],false)',[id(308),id(21),[id(33),id(33)]]),
       /unique and non-null/,
