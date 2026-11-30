@@ -486,12 +486,12 @@ function fnSchema(source,schema,name){
     ok(Boolean(revokedRoster[0].last_revoked_at),'Rider roster preserves the revocation boundary for existing assigned work');
     eq(revoked.existing_assignments_retained,true,'already assigned work remains visible for safe completion');
     await db.exec('reset role');
-    await db.query("select set_config('queuego.shop_managed_delivery','rpc',true)");
+    await db.query("select set_config('queuego.shop_managed_delivery','rpc',false)");
     await db.query(
       "insert into public.orders(id,shop_id,rider_id,status,delivery_assignment_source,rider_assigned_at) values($1,$2,$3,'rider_assigned','merchant',now()+interval '1 day')",
       [id(9002),id(11),id(21)]
     );
-    await db.query("select set_config('queuego.shop_managed_delivery','',true)");
+    await db.query("select set_config('queuego.shop_managed_delivery','',false)");
     await db.query(
       "insert into public.deliveries(order_id,rider_id,status,delivery_fee) values($1,$2,'assigned',0)",
       [id(9002),id(21)]
