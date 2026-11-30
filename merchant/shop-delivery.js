@@ -122,6 +122,7 @@
     const policy=Array.isArray(results[3])?results[3][0]:results[3];
     state.settings={enabled:policy?.enabled===true,minimum_order_amount:Number(policy?.minimum_order_amount||0),max_subsidy_amount:policy?.max_subsidy_amount==null?null:Number(policy.max_subsidy_amount)};
     state.settingsDraft={enabled:state.settings.enabled,minimum:String(state.settings.minimum_order_amount),maxSubsidy:state.settings.max_subsidy_amount==null?'':String(state.settings.max_subsidy_amount)};
+    if(!state.settings.enabled)state.freeDelivery=false;
     const accepted=state.riders.filter(r=>r.status==='accepted');
     if(!accepted.some(r=>String(r.rider_id)===String(state.selectedRider)))state.selectedRider=accepted[0]?.rider_id||'';
     state.selected=new Set(Array.from(state.selected).filter(id=>state.unassigned.some(o=>String(o.id)===String(id))));
