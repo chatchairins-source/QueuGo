@@ -317,9 +317,8 @@ function fnSchema(source,schema,name){
     await db.exec('reset role');
     await db.query("select set_config('test.uid',$1,false)",[id(101)]);
     await db.exec('set role service_role');
-    await db.query("select set_config('queuego.v22_transition','test',true),set_config('queuego.shop_managed_delivery','',true),set_config('queuego.merchant_order_edit','',true)");
     await rejects(
-      db.query("update public.orders set rider_id=$1,status='rider_assigned' where id=$2",[id(21),id(34)]),
+      db.query("with ctx as materialized (select set_config('queuego.v22_transition','test',true) transition,set_config('queuego.shop_managed_delivery','',true) shop_delivery,set_config('queuego.merchant_order_edit','',true) merchant_edit) update public.orders o set rider_id=$1,status='rider_assigned' from ctx where o.id=$2 and ctx.transition='test' returning o.id",[id(21),id(34)]),
       /order transition requires server RPC/,
       'existing cash-order transition guard still requires the trusted RPC context'
     );
