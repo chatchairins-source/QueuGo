@@ -414,7 +414,7 @@ begin
 
   return new;
 end
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.queuego_guard_cash_delivery()
  RETURNS trigger
