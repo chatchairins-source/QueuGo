@@ -22,7 +22,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: shop-managed-native-rider-\${{ github.ref }}
+  group: shop-managed-native-rider-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -41,7 +41,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
         with:
           gradle-version: '9.6.0'
-          cache-read-only: \${{ github.event_name == 'pull_request' }}
+          cache-read-only: true
       - name: Install Android platform
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" >/dev/null
       - name: Verify native source contracts
@@ -67,7 +67,7 @@ jobs:
           name: queuego-shop-managed-rider-debug
           path: |
             native-android/rider/build/outputs/apk/debug/rider-debug.apk
-            \${{ runner.temp }}/rider-debug.sha256
+            ${{ runner.temp }}/rider-debug.sha256
             artifacts/shop-managed-rider/gradle-first-attempt.log
           if-no-files-found: warn
           retention-days: 7
