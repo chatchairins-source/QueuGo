@@ -139,7 +139,8 @@ internal class MerchantShopDeliveryApi(
     }
 
     suspend fun invite(auth: NativeAuth, phone: String) {
-        val digits = phone.filter(Char::isDigit)
+        val rawDigits = phone.filter(Char::isDigit)
+        val digits = if (rawDigits.length == 11 && rawDigits.startsWith("66")) "0" + rawDigits.drop(2) else rawDigits
         require(digits.length in 9..10) { "กรุณากรอกเบอร์โทรของบัญชี Queue Rider ให้ครบ" }
         http.rpc(
             "queuego_shop_delivery_invite",
@@ -270,6 +271,7 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                 if (state?.riders.orEmpty().isEmpty()) {
                     Text("ยังไม่มีคำเชิญหรือไรเดอร์ที่ตอบรับ", color = QgMuted, style = MaterialTheme.typography.bodySmall)
                 }
+                Text("ถอนสิทธิ์จะหยุดการมอบหมายงานใหม่ งานที่มอบหมายอยู่แล้วต้องส่งให้เสร็จก่อน", color = QgMuted, style = MaterialTheme.typography.bodySmall)
                 state?.riders.orEmpty().forEach { rider ->
                     Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
@@ -320,14 +322,14 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                             enabled = !busy
                         )
                         Column(Modifier.weight(1f)) {
-                            Text("ออเดอร์ \${order.number}", fontWeight = FontWeight.SemiBold)
+                            Text("ออเดอร์ ${order.number}", fontWeight = FontWeight.SemiBold)
                             Text(
-                                "ยอดสินค้า ฿\${"%.2f".format(order.subtotal)} · GP 10% ฿\${"%.2f".format(order.subtotal * 0.10)}",
+                                "ยอดสินค้า ฿${"%.2f".format(order.subtotal)} · GP 10% ฿${"%.2f".format(order.subtotal * 0.10)}",
                                 color = QgMuted,
                                 style = MaterialTheme.typography.bodySmall
                             )
                             Text(
-                                "ลูกค้าค่าส่ง ฿0 · ร้านสนับสนุนค่าส่งไรเดอร์ ฿\${"%.2f".format(order.riderPayout)}",
+                                "ลูกค้าค่าส่ง ฿0 · ร้านสนับสนุนค่าส่งไรเดอร์ ฿${"%.2f".format(order.riderPayout)}",
                                 color = MaterialTheme.colorScheme.primary,
                                 style = MaterialTheme.typography.bodySmall
                             )
@@ -342,12 +344,12 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                     enabled = !busy && selectedMembershipId.isNotBlank() && selectedOrderIds.isNotEmpty(),
                     onClick = {
                         val ids = selectedOrderIds.toList()
-                        mutate("มอบหมาย \${ids.size} ออเดอร์แล้ว · GP ถูกบันทึกแยกรายออเดอร์") {
+                        mutate("มอบหมาย ${ids.size} ออเดอร์แล้ว · GP ถูกบันทึกแยกรายออเดอร์") {
                             api.assign(auth, selectedMembershipId, ids)
                             selectedOrderIds = emptySet()
                         }
                     }
-                ) { Text("มอบหมาย \${selectedOrderIds.size} ออเดอร์") }
+                ) { Text("มอบหมาย ${selectedOrderIds.size} ออเดอร์") }
                 Text(
                     "การมอบหมายบันทึก GP 10% ต่อออเดอร์และยอดสนับสนุนค่าส่งเป็น snapshot เท่านั้น ยังไม่มีการตัดเงินจริงหรือชำระเงินจริง",
                     color = QgMuted,
@@ -362,9 +364,9 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                 Text("งานที่ร้านมอบหมายแล้ว", fontWeight = FontWeight.Bold)
                 state?.assignedOrders.orEmpty().forEach { order ->
                     Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                        Text("ออเดอร์ \${order.number} · \${order.riderName}", fontWeight = FontWeight.SemiBold)
+                        Text("ออเดอร์ ${order.number} · ${order.riderName}", fontWeight = FontWeight.SemiBold)
                         Text(
-                            "\${order.status} · GP ฿\${"%.2f".format(order.gpAmount)} · ร้านสนับสนุนค่าส่ง ฿\${"%.2f".format(order.shopSubsidy)}",
+                            "${order.status} · GP ฿${"%.2f".format(order.gpAmount)} · ร้านสนับสนุนค่าส่ง ฿${"%.2f".format(order.shopSubsidy)}",
                             color = QgMuted,
                             style = MaterialTheme.typography.bodySmall
                         )

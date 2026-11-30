@@ -75,7 +75,7 @@ internal fun RiderShopDeliverySection(
                 Spacer(Modifier.height(8.dp))
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                     Column(Modifier.fillMaxWidth().padding(10.dp)) {
-                        Text("คำเชิญจาก \${invite.shopName}", fontWeight = FontWeight.SemiBold)
+                        Text("คำเชิญจาก ${invite.shopName}", fontWeight = FontWeight.SemiBold)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(enabled = !busy, onClick = { onInviteAction(invite, true) }) { Text("ตอบรับ") }
                             TextButton(enabled = !busy, onClick = { onInviteAction(invite, false) }) { Text("ปฏิเสธ") }
@@ -93,9 +93,9 @@ internal fun RiderShopDeliverySection(
                 Text("ออเดอร์จากร้านที่มอบหมายให้คุณ", fontWeight = FontWeight.SemiBold)
                 state!!.orders.forEach { order ->
                     Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                        Text("\${order.shopName} · \${order.orderNumber}", fontWeight = FontWeight.SemiBold)
+                        Text("${order.shopName} · ${order.orderNumber}", fontWeight = FontWeight.SemiBold)
                         Text(
-                            "\${order.status} · ค่าจัดส่งไรเดอร์ ฿\${"%.2f".format(order.riderPayout)}",
+                            "${order.status} · ค่าจัดส่งไรเดอร์ ฿${"%.2f".format(order.riderPayout)}",
                             color = QgMuted,
                             style = MaterialTheme.typography.bodySmall
                         )

@@ -165,9 +165,13 @@ as $$
 declare
   v_user uuid:=public.get_my_user_id();
   v_shop uuid;
-  v_phone text:=regexp_replace(coalesce(p_phone,''),'\D','','g');
+  v_digits text:=regexp_replace(coalesce(p_phone,''),'\D','','g');
+  v_phone text;
   v_rider uuid;
+  v_membership uuid;
+  v_matches integer;
 begin
+  v_phone:=case when length(v_digits)=11 and left(v_digits,2)='66' then '0'||substr(v_digits,3) else v_digits end;
   if auth.uid() is null or v_user is null or public.get_my_role()<>'shop' then
     raise exception 'shop login required';
   end if;
@@ -178,13 +182,29 @@ begin
   order by s.created_at desc limit 1;
   if v_shop is null then raise exception 'active shop unavailable'; end if;
 
+  select count(*) into v_matches
+  from public.rider_profiles r
+  join public.users u on u.id=r.user_id
+  where u.role='rider' and u.status='active' and r.status='active'
+    and case
+      when length(regexp_replace(coalesce(nullif(r.phone,''),u.phone,''),'\D','','g'))=11
+        and left(regexp_replace(coalesce(nullif(r.phone,''),u.phone,''),'\D','','g'),2)='66'
+      then '0'||substr(regexp_replace(coalesce(nullif(r.phone,''),u.phone,''),'\D','','g'),3)
+      else regexp_replace(coalesce(nullif(r.phone,''),u.phone,''),'\D','','g')
+    end=v_phone;
+  if v_matches=0 then raise exception 'approved Queue Rider account not found'; end if;
+  if v_matches>1 then raise exception 'multiple active Queue Rider accounts match this phone'; end if;
+
   select r.id into v_rider
   from public.rider_profiles r
   join public.users u on u.id=r.user_id
   where u.role='rider' and u.status='active' and r.status='active'
-    and regexp_replace(coalesce(nullif(r.phone,''),u.phone,''),'\D','','g')=v_phone
-  order by r.updated_at desc
-  limit 1
+    and case
+      when length(regexp_replace(coalesce(nullif(r.phone,''),u.phone,''),'\D','','g'))=11
+        and left(regexp_replace(coalesce(nullif(r.phone,''),u.phone,''),'\D','','g'),2)='66'
+      then '0'||substr(regexp_replace(coalesce(nullif(r.phone,''),u.phone,''),'\D','','g'),3)
+      else regexp_replace(coalesce(nullif(r.phone,''),u.phone,''),'\D','','g')
+    end=v_phone
   for update of r;
   if v_rider is null then raise exception 'approved Queue Rider account not found'; end if;
 
@@ -195,9 +215,9 @@ begin
 
   insert into public.shop_rider_memberships(shop_id,rider_id,invited_by,status)
   values(v_shop,v_rider,v_user,'pending')
-  returning id into v_rider;
+  returning id into v_membership;
 
-  return v_rider;
+  return v_membership;
 end $$;
 
 create or replace function public.queuego_shop_delivery_invite_action(p_invite_id uuid,p_accept boolean)
@@ -265,7 +285,6 @@ declare
   v_user uuid:=public.get_my_user_id();
   v_shop uuid;
   v_rider uuid;
-  v_rider_user uuid;
   v_batch uuid:=gen_random_uuid();
   v_count integer;
   v_active_count integer;
@@ -277,7 +296,7 @@ begin
   if coalesce(cardinality(p_order_ids),0) not between 1 and 20 then
     raise exception 'batch must contain between 1 and 20 orders';
   end if;
-  if cardinality(p_order_ids)<>(select count(distinct x) from unnest(p_order_ids) x) then
+  if cardinality(p_order_ids)<>(select count(distinct u.order_id) from unnest(p_order_ids) as u(order_id)) then
     raise exception 'duplicate order in batch';
   end if;
 
@@ -361,8 +380,10 @@ begin
          round(coalesce(o.rider_delivery_payout,0),2)
   from public.orders o where o.id=any(p_order_ids);
 
+  -- Preserve the merchant's READY state so the existing Rider pickup-proof flow remains valid.
+  -- The central dispatcher ignores these rows because rider_id is now non-null.
   update public.orders
-  set rider_id=v_rider,status='rider_assigned',
+  set rider_id=v_rider,
       rider_assigned_at=coalesce(rider_assigned_at,now()),updated_at=now()
   where id=any(p_order_ids);
 

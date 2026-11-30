@@ -28,6 +28,8 @@ assert.match(migration, /gp_rate_snapshot[\s\S]{0,160}0\.1000/i, "GP rate must b
 assert.match(migration, /round\(coalesce\(o\.subtotal,0\)\*0\.10,2\)/i, "GP must be calculated per order, not aggregated");
 assert.match(migration, /coalesce\(o\.delivery_fee,0\)=0[\s\S]{0,100}coalesce\(o\.rider_delivery_payout,0\)>0/i, "store-funded free delivery must require zero customer fee and positive shop rider funding");
 assert.match(migration, /set_config\('queuego\.v22_transition','rpc',true\)/i, "order assignment must use the existing guarded transition context");
+assert.match(migration, /set rider_id=v_rider,[\s\S]{0,120}rider_assigned_at/i, "assignment must preserve READY status for the existing pickup proof flow");
+assert.doesNotMatch(migration, /set rider_id=v_rider,status='rider_assigned'/i, "shop assignment must not regress an already READY order");
 assert.match(migration, /where m\.rider_id=v_rider and m\.status='pending'/i, "rider invitations must be owner-scoped");
 assert.match(migration, /where a\.rider_id=v_rider and o\.rider_id=v_rider/i, "rider delivery list must be scoped to the authenticated rider");
 assert.doesNotMatch(migration, /\b(drop\s+table|truncate\s+table|delete\s+from\s+public\.orders)\b/i, "migration must be additive and preserve orders");
