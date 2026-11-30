@@ -56,9 +56,10 @@ function fnSchema(source,schema,name){
       "create table public.users(id uuid primary key,auth_user_id uuid unique,name text,phone text,role text,status text);",
       "create table public.shop_profiles(id uuid primary key,user_id uuid,shop_name text,phone text,public_category text,status text,archived_at timestamptz,created_at timestamptz default now());",
       "create table public.rider_profiles(id uuid primary key,user_id uuid,status text,rider_name text,updated_at timestamptz default now(),metadata jsonb default '{}'::jsonb);",
-      "create table public.orders(id uuid primary key,order_number text,shop_id uuid,rider_id uuid,customer_id uuid,order_type text,fulfillment_vertical text,status text,market_order_id uuid,route_bundle_id uuid,sales_channel text,payment_status text,subtotal numeric,total_amount numeric,delivery_fee numeric,rider_delivery_payout numeric,gp_rate numeric,gp_amount numeric,merchant_accepted_at timestamptz,rider_assigned_at timestamptz,rider_search_started_at timestamptz,rider_arrived_shop_at timestamptz,note text,pickup_address text,pickup_latitude double precision,pickup_longitude double precision,delivery_address text,delivery_latitude double precision,delivery_longitude double precision,created_at timestamptz default now(),updated_at timestamptz default now());",
-      "create table public.payments(order_id uuid primary key,status text,amount numeric,payment_method text,updated_at timestamptz default now());",
-      "create table public.deliveries(order_id uuid primary key,rider_id uuid,status text,pickup_address text,pickup_latitude double precision,pickup_longitude double precision,delivery_address text,delivery_latitude double precision,delivery_longitude double precision,delivery_fee numeric,note text,updated_at timestamptz default now());",
+      "create table public.orders(id uuid primary key,order_number text,shop_id uuid,rider_id uuid,customer_id uuid,order_type text,fulfillment_vertical text,status text,market_order_id uuid,route_bundle_id uuid,route_bundle_sequence integer,bundle_original_delivery_fee numeric,bundle_customer_savings numeric,bundle_rider_extra_fee numeric,bundle_detour_km numeric,bundle_added_minutes integer,bundle_route_sequence text,sales_channel text,payment_status text,subtotal numeric,total_amount numeric,delivery_fee numeric,rider_delivery_payout numeric,gp_rate numeric,gp_amount numeric,merchant_accepted_at timestamptz,rider_assigned_at timestamptz,rider_search_started_at timestamptz,rider_arrived_shop_at timestamptz,note text,pickup_address text,pickup_latitude double precision,pickup_longitude double precision,delivery_address text,delivery_latitude double precision,delivery_longitude double precision,created_by uuid,created_at timestamptz default now(),updated_at timestamptz default now());",
+      "create table public.order_items(order_id uuid,product_id uuid);",
+      "create table public.payments(order_id uuid primary key,status text,amount numeric,payer_id uuid,payment_method text,paid_at timestamptz,transaction_reference text,updated_at timestamptz default now());",
+      "create table public.deliveries(order_id uuid primary key,rider_id uuid,status text,distance_km numeric,pickup_address text,pickup_latitude double precision,pickup_longitude double precision,delivery_address text,delivery_latitude double precision,delivery_longitude double precision,delivery_fee numeric,note text,updated_at timestamptz default now());"
       "create table public.notifications(user_id uuid,title text,message text,type text,reference_id uuid);",
       "create table public.audit_logs(user_id uuid,action text,entity_type text,entity_id uuid,description text,metadata jsonb);",
       "create table public.qg_merchant_action_receipts(request_id uuid primary key,user_id uuid,kind text,payload jsonb,result jsonb,created_at timestamptz default now());",
@@ -69,6 +70,9 @@ function fnSchema(source,schema,name){
       "create function public.get_my_role() returns text language sql stable security definer set search_path=public as $$ select role from public.users where auth_user_id=auth.uid() and status='active' limit 1 $$;",
       "create function public.is_active_admin() returns boolean language sql stable security definer set search_path=public as $$ select coalesce(public.get_my_role()='admin',false) $$;",
       "create function public.effective_gp_rate_at(uuid,timestamptz) returns numeric language sql stable as $$ select 10::numeric $$;",
+      "create table public.queuego_platform_rules(rule_key text primary key,value jsonb);",
+      "create function public.queuego_rule_numeric(p_key text,p_default numeric,p_at timestamptz) returns numeric language sql stable as $$ select coalesce((select (value #>> '{}')::numeric from public.queuego_platform_rules where rule_key=p_key),p_default) $$;",
+      "insert into public.queuego_platform_rules(rule_key,value) values('merchant_rider.max_batch_orders','30'::jsonb),('merchant_rider.max_active_orders','30'::jsonb);",
       "insert into public.users(id,auth_user_id,name,phone,role,status) values"+
         "($1,$2,'Shop One','0800000001','shop','active'),"+
         "($3,$4,'Shop Two','0800000002','shop','active'),"+
@@ -88,10 +92,17 @@ function fnSchema(source,schema,name){
       "('"+id(21)+"','"+id(3)+"','active','Rider One'),"+
       "('"+id(22)+"','"+id(4)+"','active','Rider Two');"+
       "alter table public.orders enable row level security;"+
-      "create policy orders_shop_select on public.orders for select to authenticated using (shop_id in (select id from public.shop_profiles where user_id=public.get_my_user_id()));"+
+      "alter table public.order_items enable row level security;"+
+      "alter table public.deliveries enable row level security;"+
+      "alter table public.payments enable row level security;"+
+      "create policy orders_shop_select on public.orders for select to authenticated using (shop_id in (select id from public.shop_profiles where user_id=public.get_my_user_id()) and (sales_channel is distinct from 'QUEUEGO_DELIVERY' or (rider_id is not null and status not in ('pending','accepted','searching_rider'))));"+
+      "create policy orders_rider_select on public.orders for select to authenticated using (rider_id in (select id from public.rider_profiles where user_id=public.get_my_user_id()));"+
+      "create policy order_items_shop_select on public.order_items for select to authenticated using (order_id in (select o.id from public.orders o join public.shop_profiles s on s.id=o.shop_id where s.user_id=public.get_my_user_id() and (o.sales_channel is distinct from 'QUEUEGO_DELIVERY' or (o.rider_id is not null and o.status not in ('pending','accepted','searching_rider')))));"+
+      "create policy deliveries_shop_select on public.deliveries for select to authenticated using (order_id in (select o.id from public.orders o join public.shop_profiles s on s.id=o.shop_id where s.user_id=public.get_my_user_id() and (o.sales_channel is distinct from 'QUEUEGO_DELIVERY' or (o.rider_id is not null and o.status not in ('pending','accepted','searching_rider')))));"+
+      "create policy payments_shop_select on public.payments for select to authenticated using (order_id in (select o.id from public.orders o join public.shop_profiles s on s.id=o.shop_id where s.user_id=public.get_my_user_id() and (o.sales_channel is distinct from 'QUEUEGO_DELIVERY' or (o.rider_id is not null and o.status not in ('pending','accepted','searching_rider')))));"+
       "grant usage on schema public,auth to authenticated,anon,service_role;"+
-      "grant select on public.shop_profiles,public.rider_profiles,public.orders to authenticated;"+
-      "grant update on public.orders to service_role;"
+      "grant select on public.shop_profiles,public.rider_profiles,public.orders,public.order_items,public.deliveries,public.payments to authenticated;"+
+      "grant update on public.orders,public.payments,public.deliveries to service_role;"
     );
 
     const gpSource=read('supabase/migrations/20261005095500_delivery_gp_markup_accounting.sql');
@@ -102,7 +113,22 @@ function fnSchema(source,schema,name){
     await db.exec(fn(transitionSource,'qg_v22_order_transition_guard'));
     await db.exec("create trigger qg_v22_order_transition_guard before update on public.orders for each row execute function public.qg_v22_order_transition_guard();");
 
-    await db.exec(read('supabase/migrations/20261130112200_shop_managed_delivery_memberships.sql'));
+    const cashOrderGuardSource=read('tests/fixtures/cash-order-guard-prod-snapshot-20261121.sql');
+    const cashDependentGuardSource=read('tests/fixtures/cash-dependent-guards-prod-snapshot-20261121.sql');
+    await db.exec(fn(cashOrderGuardSource,'queuego_guard_cash_order'));
+    await db.exec(fn(cashDependentGuardSource,'queuego_guard_cash_payment'));
+    await db.exec(fn(cashDependentGuardSource,'queuego_guard_cash_delivery'));
+    await db.exec("create trigger zz_queuego_cash_order_guard before update on public.orders for each row execute function public.queuego_guard_cash_order();");
+    await db.exec("create trigger zz_queuego_cash_payment_guard before insert or update or delete on public.payments for each row execute function public.queuego_guard_cash_payment();");
+    await db.exec("create trigger zz_queuego_cash_delivery_guard before insert or update or delete on public.deliveries for each row execute function public.queuego_guard_cash_delivery();");
+
+    const migrationSource=read('supabase/migrations/20261130112200_shop_managed_delivery_memberships.sql');
+    ok(migrationSource.includes('faec72ee314f12ef37a2c72005c44bc0') &&
+       migrationSource.includes('cd73f6eec0a50bb8fd02fa2684ed685d') &&
+       migrationSource.includes('034a0abb8a4743ae46325d1923022126'),
+       'migration pins the reviewed cash guard source versions');
+    const migrationForPglite=migrationSource.replace(/do \$cash_guard_preflight\$[\s\S]*?\$cash_guard_preflight\$;/i,'');
+    await db.exec(migrationForPglite);
 
     await db.query("insert into public.users(id,auth_user_id,name,phone,role,status) values($1,$2,'Rider Three','0810000003','rider','active')",[id(6),id(106)]);
     await db.query("insert into public.rider_profiles(id,user_id,status,rider_name) values($1,$2,'active','Rider Three')",[id(23),id(6)]);
