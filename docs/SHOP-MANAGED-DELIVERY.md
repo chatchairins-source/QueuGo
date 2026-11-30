@@ -45,3 +45,8 @@ The Merchant Web/POS and Native Merchant Compose clients call the same canonical
 tests/shop-managed-delivery.cjs executes the migration against synthetic PGlite identities/orders and the reviewed cash-guard snapshots. It checks shop and Rider RLS, POS Delivery opt-in enforcement, order-item/delivery/payment detail isolation, actor isolation, invitation acceptance/revocation, a 25-order batch above the former 20-order UI cap, configurable active capacity, cross-shop ownership, central-flow preservation, cash-order/payment/delivery guard integration, pending-only free delivery, Rider payout, per-order GP preservation, and idempotent replay. It is wired into npm test. The PGlite test skips only the live-source hash preflight; it still executes and exercises the replacement guard bodies.
 
 Production remains gated by P0 #1268 and migration-body reconciliation #1444. PR #1072 is already merged; its merge is not a substitute for those open Production gates. This feature must not block safe test AAB production or weaken Play-testing isolation. No public launch is authorized by this source change.
+
+
+## Rider-owned shop roster
+
+The Queue Rider profile reads shop display names and all of the authenticated Rider's own membership states through `qg_rider_shop_memberships()`. The RPC returns only shop id/name, membership status, and the acceptance/revocation timestamps needed to retain labels for already-assigned work. It does not grant Riders broader `shop_profiles` SELECT access or direct membership writes. The existing membership RLS and order RLS remain authoritative.
