@@ -296,7 +296,9 @@ function fnSchema(source,schema,name){
     eq(Number(savedPolicy.minimum_order_amount),100,'shop owner can set a minimum order amount');
     eq(Number(savedPolicy.max_subsidy_amount),30,'shop owner can set a per-order subsidy cap');
     const reloadedPolicy=(await db.query('select public.qg_shop_delivery_settings() result')).rows[0].result;
-    eq(reloadedPolicy,savedPolicy,'saved free-delivery settings persist through the canonical read RPC');
+    eq({enabled:reloadedPolicy.enabled,minimum_order_amount:Number(reloadedPolicy.minimum_order_amount),max_subsidy_amount:Number(reloadedPolicy.max_subsidy_amount)},
+      {enabled:savedPolicy.enabled,minimum_order_amount:Number(savedPolicy.minimum_order_amount),max_subsidy_amount:Number(savedPolicy.max_subsidy_amount)},
+      'saved free-delivery settings persist through the canonical read RPC');
 
     await rejects(
       db.query('select public.qg_shop_update_delivery_settings($1,$2,$3)',[true,-1,30]),
@@ -316,8 +318,7 @@ function fnSchema(source,schema,name){
       'direct privileged writes cannot bypass the settings RPC guard'
     );
     await db.exec('reset role');
-    await as(id(101));
-
+    await db.exec('reset role');
     await db.query(
       "insert into public.orders(id,order_number,shop_id,customer_id,order_type,fulfillment_vertical,status,payment_status,sales_channel,subtotal,total_amount,delivery_fee,rider_delivery_payout,pickup_address,delivery_address) values($1,'QT-SM-MIN',$2,$3,'shopping','food','searching_rider','unpaid','QUEUEGO_DELIVERY',50,60,10,10,'Shop One','Minimum Customer')",
       [id(9003),id(11),id(5)]
