@@ -1493,4 +1493,213 @@ grant execute on function public.qg_rider_shop_invitation_action(uuid,boolean) t
 grant execute on function public.qg_shop_revoke_rider(uuid) to authenticated;
 grant execute on function public.qg_shop_assign_orders(uuid,uuid,uuid[],boolean) to authenticated;
 
+
+-- Persistent, shop-owned store-funded free-delivery policy.
+-- Settings live on the existing shop_profiles row; no parallel settings table.
+alter table public.shop_profiles
+  add column if not exists merchant_free_delivery_enabled boolean not null default false,
+  add column if not exists merchant_free_delivery_minimum numeric(12,2) not null default 0,
+  add column if not exists merchant_free_delivery_max_subsidy numeric(12,2);
+
+do $free_delivery_constraints$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid='public.shop_profiles'::regclass
+      and conname='shop_profiles_merchant_free_delivery_minimum_nonnegative'
+  ) then
+    alter table public.shop_profiles
+      add constraint shop_profiles_merchant_free_delivery_minimum_nonnegative
+      check (merchant_free_delivery_minimum >= 0);
+  end if;
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid='public.shop_profiles'::regclass
+      and conname='shop_profiles_merchant_free_delivery_max_subsidy_nonnegative'
+  ) then
+    alter table public.shop_profiles
+      add constraint shop_profiles_merchant_free_delivery_max_subsidy_nonnegative
+      check (merchant_free_delivery_max_subsidy is null or merchant_free_delivery_max_subsidy >= 0);
+  end if;
+end
+$free_delivery_constraints$;
+
+create or replace function qg_private.guard_shop_delivery_settings()
+returns trigger
+language plpgsql
+security invoker
+set search_path to ''
+as $function$
+begin
+  if new.merchant_free_delivery_enabled is distinct from old.merchant_free_delivery_enabled
+     or new.merchant_free_delivery_minimum is distinct from old.merchant_free_delivery_minimum
+     or new.merchant_free_delivery_max_subsidy is distinct from old.merchant_free_delivery_max_subsidy then
+    if current_setting('queuego.shop_delivery_settings_rpc',true) is distinct from 'rpc' then
+      raise exception 'merchant free-delivery settings require the owner RPC';
+    end if;
+  end if;
+  return new;
+end
+$function$;
+
+revoke all on function qg_private.guard_shop_delivery_settings() from public,anon,authenticated;
+drop trigger if exists shop_profiles_merchant_free_delivery_settings_guard on public.shop_profiles;
+create trigger shop_profiles_merchant_free_delivery_settings_guard
+before update of merchant_free_delivery_enabled,merchant_free_delivery_minimum,merchant_free_delivery_max_subsidy
+on public.shop_profiles
+for each row execute function qg_private.guard_shop_delivery_settings();
+
+create or replace function public.qg_shop_delivery_settings()
+returns jsonb
+language plpgsql
+security definer
+set search_path to 'public','pg_temp'
+as $function$
+declare
+  v_shop_id uuid;
+  v_enabled boolean;
+  v_minimum numeric;
+  v_max_subsidy numeric;
+begin
+  select sp.id,sp.merchant_free_delivery_enabled,
+         sp.merchant_free_delivery_minimum,sp.merchant_free_delivery_max_subsidy
+    into v_shop_id,v_enabled,v_minimum,v_max_subsidy
+  from public.users u
+  join public.shop_profiles sp on sp.user_id=u.id
+  where u.auth_user_id=auth.uid()
+    and u.role='shop' and u.status='active'
+    and sp.status='active' and sp.archived_at is null
+  order by sp.created_at,sp.id
+  limit 1;
+
+  if v_shop_id is null then raise exception 'active shop login required'; end if;
+
+  return jsonb_build_object(
+    'shop_id',v_shop_id,
+    'enabled',v_enabled,
+    'minimum_order_amount',v_minimum,
+    'max_subsidy_amount',v_max_subsidy
+  );
+end
+$function$;
+
+create or replace function public.qg_shop_update_delivery_settings(
+  p_enabled boolean,
+  p_minimum_order_amount numeric,
+  p_max_subsidy_amount numeric default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path to 'public','pg_temp'
+as $function$
+declare
+  v_user_id uuid;
+  v_shop_id uuid;
+begin
+  if p_enabled is null
+     or p_minimum_order_amount is null
+     or p_minimum_order_amount<0
+     or p_minimum_order_amount>999999.99
+     or (p_max_subsidy_amount is not null and
+         (p_max_subsidy_amount<0 or p_max_subsidy_amount>999999.99)) then
+    raise exception 'invalid merchant free-delivery settings';
+  end if;
+
+  select u.id,sp.id into v_user_id,v_shop_id
+  from public.users u
+  join public.shop_profiles sp on sp.user_id=u.id
+  where u.auth_user_id=auth.uid()
+    and u.role='shop' and u.status='active'
+    and sp.status='active' and sp.archived_at is null
+  order by sp.created_at,sp.id
+  limit 1
+  for update of sp;
+
+  if v_shop_id is null then raise exception 'active shop login required'; end if;
+
+  perform set_config('queuego.shop_delivery_settings_rpc','rpc',true);
+  update public.shop_profiles
+  set merchant_free_delivery_enabled=p_enabled,
+      merchant_free_delivery_minimum=round(p_minimum_order_amount,2),
+      merchant_free_delivery_max_subsidy=case
+        when p_max_subsidy_amount is null then null
+        else round(p_max_subsidy_amount,2)
+      end,
+      updated_at=now()
+  where id=v_shop_id;
+
+  insert into public.audit_logs(user_id,action,entity_type,entity_id,description,metadata)
+  values(
+    v_user_id,'merchant_free_delivery_settings_update','shop',v_shop_id,
+    'shop updated store-funded free-delivery policy',
+    jsonb_build_object(
+      'enabled',p_enabled,
+      'minimum_order_amount',round(p_minimum_order_amount,2),
+      'max_subsidy_amount',case when p_max_subsidy_amount is null then null else round(p_max_subsidy_amount,2) end
+    )
+  );
+
+  return public.qg_shop_delivery_settings()||jsonb_build_object('updated',true);
+end
+$function$;
+
+create or replace function qg_private.guard_shop_free_delivery_policy()
+returns trigger
+language plpgsql
+security invoker
+set search_path to ''
+as $function$
+declare
+  v_enabled boolean;
+  v_minimum numeric;
+  v_max_subsidy numeric;
+begin
+  if new.merchant_delivery_funded is distinct from true then return new; end if;
+
+  if current_setting('queuego.shop_managed_delivery',true) is distinct from 'rpc' then
+    raise exception 'store-funded free delivery requires the canonical shop assignment RPC';
+  end if;
+
+  select sp.merchant_free_delivery_enabled,
+         sp.merchant_free_delivery_minimum,
+         sp.merchant_free_delivery_max_subsidy
+    into v_enabled,v_minimum,v_max_subsidy
+  from public.shop_profiles sp
+  where sp.id=new.shop_id
+    and sp.status='active'
+    and sp.archived_at is null
+  for share;
+
+  if not found or v_enabled is distinct from true then
+    raise exception 'merchant free delivery is disabled for this shop';
+  end if;
+  if coalesce(new.subtotal,0)<coalesce(v_minimum,0) then
+    raise exception 'order subtotal is below the shop free-delivery minimum';
+  end if;
+  if v_max_subsidy is not null
+     and coalesce(new.merchant_delivery_subsidy_amount,0)>v_max_subsidy then
+    raise exception 'rider subsidy exceeds the shop free-delivery cap';
+  end if;
+  if coalesce(new.merchant_delivery_subsidy_amount,0)
+     is distinct from coalesce(new.rider_delivery_payout,new.delivery_fee,0) then
+    raise exception 'store-funded subsidy must equal the preserved per-order Rider payout';
+  end if;
+
+  return new;
+end
+$function$;
+
+revoke all on function qg_private.guard_shop_free_delivery_policy() from public,anon,authenticated;
+drop trigger if exists orders_shop_free_delivery_policy_guard on public.orders;
+create trigger orders_shop_free_delivery_policy_guard
+before update of merchant_delivery_funded,merchant_delivery_subsidy_amount
+on public.orders
+for each row execute function qg_private.guard_shop_free_delivery_policy();
+
+revoke all on function public.qg_shop_delivery_settings() from public,anon;
+revoke all on function public.qg_shop_update_delivery_settings(boolean,numeric,numeric) from public,anon;
+grant execute on function public.qg_shop_delivery_settings() to authenticated;
+grant execute on function public.qg_shop_update_delivery_settings(boolean,numeric,numeric) to authenticated;
+
 commit;
