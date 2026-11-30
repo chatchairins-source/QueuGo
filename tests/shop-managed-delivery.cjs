@@ -115,7 +115,7 @@ function fnSchema(source,schema,name){
       "grant usage on schema public,auth to authenticated,anon,service_role;"+
       "grant select on public.shop_profiles,public.rider_profiles,public.orders,public.order_items,public.deliveries,public.payments to authenticated;"+
       "grant select on public.notifications,public.audit_logs to service_role;"+
-      "grant update on public.shop_profiles,public.orders,public.payments,public.deliveries to service_role;"
+      "grant update on public.orders,public.payments,public.deliveries to service_role;"
     );
 
     const gpSource=read('supabase/migrations/20261005095500_delivery_gp_markup_accounting.sql');
@@ -295,6 +295,7 @@ function fnSchema(source,schema,name){
     eq(savedPolicy.enabled,true,'shop owner can enable persistent store-funded free delivery');
     eq(Number(savedPolicy.minimum_order_amount),100,'shop owner can set a minimum order amount');
     eq(Number(savedPolicy.max_subsidy_amount),30,'shop owner can set a per-order subsidy cap');
+    eq((await db.query("select current_setting('queuego.shop_delivery_settings_rpc',true) value")).rows[0].value,'','settings RPC clears its trusted context before returning');
     const reloadedPolicy=(await db.query('select public.qg_shop_delivery_settings() result')).rows[0].result;
     eq({enabled:reloadedPolicy.enabled,minimum_order_amount:Number(reloadedPolicy.minimum_order_amount),max_subsidy_amount:Number(reloadedPolicy.max_subsidy_amount)},
       {enabled:savedPolicy.enabled,minimum_order_amount:Number(savedPolicy.minimum_order_amount),max_subsidy_amount:Number(savedPolicy.max_subsidy_amount)},
@@ -311,13 +312,12 @@ function fnSchema(source,schema,name){
       /active shop login required/,
       'customer cannot update a shop free-delivery policy'
     );
-    await db.exec('reset role; set role service_role');
+    await as(id(101));
     await rejects(
       db.query('update public.shop_profiles set merchant_free_delivery_enabled=false where id=$1',[id(11)]),
-      /merchant free-delivery settings require the owner RPC/,
-      'direct privileged writes cannot bypass the settings RPC guard'
+      /permission denied/,
+      'authenticated clients cannot mutate shop free-delivery settings outside the owner RPC'
     );
-    await db.exec('reset role');
     await db.exec('reset role');
     await db.query(
       "insert into public.orders(id,order_number,shop_id,customer_id,order_type,fulfillment_vertical,status,payment_status,sales_channel,subtotal,total_amount,delivery_fee,rider_delivery_payout,pickup_address,delivery_address) values($1,'QT-SM-MIN',$2,$3,'shopping','food','searching_rider','unpaid','QUEUEGO_DELIVERY',50,60,10,10,'Shop One','Minimum Customer')",
@@ -368,6 +368,7 @@ function fnSchema(source,schema,name){
     eq(assigned.assigned_count,2,'shop can atomically batch assign two of its own orders');
     eq(assigned.assignment_source,'merchant','assignment is marked merchant-managed');
     eq(assigned.gp_accounting,'per_order_snapshot','existing per-order GP snapshots remain authoritative');
+    eq((await db.query("select current_setting('queuego.shop_managed_delivery',true) value")).rows[0].value,'','assignment RPC clears its trusted context before returning');
 
     const order31=(await db.query(
       'select status,rider_id,delivery_assignment_source,delivery_fee::float8 delivery_fee,total_amount::float8 total_amount,rider_delivery_payout::float8 rider_delivery_payout,merchant_delivery_funded,merchant_delivery_subsidy_amount::float8 subsidy,gp_rate::float8 gp_rate,gp_amount::float8 gp_amount from public.orders where id=$1',
