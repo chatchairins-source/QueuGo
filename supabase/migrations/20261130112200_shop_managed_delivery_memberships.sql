@@ -211,8 +211,8 @@ begin
        and new.rider_assigned_at is not null
        and new.merchant_accepted_at is not null
        and new.note is not distinct from (
-         '__QT_ORDER_STATUS__=rider_assigned'||E'\\n'||
-         regexp_replace(coalesce(old.note,''),E'^__QT_ORDER_STATUS__=[^\\n]*\\n?','','g')
+         '__QT_ORDER_STATUS__=rider_assigned'||E'\n'||
+         regexp_replace(coalesce(old.note,''),E'^__QT_ORDER_STATUS__=[^\n]*\n?','','g')
        )
        and exists (
          select 1
@@ -719,8 +719,14 @@ as $function$
       and o.status='searching_rider'
       and o.rider_id is null
       and exists (
-        select 1 from public.shop_rider_memberships m
-        where m.shop_id=o.shop_id and m.status='accepted'
+        select 1
+        from public.shop_rider_memberships m
+        join public.rider_profiles rp on rp.id=m.rider_id
+        join public.users ru on ru.id=rp.user_id
+        where m.shop_id=o.shop_id
+          and m.status='accepted'
+          and rp.status='active'
+          and ru.role='rider' and ru.status='active'
       )
   );
 $function$;
@@ -730,8 +736,8 @@ grant usage on schema qg_private to authenticated;
 grant execute on function qg_private.shop_can_view_unassigned_delivery(uuid) to authenticated;
 
 -- Enrolled shops can see only their own unassigned QueueGo food orders and
--- the related detail rows needed to dispatch them. Existing rider-first
--- policies remain unchanged for shops without an accepted Rider.
+-- the related detail rows needed to dispatch them. The existing Rider order
+-- policy is narrowed only for merchant-source orders; central assignments remain visible.
 alter table public.orders enable row level security;
 drop policy if exists shop_managed_unassigned_delivery_orders_select on public.orders;
 create policy shop_managed_unassigned_delivery_orders_select
