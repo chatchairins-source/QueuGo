@@ -16,8 +16,11 @@ begin
   if not exists (
     select 1 from information_schema.columns
     where table_schema='public' and table_name='orders' and column_name='shop_id'
+  ) or not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='orders' and column_name='customer_id'
   ) then
-    raise exception 'order shop identity column is required';
+    raise exception 'order shop/customer identity columns are required';
   end if;
 end
 $preflight$;
@@ -33,11 +36,12 @@ declare
   v_membership_status text;
 begin
   if tg_op='UPDATE' and old.delivery_assignment_source='merchant' then
-    -- Once assigned by a shop, the Rider, source, assignment timestamp and
-    -- membership epoch are immutable. In particular, do not let a privileged
+    -- Once assigned by a shop, shop/customer/Rider identity, source,
+    -- assignment timestamp and membership epoch are immutable. In particular, do not let a privileged
     -- stale-row repair retimestamp an assignment into the pre-revocation window
     -- or stamp it with a later accepted epoch after re-invitation.
     if new.shop_id is distinct from old.shop_id
+       or new.customer_id is distinct from old.customer_id
        or new.rider_id is distinct from old.rider_id
        or new.delivery_assignment_source is distinct from old.delivery_assignment_source
        or new.rider_assigned_at is distinct from old.rider_assigned_at
@@ -83,7 +87,7 @@ revoke all on function qg_private.capture_shop_rider_membership_epoch() from pub
 
 drop trigger if exists orders_shop_rider_membership_epoch_update_guard on public.orders;
 create trigger orders_shop_rider_membership_epoch_update_guard
-before update of shop_id,rider_id,delivery_assignment_source,rider_assigned_at,merchant_rider_membership_accepted_at
+before update of shop_id,customer_id,rider_id,delivery_assignment_source,rider_assigned_at,merchant_rider_membership_accepted_at
 on public.orders
 for each row execute function qg_private.capture_shop_rider_membership_epoch();
 
