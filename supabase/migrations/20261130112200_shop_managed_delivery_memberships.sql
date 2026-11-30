@@ -777,6 +777,24 @@ comment on column public.orders.merchant_delivery_funded is
 comment on column public.orders.merchant_delivery_subsidy_amount is
   'Per-order store-funded delivery subsidy snapshot; informational accounting only, not a settlement ledger.';
 
+create or replace function public.qg_normalize_phone(p_phone text)
+returns text
+language sql
+immutable
+set search_path to 'public','pg_temp'
+as $function$
+  with digits as (
+    select regexp_replace(coalesce(p_phone,''),'[^0-9]','','g') as value
+  )
+  select case
+    when length(value)=11 and left(value,2)='66' then '0'||substr(value,3)
+    when length(value)=9 and left(value,1)<>'0' then '0'||value
+    else value
+  end
+  from digits;
+$function$;
+revoke all on function public.qg_normalize_phone(text) from public,anon,authenticated;
+
 create or replace function public.qg_shop_invite_rider(p_phone text)
 returns jsonb
 language plpgsql
@@ -787,7 +805,7 @@ declare
   v_user uuid;
   v_shop_id uuid;
   v_shop_name text;
-  v_phone text:=regexp_replace(coalesce(p_phone,''),'[^0-9]','','g');
+  v_phone text:=public.qg_normalize_phone(p_phone);
   v_match_count integer;
   v_rider_id uuid;
   v_rider_user uuid;
@@ -811,7 +829,7 @@ begin
   select count(*) into v_match_count
   from public.rider_profiles rp
   join public.users ru on ru.id=rp.user_id
-  where regexp_replace(coalesce(ru.phone,''),'[^0-9]','','g')=v_phone
+  where public.qg_normalize_phone(ru.phone)=v_phone
     and ru.role='rider' and ru.status='active'
     and rp.status='active';
 
@@ -823,7 +841,7 @@ begin
     into v_rider_id,v_rider_user,v_rider_name
   from public.rider_profiles rp
   join public.users ru on ru.id=rp.user_id
-  where regexp_replace(coalesce(ru.phone,''),'[^0-9]','','g')=v_phone
+  where public.qg_normalize_phone(ru.phone)=v_phone
     and ru.role='rider' and ru.status='active'
     and rp.status='active'
   limit 1;

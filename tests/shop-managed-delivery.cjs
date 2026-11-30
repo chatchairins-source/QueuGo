@@ -88,7 +88,7 @@ function fnSchema(source,schema,name){
       "insert into public.users(id,auth_user_id,name,phone,role,status) values"+
         "($1,$2,'Shop One','0800000001','shop','active'),"+
         "($3,$4,'Shop Two','0800000002','shop','active'),"+
-        "($5,$6,'Rider One','0810000001','rider','active'),"+
+        "($5,$6,'Rider One','+66 81 000 0001','rider','active'),"+
         "($7,$8,'Rider Two','0810000002','rider','active'),"+
         "($9,$10,'Customer One','0820000001','customer','active');"
     ];
@@ -207,6 +207,10 @@ function fnSchema(source,schema,name){
     eq(invited.status,'pending','shop can invite an existing active Rider by phone');
     eq(invited.rider_id,id(21),'invite resolves the existing Rider profile');
     eq(await countPrivileged('select count(*)::int n from public.notifications where user_id=$1',[id(3)]),1,'Rider gets one invitation notification');
+    const phoneReplay=(await db.query('select public.qg_shop_invite_rider($1) result',['+66 81 000 0001'])).rows[0].result;
+    eq(phoneReplay.status,'pending','Thai +66 and local 0 phone formats resolve to the same existing Rider');
+    eq(phoneReplay.replayed,true,'phone-format retry reuses the existing pending invitation');
+    eq(await countPrivileged('select count(*)::int n from public.notifications where user_id=$1',[id(3)]),1,'phone-format retry does not duplicate the invitation notification');
 
     const shopRoster=(await db.query('select public.qg_shop_rider_memberships() result')).rows[0].result;
     eq(shopRoster.length,1,'shop roster is scoped to the current shop');
