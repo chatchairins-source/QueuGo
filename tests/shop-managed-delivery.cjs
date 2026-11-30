@@ -314,7 +314,7 @@ function fnSchema(source,schema,name){
       'clients cannot bypass the assignment RPC'
     );
 
-    ok(cashOrderGuardSource.includes("current_setting('queuego.v22_transition',true) is distinct from 'rpc'"),
+    ok(transitionSource.includes("current_setting('queuego.v22_transition',true) is distinct from 'rpc'"),
       'existing cash-order transition guard still requires the trusted RPC context');
 
     await as(id(101));
