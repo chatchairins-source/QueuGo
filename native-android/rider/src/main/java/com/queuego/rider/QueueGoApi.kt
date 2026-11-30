@@ -1941,6 +1941,99 @@ class QueueGoApi {
             Unit
         }
 
+    internal suspend fun shopDeliveryState(auth: QueueGoAuth): RiderShopDeliveryState = withContext(Dispatchers.IO) {
+        val token = auth.session.accessToken
+        val inviteRows = array(rpc("qg_rider_shop_invitations", token, JSONObject()))
+        val invites = buildList {
+            for (index in 0 until inviteRows.length()) {
+                val row = inviteRows.optJSONObject(index) ?: continue
+                val id = row.optString("membership_id").takeIf { it.isNotBlank() && it != "null" } ?: continue
+                add(RiderShopDeliveryInvite(
+                    inviteId = id,
+                    shopName = row.optString("shop_name").takeIf { it.isNotBlank() && it != "null" } ?: "ร้านค้า",
+                    createdAt = riderNullableText(row.optString("invited_at"))
+                ))
+            }
+        }
+
+        val profileRows = requestArray(
+            "GET",
+            "/rest/v1/rider_profiles?select=id&user_id=eq." + enc(auth.user.id) + "&status=eq.active&limit=1",
+            token
+        )
+        val riderId = profileRows.optJSONObject(0)?.optString("id")
+            ?.takeIf { it.isNotBlank() && it != "null" }
+            ?: return@withContext RiderShopDeliveryState(invites = invites)
+
+        val membershipRows = requestArray(
+            "GET",
+            "/rest/v1/shop_rider_memberships?select=shop_id&status=eq.accepted&rider_id=eq." + enc(riderId),
+            token
+        )
+        val shopIds = buildList {
+            for (index in 0 until membershipRows.length()) {
+                val id = membershipRows.optJSONObject(index)?.optString("shop_id")
+                    ?.takeIf { it.isNotBlank() && it != "null" } ?: continue
+                add(id)
+            }
+        }.distinct()
+        val shopNames = if (shopIds.isEmpty()) emptyMap() else {
+            val rows = requestArray(
+                "GET",
+                "/rest/v1/shop_profiles?select=id,shop_name&id=in.(" + shopIds.joinToString(",") + ")",
+                token
+            )
+            buildMap {
+                for (index in 0 until rows.length()) {
+                    val row = rows.optJSONObject(index) ?: continue
+                    val id = row.optString("id")
+                    val name = row.optString("shop_name")
+                    if (id.isNotBlank() && name.isNotBlank() && name != "null") put(id, name)
+                }
+            }
+        }
+        val orderRows = requestArray(
+            "GET",
+            "/rest/v1/orders?select=id,order_number,status,delivery_address,rider_delivery_payout,shop_id,rider_assigned_at" +
+                "&delivery_assignment_source=eq.merchant&rider_id=eq." + enc(riderId) +
+                "&status=in.(rider_assigned,preparing,ready,assigned,picked_up,in_progress)" +
+                "&order=created_at.asc&limit=100",
+            token
+        )
+        val orders = buildList {
+            for (index in 0 until orderRows.length()) {
+                val row = orderRows.optJSONObject(index) ?: continue
+                val id = row.optString("id").takeIf { it.isNotBlank() && it != "null" } ?: continue
+                val shopId = row.optString("shop_id")
+                add(RiderShopDeliveryOrder(
+                    orderId = id,
+                    orderNumber = nativeOrderNumber(row.optString("order_number")),
+                    shopName = shopNames[shopId] ?: "ร้านค้า",
+                    status = row.optString("status"),
+                    deliveryAddress = riderNullableText(row.optString("delivery_address")),
+                    riderPayout = row.optDouble("rider_delivery_payout", 0.0),
+                    assignedAt = riderNullableText(row.optString("rider_assigned_at"))
+                ))
+            }
+        }
+        RiderShopDeliveryState(
+            invites = invites,
+            shops = shopIds.mapNotNull { shopNames[it] }.distinct(),
+            orders = orders
+        )
+    }
+
+    internal suspend fun respondShopDeliveryInvite(auth: QueueGoAuth, inviteId: String, accept: Boolean) =
+        withContext(Dispatchers.IO) {
+            require(runCatching { UUID.fromString(inviteId) }.isSuccess) { "คำเชิญร้านค้าไม่ถูกต้อง" }
+            rpc(
+                "qg_rider_shop_invitation_action",
+                auth.session.accessToken,
+                JSONObject().put("p_membership_id", inviteId).put("p_accept", accept)
+            )
+            Unit
+        }
+
     suspend fun claimLaundryJob(auth: QueueGoAuth, jobId: String) = withContext(Dispatchers.IO) {
         rpc(
             "queuego_claim_laundry_job",
