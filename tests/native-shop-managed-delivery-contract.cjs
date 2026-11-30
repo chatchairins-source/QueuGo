@@ -9,6 +9,7 @@ const merchantApp = read('native-android/merchant/src/main/java/com/queuego/merc
 const riderApi = read('native-android/rider/src/main/java/com/queuego/rider/QueueGoApi.kt');
 const riderUi = read('native-android/rider/src/main/java/com/queuego/rider/RiderShopDelivery.kt');
 const riderLaundryUi = read('native-android/rider/src/main/java/com/queuego/rider/RiderLaundryUi.kt');
+const riderApp = read('native-android/rider/src/main/java/com/queuego/rider/QueueGoRiderApp.kt');
 const riderProfile = read('native-android/rider/src/main/java/com/queuego/rider/RiderProfileScreen.kt');
 
 assert(migration.includes('create table if not exists public.shop_rider_memberships'), 'one canonical shop/Rider membership table must exist');
@@ -81,6 +82,7 @@ assert(riderApi.includes('rider_id=eq.'), 'Rider order read must be filtered to 
 assert(riderUi.includes('RiderShopDeliverySection('), 'existing Queue Rider profile must host invitations');
 assert(riderUi.includes('onInviteAction') && riderUi.includes('order.shopName'), 'Rider UI must show scoped invitations and assigned store orders');
 assert(riderUi.includes('เปิดหน้าจัดส่ง Queue Rider'), 'assigned work must reuse existing Queue Rider navigation');
+assert(riderApp.includes('&rider_id=eq.' + enc(profileId)) && !riderApp.includes('delivery_assignment_source=eq.central'), 'existing Queue Rider home must continue using the same Rider-scoped active-order queue for central and merchant assignments');
 assert(riderProfile.includes('RiderShopDeliverySection('), 'Rider profile must render the existing-app delivery section');
 assert(riderProfile.includes('lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED)'), 'Rider shop delivery polling must pause when the app is backgrounded');
 assert(riderUi.includes('RiderInviteCards(') && riderLaundryUi.includes('RiderInviteCards('), 'Laundry and shop-managed delivery must share one Queue Rider invitation UI component');
