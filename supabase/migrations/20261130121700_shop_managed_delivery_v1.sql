@@ -61,7 +61,7 @@ begin
   if v_role='shop' then
     select s.id into v_shop
     from public.shop_profiles s
-    where s.user_id=v_user and s.status='active' and s.archived_at is null
+    where s.user_id=v_user and s.status='active' and s.onboarding_status='approved' and s.archived_at is null
     order by s.created_at desc limit 1;
 
     if v_shop is null then
@@ -178,7 +178,7 @@ begin
   if length(v_phone) not between 9 and 10 then raise exception 'invalid Queue Rider phone'; end if;
 
   select s.id into v_shop from public.shop_profiles s
-  where s.user_id=v_user and s.status='active' and s.archived_at is null
+  where s.user_id=v_user and s.status='active' and s.onboarding_status='approved' and s.archived_at is null
   order by s.created_at desc limit 1;
   if v_shop is null then raise exception 'active shop unavailable'; end if;
 
@@ -264,7 +264,7 @@ begin
     raise exception 'shop login required';
   end if;
   select s.id into v_shop from public.shop_profiles s
-  where s.user_id=v_user and s.status='active' and s.archived_at is null
+  where s.user_id=v_user and s.status='active' and s.onboarding_status='approved' and s.archived_at is null
   order by s.created_at desc limit 1;
   if v_shop is null then raise exception 'active shop unavailable'; end if;
 
@@ -301,7 +301,7 @@ begin
   end if;
 
   select s.id into v_shop from public.shop_profiles s
-  where s.user_id=v_user and s.status='active' and s.archived_at is null
+  where s.user_id=v_user and s.status='active' and s.onboarding_status='approved' and s.archived_at is null
   order by s.created_at desc limit 1;
   if v_shop is null then raise exception 'active shop unavailable'; end if;
 
