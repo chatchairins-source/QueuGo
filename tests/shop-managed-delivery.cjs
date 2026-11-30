@@ -413,7 +413,7 @@ function fnSchema(source,schema,name){
     const reinvited=(await db.query('select public.qg_shop_invite_rider($1) result',['0810000001'])).rows[0].result;
     eq(reinvited.status,'pending','revoked existing Rider can be invited again without a duplicate profile');
     await as(id(103));
-    eq(await count('select count(*)::int n from public.orders'),2,'existing assigned orders remain visible while a fresh invite is pending');
+    eq(await count('select count(*)::int n from public.orders'),27,'all pre-revocation assigned orders remain visible while a fresh invite is pending');
     await db.query('select public.qg_rider_shop_invitation_action($1,true)',[reinvited.membership_id]);
     await as(id(101));
     const normal=(await db.query(
