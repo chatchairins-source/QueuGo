@@ -49,6 +49,7 @@ set search_path to ''
 as $function$
 declare
   v_accepted_at timestamptz;
+  v_membership_status text;
 begin
   if tg_op='UPDATE' then
     if new.rider_id is not distinct from old.rider_id
@@ -73,15 +74,15 @@ begin
     raise exception 'merchant Rider membership epoch requires the canonical assignment RPC';
   end if;
 
-  -- Read the row's current acceptance epoch. The assignment RPC separately
-  -- locks and requires status='accepted'; retaining the timestamp after
-  -- revocation lets RLS distinguish an impossible/stale gap assignment.
-  select m.accepted_at into v_accepted_at
+  -- Require the current accepted state at the row boundary as well as
+  -- in the assignment RPC. The RPC locks the membership row; this trigger
+  -- is a second server-side guard against stale writers during a revoked gap.
+  select m.accepted_at,m.status into v_accepted_at,v_membership_status
   from public.shop_rider_memberships m
   where m.shop_id=new.shop_id
     and m.rider_id=new.rider_id;
 
-  if v_accepted_at is null then
+  if v_accepted_at is null or v_membership_status is distinct from 'accepted' then
     raise exception 'shop Rider membership acceptance epoch is required';
   end if;
 
