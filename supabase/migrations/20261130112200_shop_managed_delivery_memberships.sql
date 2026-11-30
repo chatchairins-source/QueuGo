@@ -357,10 +357,16 @@ begin
   from public.shop_rider_memberships
   where id=p_membership_id
     and rider_id=v_rider_id
-    and status='pending'
   for update;
 
   if not found then raise exception 'shop Rider invitation unavailable'; end if;
+  if v_membership.status='accepted' and p_accept then
+    return jsonb_build_object('membership_id',v_membership.id,'shop_id',v_membership.shop_id,'status','accepted','replayed',true);
+  elsif v_membership.status='rejected' and not p_accept then
+    return jsonb_build_object('membership_id',v_membership.id,'shop_id',v_membership.shop_id,'status','rejected','replayed',true);
+  elsif v_membership.status<>'pending' then
+    raise exception 'shop Rider invitation unavailable';
+  end if;
 
   v_status:=case when p_accept then 'accepted' else 'rejected' end;
 
@@ -655,8 +661,8 @@ begin
       if v_order.merchant_delivery_funded then
         raise exception 'store-funded free delivery is already recorded';
       end if;
-      if lower(coalesce(v_order.payment_status,'')) in
-         ('paid','captured','settled','completed','success','succeeded','refunded') then
+      if lower(coalesce(v_order.payment_status,'')) not in
+         ('','unpaid','pending','created','awaiting_payment') then
         raise exception 'free delivery must be applied before payment is settled';
       end if;
       if exists(
