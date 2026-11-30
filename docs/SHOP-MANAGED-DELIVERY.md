@@ -33,9 +33,9 @@ All RPCs are SECURITY DEFINER with a fixed search path, authenticated-only execu
 - The existing orders_set_gp() trigger remains authoritative. Assignment does not change subtotal, gp_rate, or gp_amount; each order retains its own GP snapshot and the batch receipt prevents duplicate assignment side effects.
 - Rider Web now uses the preserved rider_delivery_payout when merchant_delivery_funded=true. Native Queue Rider already parses rider_delivery_payout before delivery_fee.
 
-## Important client integration still required
+## Client integration
 
-This backend PR does not add Merchant UI controls or Rider invitation screens. The Merchant client must call the invite/roster/revoke/batch RPCs, and the existing Queue Rider client must surface qg_rider_shop_invitations() and call qg_rider_shop_invitation_action(). The current native Rider snapshot processes assigned jobs sequentially and its existing active-order query is limited to a five-row window. The backend queue defaults to 100 active orders and is configurable up to 500, but the existing Rider client must paginate/refresh that queue before all assigned jobs are visible in the UI. A batch is queued work, not simultaneous navigation routes; this feature does not change Route Bundle caps or claim multi-stop route optimization.
+The Merchant Web/POS client in PR #1506 calls the canonical invite/roster/revoke/batch RPCs and exposes a separate read-only owner/shop-scoped delivery accounting panel; POS bill totals/history and storefront prices remain unchanged. The Native Merchant Compose and existing Queue Rider profile integration are in PR #1499. The Rider profile surfaces qg_rider_shop_invitations() and calls qg_rider_shop_invitation_action(); it lists up to 100 active merchant-assigned orders through Rider-scoped RLS. The main delivery queue remains the existing sequential five-row window; after an order is completed, the next assigned order is refreshed into that queue. A batch is queued work, not simultaneous navigation routes; this feature does not change Route Bundle caps or claim multi-stop route optimization.
 
 ## Verification and release boundaries
 
