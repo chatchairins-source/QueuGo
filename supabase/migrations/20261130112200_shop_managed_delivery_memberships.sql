@@ -11,6 +11,7 @@ begin
      or to_regclass('public.shop_profiles') is null
      or to_regclass('public.rider_profiles') is null
      or to_regclass('public.orders') is null
+     or to_regclass('public.order_items') is null
      or to_regclass('public.deliveries') is null
      or to_regclass('public.payments') is null
      or to_regclass('public.notifications') is null
@@ -141,6 +142,70 @@ create policy shop_managed_rider_assigned_orders_select
       where m.shop_id=orders.shop_id
         and m.rider_id=orders.rider_id
     )
+  );
+
+create or replace function qg_private.shop_can_view_unassigned_delivery(p_order_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path to ''
+as $function$
+  select exists (
+    select 1
+    from public.orders o
+    join public.shop_profiles sp on sp.id=o.shop_id
+    join public.users u on u.id=sp.user_id
+    where o.id=p_order_id
+      and sp.user_id=public.get_my_user_id()
+      and u.role='shop' and u.status='active'
+      and sp.status='active' and sp.archived_at is null
+      and o.order_type='shopping'
+      and o.sales_channel='QUEUEGO_DELIVERY'
+      and o.fulfillment_vertical in ('food','grocery')
+      and o.delivery_assignment_source='central'
+      and o.status='searching_rider'
+      and o.rider_id is null
+      and exists (
+        select 1 from public.shop_rider_memberships m
+        where m.shop_id=o.shop_id and m.status='accepted'
+      )
+  );
+$function$;
+
+revoke all on function qg_private.shop_can_view_unassigned_delivery(uuid) from public,anon;
+grant usage on schema qg_private to authenticated;
+grant execute on function qg_private.shop_can_view_unassigned_delivery(uuid) to authenticated;
+
+-- Enrolled shops can see only their own unassigned QueueGo food orders and
+-- the related detail rows needed to dispatch them. Existing rider-first
+-- policies remain unchanged for shops without an accepted Rider.
+alter table public.orders enable row level security;
+alter table public.order_items enable row level security;
+alter table public.deliveries enable row level security;
+alter table public.payments enable row level security;
+
+drop policy if exists shop_managed_unassigned_delivery_orders_select on public.orders;
+create policy shop_managed_unassigned_delivery_orders_select
+  on public.orders for select to authenticated
+  using (qg_private.shop_can_view_unassigned_delivery(id));
+
+drop policy if exists shop_managed_unassigned_delivery_items_select on public.order_items;
+create policy shop_managed_unassigned_delivery_items_select
+  on public.order_items for select to authenticated
+  using (qg_private.shop_can_view_unassigned_delivery(order_id));
+
+drop policy if exists shop_managed_unassigned_delivery_deliveries_select on public.deliveries;
+create policy shop_managed_unassigned_delivery_deliveries_select
+  on public.deliveries for select to authenticated
+  using (qg_private.shop_can_view_unassigned_delivery(order_id));
+
+drop policy if exists shop_managed_unassigned_delivery_payments_select on public.payments;
+create policy shop_managed_unassigned_delivery_payments_select
+  on public.payments for select to authenticated
+  using (
+    qg_private.shop_can_view_unassigned_delivery(order_id)
+    and lower(coalesce(status,'')) in ('pending','unpaid','created','awaiting_payment')
   );
 
 comment on table public.shop_rider_memberships is
