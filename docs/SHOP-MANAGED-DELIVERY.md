@@ -24,7 +24,7 @@
 | qg_shop_update_delivery_settings(boolean,numeric,numeric) | active shop owner | Enable/disable store-funded free delivery, set a minimum subtotal and an optional per-order Rider-subsidy cap |
 | qg_shop_assign_orders(uuid,uuid,uuid[],boolean) | active shop | Idempotently assign 1..500 own orders per transaction; clients chunk larger selections, with no business maximum |
 
-All RPCs are SECURITY DEFINER with a fixed search path, authenticated-only execution, and actor/role checks. Direct client INSERT/UPDATE/DELETE on the membership table is revoked. Membership SELECT RLS is limited to the owning shop, the associated Rider, or an active admin. The existing `orders_rider_select` policy is narrowed so merchant-source orders require the caller's Rider profile and a matching shop/Rider membership row; central assignments remain visible through the original rider_id rule. Membership status is deliberately not used for reads so already-assigned work stays visible during revocation or re-invitation. New assignments still require accepted status. The same unassigned-order predicate is added to `order_items`, `deliveries`, and `payments`, so a shop can inspect only its own QueueGo Delivery order details after a Rider accepts.
+All RPCs are SECURITY DEFINER with a fixed search path, authenticated-only execution, and actor/role checks. Direct client INSERT/UPDATE/DELETE on the membership table is revoked. Membership SELECT RLS is limited to the owning shop, the associated Rider, or an active admin. The existing `orders_rider_select` policy is narrowed so merchant-source orders require the caller's Rider profile and a matching shop/Rider membership row; central assignments remain visible through the original rider_id rule. Each merchant assignment snapshots the exact `accepted_at` membership epoch on the order. RLS keeps pre-revocation assignments visible through the revocation timestamp, permits new assignments only when their snapshot matches the current accepted epoch, and keeps any stale assignment from the revoked gap hidden even after the Rider accepts a later invitation. New assignments still require accepted status and lock the membership row. The same unassigned-order predicate is added to `order_items`, `deliveries`, and `payments`, so a shop can inspect only its own QueueGo Delivery order details after a Rider accepts.
 
 ## Pricing and GP
 
@@ -46,6 +46,10 @@ tests/shop-managed-delivery.cjs executes the migration against synthetic PGlite 
 
 Production remains gated by P0 #1268 and migration-body reconciliation #1444. PR #1072 is already merged; its merge is not a substitute for those open Production gates. This feature must not block safe test AAB production or weaken Play-testing isolation. No public launch is authorized by this source change.
 
+
+## Re-invitation isolation
+
+Migration `20261201005000_shop_rider_membership_epoch_rls.sql` adds the per-order `merchant_rider_membership_accepted_at` snapshot. The assignment trigger stamps it from the locked canonical membership row. On re-invitation, a new acceptance receives a new epoch: assignments from the prior accepted epoch remain visible for completion, new assignments are visible under the new epoch, and rows stamped during a revoked gap remain hidden even if their `rider_assigned_at` value is later than the revocation timestamp. This avoids relying on a mutable/future-prone order timestamp alone.
 
 ## Rider-owned shop roster
 
