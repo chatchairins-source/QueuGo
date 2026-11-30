@@ -468,6 +468,10 @@ function fnSchema(source,schema,name){
       "insert into public.orders(id,order_number,shop_id,customer_id,order_type,fulfillment_vertical,status,payment_status,sales_channel,subtotal,total_amount,delivery_fee,pickup_address,delivery_address) values($1,'QT-SM-WORK-PREF',$2,$3,'shopping','food','searching_rider','unpaid','QUEUEGO_DELIVERY',100,110,10,'Shop Two','Customer')",
       [id(39),id(12),id(5)]
     );
+    await db.query(
+      "insert into public.deliveries(order_id,rider_id,status,delivery_fee) values($1,null,'pending',10)",
+      [id(39)]
+    );
     await as(id(102));
     await rejects(
       db.query('select public.qg_shop_assign_orders($1,$2,$3::uuid[],false)',[id(311),id(23),[id(39)]]),
