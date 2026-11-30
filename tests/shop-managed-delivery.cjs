@@ -66,7 +66,7 @@ function fnSchema(source,schema,name){
       "create schema qg_private;",
       "create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid',true),'')::uuid $$;",
       "create table public.users(id uuid primary key,auth_user_id uuid unique,name text,phone text,role text,status text);",
-      "create table public.shop_profiles(id uuid primary key,user_id uuid,shop_name text,phone text,public_category text,status text,delivery_enabled boolean not null default true,archived_at timestamptz,created_at timestamptz default now());",
+      "create table public.shop_profiles(id uuid primary key,user_id uuid,shop_name text,phone text,public_category text,status text,delivery_enabled boolean not null default true,archived_at timestamptz,created_at timestamptz default now(),updated_at timestamptz default now());",
       "create table public.rider_profiles(id uuid primary key,user_id uuid,status text,rider_name text,updated_at timestamptz default now(),metadata jsonb default '{}'::jsonb);",
       "create table public.orders(id uuid primary key,order_number text,shop_id uuid,rider_id uuid,customer_id uuid,order_type text,fulfillment_vertical text,status text,market_order_id uuid,route_bundle_id uuid,route_bundle_sequence integer,bundle_original_delivery_fee numeric,bundle_customer_savings numeric,bundle_rider_extra_fee numeric,bundle_detour_km numeric,bundle_added_minutes integer,bundle_route_sequence text,sales_channel text,payment_status text,subtotal numeric,total_amount numeric,delivery_fee numeric,rider_delivery_payout numeric,gp_rate numeric,gp_amount numeric,merchant_accepted_at timestamptz,rider_assigned_at timestamptz,rider_search_started_at timestamptz,rider_arrived_shop_at timestamptz,note text,pickup_address text,pickup_latitude double precision,pickup_longitude double precision,delivery_address text,delivery_latitude double precision,delivery_longitude double precision,created_by uuid,created_at timestamptz default now(),updated_at timestamptz default now());",
       "create table public.order_items(order_id uuid,product_id uuid);",
@@ -115,7 +115,7 @@ function fnSchema(source,schema,name){
       "grant usage on schema public,auth to authenticated,anon,service_role;"+
       "grant select on public.shop_profiles,public.rider_profiles,public.orders,public.order_items,public.deliveries,public.payments to authenticated;"+
       "grant select on public.notifications,public.audit_logs to service_role;"+
-      "grant update on public.orders,public.payments,public.deliveries to service_role;"
+      "grant update on public.shop_profiles,public.orders,public.payments,public.deliveries to service_role;"
     );
 
     const gpSource=read('supabase/migrations/20261005095500_delivery_gp_markup_accounting.sql');
@@ -140,6 +140,10 @@ function fnSchema(source,schema,name){
        migrationSource.includes('cd73f6eec0a50bb8fd02fa2684ed685d') &&
        migrationSource.includes('034a0abb8a4743ae46325d1923022126'),
        'migration pins the reviewed cash guard source versions');
+    ok(migrationSource.includes('qg_shop_delivery_settings') &&
+       migrationSource.includes('qg_shop_update_delivery_settings') &&
+       migrationSource.includes('guard_shop_free_delivery_policy'),
+       'migration adds owner-scoped persistent free-delivery settings and assignment enforcement');
     const migrationForPglite=migrationSource.replace(/do \$cash_guard_preflight\$[\s\S]*?\$cash_guard_preflight\$;/i,'');
     await db.exec(migrationForPglite);
 
@@ -269,6 +273,74 @@ function fnSchema(source,schema,name){
     await as(id(101));
     eq(await count('select count(*)::int n from public.orders where id=$1',[id(31)]),1,'shop order visibility returns only after POS Delivery is re-enabled');
     eq(await count('select count(*)::int n from public.orders where id=$1',[id(34)]),0,'accepted shop cannot read another shop unassigned order');
+
+
+    const defaultPolicy=(await db.query('select public.qg_shop_delivery_settings() result')).rows[0].result;
+    eq(defaultPolicy.enabled,false,'store-funded free delivery is opt-in by default');
+    eq(Number(defaultPolicy.minimum_order_amount),0,'default minimum order threshold is zero');
+    eq(defaultPolicy.max_subsidy_amount,null,'null subsidy cap means no configured cap');
+
+    await rejects(
+      db.query('select public.qg_shop_assign_orders($1,$2,$3::uuid[],true)',[id(299),id(21),[id(33)]]),
+      /merchant free delivery is disabled/,
+      'free delivery cannot be selected before the shop enables its policy'
+    );
+    eq((await db.query('select status,rider_id from public.orders where id=$1',[id(33)])).rows[0],
+      {status:'searching_rider',rider_id:null},
+      'disabled free-delivery policy rejects without changing the order');
+
+    const savedPolicy=(await db.query(
+      'select public.qg_shop_update_delivery_settings($1,$2,$3) result',[true,100,30]
+    )).rows[0].result;
+    eq(savedPolicy.enabled,true,'shop owner can enable persistent store-funded free delivery');
+    eq(Number(savedPolicy.minimum_order_amount),100,'shop owner can set a minimum order amount');
+    eq(Number(savedPolicy.max_subsidy_amount),30,'shop owner can set a per-order subsidy cap');
+    const reloadedPolicy=(await db.query('select public.qg_shop_delivery_settings() result')).rows[0].result;
+    eq(reloadedPolicy,savedPolicy,'saved free-delivery settings persist through the canonical read RPC');
+
+    await rejects(
+      db.query('select public.qg_shop_update_delivery_settings($1,$2,$3)',[true,-1,30]),
+      /invalid merchant free-delivery settings/,
+      'negative minimum order amount is rejected'
+    );
+    await as(id(105));
+    await rejects(
+      db.query('select public.qg_shop_update_delivery_settings($1,$2,$3)',[true,0,null]),
+      /active shop login required/,
+      'customer cannot update a shop free-delivery policy'
+    );
+    await db.exec('reset role; set role service_role');
+    await rejects(
+      db.query('update public.shop_profiles set merchant_free_delivery_enabled=false where id=$1',[id(11)]),
+      /merchant free-delivery settings require the owner RPC/,
+      'direct privileged writes cannot bypass the settings RPC guard'
+    );
+    await db.exec('reset role');
+    await as(id(101));
+
+    await db.query(
+      "insert into public.orders(id,order_number,shop_id,customer_id,order_type,fulfillment_vertical,status,payment_status,sales_channel,subtotal,total_amount,delivery_fee,rider_delivery_payout,pickup_address,delivery_address) values($1,'QT-SM-MIN',$2,$3,'shopping','food','searching_rider','unpaid','QUEUEGO_DELIVERY',50,60,10,10,'Shop One','Minimum Customer')",
+      [id(9003),id(11),id(5)]
+    );
+    await db.query("insert into public.deliveries(order_id,rider_id,status,delivery_fee) values($1,null,'pending',10)",[id(9003)]);
+    await db.query(
+      "insert into public.orders(id,order_number,shop_id,customer_id,order_type,fulfillment_vertical,status,payment_status,sales_channel,subtotal,total_amount,delivery_fee,rider_delivery_payout,pickup_address,delivery_address) values($1,'QT-SM-CAP',$2,$3,'shopping','food','searching_rider','unpaid','QUEUEGO_DELIVERY',150,190,40,40,'Shop One','Cap Customer')",
+      [id(9004),id(11),id(5)]
+    );
+    await db.query("insert into public.deliveries(order_id,rider_id,status,delivery_fee) values($1,null,'pending',40)",[id(9004)]);
+    await as(id(101));
+    await rejects(
+      db.query('select public.qg_shop_assign_orders($1,$2,$3::uuid[],true)',[id(298),id(21),[id(9003)]]),
+      /below the shop free-delivery minimum/,
+      'free delivery enforces the persistent minimum on every order'
+    );
+    await rejects(
+      db.query('select public.qg_shop_assign_orders($1,$2,$3::uuid[],true)',[id(297),id(21),[id(9004)]]),
+      /exceeds the shop free-delivery cap/,
+      'free delivery enforces the per-order subsidy ceiling'
+    );
+    eq(await count("select count(*)::int n from public.orders where id=any($1::uuid[]) and rider_id is null and status='searching_rider'",[[id(9003),id(9004)]]),
+      2,'threshold and subsidy-cap rejection leave both orders unchanged');
 
     await as(id(102));
     const shopTwoInvite=(await db.query('select public.qg_shop_invite_rider($1) result',['0810000002'])).rows[0].result;
