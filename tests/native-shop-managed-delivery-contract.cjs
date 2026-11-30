@@ -6,6 +6,7 @@ const read = path => fs.readFileSync(path, 'utf8');
 const migration = read('supabase/migrations/20261130112200_shop_managed_delivery_memberships.sql');
 const riderRosterMigration = read('supabase/migrations/20261130172314_shop_rider_membership_roster_rpc.sql');
 const membershipEpochMigration = read('supabase/migrations/20261201005000_shop_rider_membership_epoch_rls.sql');
+const assignmentIdentityMigration = read('supabase/migrations/20261201012000_shop_rider_assignment_identity_immutable.sql');
 const backendDeliveryTest = read('tests/shop-managed-delivery.cjs');
 const merchant = read('native-android/merchant/src/main/java/com/queuego/merchant/MerchantShopDeliveryScreen.kt');
 const merchantApp = read('native-android/merchant/src/main/java/com/queuego/merchant/QueueGoMerchantApp.kt');
@@ -27,6 +28,10 @@ assert(membershipEpochMigration.includes('orders_shop_rider_membership_epoch_ins
 assert(membershipEpochMigration.includes('new.rider_assigned_at is distinct from old.rider_assigned_at'), 'merchant assignment timestamps cannot be rewritten after assignment');
 assert(membershipEpochMigration.includes('merchant assignment fields are immutable after assignment'), 'privileged stale-row repairs cannot reopen revoked-gap assignments');
 assert(membershipEpochMigration.includes('before update of rider_id,delivery_assignment_source,rider_assigned_at,merchant_rider_membership_accepted_at'), 'the database update trigger protects all immutable merchant assignment fields');
+assert(assignmentIdentityMigration.includes('new.shop_id is distinct from old.shop_id'), 'merchant assignment shop ownership cannot be rewritten');
+assert(assignmentIdentityMigration.includes('new.rider_id is distinct from old.rider_id'), 'merchant assignment cannot be moved to another Rider');
+assert(assignmentIdentityMigration.includes('before update of shop_id,rider_id,delivery_assignment_source,rider_assigned_at,merchant_rider_membership_accepted_at'), 'database trigger watches shop and Rider identity after assignment');
+assert(backendDeliveryTest.includes("read('supabase/migrations/20261201012000_shop_rider_assignment_identity_immutable.sql')") && backendDeliveryTest.includes('await db.exec(assignmentIdentityMigration)'), 'PGlite applies the assignment identity migration before its stale-row rewrite regressions');
 assert(backendDeliveryTest.includes('sourceReclassifyError'), 'backend RLS regression must explicitly verify the immutable source-reclassification guard');
 assert(!migration.includes('shop_delivery_assignments'), 'do not add a duplicate assignment/GP ledger table');
 for (const fn of [
