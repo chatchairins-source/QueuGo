@@ -27,8 +27,8 @@ ok(page.includes('gp_amount')&&page.includes('gp_rate'),'Merchant view must disp
 ok(!page.includes('shop_delivery_assignments')&&!page.includes('create table public.shop_rider_memberships'),'Web UI must not introduce duplicate assignment or membership tables');
 ok(!page.includes('queuego_shop_delivery_'),'Web UI must not call the competing duplicate RPC family');
 ok(css.includes('.qg-shop-delivery-page'),'Shop delivery page styling must be scoped');
-ok(pos.includes('qgPosShopDeliverySummary'),'POS reports must expose merchant-delivery accounting readout');
-ok(pos.includes('merchant_delivery_funded')&&pos.includes('merchant_delivery_subsidy_amount')&&pos.includes('gp_amount'),'POS must read existing per-order funding and GP snapshots');
+ok(!/QUEUEGO_DELIVERY|GP จาก|r\.GP|r\.DELIVERY/.test(pos),'POS sales report remains isolated from Delivery and GP by existing accounting contract');
+ok(pos.includes('&sales_channel=eq.POS&created_at=gte.'),'POS history remains limited to POS orders');
 ok(api.includes('qg_rider_shop_invitations')&&api.includes('qg_rider_shop_invitation_action'),'Existing native Queue Rider app must load and accept/reject shop invitations');
 ok(api.includes('delivery_assignment_source=eq.merchant')&&api.includes('limit=500'),'Native Rider profile queue must expose the full RLS-scoped merchant-assigned queue');
 ok(models.includes('data class RiderShopInvitation')&&models.includes('data class RiderShopDeliveryQueueItem'),'Native Rider models must represent invitations and assigned queue items');
