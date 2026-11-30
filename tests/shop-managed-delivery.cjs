@@ -81,8 +81,9 @@ function fnSchema(source,schema,name){
       "create function public.get_my_user_id() returns uuid language sql stable security definer set search_path=public as $$ select id from public.users where auth_user_id=auth.uid() and status='active' limit 1 $$;",
       "create function public.get_my_role() returns text language sql stable security definer set search_path=public as $$ select role from public.users where auth_user_id=auth.uid() and status='active' limit 1 $$;",
       "create function public.is_active_admin() returns boolean language sql stable security definer set search_path=public as $$ select coalesce(public.get_my_role()='admin',false) $$;",
-      "create function public.effective_gp_rate_at(uuid,timestamptz) returns numeric language sql stable as $$ select 10::numeric $$;",
       "create table public.queuego_platform_rules(rule_key text primary key,value jsonb);",
+      "create table public.shop_gp_rates(shop_user_id uuid,rate_percent numeric,promo_until date,note text,updated_at timestamptz,updated_by uuid);",
+      "create table public.system_settings(key text primary key,value jsonb,updated_at timestamptz,updated_by uuid);",
       "create function public.queuego_rule_numeric(p_key text,p_default numeric,p_at timestamptz) returns numeric language sql stable as $$ select coalesce((select (value #>> '{}')::numeric from public.queuego_platform_rules where rule_key=p_key),p_default) $$;",
       "insert into public.queuego_platform_rules(rule_key,value) values('merchant_rider.max_batch_orders','30'::jsonb),('merchant_rider.max_active_orders','30'::jsonb);",
       "insert into public.users(id,auth_user_id,name,phone,role,status) values"+
@@ -119,9 +120,13 @@ function fnSchema(source,schema,name){
       "grant update on public.orders,public.payments,public.deliveries to service_role;"
     );
 
-    const gpSource=read('supabase/migrations/20261005095500_delivery_gp_markup_accounting.sql');
-    await db.exec(fn(gpSource,'orders_set_gp'));
-    await db.exec("create trigger orders_set_gp before insert or update on public.orders for each row execute function public.orders_set_gp();");
+    const gpSnapshotMigration=read('supabase/migrations/20261201042500_queuego_delivery_gp_snapshot.sql');
+    ok(gpSnapshotMigration.includes("new.sales_channel='QUEUEGO_DELIVERY'") &&
+       gpSnapshotMigration.includes('effective_gp_rate_at') &&
+       gpSnapshotMigration.includes('gp_amount') &&
+       gpSnapshotMigration.includes('100+v_rate'),
+       'QueueGo Delivery snapshots effective GP per order without touching POS storefront orders');
+    await db.exec(gpSnapshotMigration);
 
     const transitionSource=read('QueueGo-Rider-Shop-Arrival-Notifications.sql');
     await db.exec(fn(transitionSource,'qg_v22_order_transition_guard'));
@@ -209,12 +214,12 @@ function fnSchema(source,schema,name){
     // Seed one historical order with an explicit non-10% GP snapshot.
     // Disable only the GP INSERT trigger for this synthetic fixture row; normal
     // order creation and all later UPDATE guards remain enabled and are exercised.
-    await db.exec("alter table public.orders disable trigger orders_set_gp");
+    await db.exec("alter table public.orders disable trigger qg_queuego_delivery_gp_snapshot");
     await db.query(
-      "insert into public.orders(id,order_number,shop_id,customer_id,order_type,fulfillment_vertical,status,payment_status,subtotal,total_amount,delivery_fee,pickup_address,pickup_latitude,pickup_longitude,delivery_address,delivery_latitude,delivery_longitude,gp_rate,gp_amount) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,15,103,$13,$14,103,$15,$16)",
+      "insert into public.orders(id,order_number,shop_id,customer_id,order_type,fulfillment_vertical,status,payment_status,subtotal,total_amount,delivery_fee,pickup_address,pickup_latitude,pickup_longitude,delivery_address,delivery_latitude,delivery_longitude,sales_channel,gp_rate,gp_amount) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,15,103,$13,$14,103,'QUEUEGO_DELIVERY',$15,$16)",
       [id(9001),'QT-SM-GP',id(11),id(5),'shopping','food','searching_rider','unpaid',100,130,30,'Shop One','Customer GP',15.05,15,13.04]
     );
-    await db.exec("alter table public.orders enable trigger orders_set_gp");
+    await db.exec("alter table public.orders enable trigger qg_queuego_delivery_gp_snapshot");
     const legacyGp=(await db.query(
       'select gp_rate::float8 gp_rate,gp_amount::float8 gp_amount from public.orders where id=$1',[id(9001)]
     )).rows[0];
@@ -232,6 +237,8 @@ function fnSchema(source,schema,name){
     )).rows;
     eq(gpBefore.map(x=>x.gp_rate),[10,10],'existing orders snapshot the configured 10% GP independently');
     eq(gpBefore.map(x=>x.gp_amount),[9.09,18.18],'GP is recorded per order, not as a deferred batch aggregate');
+    const posGp=(await db.query('select gp_rate::float8 gp_rate,gp_amount::float8 gp_amount from public.orders where id=$1',[id(35)])).rows[0];
+    eq(posGp,{gp_rate:null,gp_amount:null},'POS storefront order GP fields are not rewritten by the QueueGo Delivery snapshot trigger');
 
     await as(id(101));
     const invited=(await db.query('select public.qg_shop_invite_rider($1) result',['081-000-0001'])).rows[0].result;
