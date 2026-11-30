@@ -80,7 +80,6 @@ function fn(source,name){
       "('"+id(21)+"','"+id(3)+"','active','Rider One'),"+
       "('"+id(22)+"','"+id(4)+"','active','Rider Two');"+
       "alter table public.orders enable row level security;"+
-      "create policy orders_rider_select on public.orders for select to authenticated using (rider_id in (select id from public.rider_profiles where user_id=public.get_my_user_id()));"+
       "create policy orders_shop_select on public.orders for select to authenticated using (shop_id in (select id from public.shop_profiles where user_id=public.get_my_user_id()));"+
       "grant usage on schema public,auth to authenticated,anon,service_role;"+
       "grant select on public.shop_profiles,public.rider_profiles,public.orders to authenticated;"+
@@ -272,6 +271,7 @@ function fn(source,name){
     const reinvited=(await db.query('select public.qg_shop_invite_rider($1) result',['0810000001'])).rows[0].result;
     eq(reinvited.status,'pending','revoked existing Rider can be invited again without a duplicate profile');
     await as(id(103));
+    eq(await count('select count(*)::int n from public.orders'),2,'existing assigned orders remain visible while a fresh invite is pending');
     await db.query('select public.qg_rider_shop_invitation_action($1,true)',[reinvited.membership_id]);
     await as(id(101));
     const normal=(await db.query(
