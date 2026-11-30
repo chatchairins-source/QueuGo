@@ -1,6 +1,6 @@
 (function(){
   'use strict';
-  const MAX_BATCH=20;
+  const RPC_CHUNK_SIZE=500;
   const state={shopId:null,riders:[],unassigned:[],assigned:[],selected:new Set(),selectedRider:'',freeDelivery:false,pendingRequest:null,busy:false,loading:false,error:''};
   const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const money=value=>Number(value||0).toLocaleString('th-TH',{minimumFractionDigits:0,maximumFractionDigits:2})+' ฿';
@@ -12,6 +12,17 @@
     return qtSupabaseTable(path,{method:body===undefined?'GET':'POST',accessToken:token,body:body});
   }
   const rpc=(name,body)=>request('rpc/'+name,body||{});
+  async function requestAll(path,pageSize=200){
+    const all=[];
+    let offset=0;
+    while(true){
+      const page=arr(await request(path+'&limit='+pageSize+'&offset='+offset));
+      all.push(...page);
+      if(page.length<pageSize)break;
+      offset+=pageSize;
+    }
+    return all;
+  }
   function currentShop(){
     const user=typeof shopUser==='function'?shopUser():null;
     if(!user)throw Error('กรุณาเข้าสู่ระบบร้านค้า');
@@ -69,10 +80,10 @@
       '<div class="qg-sd-invite"><input id="qg-shop-delivery-phone" type="tel" inputmode="tel" maxlength="15" placeholder="เบอร์โทรศัพท์ Queue Rider" '+(locked?'disabled':'')+'>'+
       '<button type="button" onclick="qgShopDeliveryInvite()" '+(locked?'disabled':'')+'>ส่งคำเชิญ</button></div>'+
       '<div class="qg-sd-roster">'+(roster||'<p class="qg-sd-empty">ยังไม่มีไรเดอร์ที่เชิญ</p>')+'</div></section>'+
-      '<section class="qg-sd-panel"><h3>มอบหมายออเดอร์หลายรายการ</h3><p>เลือกได้ไม่เกิน '+MAX_BATCH+' ออเดอร์ต่อชุด · ระบบตรวจสิทธิ์ร้าน ไรเดอร์ สถานะ และ GP ที่ Server ก่อนบันทึก</p>'+
+      '<section class="qg-sd-panel"><h3>มอบหมายออเดอร์หลายรายการ</h3><p>เลือกได้ตามกำลังร้าน · ระบบแบ่งคำขออัตโนมัติชุดละไม่เกิน '+RPC_CHUNK_SIZE+' ออเดอร์ และตรวจสิทธิ์ที่ Server ก่อนบันทึก</p>'+
       '<label class="qg-sd-field">ไรเดอร์ที่ยอมรับคำเชิญ<select id="qg-shop-delivery-rider" onchange="qgShopDeliverySelectRider(this.value)" '+(locked||!accepted.length?'disabled':'')+'><option value="">เลือกไรเดอร์</option>'+riderOptions+'</select></label>'+
       '<div class="qg-sd-order-list">'+(orderCards||'<p class="qg-sd-empty">'+(accepted.length?'ยังไม่มีออเดอร์ที่พร้อมให้ร้านมอบหมาย':'เชิญไรเดอร์และรอการยอมรับก่อน ออเดอร์จึงจะแสดงตามสิทธิ์ของร้าน')+'</p>')+'</div>'+
-      '<div class="qg-sd-selection"><b>เลือกแล้ว '+selectedIds.length+' / '+MAX_BATCH+' ออเดอร์</b>'+
+      '<div class="qg-sd-selection"><b>เลือกแล้ว '+selectedIds.length+' ออเดอร์</b>'+
       '<label><input type="checkbox" '+(free?'checked ':'')+(locked||!selectedIds.length?'disabled ':'')+'onchange="qgShopDeliveryToggleFree(this.checked)"> ร้านออกค่าส่งให้ลูกค้า (ส่งฟรี)</label>'+
       '<small>เมื่อเลือกส่งฟรี ระบบลดเฉพาะค่าส่งลูกค้าและยอดชำระที่ยังไม่ชำระ รักษาค่าตอบแทนไรเดอร์เดิม และบันทึกเงินที่ร้านรับภาระเป็นรายออเดอร์</small>'+
       (free&&!freeEligible?'<p class="qg-sd-error">มีออเดอร์ที่ไม่อยู่ในสถานะรอชำระ กรุณาตรวจสอบก่อนเลือกส่งฟรี</p>':'')+
@@ -90,8 +101,8 @@
     const base='&shop_id=eq.'+encodeURIComponent(shop.id)+'&sales_channel=eq.QUEUEGO_DELIVERY&order_type=eq.shopping&fulfillment_vertical=in.(food,grocery)&market_order_id=is.null&route_bundle_id=is.null';
     const results=await Promise.all([
       rpc('qg_shop_rider_memberships',{}),
-      request('orders?select='+orderFields+base+'&delivery_assignment_source=eq.central&status=eq.searching_rider&rider_id=is.null&order=created_at.asc&limit=200'),
-      request('orders?select='+orderFields+base+'&delivery_assignment_source=eq.merchant&status=in.(rider_assigned,preparing,ready,assigned,picked_up,in_progress)&order=created_at.asc&limit=500')
+      requestAll('orders?select='+orderFields+base+'&delivery_assignment_source=eq.central&status=eq.searching_rider&rider_id=is.null&order=created_at.asc,id.asc'),
+      requestAll('orders?select='+orderFields+base+'&delivery_assignment_source=eq.merchant&status=in.(rider_assigned,preparing,ready,assigned,picked_up,in_progress)&order=created_at.asc,id.asc')
     ]);
     state.riders=arr(results[0]);state.unassigned=arr(results[1]);state.assigned=arr(results[2]);
     const accepted=state.riders.filter(r=>r.status==='accepted');
@@ -135,7 +146,7 @@
   };
   window.qgShopDeliveryToggleOrder=function(orderId,checked){
     if(state.busy||state.pendingRequest)return;
-    if(checked){if(state.selected.size>=MAX_BATCH){notify('เลือกได้ไม่เกิน '+MAX_BATCH+' ออเดอร์ต่อชุด');return}state.selected.add(orderId)}
+    if(checked)state.selected.add(orderId);
     else state.selected.delete(orderId);
     render();
   };
@@ -144,20 +155,29 @@
   window.qgShopDeliveryAssign=async function(){
     if(state.busy)return;
     if(!state.pendingRequest){
-      const ids=Array.from(state.selected);
-      if(ids.length<1||ids.length>MAX_BATCH)return notify('เลือกออเดอร์ 1 ถึง '+MAX_BATCH+' รายการ');
+      const ids=Array.from(state.selected).sort();
+      if(ids.length<1)return notify('เลือกออเดอร์อย่างน้อยหนึ่งรายการ');
       if(!state.selectedRider)return notify('เลือกไรเดอร์ที่ยอมรับคำเชิญแล้ว');
-      state.pendingRequest={requestId:requestId(),riderId:state.selectedRider,orderIds:ids,free:state.freeDelivery};
+      const chunkCount=Math.ceil(ids.length/RPC_CHUNK_SIZE);
+      state.pendingRequest={
+        requestIds:Array.from({length:chunkCount},()=>requestId()),
+        riderId:state.selectedRider,
+        orderIds:ids,
+        free:state.freeDelivery
+      };
     }
     const req=state.pendingRequest;
     state.busy=true;state.error='';render();
     try{
-      await rpc('qg_shop_assign_orders',{
-        p_request_id:req.requestId,
-        p_rider_id:req.riderId,
-        p_order_ids:req.orderIds,
-        p_store_funded_free_delivery:req.free
-      });
+      for(let index=0;index<req.requestIds.length;index++){
+        const orderIds=req.orderIds.slice(index*RPC_CHUNK_SIZE,(index+1)*RPC_CHUNK_SIZE);
+        await rpc('qg_shop_assign_orders',{
+          p_request_id:req.requestIds[index],
+          p_rider_id:req.riderId,
+          p_order_ids:orderIds,
+          p_store_funded_free_delivery:req.free
+        });
+      }
       await load();
       if(state.pendingRequest===null)notify('มอบหมายออเดอร์ '+req.orderIds.length+' รายการแล้ว');
       else notify('ส่งคำขอแล้ว กำลังตรวจสอบผลเดิม');
