@@ -48,6 +48,7 @@ assert(merchant.includes('gpAmount') && merchant.includes('subtotal * 10.0 / 110
 assert(!merchant.includes('subtotal * 0.10'), 'do not recompute GP as 10% of subtotal');
 assert(merchant.includes('shop.deliveryEnabled'), 'existing POS Delivery opt-in remains authoritative');
 assert(merchant.includes('paymentCanBeRepriced'), 'free delivery is limited to unsettled orders');
+assert(/storeFundedFreeDelivery by remember\(auth\.user\.id, shop\.id\) \{ mutableStateOf\(false\) \}/.test(merchant), 'store-funded free delivery must require explicit merchant opt-in by default');
 assert(merchant.includes('merchant_delivery_subsidy_amount'), 'Merchant report reads per-order subsidy snapshots');
 assert(merchantApp.includes('"shop-delivery" -> shop?.let { MerchantShopDeliveryScreen(auth, it) }'), 'Merchant screen must reuse authenticated native navigation');
 assert(merchantApp.includes('MerchantMenuTile("ไรเดอร์ของร้าน"'), 'Merchant dashboard must expose the delivery console');
