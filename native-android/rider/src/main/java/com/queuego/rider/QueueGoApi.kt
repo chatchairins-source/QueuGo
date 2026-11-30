@@ -1941,6 +1941,64 @@ class QueueGoApi {
             Unit
         }
 
+    suspend fun shopDeliveryState(auth: QueueGoAuth): RiderShopDeliveryState = withContext(Dispatchers.IO) {
+        val raw = rpc("queuego_shop_delivery_state", auth.session.accessToken, JSONObject())
+        val root = when (raw) {
+            is JSONObject -> raw
+            is JSONArray -> raw.optJSONObject(0) ?: JSONObject()
+            else -> JSONObject()
+        }
+        val invitesRaw = root.optJSONArray("invites") ?: JSONArray()
+        val invites = buildList {
+            for (i in 0 until invitesRaw.length()) {
+                val row = invitesRaw.optJSONObject(i) ?: continue
+                val id = row.optString("invite_id").ifBlank { row.optString("id") }
+                if (id.isBlank()) continue
+                add(RiderShopDeliveryInvite(
+                    inviteId = id,
+                    shopName = row.optString("shop_name").ifBlank { "ร้านค้า" },
+                    createdAt = riderNullableText(row.optString("created_at"))
+                ))
+            }
+        }
+        val shopsRaw = root.optJSONArray("shops") ?: JSONArray()
+        val shops = buildList {
+            for (i in 0 until shopsRaw.length()) {
+                val row = shopsRaw.optJSONObject(i) ?: continue
+                row.optString("shop_name").takeIf { it.isNotBlank() && it != "null" }?.let(::add)
+            }
+        }.distinct()
+        val ordersRaw = root.optJSONArray("orders") ?: JSONArray()
+        val orders = buildList {
+            for (i in 0 until ordersRaw.length()) {
+                val row = ordersRaw.optJSONObject(i) ?: continue
+                val id = row.optString("order_id").ifBlank { row.optString("id") }
+                if (id.isBlank()) continue
+                add(RiderShopDeliveryOrder(
+                    orderId = id,
+                    orderNumber = nativeOrderNumber(row.optString("order_number")),
+                    shopName = row.optString("shop_name").ifBlank { "ร้านค้า" },
+                    status = row.optString("status"),
+                    deliveryAddress = riderNullableText(row.optString("delivery_address")),
+                    riderPayout = row.optDouble("rider_delivery_payout", 0.0),
+                    assignedAt = riderNullableText(row.optString("assigned_at"))
+                ))
+            }
+        }
+        RiderShopDeliveryState(invites = invites, shops = shops, orders = orders)
+    }
+
+    suspend fun respondShopDeliveryInvite(auth: QueueGoAuth, inviteId: String, accept: Boolean) =
+        withContext(Dispatchers.IO) {
+            require(runCatching { UUID.fromString(inviteId) }.isSuccess) { "คำเชิญร้านค้าไม่ถูกต้อง" }
+            rpc(
+                "queuego_shop_delivery_invite_action",
+                auth.session.accessToken,
+                JSONObject().put("p_invite_id", inviteId).put("p_accept", accept)
+            )
+            Unit
+        }
+
     suspend fun claimLaundryJob(auth: QueueGoAuth, jobId: String) = withContext(Dispatchers.IO) {
         rpc(
             "queuego_claim_laundry_job",
