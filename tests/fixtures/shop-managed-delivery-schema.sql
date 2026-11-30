@@ -1,5 +1,3 @@
-create extension if not exists pgcrypto;
-
 do $$ begin
   create role anon nologin;
 exception when duplicate_object then null;
@@ -29,6 +27,7 @@ create table public.shop_profiles (
   shop_name text not null,
   status text not null,
   onboarding_status text not null,
+  delivery_enabled boolean not null default true,
   archived_at timestamptz,
   created_at timestamptz not null default now()
 );

@@ -27,6 +27,7 @@ assert.match(migration, /cardinality\(p_order_ids\)[\s\S]{0,160}between 1 and 20
 assert.match(migration, /gp_rate_snapshot[\s\S]{0,160}0\.1000/i, "GP rate must be snapshotted per order at 10%");
 assert.match(migration, /round\(coalesce\(o\.subtotal,0\)\*0\.10,2\)/i, "GP must be calculated per order, not aggregated");
 assert.match(migration, /coalesce\(o\.delivery_fee,0\)=0[\s\S]{0,100}coalesce\(o\.rider_delivery_payout,0\)>0/i, "store-funded free delivery must require zero customer fee and positive shop rider funding");
+assert.match(migration, /s\.delivery_enabled is true/i, "new invites and assignments must require Delivery to be enabled");
 assert.match(migration, /set_config\('queuego\.v22_transition','rpc',true\)/i, "order assignment must use the existing guarded transition context");
 assert.match(migration, /set rider_id=v_rider,[\s\S]{0,120}rider_assigned_at/i, "assignment must preserve READY status for the existing pickup proof flow");
 assert.doesNotMatch(migration, /set rider_id=v_rider,status='rider_assigned'/i, "shop assignment must not regress an already READY order");

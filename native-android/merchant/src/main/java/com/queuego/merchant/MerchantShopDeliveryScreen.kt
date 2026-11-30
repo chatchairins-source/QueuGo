@@ -70,7 +70,8 @@ internal data class MerchantShopDeliveryState(
     val riders: List<MerchantShopRiderMember>,
     val readyOrders: List<MerchantShopDeliveryOrder>,
     val assignedOrders: List<MerchantShopAssignedOrder>,
-    val batchLimit: Int = 20
+    val batchLimit: Int = 20,
+    val deliveryEnabled: Boolean = false
 )
 
 internal class MerchantShopDeliveryApi(
@@ -135,7 +136,8 @@ internal class MerchantShopDeliveryApi(
             riders = riders,
             readyOrders = readyOrders,
             assignedOrders = assigned,
-            batchLimit = root.optInt("batch_limit", 20).coerceIn(1, 20)
+            batchLimit = root.optInt("batch_limit", 20).coerceIn(1, 20),
+            deliveryEnabled = root.optBoolean("delivery_enabled", false)
         )
     }
 
@@ -237,6 +239,13 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
             color = QgMuted,
             style = MaterialTheme.typography.bodySmall
         )
+        if (state?.deliveryEnabled == false) {
+            Text(
+                "ร้านยังไม่ได้เปิด Delivery ต้องเปิด Delivery ก่อนจึงจะส่งคำเชิญหรือมอบหมายออเดอร์ใหม่ได้",
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
         Spacer(Modifier.height(10.dp))
         if (!message.isNullOrBlank()) Text(message!!, color = MaterialTheme.colorScheme.primary)
         if (!error.isNullOrBlank()) Text(error!!, color = MaterialTheme.colorScheme.error)
@@ -259,7 +268,7 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                 )
                 Spacer(Modifier.height(8.dp))
                 Button(
-                    enabled = !busy && phone.filter(Char::isDigit).length in 9..10,
+                    enabled = !busy && state?.deliveryEnabled == true && phone.filter(Char::isDigit).length in 9..10,
                     onClick = { mutate("ส่งคำเชิญแล้ว") { api.invite(auth, phone); phone = "" } }
                 ) { Text(if (busy) "กำลังดำเนินการ…" else "ส่งคำเชิญ") }
             }
@@ -342,7 +351,7 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                 }
                 Spacer(Modifier.height(8.dp))
                 Button(
-                    enabled = !busy && selectedMembershipId.isNotBlank() && selectedOrderIds.isNotEmpty(),
+                    enabled = !busy && state?.deliveryEnabled == true && selectedMembershipId.isNotBlank() && selectedOrderIds.isNotEmpty(),
                     onClick = {
                         val ids = selectedOrderIds.toList()
                         mutate("มอบหมาย ${ids.size} ออเดอร์แล้ว · GP ถูกบันทึกแยกรายออเดอร์") {

@@ -55,11 +55,12 @@ declare
   v_role text:=public.get_my_role();
   v_shop uuid;
   v_rider uuid;
+  v_delivery_enabled boolean:=false;
 begin
   if auth.uid() is null or v_user is null then raise exception 'authenticated account required'; end if;
 
   if v_role='shop' then
-    select s.id into v_shop
+    select s.id,coalesce(s.delivery_enabled,false) into v_shop,v_delivery_enabled
     from public.shop_profiles s
     where s.user_id=v_user and s.status='active' and s.onboarding_status='approved' and s.archived_at is null
     order by s.created_at desc limit 1;
@@ -71,6 +72,7 @@ begin
     return jsonb_build_object(
       'role','shop',
       'shop_id',v_shop,
+      'delivery_enabled',v_delivery_enabled,
       'batch_limit',20,
       'gp_rate',0.10,
       'riders',coalesce((
@@ -89,7 +91,7 @@ begin
           'delivery_fee',o.delivery_fee,'rider_delivery_payout',o.rider_delivery_payout,'created_at',o.created_at
         ) order by o.created_at)
         from public.orders o
-        where o.shop_id=v_shop and o.order_type='shopping' and o.market_order_id is null
+        where v_delivery_enabled and o.shop_id=v_shop and o.order_type='shopping' and o.market_order_id is null
           and o.status='ready' and o.rider_id is null
           and coalesce(o.delivery_fee,0)=0 and coalesce(o.rider_delivery_payout,0)>0
       ),'[]'::jsonb),
@@ -178,9 +180,10 @@ begin
   if length(v_phone) not between 9 and 10 then raise exception 'invalid Queue Rider phone'; end if;
 
   select s.id into v_shop from public.shop_profiles s
-  where s.user_id=v_user and s.status='active' and s.onboarding_status='approved' and s.archived_at is null
+  where s.user_id=v_user and s.status='active' and s.onboarding_status='approved'
+    and s.delivery_enabled is true and s.archived_at is null
   order by s.created_at desc limit 1;
-  if v_shop is null then raise exception 'active shop unavailable'; end if;
+  if v_shop is null then raise exception 'active Delivery-enabled shop unavailable'; end if;
 
   select count(*) into v_matches
   from public.rider_profiles r
@@ -301,9 +304,10 @@ begin
   end if;
 
   select s.id into v_shop from public.shop_profiles s
-  where s.user_id=v_user and s.status='active' and s.onboarding_status='approved' and s.archived_at is null
+  where s.user_id=v_user and s.status='active' and s.onboarding_status='approved'
+    and s.delivery_enabled is true and s.archived_at is null
   order by s.created_at desc limit 1;
-  if v_shop is null then raise exception 'active shop unavailable'; end if;
+  if v_shop is null then raise exception 'active Delivery-enabled shop unavailable'; end if;
 
   select m.rider_id into v_rider
   from public.shop_rider_memberships m
