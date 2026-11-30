@@ -1,0 +1,358 @@
+'use strict';
+// Executes the shop-managed delivery migration on isolated PGlite only.
+// Synthetic identities/orders; no Supabase Production access, writes or settlement.
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const {PGlite}=require('@electric-sql/pglite');
+
+const read=p=>fs.readFileSync(path.resolve(__dirname,'..',p),'utf8');
+const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
+function fn(source,name){
+  const start=source.search(new RegExp('create or replace function public\\.'+name+'\\s*\\(','i'));
+  assert(start>=0,'missing function '+name);
+  const tail=source.slice(start);
+  const match=tail.match(/\$(function|qg)?\$\s*;/i);
+  assert(match,'missing function terminator '+name);
+  return tail.slice(0,match.index+match[0].length);
+}
+
+(async()=>{
+  const db=new PGlite();
+  let checks=0;
+  const eq=(a,b,message)=>{assert.deepEqual(a,b,message);checks++};
+  const ok=(v,message)=>{assert.ok(v,message);checks++};
+  const rejects=async(p,pattern,message)=>{await assert.rejects(p,pattern,message);checks++};
+  const as=async authId=>{
+    await db.exec('reset role');
+    await db.query("select set_config('test.uid',$1,false)",[authId||'']);
+    await db.exec('set role authenticated');
+  };
+  const count=async(sql,params=[])=>Number((await db.query(sql,params)).rows[0].n);
+
+  try{
+    const bootstrap=[
+      "create role anon;",
+      "create role authenticated;",
+      "create role service_role;",
+      "create schema auth;",
+      "create schema qg_private;",
+      "create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid',true),'')::uuid $$;",
+      "create table public.users(id uuid primary key,auth_user_id uuid unique,name text,phone text,role text,status text);",
+      "create table public.shop_profiles(id uuid primary key,user_id uuid,shop_name text,phone text,public_category text,status text,archived_at timestamptz,created_at timestamptz default now());",
+      "create table public.rider_profiles(id uuid primary key,user_id uuid,status text,rider_name text,updated_at timestamptz default now(),metadata jsonb default '{}'::jsonb);",
+      "create table public.orders(id uuid primary key,order_number text,shop_id uuid,rider_id uuid,customer_id uuid,order_type text,fulfillment_vertical text,status text,market_order_id uuid,route_bundle_id uuid,sales_channel text,payment_status text,subtotal numeric,total_amount numeric,delivery_fee numeric,rider_delivery_payout numeric,gp_rate numeric,gp_amount numeric,merchant_accepted_at timestamptz,rider_assigned_at timestamptz,rider_search_started_at timestamptz,rider_arrived_shop_at timestamptz,note text,pickup_address text,pickup_latitude double precision,pickup_longitude double precision,delivery_address text,delivery_latitude double precision,delivery_longitude double precision,created_at timestamptz default now(),updated_at timestamptz default now());",
+      "create table public.payments(order_id uuid primary key,status text,amount numeric,payment_method text,updated_at timestamptz default now());",
+      "create table public.deliveries(order_id uuid primary key,rider_id uuid,status text,pickup_address text,pickup_latitude double precision,pickup_longitude double precision,delivery_address text,delivery_latitude double precision,delivery_longitude double precision,delivery_fee numeric,note text,updated_at timestamptz default now());",
+      "create table public.notifications(user_id uuid,title text,message text,type text,reference_id uuid);",
+      "create table public.audit_logs(user_id uuid,action text,entity_type text,entity_id uuid,description text,metadata jsonb);",
+      "create table public.qg_merchant_action_receipts(request_id uuid primary key,user_id uuid,kind text,payload jsonb,result jsonb,created_at timestamptz default now());",
+      "alter table public.qg_merchant_action_receipts enable row level security;",
+      "revoke all on public.qg_merchant_action_receipts from public,anon,authenticated;",
+      "create table public.queuego_cash_order_locks(order_id uuid primary key);",
+      "create function public.get_my_user_id() returns uuid language sql stable security definer set search_path=public as $$ select id from public.users where auth_user_id=auth.uid() and status='active' limit 1 $$;",
+      "create function public.get_my_role() returns text language sql stable security definer set search_path=public as $$ select role from public.users where auth_user_id=auth.uid() and status='active' limit 1 $$;",
+      "create function public.is_active_admin() returns boolean language sql stable security definer set search_path=public as $$ select coalesce(public.get_my_role()='admin',false) $$;",
+      "create function public.effective_gp_rate_at(uuid,timestamptz) returns numeric language sql stable as $$ select 10::numeric $$;",
+      "insert into public.users(id,auth_user_id,name,phone,role,status) values"+
+        "($1,$2,'Shop One','0800000001','shop','active'),"+
+        "($3,$4,'Shop Two','0800000002','shop','active'),"+
+        "($5,$6,'Rider One','0810000001','rider','active'),"+
+        "($7,$8,'Rider Two','0810000002','rider','active'),"+
+        "($9,$10,'Customer One','0820000001','customer','active');"
+    ];
+    await db.exec(bootstrap.slice(0,-1).join('\n'));
+    await db.query(bootstrap[bootstrap.length-1],[
+      id(1),id(101),id(2),id(102),id(3),id(103),id(4),id(104),id(5),id(105)
+    ]);
+    await db.exec(
+      "insert into public.shop_profiles(id,user_id,shop_name,phone,public_category,status,archived_at) values"+
+      "('"+id(11)+"','"+id(1)+"','Shop One','0800000001','food','active',null),"+
+      "('"+id(12)+"','"+id(2)+"','Shop Two','0800000002','food','active',null);"+
+      "insert into public.rider_profiles(id,user_id,status,rider_name) values"+
+      "('"+id(21)+"','"+id(3)+"','active','Rider One'),"+
+      "('"+id(22)+"','"+id(4)+"','active','Rider Two');"+
+      "alter table public.orders enable row level security;"+
+      "create policy orders_rider_select on public.orders for select to authenticated using (rider_id in (select id from public.rider_profiles where user_id=public.get_my_user_id()));"+
+      "create policy orders_shop_select on public.orders for select to authenticated using (shop_id in (select id from public.shop_profiles where user_id=public.get_my_user_id()));"+
+      "grant usage on schema public,auth to authenticated,anon,service_role;"+
+      "grant select on public.shop_profiles,public.rider_profiles,public.orders to authenticated;"+
+      "grant update on public.orders to service_role;"
+    );
+
+    const gpSource=read('supabase/migrations/20261005095500_delivery_gp_markup_accounting.sql');
+    await db.exec(fn(gpSource,'orders_set_gp'));
+    await db.exec("create trigger orders_set_gp before insert or update on public.orders for each row execute function public.orders_set_gp();");
+
+    const transitionSource=read('QueueGo-Rider-Shop-Arrival-Notifications.sql');
+    await db.exec(fn(transitionSource,'qg_v22_order_transition_guard'));
+    await db.exec("create trigger qg_v22_order_transition_guard before update on public.orders for each row execute function public.qg_v22_order_transition_guard();");
+
+    await db.exec(read('supabase/migrations/20261130112200_shop_managed_delivery_memberships.sql'));
+
+    const orderRows=[
+      [31,'QT-SM-31',11,5,'shopping','food','searching_rider','unpaid',100,130,30,'Shop One','Customer A',15.01,103.01],
+      [32,'QT-SM-32',11,5,'shopping','food','searching_rider','unpaid',200,220,20,'Shop One','Customer B',15.02,103.02],
+      [33,'QT-SM-33',11,5,'shopping','food','searching_rider','unpaid',150,165,15,'Shop One','Customer C',15.03,103.03],
+      [34,'QT-SM-34',12,5,'shopping','food','searching_rider','unpaid',100,125,25,'Shop Two','Customer D',15.04,103.04],
+      [35,'QT-SM-35',11,5,'DINE_IN','food','searching_rider','unpaid',100,100,0,'Shop One','POS',15,103],
+      [36,'QT-SM-36',11,5,'shopping','food','searching_rider','paid',100,130,30,'Shop One','Paid Customer',15,103]
+    ];
+    for(const o of orderRows){
+      await db.query(
+        "insert into public.orders(id,order_number,shop_id,customer_id,order_type,fulfillment_vertical,status,payment_status,subtotal,total_amount,delivery_fee,pickup_address,pickup_latitude,pickup_longitude,delivery_address,delivery_latitude,delivery_longitude) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,15,103,$13,$14,103)",
+        [id(o[0]),o[1],id(o[2]),id(o[3]),o[4],o[5],o[6],o[7],o[8],o[9],o[10],o[11],o[12],o[13]]
+      );
+    }
+    for(const o of orderRows){
+      const paymentStatus=o[0]===36?'paid':'pending';
+      const paymentMethod=o[0]===36?'card':'cash';
+      await db.query('insert into public.payments(order_id,status,amount,payment_method) values($1,$2,$3,$4)',
+        [id(o[0]),paymentStatus,o[9],paymentMethod]);
+      await db.query('insert into public.deliveries(order_id,rider_id,status,delivery_fee) values($1,null,$2,$3)',
+        [id(o[0]),'pending',o[10]]);
+      await db.query('insert into public.queuego_cash_order_locks(order_id) values($1)',[id(o[0])]);
+    }
+
+    const gpBefore=(await db.query(
+      'select id,gp_rate::float8 gp_rate,gp_amount::float8 gp_amount from public.orders where id=any($1::uuid[]) order by id',
+      [[id(31),id(32)]]
+    )).rows;
+    eq(gpBefore.map(x=>x.gp_rate),[10,10],'existing orders snapshot the configured 10% GP independently');
+    eq(gpBefore.map(x=>x.gp_amount),[9.09,18.18],'GP is recorded per order, not as a deferred batch aggregate');
+
+    await as(id(101));
+    const invited=(await db.query('select public.qg_shop_invite_rider($1) result',['081-000-0001'])).rows[0].result;
+    eq(invited.status,'pending','shop can invite an existing active Rider by phone');
+    eq(invited.rider_id,id(21),'invite resolves the existing Rider profile');
+    eq(await count('select count(*)::int n from public.notifications where user_id=$1',[id(3)]),1,'Rider gets one invitation notification');
+
+    const shopRoster=(await db.query('select public.qg_shop_rider_memberships() result')).rows[0].result;
+    eq(shopRoster.length,1,'shop roster is scoped to the current shop');
+    eq(shopRoster[0].status,'pending','shop roster shows pending invitation');
+
+    await as(id(104));
+    const wrongRiderInvites=(await db.query('select public.qg_rider_shop_invitations() result')).rows[0].result;
+    eq(wrongRiderInvites.length,0,'uninvited Rider sees no invitation');
+    await rejects(
+      db.query('select public.qg_rider_shop_invitation_action($1,true)',[invited.membership_id]),
+      /invitation unavailable/,
+      'a different Rider cannot accept another Rider invitation'
+    );
+
+    await as(id(103));
+    const riderInvites=(await db.query('select public.qg_rider_shop_invitations() result')).rows[0].result;
+    eq(riderInvites.length,1,'invited Rider sees the pending shop invitation');
+    const accepted=(await db.query('select public.qg_rider_shop_invitation_action($1,true) result',[invited.membership_id])).rows[0].result;
+    eq(accepted.status,'accepted','Rider accepts invitation from the existing QueueGo account');
+    eq(await count('select count(*)::int n from public.notifications where user_id=$1',[id(1)]),1,'shop receives one acceptance notification');
+
+    await as(id(102));
+    const shopTwoInvite=(await db.query('select public.qg_shop_invite_rider($1) result',['0810000002'])).rows[0].result;
+    eq(shopTwoInvite.status,'pending','second shop can invite its own existing Rider');
+    await as(id(104));
+    await db.query('select public.qg_rider_shop_invitation_action($1,true)',[shopTwoInvite.membership_id]);
+
+    await as(id(102));
+    await rejects(
+      db.query('select public.qg_shop_assign_orders($1,$2,$3::uuid[],false)',[id(301),id(22),[id(31)]]),
+      /order unavailable/,
+      'a shop cannot assign another shop order even when it has its own accepted Rider'
+    );
+    eq(await count('select count(*)::int n from public.orders where id=$1 and rider_id is not null',[id(31)]),0,'cross-shop rejection leaves the order unchanged');
+
+    await as(id(101));
+    const assigned=(await db.query(
+      'select public.qg_shop_assign_orders($1,$2,$3::uuid[],true) result',
+      [id(302),id(21),[id(32),id(31)]]
+    )).rows[0].result;
+    eq(assigned.assigned_count,2,'shop can atomically batch assign two of its own orders');
+    eq(assigned.assignment_source,'merchant','assignment is marked merchant-managed');
+    eq(assigned.gp_accounting,'per_order_snapshot','existing per-order GP snapshots remain authoritative');
+
+    const order31=(await db.query(
+      'select status,rider_id,delivery_assignment_source,delivery_fee::float8 delivery_fee,total_amount::float8 total_amount,rider_delivery_payout::float8 rider_delivery_payout,merchant_delivery_funded,merchant_delivery_subsidy_amount::float8 subsidy,gp_rate::float8 gp_rate,gp_amount::float8 gp_amount from public.orders where id=$1',
+      [id(31)]
+    )).rows[0];
+    eq(order31.status,'rider_assigned','assigned order enters the existing Rider state machine');
+    eq(order31.rider_id,id(21),'only the accepted Rider receives the assignment');
+    eq(order31.delivery_assignment_source,'merchant','order records its assignment source');
+    eq(order31.delivery_fee,0,'store-funded free delivery is zero to the customer');
+    eq(order31.total_amount,100,'customer total removes only the delivery fee');
+    eq(order31.rider_delivery_payout,30,'Rider payout preserves the original delivery fee');
+    eq(order31.merchant_delivery_funded,true,'store-funded free delivery is snapshotted');
+    eq(order31.subsidy,30,'subsidy is recorded on this order only');
+    eq(order31.gp_rate,10,'per-order GP rate is unchanged');
+    eq(order31.gp_amount,9.09,'per-order GP amount is unchanged');
+
+    const order32=(await db.query(
+      'select delivery_fee::float8 delivery_fee,total_amount::float8 total_amount,rider_delivery_payout::float8 rider_delivery_payout,merchant_delivery_subsidy_amount::float8 subsidy,gp_amount::float8 gp_amount from public.orders where id=$1',
+      [id(32)]
+    )).rows[0];
+    eq(order32.delivery_fee,0,'second customer also sees zero delivery fee');
+    eq(order32.total_amount,200,'second customer total is reduced by its own fee');
+    eq(order32.rider_delivery_payout,20,'second Rider payout remains per order');
+    eq(order32.subsidy,20,'second subsidy is not merged into an aggregate');
+    eq(order32.gp_amount,18.18,'second GP snapshot remains independent');
+
+    eq((await db.query('select amount::float8 from public.payments where order_id=$1',[id(31)])).rows[0].amount,100,'only pending payment amount is repriced');
+    eq((await db.query('select delivery_fee::float8 from public.deliveries where order_id=$1',[id(31)])).rows[0].delivery_fee,0,'delivery record matches customer zero-fee snapshot');
+    eq(await count("select count(*)::int n from public.audit_logs where action='merchant_rider_assign_order'"),2,'one audit entry is written per order');
+    eq(await count("select count(*)::int n from public.notifications where user_id=$1 and type='order'",[id(3)]),2,'Rider gets one assignment notification per order');
+
+    const replay=(await db.query(
+      'select public.qg_shop_assign_orders($1,$2,$3::uuid[],true) result',
+      [id(302),id(21),[id(31),id(32)]]
+    )).rows[0].result;
+    eq(replay.replayed,true,'same request id and normalized payload is idempotent');
+    eq(await count("select count(*)::int n from public.audit_logs where action='merchant_rider_assign_order'"),2,'retry does not duplicate per-order audit');
+    eq(await count("select count(*)::int n from public.notifications where user_id=$1 and type='order'",[id(3)]),2,'retry does not duplicate notifications');
+    await rejects(
+      db.query('select public.qg_shop_assign_orders($1,$2,$3::uuid[],false)',[id(302),id(21),[id(31),id(32)]]),
+      /request id already in use/,
+      'same request id cannot change the free-delivery decision'
+    );
+
+    await as(id(103));
+    eq(await count('select count(*)::int n from public.orders'),2,'Rider RLS exposes only the two orders assigned to this Rider');
+    eq(await count('select count(*)::int n from public.shop_rider_memberships'),1,'Rider can read only its own shop membership');
+
+    await as(id(104));
+    eq(await count('select count(*)::int n from public.orders'),0,'unassigned Rider cannot read another Rider orders');
+    eq(await count('select count(*)::int n from public.shop_rider_memberships'),1,'second Rider can read only its own membership');
+
+    await as(id(102));
+    eq(await count('select count(*)::int n from public.shop_rider_memberships'),1,'second shop cannot read first shop membership');
+    eq(await count('select count(*)::int n from public.orders'),1,'second shop sees only its own order');
+
+    await as(id(101));
+    eq(await count('select count(*)::int n from public.shop_rider_memberships'),1,'first shop cannot read another shop membership');
+    await rejects(
+      db.query('insert into public.shop_rider_memberships(shop_id,rider_id,status) values($1,$2,$3)',[id(11),id(22),'accepted']),
+      /permission denied/,
+      'clients cannot write membership rows directly'
+    );
+    await rejects(
+      db.query('update public.orders set rider_id=$1 where id=$2',[id(21),id(33)]),
+      /permission denied/,
+      'clients cannot bypass the assignment RPC'
+    );
+
+    await db.exec('reset role');
+    await db.query("select set_config('test.uid',$1,false)",[id(101)]);
+    await db.exec('set role service_role');
+    await rejects(
+      db.query("update public.orders set rider_id=$1,status='rider_assigned' where id=$2",[id(21),id(34)]),
+      /order transition requires server RPC/,
+      'existing cash-order transition guard still requires the trusted RPC context'
+    );
+
+    await as(id(101));
+    const revoked=(await db.query('select public.qg_shop_revoke_rider($1) result',[id(21)])).rows[0].result;
+    eq(revoked.status,'revoked','shop can revoke Rider access');
+    eq(revoked.existing_assignments_retained,true,'already assigned work remains visible for safe completion');
+    await rejects(
+      db.query('select public.qg_shop_assign_orders($1,$2,$3::uuid[],false)',[id(303),id(21),[id(33)]]),
+      /accepted shop Rider membership required/,
+      'revoked Rider cannot receive new shop assignments'
+    );
+    await as(id(103));
+    eq(await count('select count(*)::int n from public.orders'),2,'revocation does not strand existing assigned orders');
+
+    await as(id(101));
+    const reinvited=(await db.query('select public.qg_shop_invite_rider($1) result',['0810000001'])).rows[0].result;
+    eq(reinvited.status,'pending','revoked existing Rider can be invited again without a duplicate profile');
+    await as(id(103));
+    await db.query('select public.qg_rider_shop_invitation_action($1,true)',[reinvited.membership_id]);
+    await as(id(101));
+    const normal=(await db.query(
+      'select public.qg_shop_assign_orders($1,$2,$3::uuid[],false) result',
+      [id(304),id(21),[id(33)]]
+    )).rows[0].result;
+    eq(normal.assigned_count,1,'reaccepted Rider can receive a new order');
+    const normalOrder=(await db.query(
+      'select delivery_fee::float8 delivery_fee,total_amount::float8 total_amount,merchant_delivery_funded,merchant_delivery_subsidy_amount::float8 subsidy,delivery_assignment_source from public.orders where id=$1',
+      [id(33)]
+    )).rows[0];
+    eq(normalOrder.delivery_fee,15,'normal merchant delivery preserves storefront delivery pricing');
+    eq(normalOrder.total_amount,165,'normal assignment does not reprice customer total');
+    eq(normalOrder.merchant_delivery_funded,false,'normal assignment does not create a subsidy');
+    eq(normalOrder.subsidy,0,'normal assignment has no store-funded subsidy');
+    eq(normalOrder.delivery_assignment_source,'merchant','normal assignment is still marked merchant-managed');
+
+    await rejects(
+      db.query('select public.qg_shop_assign_orders($1,$2,$3::uuid[],true)',[id(305),id(21),[id(36)]]),
+      /before payment is settled/,
+      'store-funded free delivery cannot rewrite a settled payment'
+    );
+    eq((await db.query('select delivery_fee::float8,total_amount::float8 from public.orders where id=$1',[id(36)])).rows[0],
+      {delivery_fee:30,total_amount:130},
+      'settled order remains unchanged after free-delivery rejection');
+
+    await rejects(
+      db.query('select public.qg_shop_assign_orders($1,$2,$3::uuid[],false)',[id(306),id(21),[id(35)]]),
+      /not eligible for shop-managed assignment/,
+      'POS storefront orders are excluded from merchant delivery'
+    );
+    await rejects(
+      db.query('select public.qg_shop_assign_orders($1,$2,$3::uuid[],false)',[
+        id(307),id(21),Array.from({length:21},(_,i)=>id(500+i))
+      ]),
+      /1 to 20 orders/,
+      'batch size is bounded at twenty orders'
+    );
+    await rejects(
+      db.query('select public.qg_shop_assign_orders($1,$2,$3::uuid[],false)',[id(308),id(21),[id(33),id(33)]]),
+      /unique and non-null/,
+      'duplicate order ids are rejected'
+    );
+
+    await as(id(101));
+    await rejects(
+      db.query('insert into public.shop_rider_memberships(shop_id,rider_id,status) values($1,$2,$3)',[id(11),id(22),'accepted']),
+      /permission denied/,
+      'membership invitation and acceptance remain RPC-only'
+    );
+    await as(null);
+    await rejects(
+      db.query('select public.qg_shop_invite_rider($1)',['0810000001']),
+      /active shop login required/,
+      'sessionless invitation is denied'
+    );
+    await db.exec('reset role; set role anon');
+    await rejects(
+      db.query('select public.qg_shop_assign_orders($1,$2,$3::uuid[],false)',[id(309),id(21),[id(33)]]),
+      /permission denied/,
+      'anonymous assignment execution is denied'
+    );
+
+    const riderWeb=read('rider/index.html');
+    const start=riderWeb.indexOf('function riderEarning(o){');
+    const end=riderWeb.indexOf('/* ---------- profile panel ---------- */',start);
+    ok(start>=0&&end>start,'Rider Web earning function is present');
+    const earningSource=riderWeb.slice(start,end);
+    ok(earningSource.includes('o?.merchant_delivery_funded===true'),'Rider Web recognizes store-funded free delivery');
+    ok(earningSource.includes('o?.rider_delivery_payout'),'Rider Web reads the preserved Rider payout');
+    const riderEarning=vm.runInNewContext(earningSource+';riderEarning',{});
+    eq(riderEarning({merchant_delivery_funded:true,rider_delivery_payout:30,delivery_fee:0}),30,
+      'Rider Web earnings remain funded when customer delivery is free');
+    eq(riderEarning({merchant_delivery_funded:false,rider_delivery_payout:null,delivery_fee:15}),15,
+      'ordinary central Rider earnings preserve existing delivery fee behavior');
+
+    const nativeApi=read('native-android/rider/src/main/java/com/queuego/rider/QueueGoApi.kt');
+    ok(nativeApi.includes('deliveryFee = o.doubleOrNull("rider_delivery_payout") ?: o.doubleOrNull("delivery_fee")'),
+      'existing Queue Rider Android app already reads per-order Rider payout without a new app');
+
+    console.log(JSON.stringify({
+      checks,
+      failures:0,
+      scope:'isolated shop/rider membership RLS, invite/accept/revoke, 20-order bound, server-side order isolation, free-delivery snapshots, existing Rider payout, per-order GP and receipt idempotency'
+    }));
+  }finally{
+    await db.close();
+  }
+})().catch(error=>{
+  console.error(error);
+  process.exitCode=1;
+});
