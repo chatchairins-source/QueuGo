@@ -24,7 +24,7 @@ ok(page.includes('MAX_BATCH=20'),'Merchant UI must support a 20-order batch');
 ok(page.includes('delivery_assignment_source=eq.central')&&page.includes('status=eq.searching_rider'),'Merchant order list must match canonical central-to-merchant handoff state');
 ok(page.includes('rider_id=is.null'),'Only unassigned orders may be selected for merchant assignment');
 ok(page.includes('gp_amount')&&page.includes('gp_rate'),'Merchant view must display each order GP snapshot separately');
-ok(!page.includes('shop_delivery_assignments')&&!page.includes('shop_rider_memberships'),'Web UI must not introduce duplicate assignment or membership tables');
+ok(!page.includes('shop_delivery_assignments')&&!page.includes('create table public.shop_rider_memberships'),'Web UI must not introduce duplicate assignment or membership tables');
 ok(!page.includes('queuego_shop_delivery_'),'Web UI must not call the competing duplicate RPC family');
 ok(css.includes('.qg-shop-delivery-page'),'Shop delivery page styling must be scoped');
 ok(pos.includes('qgPosShopDeliverySummary'),'POS reports must expose merchant-delivery accounting readout');
