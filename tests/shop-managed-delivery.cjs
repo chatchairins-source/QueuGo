@@ -396,6 +396,8 @@ function fnSchema(source,schema,name){
       /permission denied/,
       'anonymous assignment execution is denied'
     );
+    // Seed the next synthetic batch as the fixture owner, never as anon.
+    await db.exec('reset role');
 
     const riderWeb=read('rider/index.html');
     const start=riderWeb.indexOf('function riderEarning(o){');
