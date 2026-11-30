@@ -84,7 +84,7 @@ function fnSchema(source,schema,name){
       "create function public.effective_gp_rate_at(uuid,timestamptz) returns numeric language sql stable as $$ select 10::numeric $$;",
       "create table public.queuego_platform_rules(rule_key text primary key,value jsonb);",
       "create function public.queuego_rule_numeric(p_key text,p_default numeric,p_at timestamptz) returns numeric language sql stable as $$ select coalesce((select (value #>> '{}')::numeric from public.queuego_platform_rules where rule_key=p_key),p_default) $$;",
-      "insert into public.queuego_platform_rules(rule_key,value) values('merchant_rider.max_batch_orders','500'::jsonb),('merchant_rider.max_active_orders','500'::jsonb);",
+      "insert into public.queuego_platform_rules(rule_key,value) values('merchant_rider.max_batch_orders','30'::jsonb),('merchant_rider.max_active_orders','500'::jsonb);",
       "insert into public.users(id,auth_user_id,name,phone,role,status) values"+
         "($1,$2,'Shop One','0800000001','shop','active'),"+
         "($3,$4,'Shop Two','0800000002','shop','active'),"+
