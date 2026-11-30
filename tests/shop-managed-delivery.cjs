@@ -45,10 +45,16 @@ function fnSchema(source,schema,name){
   };
   const count=async(sql,params=[])=>Number((await db.query(sql,params)).rows[0].n);
   const countPrivileged=async(sql,params=[])=>{
-    await db.exec('reset role; set role service_role');
-    const n=await count(sql,params);
-    await db.exec('reset role; set role authenticated');
-    return n;
+    await db.exec('begin');
+    try {
+      await db.exec('set local role service_role');
+      const n=await count(sql,params);
+      await db.exec('commit');
+      return n;
+    } catch(error) {
+      await db.exec('rollback');
+      throw error;
+    }
   };
 
   try{
