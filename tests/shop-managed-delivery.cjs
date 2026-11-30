@@ -35,7 +35,7 @@ function fn(source,name){
     const bootstrap=[
       "create role anon;",
       "create role authenticated;",
-      "create role service_role;",
+      "create role service_role bypassrls;",
       "create schema auth;",
       "create schema qg_private;",
       "create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid',true),'')::uuid $$;",
@@ -146,6 +146,8 @@ function fn(source,name){
     eq(riderInvites.length,1,'invited Rider sees the pending shop invitation');
     const accepted=(await db.query('select public.qg_rider_shop_invitation_action($1,true) result',[invited.membership_id])).rows[0].result;
     eq(accepted.status,'accepted','Rider accepts invitation from the existing QueueGo account');
+    const acceptedReplay=(await db.query('select public.qg_rider_shop_invitation_action($1,true) result',[invited.membership_id])).rows[0].result;
+    eq(acceptedReplay.replayed,true,'same Rider acceptance can be safely retried');
     eq(await count('select count(*)::int n from public.notifications where user_id=$1',[id(1)]),1,'shop receives one acceptance notification');
 
     await as(id(102));
@@ -343,6 +345,21 @@ function fn(source,name){
     const nativeApi=read('native-android/rider/src/main/java/com/queuego/rider/QueueGoApi.kt');
     ok(nativeApi.includes('deliveryFee = o.doubleOrNull("rider_delivery_payout") ?: o.doubleOrNull("delivery_fee")'),
       'existing Queue Rider Android app already reads per-order Rider payout without a new app');
+    const twentyIds=Array.from({length:20},(_,i)=>id(40+i));
+    for(let i=0;i<twentyIds.length;i++){
+      await db.query(
+        "insert into public.orders(id,order_number,shop_id,customer_id,order_type,fulfillment_vertical,status,payment_status,subtotal,total_amount,delivery_fee,pickup_address,pickup_latitude,pickup_longitude,delivery_address,delivery_latitude,delivery_longitude) values($1,$2,$3,$4,'shopping','food','searching_rider','unpaid',100,100,0,'Shop Two',15,103,'Batch Customer',15.1,103.1)",
+        [twentyIds[i],'QT-SM-B'+i,id(12),id(5)]
+      );
+    }
+    await as(id(102));
+    const twentyBatch=(await db.query(
+      'select public.qg_shop_assign_orders($1,$2,$3::uuid[],false) result',
+      [id(310),id(22),twentyIds]
+    )).rows[0].result;
+    eq(twentyBatch.assigned_count,20,'the existing Queue Rider can receive a real twenty-order shop batch');
+    await as(id(104));
+    eq(await count('select count(*)::int n from public.orders'),20,'Rider RLS exposes exactly the twenty orders assigned to Rider Two');
 
     console.log(JSON.stringify({
       checks,
