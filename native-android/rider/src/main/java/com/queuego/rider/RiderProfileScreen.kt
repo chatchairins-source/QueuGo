@@ -68,6 +68,12 @@ fun RiderProfileScreen(
     var phone by remember(auth.user.id) { mutableStateOf(displayPhone) }
     var busy by remember { mutableStateOf(false) }
     var laundryBusy by remember(auth.user.id) { mutableStateOf(false) }
+    var shopInviteBusy by remember(auth.user.id) { mutableStateOf(false) }
+    var shopInvitations by remember(auth.user.id) { mutableStateOf<List<RiderShopInvitation>>(emptyList()) }
+    var shopInviteError by remember(auth.user.id) { mutableStateOf<String?>(null) }
+    var shopDeliveryQueue by remember(auth.user.id) { mutableStateOf<List<RiderShopDeliveryQueueItem>>(emptyList()) }
+    var shopDeliveryLoading by remember(auth.user.id) { mutableStateOf(true) }
+    var shopDeliveryError by remember(auth.user.id) { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     var showAccountDetails by remember { mutableStateOf(false) }
     var showExtraTools by remember { mutableStateOf(false) }
@@ -102,6 +108,30 @@ fun RiderProfileScreen(
     }
     LaunchedEffect(message) {
         if (message != null) { delay(4_000); message = null }
+    }
+
+    LaunchedEffect(auth.user.id, auth.session.accessToken) {
+        while (true) {
+            try {
+                shopInvitations = api.shopInvitations(auth)
+                shopInviteError = null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                shopInviteError = e.message ?: "โหลดคำเชิญร้านค้าไม่สำเร็จ"
+            }
+            try {
+                shopDeliveryQueue = api.shopDeliveryQueue(auth)
+                shopDeliveryError = null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                shopDeliveryError = e.message ?: "โหลดคิวจัดส่งจากร้านไม่สำเร็จ"
+            } finally {
+                shopDeliveryLoading = false
+            }
+            delay(15_000)
+        }
     }
 
     val smallScreen = LocalConfiguration.current.screenWidthDp <= 360
@@ -256,6 +286,60 @@ fun RiderProfileScreen(
                     }
                 )
             }
+            RiderShopInvitations(
+                invitations = shopInvitations,
+                busy = shopInviteBusy,
+                error = shopInviteError,
+                onAction = { invite, accept ->
+                    if (!shopInviteBusy) {
+                        shopInviteBusy = true
+                        scope.launch {
+                            try {
+                                api.respondShopInvitation(auth, invite.membershipId, accept)
+                                shopInvitations = api.shopInvitations(auth)
+                                check(shopInvitations.none { it.membershipId == invite.membershipId }) {
+                                    "ยังยืนยันคำตอบคำเชิญร้านค้าไม่ได้"
+                                }
+                                message = if (accept) "ยอมรับคำเชิญจัดส่งจากร้านแล้ว" else "ปฏิเสธคำเชิญร้านค้าแล้ว"
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                shopInvitations = runCatching { api.shopInvitations(auth) }
+                                    .getOrElse { failure ->
+                                        if (failure is CancellationException) throw failure
+                                        shopInvitations
+                                    }
+                                message = e.message ?: "ตอบคำเชิญร้านค้าไม่สำเร็จ"
+                            } finally {
+                                shopInviteBusy = false
+                            }
+                        }
+                    }
+                }
+            )
+            RiderShopDeliveryQueue(
+                orders = shopDeliveryQueue,
+                loading = shopDeliveryLoading,
+                error = shopDeliveryError,
+                onRefresh = {
+                    if (!shopDeliveryLoading) {
+                        shopDeliveryLoading = true
+                        scope.launch {
+                            try {
+                                shopDeliveryQueue = api.shopDeliveryQueue(auth)
+                                shopDeliveryError = null
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                shopDeliveryError = e.message ?: "โหลดคิวจัดส่งจากร้านไม่สำเร็จ"
+                            } finally {
+                                shopDeliveryLoading = false
+                            }
+                        }
+                    }
+                },
+                onOpenHome = onOpenHome
+            )
             Spacer(Modifier.height(10.dp))
             RiderProfileSection("บัญชีและช่วยเหลือ") {
                 RiderSettingRow("ตั้งค่าบัญชี", "ชื่อ เบอร์โทร และข้อมูลบัญชี", R.drawable.qg_rider_nav_user, enabled = !busy) {

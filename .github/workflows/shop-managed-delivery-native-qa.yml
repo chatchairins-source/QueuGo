@@ -1,0 +1,73 @@
+name: Shop-managed Delivery Native Rider QA
+
+on:
+  push:
+    branches:
+      - work-web-pos-shop-delivery-canonical-v2-20261130
+    paths:
+      - 'native-android/rider/**'
+      - 'tests/shop-managed-delivery-web.cjs'
+      - 'package.json'
+      - '.github/workflows/shop-managed-delivery-native-qa.yml'
+  pull_request:
+    branches:
+      - feature/shop-managed-delivery-backend-20261130
+    paths:
+      - 'native-android/rider/**'
+      - 'tests/shop-managed-delivery-web.cjs'
+      - 'package.json'
+      - '.github/workflows/shop-managed-delivery-native-qa.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shop-managed-native-rider-\${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rider:
+    name: Existing Queue Rider compile + JVM tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        with:
+          gradle-version: '9.6.0'
+          cache-read-only: \${{ github.event_name == 'pull_request' }}
+      - name: Install Android platform
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" >/dev/null
+      - name: Verify native source contracts
+        run: node tests/native-android-source.cjs
+      - name: Compile Queue Rider, run JVM tests and assemble debug APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 native-android/qa/gradle_maven_recovery.py \
+            --log "artifacts/shop-managed-rider/gradle-first-attempt.log" -- \
+            gradle -p native-android :rider:testDebugUnitTest :rider:assembleDebug --no-daemon --stacktrace
+      - name: Verify debug APK integrity
+        run: |
+          set -euo pipefail
+          apk="native-android/rider/build/outputs/apk/debug/rider-debug.apk"
+          test -s "$apk"
+          unzip -t "$apk" >/dev/null
+          sha256sum "$apk" > "$RUNNER_TEMP/rider-debug.sha256"
+      - name: Retain Queue Rider test evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: queuego-shop-managed-rider-debug
+          path: |
+            native-android/rider/build/outputs/apk/debug/rider-debug.apk
+            \${{ runner.temp }}/rider-debug.sha256
+            artifacts/shop-managed-rider/gradle-first-attempt.log
+          if-no-files-found: warn
+          retention-days: 7
