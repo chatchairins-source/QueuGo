@@ -22,6 +22,10 @@ begin
     (v_shop,'00000000-0000-0000-0000-000000000001','Shop A','active','approved',null),
     (v_other_shop,'00000000-0000-0000-0000-000000000003','Shop B','active','approved',null);
 
+  update public.shop_profiles
+  set shop_delivery_free_enabled=true,shop_delivery_free_minimum_order=0,shop_delivery_free_max_subsidy=10000
+  where id=v_shop;
+
   insert into public.rider_profiles(id,user_id,rider_name,phone,status,metadata,vehicle_type,vehicle_status,vehicle_verified_at,vehicle_capacity_kg)
   values(v_rider,'00000000-0000-0000-0000-000000000002','Rider A','0812345678','active',
     '{"online":true,"available":true}'::jsonb,'motorcycle','active',now(),25);
