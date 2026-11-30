@@ -339,7 +339,7 @@ function fnSchema(source,schema,name){
       [id(700),id(21),batchOrderIds]
     )).rows[0].result;
     eq(largeBatch.assigned_count,25,'shop can assign a 25-order batch without a 20-order business cap');
-    eq(await countPrivileged(
+    eq(await count(
       "select count(*)::int n from public.orders where id=any($1::uuid[]) and rider_id=$2 and delivery_assignment_source='merchant' and gp_rate=10 and gp_amount=9.09",
       [batchOrderIds,id(21)]
     ),25,'large batch preserves each order independent 10% GP snapshot');
