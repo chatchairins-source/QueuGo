@@ -29,6 +29,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.queuego.shared.QgAccountDeletionSection
@@ -58,6 +61,7 @@ fun RiderProfileScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     val profile = snapshot?.profile
     val displayName = profile?.riderName ?: auth.user.name
     val displayPhone = profile?.phone ?: auth.user.phone.orEmpty()
@@ -104,19 +108,21 @@ fun RiderProfileScreen(
             }
         }
     }
-    LaunchedEffect(auth.user.id, auth.session.accessToken) {
-        while (true) {
-            try {
-                shopDeliveryState = api.shopDeliveryState(auth)
-                shopDeliveryError = null
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                if (shopDeliveryState == null) shopDeliveryError = e.message ?: "โหลดคำเชิญจากร้านค้าไม่สำเร็จ"
-            } finally {
-                shopDeliveryLoading = false
+    LaunchedEffect(auth.user.id, auth.session.accessToken, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                try {
+                    shopDeliveryState = api.shopDeliveryState(auth)
+                    shopDeliveryError = null
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    if (shopDeliveryState == null) shopDeliveryError = e.message ?: "โหลดคำเชิญจากร้านค้าไม่สำเร็จ"
+                } finally {
+                    shopDeliveryLoading = false
+                }
+                delay(15_000)
             }
-            delay(15_000)
         }
     }
     LaunchedEffect(message) {
