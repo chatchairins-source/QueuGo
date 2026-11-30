@@ -1943,7 +1943,7 @@ class QueueGoApi {
 
     internal suspend fun shopDeliveryState(auth: QueueGoAuth): RiderShopDeliveryState = withContext(Dispatchers.IO) {
         val token = auth.session.accessToken
-        val inviteRows = array(rpc("qg_rider_shop_invitations", token, JSONObject()))
+        val inviteRows = rpc("qg_rider_shop_invitations", token, JSONObject()) as? JSONArray ?: JSONArray()
         val invites = buildList {
             for (index in 0 until inviteRows.length()) {
                 val row = inviteRows.optJSONObject(index) ?: continue
