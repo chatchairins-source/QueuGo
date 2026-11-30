@@ -48,18 +48,15 @@ internal fun RiderShopDeliverySection(
     error: String?,
     onInviteAction: (RiderShopDeliveryInvite, Boolean) -> Unit,
     onOpenHome: () -> Unit
- ) {
+) {
     val shopInvites = state?.invites.orEmpty()
     val inviteById = shopInvites.associateBy { it.inviteId }
-    // Reuse the existing Laundry invitation card and Queue Rider accept/reject interaction.
+    // Share the same Queue Rider invitation cards and accept/reject interaction as Laundry.
     val inviteCards = shopInvites.map { invite ->
-        RiderLaundryInvite(
+        RiderInviteCardModel(
             inviteId = invite.inviteId,
-            hubId = "",
-            hubName = invite.shopName,
             shopName = invite.shopName,
-            status = "pending",
-            createdAt = invite.createdAt
+            title = "คำเชิญจัดส่งโดยร้านค้า"
         )
     }
     Card(
@@ -82,13 +79,12 @@ internal fun RiderShopDeliverySection(
                 Spacer(Modifier.height(8.dp))
                 Text("กำลังโหลดคำเชิญจากร้านค้า…", color = QgMuted)
             }
-            RiderLaundryInvites(
+            RiderInviteCards(
                 invites = inviteCards,
                 busy = busy,
                 onAction = { invite, accept ->
                     inviteById[invite.inviteId]?.let { onInviteAction(it, accept) }
-                },
-                title = "คำเชิญจัดส่งโดยร้านค้า"
+                }
             )
             if (state?.shops.orEmpty().isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
