@@ -1,0 +1,36 @@
+name: Shop-managed Delivery GP Canonical Trigger
+on:
+  push:
+    branches:
+      - 'fix/**'
+  pull_request:
+    branches:
+      - 'feature/shop-managed-delivery-backend-20261130'
+    paths:
+      - 'tests/shop-managed-delivery.cjs'
+      - 'tests/food-delivery-flow-runtime.cjs'
+      - '.github/workflows/shop-managed-gp-canonical-trigger.yml'
+      - 'supabase/migrations/*shop_managed*'
+permissions:
+  contents: read
+concurrency:
+  group: shop-managed-gp-canonical-trigger-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  canonical-gp-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Test shop-managed delivery with canonical GP trigger
+        run: node tests/shop-managed-delivery.cjs
+      - name: Test food delivery checkout with canonical GP trigger
+        run: node tests/food-delivery-flow-runtime.cjs
