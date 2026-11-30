@@ -38,6 +38,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.Locale
 
 internal data class MerchantShopRiderMember(
     val membershipId: String,
@@ -324,12 +325,12 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                         Column(Modifier.weight(1f)) {
                             Text("ออเดอร์ ${order.number}", fontWeight = FontWeight.SemiBold)
                             Text(
-                                "ยอดสินค้า ฿${"%.2f".format(order.subtotal)} · GP 10% ฿${"%.2f".format(order.subtotal * 0.10)}",
+                                "ยอดสินค้า ฿${merchantShopDeliveryMoney(order.subtotal)} · GP 10% ฿${merchantShopDeliveryMoney(order.subtotal * 0.10)}",
                                 color = QgMuted,
                                 style = MaterialTheme.typography.bodySmall
                             )
                             Text(
-                                "ลูกค้าค่าส่ง ฿0 · ร้านสนับสนุนค่าส่งไรเดอร์ ฿${"%.2f".format(order.riderPayout)}",
+                                "ลูกค้าค่าส่ง ฿0 · ร้านสนับสนุนค่าส่งไรเดอร์ ฿${merchantShopDeliveryMoney(order.riderPayout)}",
                                 color = MaterialTheme.colorScheme.primary,
                                 style = MaterialTheme.typography.bodySmall
                             )
@@ -366,7 +367,7 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                     Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
                         Text("ออเดอร์ ${order.number} · ${order.riderName}", fontWeight = FontWeight.SemiBold)
                         Text(
-                            "${order.status} · GP ฿${"%.2f".format(order.gpAmount)} · ร้านสนับสนุนค่าส่ง ฿${"%.2f".format(order.shopSubsidy)}",
+                            "${order.status} · GP ฿${merchantShopDeliveryMoney(order.gpAmount)} · ร้านสนับสนุนค่าส่ง ฿${merchantShopDeliveryMoney(order.shopSubsidy)}",
                             color = QgMuted,
                             style = MaterialTheme.typography.bodySmall
                         )
@@ -379,3 +380,5 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
         }
     }
 }
+
+private fun merchantShopDeliveryMoney(amount: Double): String = String.format(Locale.US, "%.2f", amount)

@@ -1941,7 +1941,7 @@ class QueueGoApi {
             Unit
         }
 
-    suspend fun shopDeliveryState(auth: QueueGoAuth): RiderShopDeliveryState = withContext(Dispatchers.IO) {
+    internal suspend fun shopDeliveryState(auth: QueueGoAuth): RiderShopDeliveryState = withContext(Dispatchers.IO) {
         val raw = rpc("queuego_shop_delivery_state", auth.session.accessToken, JSONObject())
         val root = when (raw) {
             is JSONObject -> raw
@@ -1988,7 +1988,7 @@ class QueueGoApi {
         RiderShopDeliveryState(invites = invites, shops = shops, orders = orders)
     }
 
-    suspend fun respondShopDeliveryInvite(auth: QueueGoAuth, inviteId: String, accept: Boolean) =
+    internal suspend fun respondShopDeliveryInvite(auth: QueueGoAuth, inviteId: String, accept: Boolean) =
         withContext(Dispatchers.IO) {
             require(runCatching { UUID.fromString(inviteId) }.isSuccess) { "คำเชิญร้านค้าไม่ถูกต้อง" }
             rpc(

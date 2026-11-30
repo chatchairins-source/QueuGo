@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.queuego.shared.QgMuted
+import java.util.Locale
 
 internal data class RiderShopDeliveryInvite(
     val inviteId: String,
@@ -95,7 +96,7 @@ internal fun RiderShopDeliverySection(
                     Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
                         Text("${order.shopName} · ${order.orderNumber}", fontWeight = FontWeight.SemiBold)
                         Text(
-                            "${order.status} · ค่าจัดส่งไรเดอร์ ฿${"%.2f".format(order.riderPayout)}",
+                            "${order.status} · ค่าจัดส่งไรเดอร์ ฿${riderShopDeliveryMoney(order.riderPayout)}",
                             color = QgMuted,
                             style = MaterialTheme.typography.bodySmall
                         )
@@ -121,3 +122,5 @@ internal fun RiderShopDeliverySection(
         }
     }
 }
+
+private fun riderShopDeliveryMoney(amount: Double): String = String.format(Locale.US, "%.2f", amount)
