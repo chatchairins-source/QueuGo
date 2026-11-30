@@ -1,0 +1,59 @@
+name: Native Merchant-managed Delivery
+on:
+  push:
+    branches: [work-native-shop-managed-delivery-canonical-v3-20261201]
+    paths:
+      - 'native-android/merchant/**'
+      - 'native-android/rider/**'
+      - 'supabase/migrations/20261130112200_shop_managed_delivery_memberships.sql'
+      - 'supabase/migrations/20261201005000_shop_rider_membership_epoch_rls.sql'
+      - 'tests/shop-managed-delivery.cjs'
+      - 'tests/native-shop-managed-delivery-contract.cjs'
+      - '.github/workflows/native-shop-managed-delivery.yml'
+  pull_request:
+    branches: [feature/shop-managed-delivery-backend-20261130]
+    paths:
+      - 'native-android/merchant/**'
+      - 'native-android/rider/**'
+      - 'supabase/migrations/20261130112200_shop_managed_delivery_memberships.sql'
+      - 'supabase/migrations/20261201005000_shop_rider_membership_epoch_rls.sql'
+      - 'tests/shop-managed-delivery.cjs'
+      - 'tests/native-shop-managed-delivery-contract.cjs'
+      - '.github/workflows/native-shop-managed-delivery.yml'
+permissions:
+  contents: read
+concurrency:
+  group: native-shop-managed-delivery-canonical
+  cancel-in-progress: false
+jobs:
+  source-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Run repository regression and isolated backend PGlite suite
+        run: npm test
+      - name: Verify canonical Native Merchant and Queue Rider integration
+        run: node tests/native-shop-managed-delivery-contract.cjs
+  native-android:
+    needs: [source-contract]
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
+        with:
+          gradle-version: '9.6.0'
+      - name: Install Android SDK
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" >/dev/null
+      - name: Compile Merchant and Rider and run JVM tests
+        run: gradle -p native-android :merchant:compileDebugKotlin :merchant:testDebugUnitTest :rider:compileDebugKotlin :rider:testDebugUnitTest --no-daemon --stacktrace
