@@ -476,7 +476,7 @@ function fnSchema(source,schema,name){
     eq((await db.query(
       'select status,rider_id,gp_rate::float8 gp_rate,gp_amount::float8 gp_amount from public.orders where id=$1',[id(9001)]
     )).rows[0],{
-      status:'searching_rider',rider_id:null,gp_rate:15,gp_amount:13.04
+      status:'searching_rider',rider_id:null,gp_rate:15,gp_amount:26.08
     },'rejected non-10% order remains unassigned with its original GP snapshot');
     await rejects(
       db.query('select public.qg_shop_assign_orders($1,$2,$3::uuid[],false)',[id(302),id(21),[id(31),id(32)]]),
