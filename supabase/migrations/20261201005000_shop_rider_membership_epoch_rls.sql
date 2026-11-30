@@ -50,11 +50,12 @@ as $function$
 declare
   v_accepted_at timestamptz;
 begin
-  if tg_op='UPDATE'
-     and new.rider_id is not distinct from old.rider_id
-     and new.delivery_assignment_source is not distinct from old.delivery_assignment_source
-     and new.merchant_rider_membership_accepted_at is not distinct from old.merchant_rider_membership_accepted_at then
-    return new;
+  if tg_op='UPDATE' then
+    if new.rider_id is not distinct from old.rider_id
+       and new.delivery_assignment_source is not distinct from old.delivery_assignment_source
+       and new.merchant_rider_membership_accepted_at is not distinct from old.merchant_rider_membership_accepted_at then
+      return new;
+    end if;
   end if;
 
   if new.delivery_assignment_source is distinct from 'merchant' then
