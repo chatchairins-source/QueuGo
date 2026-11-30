@@ -497,6 +497,16 @@ jobs:
           test -c /dev/kvm
           if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then sudo chown "$(id -u):$(id -g)" /dev/kvm; fi
           python3 native-android/qa/run-rider-offline-routing.py
+      - name: Label Debug-only bundle evidence
+        run: |
+          cat > artifacts/play-pack-runtime/README.txt <<'EOF'
+          QueueGo internal Debug Test AAB pack.
+          Source commit is recorded in build-commit.txt.
+          Per-file SHA-256 values are recorded in debug-aab.sha256.
+          These bundles use the Debug signing identity and are NOT Signed Release AABs.
+          Do NOT upload these files to Google Play or treat them as production release artifacts.
+          Use only for isolated internal installation/testing.
+          EOF
       - name: Retain actual split-install and routing results
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -504,4 +514,18 @@ jobs:
           name: play-debug-pack-runtime-${{ github.event.pull_request.head.sha || github.sha }}
           path: artifacts/play-pack-runtime/
           if-no-files-found: warn
+          retention-days: 7
+      - name: Retain actual Debug Test AAB binaries separately
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: queuego-debug-test-aabs-not-for-play-upload-${{ github.event.pull_request.head.sha || github.sha }}
+          path: |
+            native-android/customer/build/outputs/bundle/debug/customer-debug.aab
+            native-android/merchant/build/outputs/bundle/debug/merchant-debug.aab
+            native-android/rider/build/outputs/bundle/debug/rider-debug.aab
+            artifacts/play-pack-runtime/debug-aab.sha256
+            artifacts/play-pack-runtime/build-commit.txt
+            artifacts/play-pack-runtime/README.txt
+          if-no-files-found: error
+          compression-level: 0
           retention-days: 7
