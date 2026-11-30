@@ -139,6 +139,7 @@ function fnSchema(source,schema,name){
     const migrationSource=read('supabase/migrations/20261130112200_shop_managed_delivery_memberships.sql');
     const riderRosterMigration=read('supabase/migrations/20261130172314_shop_rider_membership_roster_rpc.sql');
     const deliveryRlsMigration=read('supabase/migrations/20261130172400_shop_managed_delivery_detail_rls.sql');
+    const membershipEpochMigration=read('supabase/migrations/20261201005000_shop_rider_membership_epoch_rls.sql');
     ok(migrationSource.includes('faec72ee314f12ef37a2c72005c44bc0') &&
        migrationSource.includes('cd73f6eec0a50bb8fd02fa2684ed685d') &&
        migrationSource.includes('034a0abb8a4743ae46325d1923022126'),
@@ -151,6 +152,7 @@ function fnSchema(source,schema,name){
     await db.exec(migrationForPglite);
     await db.exec(riderRosterMigration);
     await db.exec(deliveryRlsMigration);
+    await db.exec(membershipEpochMigration);
 
     await db.query("insert into public.users(id,auth_user_id,name,phone,role,status) values($1,$2,'Rider Three','0810000003','rider','active')",[id(6),id(106)]);
     await db.query("insert into public.rider_profiles(id,user_id,status,rider_name) values($1,$2,'active','Rider Three')",[id(23),id(6)]);
@@ -484,10 +486,12 @@ function fnSchema(source,schema,name){
     ok(Boolean(revokedRoster[0].last_revoked_at),'Rider roster preserves the revocation boundary for existing assigned work');
     eq(revoked.existing_assignments_retained,true,'already assigned work remains visible for safe completion');
     await db.exec('reset role');
+    await db.query("select set_config('queuego.shop_managed_delivery','rpc',true)");
     await db.query(
       "insert into public.orders(id,shop_id,rider_id,status,delivery_assignment_source,rider_assigned_at) values($1,$2,$3,'rider_assigned','merchant',now()+interval '1 day')",
       [id(9002),id(11),id(21)]
     );
+    await db.query("select set_config('queuego.shop_managed_delivery','',true)");
     await db.query(
       "insert into public.deliveries(order_id,rider_id,status,delivery_fee) values($1,$2,'assigned',0)",
       [id(9002),id(21)]
@@ -511,6 +515,9 @@ function fnSchema(source,schema,name){
     await as(id(103));
     eq(await count('select count(*)::int n from public.orders'),27,'all pre-revocation assigned orders remain visible while a fresh invite is pending');
     await db.query('select public.qg_rider_shop_invitation_action($1,true)',[reinvited.membership_id]);
+    await as(id(103));
+    eq(await count('select count(*)::int n from public.orders where id=$1',[id(9002)]),0,'a stale assignment from the revoked membership epoch remains hidden after re-acceptance even with a future assignment timestamp');
+    eq(await count('select count(*)::int n from public.orders where id=$1',[id(31)]),1,'pre-revocation assignments remain visible after re-acceptance');
     await as(id(101));
     const normal=(await db.query(
       'select public.qg_shop_assign_orders($1,$2,$3::uuid[],false) result',
@@ -526,6 +533,10 @@ function fnSchema(source,schema,name){
     eq(normalOrder.merchant_delivery_funded,false,'normal assignment does not create a subsidy');
     eq(normalOrder.subsidy,0,'normal assignment has no store-funded subsidy');
     eq(normalOrder.delivery_assignment_source,'merchant','normal assignment is still marked merchant-managed');
+    await as(id(103));
+    eq(await count('select count(*)::int n from public.orders where id=$1',[id(33)]),1,'a new assignment stamped with the current membership epoch is visible after re-acceptance');
+    eq(await count('select count(*)::int n from public.orders where id=$1',[id(9002)]),0,'the prior revoked-epoch assignment remains hidden beside new accepted-epoch work');
+    await as(id(101));
 
     await rejects(
       db.query('select public.qg_shop_assign_orders($1,$2,$3::uuid[],true)',[id(305),id(21),[id(36)]]),
