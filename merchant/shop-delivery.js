@@ -41,7 +41,8 @@
     state.loadRequest++;
     state.shopId=null;state.actorId=null;
     resetShopData();
-    render();
+    const page=(location.hash.replace('#','')||'dashboard').split('/')[0];
+    if(page==='shop-delivery')render();
   }
   function contextSnapshot(){
     const shop=currentShop();
@@ -51,9 +52,15 @@
   }
   function isContextCurrent(context){
     let shop;
-    try{shop=currentShop()}catch(_){isCurrentShopDelivery();return false}
+    try{shop=currentShop()}catch(_){
+      if(state.shopId===context.shopId&&state.actorId===context.actorId)invalidateShopContext();
+      return false;
+    }
     const matches=shop.id===context.shopId&&String(shop.user.id??'')===context.actorId;
-    if(!matches){isCurrentShopDelivery();return false}
+    if(!matches){
+      if(state.shopId===context.shopId&&state.actorId===context.actorId)invalidateShopContext();
+      return false;
+    }
     return state.shopId===context.shopId&&state.actorId===context.actorId;
   }
   async function actionToken(context){
