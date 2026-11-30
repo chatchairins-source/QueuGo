@@ -39,8 +39,11 @@ begin
   ) or not exists (
     select 1 from information_schema.columns
     where table_schema='public' and table_name='orders' and column_name='gp_amount'
+  ) or not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='shop_profiles' and column_name='delivery_enabled'
   ) then
-    raise exception 'existing per-order Rider payout / GP snapshots are required';
+    raise exception 'existing per-order Rider payout / GP snapshots and shop Delivery opt-in are required';
   end if;
 end
 $preflight$;
@@ -709,6 +712,7 @@ as $function$
       and sp.user_id=public.get_my_user_id()
       and u.role='shop' and u.status='active'
       and sp.status='active' and sp.archived_at is null
+      and sp.delivery_enabled is true
       and o.order_type='shopping'
       and o.sales_channel='QUEUEGO_DELIVERY'
       and o.fulfillment_vertical in ('food','grocery')
@@ -1157,6 +1161,7 @@ declare
   v_user uuid;
   v_shop_id uuid;
   v_shop_name text;
+  v_delivery_enabled boolean;
   v_rider_user uuid;
   v_rider_status text;
   v_membership public.shop_rider_memberships%rowtype;
@@ -1177,7 +1182,7 @@ declare
   v_batch_limit integer;
   v_active_limit integer;
 begin
-  select u.id,sp.id,sp.shop_name into v_user,v_shop_id,v_shop_name
+  select u.id,sp.id,sp.shop_name,sp.delivery_enabled into v_user,v_shop_id,v_shop_name,v_delivery_enabled
   from public.users u
   join public.shop_profiles sp on sp.user_id=u.id
   where u.auth_user_id=auth.uid()
@@ -1187,6 +1192,9 @@ begin
   limit 1;
 
   if v_user is null then raise exception 'active shop login required'; end if;
+  if v_delivery_enabled is distinct from true then
+    raise exception 'shop Delivery must be enabled';
+  end if;
   if p_request_id is null or p_rider_id is null or p_order_ids is null then
     raise exception 'complete batch assignment request required';
   end if;
