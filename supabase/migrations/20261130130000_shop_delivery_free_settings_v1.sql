@@ -179,6 +179,11 @@ begin
 
   return jsonb_build_object(
     'shop_id',v_shop,
+    'totals',(select jsonb_build_object(
+      'order_count',count(*),
+      'gp_amount',coalesce(sum(a.platform_fee_snapshot),0),
+      'shop_delivery_subsidy',coalesce(sum(a.shop_delivery_subsidy_snapshot),0)
+    ) from public.shop_delivery_assignments a where a.shop_id=v_shop),
     'orders',coalesce((
       select jsonb_agg(jsonb_build_object(
         'order_id',q.order_id,'order_number',q.order_number,'status',q.status,
