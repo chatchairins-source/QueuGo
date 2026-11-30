@@ -1,17 +1,17 @@
 (function(){
   'use strict';
   const RPC_CHUNK_SIZE=500;
-  const state={shopId:null,riders:[],unassigned:[],assigned:[],selected:new Set(),selectedRider:'',freeDelivery:false,settings:{enabled:false,minimum_order_amount:0,max_subsidy_amount:null},settingsDraft:{enabled:false,minimum:'0',maxSubsidy:''},settingsBusy:false,pendingRequest:null,busy:false,loading:false,error:'',loadRequest:0};
+  const state={shopId:null,actorId:null,riders:[],unassigned:[],assigned:[],selected:new Set(),selectedRider:'',freeDelivery:false,settings:{enabled:false,minimum_order_amount:0,max_subsidy_amount:null},settingsDraft:{enabled:false,minimum:'0',maxSubsidy:''},settingsBusy:false,pendingRequest:null,busy:false,loading:false,error:'',loadRequest:0};
   const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const money=value=>Number(value||0).toLocaleString('th-TH',{minimumFractionDigits:0,maximumFractionDigits:2})+' ฿';
   const arr=value=>Array.isArray(value)?value:(value&&Array.isArray(value.data)?value.data:[]);
   const notify=value=>{if(typeof toast==='function')toast(value);else console.info(value)};
-  async function request(path,body){
-    const token=await qtGetAccessToken();
+  async function request(path,body,tokenOverride){
+    const token=tokenOverride===undefined?await qtGetAccessToken():tokenOverride;
     if(!token)throw Error('กรุณาเข้าสู่ระบบใหม่');
     return qtSupabaseTable(path,{method:body===undefined?'GET':'POST',accessToken:token,body:body});
   }
-  const rpc=(name,body)=>request('rpc/'+name,body||{});
+  const rpc=(name,body,token)=>request('rpc/'+name,body||{},token);
   async function requestAll(path,pageSize=200){
     const all=[];
     let offset=0;
@@ -30,10 +30,49 @@
     if(!id)throw Error('ยังไม่พบข้อมูลร้านค้า');
     return {user:user,id:String(id)};
   }
+  function resetShopData(){
+    state.riders=[];state.unassigned=[];state.assigned=[];state.selected.clear();
+    state.selectedRider='';state.freeDelivery=false;state.pendingRequest=null;
+    state.settings={enabled:false,minimum_order_amount:0,max_subsidy_amount:null};
+    state.settingsDraft={enabled:false,minimum:'0',maxSubsidy:''};
+    state.settingsBusy=false;state.busy=false;state.loading=false;state.error='';
+  }
+  function invalidateShopContext(){
+    state.loadRequest++;
+    state.shopId=null;state.actorId=null;
+    resetShopData();
+    render();
+  }
+  function contextSnapshot(){
+    const shop=currentShop();
+    const actorId=String(shop.user.id??'');
+    if(!actorId)throw Error('ไม่พบผู้ใช้ที่เข้าสู่ระบบ');
+    return {shopId:shop.id,actorId};
+  }
+  function isContextCurrent(context){
+    let shop;
+    try{shop=currentShop()}catch(_){isCurrentShopDelivery();return false}
+    const matches=shop.id===context.shopId&&String(shop.user.id??'')===context.actorId;
+    if(!matches){isCurrentShopDelivery();return false}
+    return state.shopId===context.shopId&&state.actorId===context.actorId;
+  }
+  async function actionToken(context){
+    const token=await qtGetAccessToken();
+    if(!token)throw Error('กรุณาเข้าสู่ระบบใหม่');
+    return isContextCurrent(context)?token:null;
+  }
   function isCurrentShopDelivery(){
     const page=(location.hash.replace('#','')||'dashboard').split('/')[0];
     if(page!=='shop-delivery')return false;
-    try{return currentShop().id===state.shopId}catch(_){return false}
+    try{
+      const shop=currentShop();
+      const matches=shop.id===state.shopId&&String(shop.user.id??'')===String(state.actorId??'');
+      if(!matches&&(state.shopId!==null||state.actorId!==null))invalidateShopContext();
+      return matches;
+    }catch(_){
+      if(state.shopId!==null||state.actorId!==null)invalidateShopContext();
+      return false;
+    }
   }
   function requestId(){
     if(window.crypto&&typeof window.crypto.randomUUID==='function')return window.crypto.randomUUID();
@@ -115,14 +154,12 @@
   }
   async function load(){
     const shop=currentShop();
+    const actorId=String(shop.user.id??'');
+    if(!actorId)throw Error('ไม่พบผู้ใช้ที่เข้าสู่ระบบ');
     const loadRequest=++state.loadRequest;
-    if(state.shopId!==shop.id){
-      state.riders=[];state.unassigned=[];state.assigned=[];state.selected.clear();
-      state.selectedRider='';state.freeDelivery=false;state.pendingRequest=null;
-      state.settings={enabled:false,minimum_order_amount:0,max_subsidy_amount:null};
-      state.settingsDraft={enabled:false,minimum:'0',maxSubsidy:''};
-    }
+    if(state.shopId!==shop.id||state.actorId!==actorId)resetShopData();
     state.shopId=shop.id;
+    state.actorId=actorId;
     const isCurrent=()=>loadRequest===state.loadRequest&&isCurrentShopDelivery();
     const orderFields='id,order_number,status,subtotal,total_amount,delivery_fee,rider_delivery_payout,gp_rate,gp_amount,merchant_delivery_funded,merchant_delivery_subsidy_amount,payment_status,created_at,rider_id,delivery_assignment_source';
     const base='&shop_id=eq.'+encodeURIComponent(shop.id)+'&sales_channel=eq.QUEUEGO_DELIVERY&order_type=eq.shopping&fulfillment_vertical=in.(food,grocery)&market_order_id=is.null&route_bundle_id=is.null';
@@ -167,23 +204,45 @@
   };
   window.qgShopDeliveryInvite=async function(){
     if(state.busy||state.pendingRequest)return;
+    const context=contextSnapshot();
     const input=document.getElementById('qg-shop-delivery-phone');
     const phone=String(input?.value||'').trim();
     if(phone.replace(/\D/g,'').length<9)return notify('กรุณากรอกเบอร์โทรศัพท์ Queue Rider ให้ถูกต้อง');
     state.busy=true;state.error='';render();
     try{
-      await rpc('qg_shop_invite_rider',{p_phone:phone});
-      await load();notify('ส่งคำเชิญไปยังบัญชี Queue Rider แล้ว');
-    }catch(e){state.error=String(e?.message||e);render();notify('ส่งคำเชิญไม่สำเร็จ: '+state.error.slice(0,100))}
-    finally{state.busy=false;render()}
+      const token=await actionToken(context);
+      if(!token)return;
+      await rpc('qg_shop_invite_rider',{p_phone:phone},token);
+      if(!isContextCurrent(context)||!isCurrentShopDelivery())return;
+      await load();
+      if(!isContextCurrent(context)||!isCurrentShopDelivery())return;
+      notify('ส่งคำเชิญไปยังบัญชี Queue Rider แล้ว');
+    }catch(e){
+      if(!isContextCurrent(context)||!isCurrentShopDelivery())return;
+      state.error=String(e?.message||e);render();notify('ส่งคำเชิญไม่สำเร็จ: '+state.error.slice(0,100));
+    }finally{
+      if(isContextCurrent(context)){state.busy=false;if(isCurrentShopDelivery())render();}
+    }
   };
   window.qgShopDeliveryRevoke=async function(riderId){
     if(state.busy||state.pendingRequest)return;
+    const context=contextSnapshot();
     if(typeof confirm==='function'&&!confirm('ยกเลิกสิทธิ์รับงานใหม่ของไรเดอร์คนนี้? งานที่รับไปแล้วจะยังอยู่ในคิว'))return;
     state.busy=true;state.error='';render();
-    try{await rpc('qg_shop_revoke_rider',{p_rider_id:riderId});await load();notify('ยกเลิกสิทธิ์รับงานใหม่แล้ว')}
-    catch(e){state.error=String(e?.message||e);render();notify('ยกเลิกสิทธิ์ไม่สำเร็จ: '+state.error.slice(0,100))}
-    finally{state.busy=false;render()}
+    try{
+      const token=await actionToken(context);
+      if(!token)return;
+      await rpc('qg_shop_revoke_rider',{p_rider_id:riderId},token);
+      if(!isContextCurrent(context)||!isCurrentShopDelivery())return;
+      await load();
+      if(!isContextCurrent(context)||!isCurrentShopDelivery())return;
+      notify('ยกเลิกสิทธิ์รับงานใหม่แล้ว');
+    }catch(e){
+      if(!isContextCurrent(context)||!isCurrentShopDelivery())return;
+      state.error=String(e?.message||e);render();notify('ยกเลิกสิทธิ์ไม่สำเร็จ: '+state.error.slice(0,100));
+    }finally{
+      if(isContextCurrent(context)){state.busy=false;if(isCurrentShopDelivery())render();}
+    }
   };
   window.qgShopDeliveryToggleOrder=function(orderId,checked){
     if(state.busy||state.pendingRequest)return;
@@ -195,6 +254,7 @@
   window.qgShopDeliverySettingsChange=function(field,value){if(state.settingsBusy||state.busy||state.pendingRequest)return;if(field==='enabled')state.settingsDraft.enabled=value===true;else if(field==='minimum')state.settingsDraft.minimum=String(value??'');else if(field==='maxSubsidy')state.settingsDraft.maxSubsidy=String(value??'')};
   window.qgShopDeliverySaveSettings=async function(){
     if(state.settingsBusy||state.busy||state.pendingRequest)return;
+    const context=contextSnapshot();
     const enabled=state.settingsDraft.enabled===true;
     const minimum=Number(state.settingsDraft.minimum);
     const capText=String(state.settingsDraft.maxSubsidy??'').trim();
@@ -202,31 +262,37 @@
     if(!Number.isFinite(minimum)||minimum<0||minimum>999999.99||(!Number.isFinite(cap)&&cap!==null)||cap!==null&&(cap<0||cap>999999.99)){return notify('กรุณาตรวจสอบยอดขั้นต่ำและวงเงินอุดหนุน');}
     state.settingsBusy=true;state.error='';render();
     try{
-      await rpc('qg_shop_update_delivery_settings',{p_enabled:enabled,p_minimum_order_amount:minimum,p_max_subsidy_amount:cap});
+      const token=await actionToken(context);
+      if(!token)return;
+      await rpc('qg_shop_update_delivery_settings',{p_enabled:enabled,p_minimum_order_amount:minimum,p_max_subsidy_amount:cap},token);
+      if(!isContextCurrent(context)||!isCurrentShopDelivery())return;
       state.freeDelivery=false;
       await load();
+      if(!isContextCurrent(context)||!isCurrentShopDelivery())return;
       notify('บันทึกนโยบายส่งฟรีของร้านแล้ว');
-    }catch(e){state.error=String(e?.message||e);render();notify('บันทึกการตั้งค่าไม่สำเร็จ: '+state.error.slice(0,110))}
-    finally{state.settingsBusy=false;render()}
+    }catch(e){
+      if(!isContextCurrent(context)||!isCurrentShopDelivery())return;
+      state.error=String(e?.message||e);render();notify('บันทึกการตั้งค่าไม่สำเร็จ: '+state.error.slice(0,110));
+    }finally{
+      if(isContextCurrent(context)){state.settingsBusy=false;if(isCurrentShopDelivery())render();}
+    }
   };
   window.qgShopDeliveryToggleFree=function(checked){if(state.busy||state.pendingRequest||state.settingsBusy)return;if(checked===true&&state.settings.enabled!==true)return notify('กรุณาเปิดใช้งานนโยบายส่งฟรีของร้านก่อน');state.freeDelivery=checked===true;render()};
   window.qgShopDeliveryAssign=async function(){
     if(state.busy)return;
+    const context=contextSnapshot();
     if(!state.pendingRequest){
       const ids=Array.from(state.selected).sort();
       if(ids.length<1)return notify('เลือกออเดอร์อย่างน้อยหนึ่งรายการ');
       if(!state.selectedRider)return notify('เลือกไรเดอร์ที่ยอมรับคำเชิญแล้ว');
       const chunkCount=Math.ceil(ids.length/RPC_CHUNK_SIZE);
-      state.pendingRequest={
-        requestIds:Array.from({length:chunkCount},()=>requestId()),
-        riderId:state.selectedRider,
-        orderIds:ids,
-        free:state.freeDelivery
-      };
+      state.pendingRequest={requestIds:Array.from({length:chunkCount},()=>requestId()),riderId:state.selectedRider,orderIds:ids,free:state.freeDelivery};
     }
     const req=state.pendingRequest;
     state.busy=true;state.error='';render();
     try{
+      const token=await actionToken(context);
+      if(!token)return;
       for(let index=0;index<req.requestIds.length;index++){
         const orderIds=req.orderIds.slice(index*RPC_CHUNK_SIZE,(index+1)*RPC_CHUNK_SIZE);
         await rpc('qg_shop_assign_orders',{
@@ -234,16 +300,21 @@
           p_rider_id:req.riderId,
           p_order_ids:orderIds,
           p_store_funded_free_delivery:req.free
-        });
+        },token);
+        if(!isContextCurrent(context))return;
       }
-      await load();
-      if(state.pendingRequest===null)notify('มอบหมายออเดอร์ '+req.orderIds.length+' รายการแล้ว');
-      else notify('ส่งคำขอแล้ว กำลังตรวจสอบผลเดิม');
+      if(isCurrentShopDelivery()){
+        await load();
+        if(!isContextCurrent(context)||!isCurrentShopDelivery())return;
+        if(state.pendingRequest===null)notify('มอบหมายออเดอร์ '+req.orderIds.length+' รายการแล้ว');
+        else notify('ส่งคำขอแล้ว กำลังตรวจสอบผลเดิม');
+      }
     }catch(e){
-      state.error=String(e?.message||e);
-      render();
-      notify('มอบหมายไม่สำเร็จหรือยังยืนยันผลไม่ได้: '+state.error.slice(0,110));
-    }finally{state.busy=false;render()}
+      if(!isContextCurrent(context)||!isCurrentShopDelivery())return;
+      state.error=String(e?.message||e);render();notify('มอบหมายไม่สำเร็จหรือยังยืนยันผลไม่ได้: '+state.error.slice(0,110));
+    }finally{
+      if(isContextCurrent(context)){state.busy=false;if(isCurrentShopDelivery())render();}
+    }
   };
   const baseRoute=window.qtShopRoute;
   if(typeof baseRoute==='function'&&!baseRoute.__qgShopDelivery){
