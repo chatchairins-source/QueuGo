@@ -120,6 +120,7 @@ on:
       - '.github/workflows/build-native-rider-pilot.yml'
       - '.github/workflows/native-customer-p0.yml'
       - '.github/workflows/rider-offline-routing.yml'
+      - '.github/workflows/rider-android-authenticated-review.yml'
 
 permissions:
   contents: read

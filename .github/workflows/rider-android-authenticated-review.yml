@@ -109,12 +109,23 @@ jobs:
           path: artifacts/rider-authenticated-review/status.json
           retention-days: 7
 
+
+  skip-production-review:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'work/play-testing-backend-20261128'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: queuego-authenticated-review-accounts
+      cancel-in-progress: true
+    steps:
+      - name: Cancel Production-only visual and FCM capture for Play Testing
+        run: echo "Play Testing uses the isolated QueueGo-Testing backend; Production authenticated capture is intentionally skipped."
+
   capture:
     concurrency:
       group: queuego-authenticated-review-accounts
       cancel-in-progress: false
     needs: credential-check
-    if: needs.credential-check.outputs.ready == 'true' && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || github.event_name == 'workflow_dispatch' || github.ref_name == 'work-native-rider-auth-review-20261024' || github.ref_name == 'work-rider-diagnostics-visual-gate-20261102' || (github.ref_name == 'work-native-web-parity-20261026' && contains(github.event.head_commit.message, '[authenticated-review]')) || ((github.ref_name == 'work-native-pos-tax-foundation-20261029' || github.ref_name == 'work-native-rider-nav-unified-offline-20261030' || github.ref_name == 'fix-rider-invalid-step-metrics-20261106') && contains(github.event.head_commit.message, '[merchant-visual-review]')))
+    if: needs.credential-check.outputs.ready == 'true' && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || github.event_name == 'workflow_dispatch' || github.ref_name == 'work-native-rider-auth-review-20261024' || github.ref_name == 'work-rider-diagnostics-visual-gate-20261102' || (github.ref_name == 'work-native-web-parity-20261026' && contains(github.event.head_commit.message, '[authenticated-review]')) || ((github.ref_name == 'work-native-pos-tax-foundation-20261029' || github.ref_name == 'work-native-rider-nav-unified-offline-20261030' || github.ref_name == 'fix-rider-invalid-step-metrics-20261106') && contains(github.event.head_commit.message, '[merchant-visual-review]'))) && (github.event_name != 'pull_request' || github.event.pull_request.head.ref != 'work/play-testing-backend-20261128')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:

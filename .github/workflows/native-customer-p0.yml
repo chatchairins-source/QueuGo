@@ -12,6 +12,7 @@ on:
       - 'tests/native-customer-map-ready.cjs'
       - '.github/workflows/native-customer-p0.yml'
       - '.github/workflows/build-native-rider-pilot.yml'
+      - '.github/workflows/rider-android-authenticated-review.yml'
   pull_request:
     paths:
       - 'native-android/customer/**'
