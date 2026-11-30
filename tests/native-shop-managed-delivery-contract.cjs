@@ -19,13 +19,37 @@ const riderApp = read('native-android/rider/src/main/java/com/queuego/rider/Queu
 const riderProfile = read('native-android/rider/src/main/java/com/queuego/rider/RiderProfileScreen.kt');
 const nativeWorkflow = read('.github/workflows/native-shop-managed-delivery.yml');
 
-assert(nativeWorkflow.split("'supabase/migrations/20261130112200_shop_managed_delivery_memberships.sql'").length - 1 >= 2, 'Native CI must run for 20261130112200_shop_managed_delivery_memberships.sql changes on both push and pull request');
-assert(nativeWorkflow.split("'supabase/migrations/20261130172314_shop_rider_membership_roster_rpc.sql'").length - 1 >= 2, 'Native CI must run for 20261130172314_shop_rider_membership_roster_rpc.sql changes on both push and pull request');
-assert(nativeWorkflow.split("'supabase/migrations/20261201005000_shop_rider_membership_epoch_rls.sql'").length - 1 >= 2, 'Native CI must run for 20261201005000_shop_rider_membership_epoch_rls.sql changes on both push and pull request');
-assert(nativeWorkflow.split("'supabase/migrations/20261201012000_shop_rider_assignment_identity_immutable.sql'").length - 1 >= 2, 'Native CI must run for 20261201012000_shop_rider_assignment_identity_immutable.sql changes on both push and pull request');
-assert(nativeWorkflow.split("'supabase/migrations/20261201042500_queuego_delivery_gp_snapshot.sql'").length - 1 >= 2, 'Native CI must run for 20261201042500_queuego_delivery_gp_snapshot.sql changes on both push and pull request');
-assert(nativeWorkflow.split("'tests/fixtures/rider-dispatch-schema.cjs'").length - 1 >= 2, 'Native CI must run when the shared Rider test schema changes on both push and pull request');
-assert(nativeWorkflow.split("'tests/food-delivery-flow-runtime.cjs'").length - 1 >= 2, 'Native CI must run when the checkout GP runtime regression changes on both push and pull request');
+const eventBlock = event => {
+  const marker = `  ${event}:\\n`;
+  const start = nativeWorkflow.indexOf(marker);
+  assert(start >= 0, `Native CI must define the ${event} event`);
+  const endMarker = event === 'push' ? '\\n  pull_request:\\n' : '\\npermissions:\\n';
+  const end = nativeWorkflow.indexOf(endMarker, start + marker.length);
+  assert(end > start, `Native CI must close the ${event} event block`);
+  return nativeWorkflow.slice(start, end);
+};
+const pathCount = (block, path) => block.split(`      - '${path}'`).length - 1;
+const watchedPaths = [
+  'native-android/merchant/**',
+  'native-android/rider/**',
+  'supabase/migrations/20261130112200_shop_managed_delivery_memberships.sql',
+  'supabase/migrations/20261130172314_shop_rider_membership_roster_rpc.sql',
+  'supabase/migrations/20261201005000_shop_rider_membership_epoch_rls.sql',
+  'supabase/migrations/20261201012000_shop_rider_assignment_identity_immutable.sql',
+  'supabase/migrations/20261201042500_queuego_delivery_gp_snapshot.sql',
+  'tests/shop-managed-delivery.cjs',
+  'tests/fixtures/rider-dispatch-schema.cjs',
+  'tests/food-delivery-flow-runtime.cjs',
+  'tests/native-shop-managed-delivery-contract.cjs',
+  '.github/workflows/native-shop-managed-delivery.yml'
+];
+const pushBlock = eventBlock('push');
+const pullRequestBlock = eventBlock('pull_request');
+for (const path of watchedPaths) {
+  assert.equal(pathCount(pushBlock, path), 1, `Native CI push filter must include ${path} exactly once`);
+  assert.equal(pathCount(pullRequestBlock, path), 1, `Native CI pull_request filter must include ${path} exactly once`);
+}
+
 assert(migration.includes('create table if not exists public.shop_rider_memberships'), 'one canonical shop/Rider membership table must exist');
 assert(riderRosterMigration.includes('create or replace function public.qg_rider_shop_memberships'), 'Rider shop labels and membership states use a dedicated read-only scoped RPC');
 assert(riderRosterMigration.includes('grant execute on function public.qg_rider_shop_memberships() to authenticated'), 'Rider roster RPC is authenticated-only');
