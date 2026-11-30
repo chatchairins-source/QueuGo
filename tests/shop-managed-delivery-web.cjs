@@ -145,9 +145,48 @@ async function verifyInviteCannotCrossAuthenticatedActor() {
   ok(inviteCalls.length === 0, 'Invite must abort before RPC when authentication changes while the token is being refreshed');
   ok(rendered.every(html => !html.includes('0812345678')), 'Aborted invite must not leave the previous actor form rendered');
 }
+
+async function verifyStaleMutationDoesNotLockAfterOffRouteAccountSwitch() {
+  let session = { shopId: 'same-shop', token: 'token-a' };
+  let deferredToken = null;
+  let resolveToken;
+  const inviteCalls = [];
+  const context = {
+    window: { qtShopRoute: function () {} },
+    location: { hash: '#shop-delivery' },
+    document: { getElementById: id => id === 'qg-shop-delivery-phone' ? { value: '0812345678' } : null },
+    shopUser: () => ({ id: session.token, status: 'approved' }),
+    profileId: () => session.shopId,
+    qtGetAccessToken: () => deferredToken || session.token,
+    qtSupabaseTable: async (endpoint, options) => {
+      if (endpoint === 'rpc/qg_shop_rider_memberships') return [];
+      if (endpoint === 'rpc/qg_shop_delivery_settings') return { enabled: false, minimum_order_amount: 0, max_subsidy_amount: null };
+      if (endpoint.startsWith('orders?')) return [];
+      if (endpoint === 'rpc/qg_shop_invite_rider') { inviteCalls.push(options); return {}; }
+      throw new Error('Unexpected endpoint in off-route mutation test: ' + endpoint);
+    },
+    qtShopLayout: () => {}
+  };
+  vm.runInNewContext(page, context, { filename: 'merchant/shop-delivery.js' });
+  await context.window.qgShopDeliveryRender();
+  deferredToken = new Promise(resolve => { resolveToken = resolve; });
+  const staleInvite = context.window.qgShopDeliveryInvite();
+  context.location.hash = '#dashboard';
+  session = { shopId: 'same-shop', token: 'token-b' };
+  resolveToken('token-b');
+  await staleInvite;
+  context.location.hash = '#shop-delivery';
+  session = { shopId: 'same-shop', token: 'token-a' };
+  deferredToken = null;
+  await context.window.qgShopDeliveryRender();
+  await context.window.qgShopDeliveryInvite();
+  ok(inviteCalls.length === 1, 'A stale off-route mutation must not leave the previous actor busy lock set');
+  ok(inviteCalls[0].accessToken === 'token-a', 'The later invite must use the restored actor token, never the switched actor token');
+}
 verifyStaleShopLoadCannotOverwriteCurrentSession()
   .then(verifySameShopDifferentActorCannotReusePreviousRoster)
   .then(verifyInviteCannotCrossAuthenticatedActor)
+  .then(verifyStaleMutationDoesNotLockAfterOffRouteAccountSwitch)
   .then(() => {
   console.log(JSON.stringify({ checks, failures: 0, scope: 'Merchant Web/POS only; canonical qg_shop_* RPCs; POS totals remain POS-only; stale shop/session responses discarded; no Production writes or settlement' }));
 }).catch(error => {
