@@ -1,0 +1,49 @@
+name: Merchant Web POS shop-managed delivery
+on:
+  push:
+    branches:
+      - work-web-pos-shop-managed-delivery-canonical-v2-20261130
+    paths:
+      - 'merchant/index.html'
+      - 'merchant/pos-table-v2.js'
+      - 'merchant/shop-delivery.js'
+      - 'merchant/shop-delivery.css'
+      - 'tests/shop-managed-delivery-web.cjs'
+      - 'tests/pos-delivery-separation.cjs'
+      - '.github/workflows/web-shop-managed-delivery.yml'
+  pull_request:
+    branches:
+      - feature/shop-managed-delivery-backend-20261130
+    paths:
+      - 'merchant/index.html'
+      - 'merchant/pos-table-v2.js'
+      - 'merchant/shop-delivery.js'
+      - 'merchant/shop-delivery.css'
+      - 'tests/shop-managed-delivery-web.cjs'
+      - 'tests/pos-delivery-separation.cjs'
+      - '.github/workflows/web-shop-managed-delivery.yml'
+permissions:
+  contents: read
+concurrency:
+  group: web-shop-managed-delivery-canonical
+  cancel-in-progress: false
+jobs:
+  merchant-web-pos:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Verify shop-managed Merchant Web contract
+        run: node tests/shop-managed-delivery-web.cjs
+      - name: Verify POS delivery accounting remains isolated from storefront totals
+        run: node tests/pos-delivery-separation.cjs
+      - name: Verify POS runtime and finite payment guards
+        run: node tests/pos-runtime.cjs && node tests/pos-payment-finite-guard.cjs
