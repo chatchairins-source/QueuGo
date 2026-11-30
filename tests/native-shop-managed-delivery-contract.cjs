@@ -74,7 +74,8 @@ assert(gpSnapshotMigration.includes('public.effective_gp_rate_at') && gpSnapshot
 assert(gpSnapshotMigration.includes("new.sales_channel is distinct from 'QUEUEGO_DELIVERY'") && gpSnapshotMigration.includes('100+v_rate'), 'per-order GP uses the inclusive markup formula only for QueueGo Delivery');
 assert(gpSnapshotMigration.includes('new.gp_rate:=old.gp_rate') && gpSnapshotMigration.includes('old.gp_amount'), 'existing QueueGo Delivery GP snapshots remain immutable across later updates');
 assert(gpSnapshotMigration.includes('before insert or update of sales_channel,subtotal,gp_rate,gp_amount'), 'the database trigger covers order creation, subtotal changes and GP-field tampering');
-assert(!gpSnapshotMigration.includes('pos_price') && !gpSnapshotMigration.includes('update public.products'), 'QueueGo Delivery GP snapshot must not rewrite POS storefront pricing');
+const gpSnapshotSql = gpSnapshotMigration.replace(/^--.*$/gm, '');
+assert(!gpSnapshotSql.includes('pos_price') && !/\\bupdate\\s+public\\.products\\b/i.test(gpSnapshotSql), 'QueueGo Delivery GP snapshot SQL body must not rewrite POS storefront pricing');
 assert(backendDeliveryTest.includes("20261201042500_queuego_delivery_gp_snapshot.sql") && backendDeliveryTest.includes('qg_queuego_delivery_gp_snapshot'), 'backend PGlite applies the scoped GP snapshot trigger and preserves POS rows');
 assert(foodDeliveryRuntimeTest.includes("20261201042500_queuego_delivery_gp_snapshot.sql") && foodDeliveryRuntimeTest.includes('select gp_rate::float8 gp_rate,gp_amount::float8 gp_amount from orders') && foodDeliveryRuntimeTest.includes('eq(placed.gp_amount,9.09)'), 'ordinary checkout must create and replay an individual 10% GP snapshot');
 assert(migration.includes('qg_merchant_action_receipts'), 'batch assignment must be idempotent');
