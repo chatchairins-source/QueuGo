@@ -1327,11 +1327,11 @@ private fun MerchantShell(
     }
 }
 
-internal fun merchantTopBarTitle(screen: String): String? = when (screen) {
-    "promotions" -> "โปรโมชั่น"
-    "shop-delivery" -> "จัดส่งโดยร้านค้า"
-    else -> null
-}
+internal fun merchantPromotionsTopBarTitle(screen: String): String? =
+    if (screen == "promotions") "โปรโมชั่น" else null
+
+internal fun merchantTopBarTitle(screen: String): String? =
+    if (screen == "shop-delivery") "จัดส่งโดยร้านค้า" else merchantPromotionsTopBarTitle(screen)
 
 @Composable
 private fun MerchantTopBar(
