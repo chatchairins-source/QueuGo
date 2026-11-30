@@ -105,6 +105,18 @@ internal fun merchantShopDeliveryRequestFingerprint(
 internal class MerchantShopDeliveryApi(
     private val http: QueueGoNativeApi = QueueGoNativeApi()
 ) {
+    private suspend fun readAll(path: String, token: String, pageSize: Int = 100): JSONArray {
+        val result = JSONArray()
+        var offset = 0
+        while (true) {
+            val page = http.array(http.get("$path&limit=$pageSize&offset=$offset", token))
+            for (index in 0 until page.length()) result.put(page.get(index))
+            if (page.length() < pageSize) break
+            offset += pageSize
+        }
+        return result
+    }
+
     suspend fun load(auth: NativeAuth, shop: MerchantShop): MerchantShopDeliveryState {
         val token = auth.session.accessToken
         val memberRows = http.array(
@@ -127,16 +139,14 @@ internal class MerchantShopDeliveryApi(
             }
         }
 
-        val readyRows = http.array(
-            http.get(
-                "orders?select=id,order_number,status,subtotal,delivery_fee,rider_delivery_payout,gp_rate,gp_amount,payment_status" +
-                    "&shop_id=eq." + http.enc(shop.id) +
-                    "&order_type=eq.shopping&sales_channel=eq.QUEUEGO_DELIVERY" +
-                    "&fulfillment_vertical=in.(food,grocery)" +
-                    "&delivery_assignment_source=eq.central&market_order_id=is.null&route_bundle_id=is.null" +
-                    "&rider_id=is.null&status=eq.searching_rider&order=created_at.asc&limit=100",
-                token
-            )
+        val readyRows = readAll(
+            "orders?select=id,order_number,status,subtotal,delivery_fee,rider_delivery_payout,gp_rate,gp_amount,payment_status" +
+                "&shop_id=eq." + http.enc(shop.id) +
+                "&order_type=eq.shopping&sales_channel=eq.QUEUEGO_DELIVERY" +
+                "&fulfillment_vertical=in.(food,grocery)" +
+                "&delivery_assignment_source=eq.central&market_order_id=is.null&route_bundle_id=is.null" +
+                "&rider_id=is.null&status=eq.searching_rider&order=created_at.asc,id.asc",
+            token
         )
         val readyOrders = buildList {
             for (index in 0 until readyRows.length()) {
@@ -160,15 +170,13 @@ internal class MerchantShopDeliveryApi(
             }
         }
 
-        val assignedRows = http.array(
-            http.get(
-                "orders?select=id,order_number,status,rider_id,gp_amount,merchant_delivery_subsidy_amount" +
-                    "&shop_id=eq." + http.enc(shop.id) +
-                    "&delivery_assignment_source=eq.merchant" +
-                    "&status=in.(rider_assigned,preparing,ready,assigned,picked_up,in_progress)" +
-                    "&order=created_at.desc&limit=100",
-                token
-            )
+        val assignedRows = readAll(
+            "orders?select=id,order_number,status,rider_id,gp_amount,merchant_delivery_subsidy_amount" +
+                "&shop_id=eq." + http.enc(shop.id) +
+                "&delivery_assignment_source=eq.merchant" +
+                "&status=in.(rider_assigned,preparing,ready,assigned,picked_up,in_progress)" +
+                "&order=created_at.desc,id.asc",
+            token
         )
         val riderNames = riders.associate { it.riderId to it.name }
         val assignedOrders = buildList {
@@ -193,7 +201,7 @@ internal class MerchantShopDeliveryApi(
             riders = riders,
             readyOrders = readyOrders,
             assignedOrders = assignedOrders,
-            batchLimit = 20,
+            batchLimit = 500,
             deliveryEnabled = shop.deliveryEnabled
         )
     }
@@ -227,16 +235,22 @@ internal class MerchantShopDeliveryApi(
         storeFundedFreeDelivery: Boolean
     ) {
         require(runCatching { UUID.fromString(requestId) }.isSuccess) { "รหัสคำขอมอบหมายไม่ถูกต้อง" }
-        require(orderIds.size in 1..20) { "เลือกออเดอร์ได้ 1–20 รายการต่อชุด" }
-        http.rpc(
-            "qg_shop_assign_orders",
-            auth.session.accessToken,
-            JSONObject()
-                .put("p_request_id", requestId)
-                .put("p_rider_id", riderId)
-                .put("p_order_ids", JSONArray(orderIds))
-                .put("p_store_funded_free_delivery", storeFundedFreeDelivery)
-        )
+        require(orderIds.isNotEmpty()) { "กรุณาเลือกออเดอร์อย่างน้อยหนึ่งรายการ" }
+        val normalizedOrderIds = orderIds.distinct().sorted()
+        normalizedOrderIds.chunked(500).forEachIndexed { index, chunk ->
+            val chunkRequestId = UUID.nameUUIDFromBytes(
+                "$requestId:$index".toByteArray(Charsets.UTF_8)
+            ).toString()
+            http.rpc(
+                "qg_shop_assign_orders",
+                auth.session.accessToken,
+                JSONObject()
+                    .put("p_request_id", chunkRequestId)
+                    .put("p_rider_id", riderId)
+                    .put("p_order_ids", JSONArray(chunk))
+                    .put("p_store_funded_free_delivery", storeFundedFreeDelivery)
+            )
+        }
     }
 }
 
@@ -268,7 +282,7 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
             val selectableIds = state?.readyOrders.orEmpty()
                 .filter { it.selectable && (!storeFundedFreeDelivery || it.paymentCanBeRepriced) }
                 .map { it.id }.toSet()
-            selectedOrderIds = selectedOrderIds.intersect(selectableIds).take(20).toSet()
+            selectedOrderIds = selectedOrderIds.intersect(selectableIds)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -394,7 +408,7 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
             Column(Modifier.padding(14.dp)) {
                 Text("มอบหมายออเดอร์เป็นชุด", fontWeight = FontWeight.Bold)
                 Text(
-                    "เลือกไรเดอร์ที่ตอบรับแล้ว · ไม่เกิน " + (state?.batchLimit ?: 20) + " ออเดอร์ต่อชุด",
+                    "เลือกได้ตามกำลังร้าน · ระบบแบ่งคำขออัตโนมัติชุดละไม่เกิน " + (state?.batchLimit ?: 500) + " ออเดอร์",
                     color = QgMuted,
                     style = MaterialTheme.typography.bodySmall
                 )
@@ -444,8 +458,7 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                             checked = order.id in selectedOrderIds,
                             onCheckedChange = { checked ->
                                 selectedOrderIds = if (checked) {
-                                    if (selectedOrderIds.size >= (state?.batchLimit ?: 20)) selectedOrderIds
-                                    else selectedOrderIds + order.id
+                                    selectedOrderIds + order.id
                                 } else selectedOrderIds - order.id
                             },
                             enabled = !busy && eligible
