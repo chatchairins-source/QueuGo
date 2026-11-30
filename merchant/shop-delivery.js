@@ -1,7 +1,7 @@
 (()=> {
 'use strict';
 const MAX_BATCH=20;
-const state={data:null,settings:null,busy:false,loading:false,selectedOrderIds:new Set(),selectedMembershipId:''};
+const state={data:null,settings:null,report:[],busy:false,loading:false,selectedOrderIds:new Set(),selectedMembershipId:''};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=v=>Number(v||0).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
 const object=v=>Array.isArray(v)?(v[0]||{}):(v||{});
@@ -13,11 +13,12 @@ async function rpc(name,body={}){
 function shopUser(){const u=typeof currentUser==='function'?currentUser():null;return u&&u.type==='shop'?u:null}
 function toastError(e){const msg=String(e?.message||e||'ดำเนินการไม่สำเร็จ').slice(0,180);if(typeof toast==='function')toast('จัดส่งโดยร้าน: '+msg);else console.error(msg)}
 async function load(){
-  const [data,settings]=await Promise.all([
+  const [data,settings,report]=await Promise.all([
     rpc('queuego_shop_delivery_state',{}),
-    rpc('queuego_shop_delivery_settings',{})
+    rpc('queuego_shop_delivery_settings',{}),
+    rpc('queuego_shop_delivery_report',{})
   ]);
-  state.data=object(data);state.settings=object(settings);
+  state.data=object(data);state.settings=object(settings);state.report=Array.isArray(object(report).orders)?object(report).orders:[];
   const accepted=(state.data.riders||[]).filter(r=>r.status==='accepted');
   if(!accepted.some(r=>r.membership_id===state.selectedMembershipId))state.selectedMembershipId=accepted[0]?.membership_id||'';
   const ready=new Set((state.data.orders||[]).map(o=>String(o.order_id||o.id)));
@@ -30,6 +31,7 @@ function eligible(o){
 function render(){
   const d=state.data||{},s=state.settings||{},riders=Array.isArray(d.riders)?d.riders:[],orders=Array.isArray(d.orders)?d.orders:[],assigned=Array.isArray(d.assigned_orders)?d.assigned_orders:[];
   const accepted=riders.filter(r=>r.status==='accepted'),pending=riders.filter(r=>r.status==='pending');
+  const assigned=state.report;
   const selected=assigned.reduce((sum,o)=>sum+Number(o.gp_amount||0),0),subsidy=assigned.reduce((sum,o)=>sum+Number(o.shop_delivery_subsidy||0),0);
   let html='<div class="qgsd-head"><button type="button" class="qgm-iconbtn" onclick="location.hash=\'#pos\'">← POS</button><div><h2>จัดส่งโดยร้านค้า</h2><small>ใช้บัญชี Queue Rider เดิม · จำกัดสิทธิ์เฉพาะร้านนี้</small></div></div>';
   if(!s.delivery_enabled)html+='<div class="qgsd-alert">ร้านยังไม่ได้เปิด QueueGo Delivery กรุณาเปิด Delivery ในการตั้งค่าร้านก่อน</div>';
