@@ -369,6 +369,14 @@ function fnSchema(source,schema,name){
     const revoked=(await db.query('select public.qg_shop_revoke_rider($1) result',[id(21)])).rows[0].result;
     eq(revoked.status,'revoked','shop can revoke Rider access');
     eq(revoked.existing_assignments_retained,true,'already assigned work remains visible for safe completion');
+    await db.exec('reset role');
+    await db.query(
+      "insert into public.orders(id,shop_id,rider_id,status,delivery_assignment_source,rider_assigned_at) values($1,$2,$3,'rider_assigned','merchant',now()+interval '1 day')",
+      [id(9002),id(11),id(21)]
+    );
+    await as(id(103));
+    eq(await count('select count(*)::int n from public.orders where id=$1',[id(9002)]),0,'Rider cannot read a merchant assignment created after the shop membership was revoked');
+    await as(id(101));
     await rejects(
       db.query('select public.qg_shop_assign_orders($1,$2,$3::uuid[],false)',[id(303),id(21),[id(33)]]),
       /accepted shop Rider membership required/,
