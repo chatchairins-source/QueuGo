@@ -66,7 +66,7 @@ function fnSchema(source,schema,name){
       "create schema qg_private;",
       "create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid',true),'')::uuid $$;",
       "create table public.users(id uuid primary key,auth_user_id uuid unique,name text,phone text,role text,status text);",
-      "create table public.shop_profiles(id uuid primary key,user_id uuid,shop_name text,phone text,public_category text,status text,archived_at timestamptz,created_at timestamptz default now());",
+      "create table public.shop_profiles(id uuid primary key,user_id uuid,shop_name text,phone text,public_category text,status text,delivery_enabled boolean not null default true,archived_at timestamptz,created_at timestamptz default now());",
       "create table public.rider_profiles(id uuid primary key,user_id uuid,status text,rider_name text,updated_at timestamptz default now(),metadata jsonb default '{}'::jsonb);",
       "create table public.orders(id uuid primary key,order_number text,shop_id uuid,rider_id uuid,customer_id uuid,order_type text,fulfillment_vertical text,status text,market_order_id uuid,route_bundle_id uuid,route_bundle_sequence integer,bundle_original_delivery_fee numeric,bundle_customer_savings numeric,bundle_rider_extra_fee numeric,bundle_detour_km numeric,bundle_added_minutes integer,bundle_route_sequence text,sales_channel text,payment_status text,subtotal numeric,total_amount numeric,delivery_fee numeric,rider_delivery_payout numeric,gp_rate numeric,gp_amount numeric,merchant_accepted_at timestamptz,rider_assigned_at timestamptz,rider_search_started_at timestamptz,rider_arrived_shop_at timestamptz,note text,pickup_address text,pickup_latitude double precision,pickup_longitude double precision,delivery_address text,delivery_latitude double precision,delivery_longitude double precision,created_by uuid,created_at timestamptz default now(),updated_at timestamptz default now());",
       "create table public.order_items(order_id uuid,product_id uuid);",
@@ -236,6 +236,21 @@ function fnSchema(source,schema,name){
     eq(await count('select count(*)::int n from public.order_items where order_id=$1',[id(31)]),1,'accepted shop sees only that order items');
     eq(await count('select count(*)::int n from public.deliveries where order_id=$1',[id(31)]),1,'accepted shop sees its delivery row');
     eq(await count('select count(*)::int n from public.payments where order_id=$1',[id(31)]),1,'accepted shop sees its pending payment row');
+
+    // POS Delivery opt-in must be enforced by both RLS and the assignment RPC.
+    await db.exec('reset role');
+    await db.query('update public.shop_profiles set delivery_enabled=false where id=$1',[id(11)]);
+    await as(id(101));
+    eq(await count('select count(*)::int n from public.orders where id=$1',[id(31)]),0,'disabled shop cannot read unassigned QueueGo delivery orders');
+    await rejects(
+      db.query('select public.qg_shop_assign_orders($1,$2,$3::uuid[],false)',[id(305),id(21),[id(31)]]),
+      /shop Delivery must be enabled/,
+      'disabled shop cannot bypass the existing POS Delivery opt-in through the assignment RPC'
+    );
+    await db.exec('reset role');
+    await db.query('update public.shop_profiles set delivery_enabled=true where id=$1',[id(11)]);
+    await as(id(101));
+    eq(await count('select count(*)::int n from public.orders where id=$1',[id(31)]),1,'shop order visibility returns only after POS Delivery is re-enabled');
     eq(await count('select count(*)::int n from public.orders where id=$1',[id(34)]),0,'accepted shop cannot read another shop unassigned order');
 
     await as(id(102));
