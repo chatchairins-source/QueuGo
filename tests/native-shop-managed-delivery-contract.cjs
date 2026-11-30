@@ -4,7 +4,7 @@ const fs = require('node:fs');
 
 const read = path => fs.readFileSync(path, 'utf8');
 const migration = read('supabase/migrations/20261130112200_shop_managed_delivery_memberships.sql');
-const riderRosterMigration = read('supabase/migrations/20261201001000_shop_rider_membership_roster_rpc.sql');
+const riderRosterMigration = read('supabase/migrations/20261130172314_shop_rider_membership_roster_rpc.sql');
 const merchant = read('native-android/merchant/src/main/java/com/queuego/merchant/MerchantShopDeliveryScreen.kt');
 const merchantApp = read('native-android/merchant/src/main/java/com/queuego/merchant/QueueGoMerchantApp.kt');
 const riderApi = read('native-android/rider/src/main/java/com/queuego/rider/QueueGoApi.kt');
