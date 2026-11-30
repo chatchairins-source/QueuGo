@@ -656,11 +656,6 @@ function fnSchema(source,schema,name){
     await db.query("update public.queuego_platform_rules set value='500'::jsonb where rule_key='merchant_rider.max_active_orders'");
     await db.query(
       "insert into public.shop_rider_memberships(id,shop_id,rider_id,status,accepted_at,revoked_at,last_revoked_at) values($1,$2,$3,'revoked',now()-interval '1 day',now(),now())",
-      [id(901),id(11),id(22)]
-    );
-    await db.query("select set_config('queuego.shop_managed_delivery','rpc',false)");
-    await db.query(
-      "insert into public.shop_rider_memberships(id,shop_id,rider_id,status,accepted_at,revoked_at,last_revoked_at) values($1,$2,$3,'revoked',now()-interval '1 day',now(),now())",
       [id(902),id(11),id(22)]
     );
     // Simulate a stale row left by a legacy/privileged writer; the active
