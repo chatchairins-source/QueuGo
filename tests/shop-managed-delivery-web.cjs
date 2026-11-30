@@ -13,6 +13,7 @@ const css = read('merchant/shop-delivery.css');
 const pos = read('merchant/pos-table-v2.js');
 
 ok(merchant.includes("'shop-delivery'"), 'Merchant route allowlist must include shop delivery');
+ok(page.includes("if(!user||user.status!=='approved')return baseRoute.apply(this,arguments);"), 'Shop delivery route must preserve the existing login and approval gate');
 ok(merchant.includes("['shop-delivery','orders','จัดส่งโดยร้าน']"), 'Existing Merchant home must expose shop-managed delivery');
 ok(merchant.includes('shop-delivery.css?v=20261130') && merchant.includes('shop-delivery.js?v=20261130'), 'Merchant page must load the scoped shop-delivery assets');
 
