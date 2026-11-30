@@ -1,0 +1,123 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+
+const read = path => fs.readFileSync(path, 'utf8');
+const migration = read('supabase/migrations/20261130112200_shop_managed_delivery_memberships.sql');
+const riderRosterMigration = read('supabase/migrations/20261130172314_shop_rider_membership_roster_rpc.sql');
+const membershipEpochMigration = read('supabase/migrations/20261201005000_shop_rider_membership_epoch_rls.sql');
+const merchant = read('native-android/merchant/src/main/java/com/queuego/merchant/MerchantShopDeliveryScreen.kt');
+const merchantApp = read('native-android/merchant/src/main/java/com/queuego/merchant/QueueGoMerchantApp.kt');
+const riderApi = read('native-android/rider/src/main/java/com/queuego/rider/QueueGoApi.kt');
+const riderUi = read('native-android/rider/src/main/java/com/queuego/rider/RiderShopDelivery.kt');
+const riderLaundryUi = read('native-android/rider/src/main/java/com/queuego/rider/RiderLaundryUi.kt');
+const riderApp = read('native-android/rider/src/main/java/com/queuego/rider/QueueGoRiderApp.kt');
+const riderProfile = read('native-android/rider/src/main/java/com/queuego/rider/RiderProfileScreen.kt');
+
+assert(migration.includes('create table if not exists public.shop_rider_memberships'), 'one canonical shop/Rider membership table must exist');
+assert(riderRosterMigration.includes('create or replace function public.qg_rider_shop_memberships'), 'Rider shop labels and membership states use a dedicated read-only scoped RPC');
+assert(riderRosterMigration.includes('grant execute on function public.qg_rider_shop_memberships() to authenticated'), 'Rider roster RPC is authenticated-only');
+assert(riderRosterMigration.includes('revoke all on function public.qg_rider_shop_memberships() from public,anon'), 'anonymous access to the Rider roster RPC is revoked');
+assert(membershipEpochMigration.includes('qg_private.capture_shop_rider_membership_epoch'), 'merchant assignments must be stamped with the accepted membership epoch');
+assert(membershipEpochMigration.includes("current_setting('queuego.shop_managed_delivery',true) is distinct from 'rpc'"), 'membership epoch writes must be restricted to the canonical assignment RPC');
+assert(membershipEpochMigration.includes('orders.merchant_rider_membership_accepted_at=m.accepted_at'), 'only assignments from the current accepted epoch may be newly visible');
+assert(membershipEpochMigration.includes('orders.rider_assigned_at<=m.last_revoked_at'), 'pre-revocation assignments remain visible only through the revocation boundary');
+assert(membershipEpochMigration.includes('orders_shop_rider_membership_epoch_insert_guard'), 'new merchant assignments must pass the database epoch trigger');
+assert(!migration.includes('shop_delivery_assignments'), 'do not add a duplicate assignment/GP ledger table');
+for (const fn of [
+  'qg_shop_invite_rider',
+  'qg_shop_rider_memberships',
+  'qg_rider_shop_invitations',
+  'qg_rider_shop_invitation_action',
+  'qg_shop_revoke_rider',
+  'qg_shop_assign_orders'
+]) {
+  assert(migration.includes('function public.' + fn), 'missing canonical backend RPC ' + fn);
+}
+assert(migration.includes('delivery_assignment_source'), 'orders retain central versus merchant assignment source');
+assert(migration.includes('sp.delivery_enabled is true') && migration.includes('v_delivery_enabled'), 'existing POS Delivery opt-in must be enforced by both RLS and assignment RPC');
+assert(migration.includes('merchant_delivery_subsidy_amount'), 'store subsidy is snapshotted per order');
+assert(migration.includes('orders_rider_select'), 'Rider row-level security must be scoped by assigned rider and membership');
+assert(migration.includes('order_items') && migration.includes('payments') && migration.includes('deliveries'), 'detail-row RLS and guarded pending-payment repricing must remain in the backend migration');
+assert(migration.includes('p_store_funded_free_delivery'), 'assignment supports store-funded free delivery');
+assert(migration.includes('qg_shop_delivery_settings') && migration.includes('qg_shop_update_delivery_settings'), 'backend exposes persistent shop-owned free-delivery settings');
+assert(migration.includes('guard_shop_free_delivery_policy'), 'server enforces the saved free-delivery minimum and subsidy cap on each order');
+assert(merchant.includes('"qg_shop_delivery_settings"'), 'Native Merchant reads the saved free-delivery policy');
+assert(merchant.includes('"qg_shop_update_delivery_settings"'), 'Native Merchant saves the persistent free-delivery policy');
+assert(merchant.includes('settingsDraftDirty') && merchant.includes('policyReady'), 'unsaved settings cannot authorize a free-delivery assignment');
+assert(merchant.includes('pendingRequestId == null'), 'free-delivery policy edits are locked while a batch receipt is pending');
+assert(merchant.includes('minimumOrderAmount') && merchant.includes('maxSubsidyAmount'), 'Native Merchant exposes the minimum order and per-order subsidy cap');
+
+assert(migration.includes('round(') && migration.includes('10::numeric/110::numeric'), 'GP must use the existing per-order 10% inclusive-price formula');
+assert(migration.includes('qg_merchant_action_receipts'), 'batch assignment must be idempotent');
+assert(!/drop\s+table|truncate\s+table|delete\s+from\s+public\.orders/i.test(migration), 'migration must be additive');
+assert(!/settlements/i.test(migration), 'no settlement ledger is introduced');
+
+for (const rpc of ['qg_shop_rider_memberships', 'qg_shop_invite_rider', 'qg_shop_revoke_rider', 'qg_shop_assign_orders']) {
+  assert(merchant.includes('"' + rpc + '"'), 'Merchant must call canonical RPC ' + rpc);
+}
+assert(merchant.includes('"p_request_id"'), 'batch retry must carry a stable request id');
+assert(merchant.includes('"p_rider_id"'), 'assignment and revocation must be scoped to the existing Rider profile');
+assert(merchant.includes('"p_store_funded_free_delivery"'), 'Merchant must explicitly select store-funded free delivery');
+assert(merchant.includes('merchantShopDeliveryRequestFingerprint'), 'batch retries must key idempotency to the exact rider/order/funding payload');
+assert(merchant.includes('orderIds.distinct().sorted()'), 'batch retry fingerprint must be stable regardless of selection order');
+assert(merchant.includes('rememberSaveable(auth.user.id, shop.id)'), 'pending assignment idempotency must survive Android activity/process recreation');
+assert(merchant.includes('if (existingRequestId != null) {') && merchant.includes('pendingPayload ?: run'), 'an unresolved batch must replay the exact saved payload with its original idempotency key');
+assert(merchant.includes('val requestId = existingRequestId ?: UUID.randomUUID().toString().also { id ->'), 'a new batch after the prior receipt resolves must receive a fresh idempotency key');
+assert(merchant.includes('pendingRequestId = null') && merchant.includes('pendingRequestFingerprint = null'), 'a successful batch must clear the prior request identity before a new payload is submitted');
+assert(merchant.includes('merchantShopDeliveryRequestPayload(pendingRequestFingerprint)'), 'a process-restored pending request must recover its exact rider/order/funding payload');
+assert(merchant.includes('if (pendingRequestId == null) {'), 'periodic refresh must preserve the original selection while a receipt is unresolved');
+assert(merchant.includes('pendingRequestId == null && eligible'), 'order selection must remain locked until the pending receipt is replayed or resolved');
+assert(merchant.includes('ลองยืนยันคำขอเดิม'), 'the Merchant UI must expose an exact-payload retry after an ambiguous network result');
+assert(merchant.includes('merchantShopDeliveryBatches(requestId, orderIds)') && merchant.includes('chunked(500)'), 'Native Merchant must split large selections into retry-safe server batches');
+assert(merchant.includes('UUID.nameUUIDFromBytes'), 'each transport chunk must replay with a deterministic idempotency receipt');
+assert(merchant.includes('offset=$offset'), 'Native Merchant must paginate unassigned and assigned order reads');
+assert(!merchant.includes('selectedOrderIds.intersect(selectableIds).take(20)') && !merchant.includes('selectedOrderIds.size >= (state?.batchLimit'), 'Native Merchant must not impose a 20-order selection cap');
+assert(merchant.includes('gpAmount') && merchant.includes('subtotal * 10.0 / 110.0'), 'Merchant UI must display the existing per-order GP snapshot');
+assert(!merchant.includes('subtotal * 0.10'), 'do not recompute GP as 10% of subtotal');
+assert(merchant.includes('lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED)'), 'Merchant shop-delivery polling must pause when the app is backgrounded');
+assert(merchant.includes('shop.deliveryEnabled'), 'existing POS Delivery opt-in remains authoritative');
+assert(merchant.includes('paymentCanBeRepriced'), 'free delivery is limited to unsettled orders');
+assert(/storeFundedFreeDelivery by remember\(auth\.user\.id, shop\.id\) \{ mutableStateOf\(false\) \}/.test(merchant), 'store-funded free delivery must require explicit merchant opt-in by default');
+assert(merchant.includes('merchant_delivery_subsidy_amount'), 'Merchant report reads per-order subsidy snapshots');
+assert(merchantApp.includes('"shop-delivery" -> shop?.let { MerchantShopDeliveryScreen(auth, it) }'), 'Merchant screen must reuse authenticated native navigation');
+assert(merchantApp.includes('MerchantMenuTile("ไรเดอร์ของร้าน"'), 'Merchant dashboard must expose the delivery console');
+
+assert(riderApi.includes('"qg_rider_shop_invitations"'), 'Queue Rider must read invitations through the canonical RPC');
+assert(riderApi.includes('"qg_rider_shop_memberships"'), 'Queue Rider must read own shop names and membership states through the scoped roster RPC');
+assert(riderApi.includes('riderShopMembershipsFromRows('), 'Queue Rider must normalize the scoped roster with the tested fail-closed parser');
+assert(!riderApi.includes('/rest/v1/shop_rider_memberships?select=shop_id,status'), 'Rider must not depend on direct membership REST reads for its roster');
+assert(!riderApi.includes('/rest/v1/shop_profiles?select=id,shop_name'), 'Rider must not depend on shop_profiles SELECT access to render shop labels');
+assert(riderApi.includes('"qg_rider_shop_invitation_action"'), 'Queue Rider must accept or reject the exact membership invitation');
+assert(riderApi.includes('delivery_assignment_source=eq.merchant'), 'Rider profile list must query only merchant-assigned work');
+assert(riderApi.includes('membershipEntries.associate { it.shopId to it.shopName }'), 'Rider must retain all own membership labels, including revoked, for already-assigned deliveries');
+assert(riderApi.includes('membershipEntries.filter { it.status == "accepted" }'), 'only accepted memberships are shown as active shops');
+assert(riderApi.includes('&offset=$offset'), 'Rider profile must paginate its RLS-scoped assigned queue');
+assert(riderApi.includes('rider_id=eq.'), 'Rider order read must be filtered to the authenticated Rider profile');
+assert(riderUi.includes('RiderShopDeliverySection('), 'existing Queue Rider profile must host invitations');
+assert(riderUi.includes('onInviteAction') && riderUi.includes('order.shopName'), 'Rider UI must show scoped invitations and assigned store orders');
+assert(riderUi.includes('เปิดหน้าจัดส่ง Queue Rider'), 'assigned work must reuse existing Queue Rider navigation');
+const activeQueueStart = riderApi.indexOf('val activeRows = requestArray(');
+const activeQueueEnd = riderApi.indexOf('// NEXT is displayed separately', activeQueueStart);
+const activeQueue = activeQueueStart >= 0 && activeQueueEnd > activeQueueStart
+  ? riderApi.slice(activeQueueStart, activeQueueEnd)
+  : '';
+assert(activeQueue.includes('&rider_id=eq." + enc(profileId)') && !activeQueue.includes('delivery_assignment_source=eq.central'), 'existing Queue Rider home must continue using the same Rider-scoped active-order queue for central and merchant assignments');
+assert(riderProfile.includes('RiderShopDeliverySection('), 'Rider profile must render the existing-app delivery section');
+assert(riderProfile.includes('lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED)'), 'Rider shop delivery polling must pause when the app is backgrounded');
+assert(riderUi.includes('RiderInviteCards(') && riderLaundryUi.includes('RiderInviteCards('), 'Laundry and shop-managed delivery must share one Queue Rider invitation UI component');
+assert(riderLaundryUi.includes('RiderLaundryInvites(') && riderLaundryUi.includes('RiderInviteCardModel'), 'existing Laundry invitations must delegate to the shared invitation component');
+
+for (const source of [merchant, merchantApp, riderApi, riderUi, riderProfile]) {
+  assert(!/WebView/i.test(source), 'Native feature must not introduce WebView');
+}
+for (const legacyRpc of [
+  'queuego_shop_delivery_state',
+  'queuego_shop_delivery_invite',
+  'queuego_shop_delivery_assign',
+  'queuego_shop_delivery_revoke'
+]) {
+  assert(!merchant.includes(legacyRpc) && !riderApi.includes(legacyRpc), 'do not call the competing duplicate backend RPC ' + legacyRpc);
+}
+
+console.log('Native merchant-managed delivery canonical integration: PASS');
