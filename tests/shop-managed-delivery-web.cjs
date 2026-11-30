@@ -29,7 +29,12 @@ ok(page.includes('gp_amount') && page.includes('gp_rate'), 'Merchant view must d
 ok(page.includes('merchant_delivery_funded') && page.includes('merchant_delivery_subsidy_amount'), 'Merchant view must show store-funded delivery snapshots');
 ok(!page.includes('shop_delivery_assignments') && !page.includes('create table public.shop_rider_memberships'), 'Web UI must not introduce duplicate assignment or membership tables');
 ok(!page.includes('queuego_shop_delivery_'), 'Web UI must not call the competing duplicate RPC family');
+ok(page.includes('qg_shop_delivery_settings') && page.includes('qg_shop_update_delivery_settings'), 'Merchant Web must load and persist shop-owned free-delivery settings');
+ok(page.includes('minimum_order_amount') && page.includes('max_subsidy_amount'), 'Merchant Web must expose the server-enforced minimum and per-order subsidy cap');
+ok(page.includes('freeConfigured') && page.includes('freeEligible'), 'Free delivery assignment must require enabled settings and satisfy each selected order policy');
+ok(page.includes('qgShopDeliverySaveSettings'), 'Merchant Web must provide an explicit save action for persistent free-delivery settings');
 ok(css.includes('.qg-shop-delivery-page'), 'Shop delivery styling must be scoped to the existing Merchant page');
+ok(css.includes('.qg-sd-settings-grid') && css.includes('.qg-sd-setting-toggle'), 'Persistent free-delivery settings must use scoped responsive styling');
 
 ok(pos.includes('qgPosShopDeliverySummary'), 'POS reports must expose the separate merchant-delivery accounting panel');
 ok(pos.includes('if(!el||!state.owner||!state.shop)return;'), 'POS delivery accounting must be owner-only and shop-scoped');
