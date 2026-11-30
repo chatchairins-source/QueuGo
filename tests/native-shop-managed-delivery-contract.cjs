@@ -39,6 +39,10 @@ for (const rpc of ['qg_shop_rider_memberships', 'qg_shop_invite_rider', 'qg_shop
 assert(merchant.includes('"p_request_id"'), 'batch retry must carry a stable request id');
 assert(merchant.includes('"p_rider_id"'), 'assignment and revocation must be scoped to the existing Rider profile');
 assert(merchant.includes('"p_store_funded_free_delivery"'), 'Merchant must explicitly select store-funded free delivery');
+assert(merchant.includes('merchantShopDeliveryRequestFingerprint'), 'batch retries must key idempotency to the exact rider/order/funding payload');
+assert(merchant.includes('orderIds.distinct().sorted()'), 'batch retry fingerprint must be stable regardless of selection order');
+assert(merchant.includes('rememberSaveable(auth.user.id, shop.id)'), 'pending assignment idempotency must survive Android activity/process recreation');
+assert(merchant.includes('pendingRequestFingerprint == fingerprint'), 'a changed batch payload must receive a new idempotency key');
 assert(merchant.includes('orderIds.size in 1..20'), 'Native Merchant must cap each batch at 20 orders');
 assert(merchant.includes('gpAmount') && merchant.includes('subtotal * 10.0 / 110.0'), 'Merchant UI must display the existing per-order GP snapshot');
 assert(!merchant.includes('subtotal * 0.10'), 'do not recompute GP as 10% of subtotal');
