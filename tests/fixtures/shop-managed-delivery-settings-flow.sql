@@ -6,6 +6,7 @@ declare
   v_user_shop uuid:='00000000-0000-0000-0000-000000000001';
   v_membership uuid;
   v_settings jsonb;
+  v_report jsonb;
   v_rejected boolean;
 begin
   perform set_config('request.jwt.claim.sub',v_auth_shop::text,true);
@@ -50,6 +51,11 @@ begin
 
   insert into public.shop_delivery_assignments(order_id,shop_id,rider_id,batch_id,gp_rate_snapshot,platform_fee_snapshot,customer_delivery_fee_snapshot,shop_delivery_subsidy_snapshot)
   values('40000000-0000-0000-0000-000000000013',v_shop,v_rider,gen_random_uuid(),0.10,50,0,40);
+
+  v_report:=public.queuego_shop_delivery_report();
+  if not exists(select 1 from jsonb_array_elements(v_report->'orders') x where x->>'order_number'='QT-FREE-OK') then
+    raise exception 'shop delivery POS report omitted per-order GP/subsidy snapshot';
+  end if;
 
   perform public.queuego_shop_delivery_save_settings(false,100,0);
   v_rejected:=false;
