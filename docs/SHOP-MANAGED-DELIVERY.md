@@ -22,7 +22,7 @@
 | qg_shop_revoke_rider(uuid) | active shop | Revoke future assignment permission |
 | qg_shop_assign_orders(uuid,uuid,uuid[],boolean) | active shop | Idempotently assign 1–20 own orders to an accepted Rider |
 
-All RPCs are SECURITY DEFINER with a fixed search path, authenticated-only execution, and actor/role checks. Direct client INSERT/UPDATE/DELETE on the membership table is revoked. Membership SELECT RLS is limited to the owning shop, the associated Rider, or an active admin.
+All RPCs are SECURITY DEFINER with a fixed search path, authenticated-only execution, and actor/role checks. Direct client INSERT/UPDATE/DELETE on the membership table is revoked. Membership SELECT RLS is limited to the owning shop, the associated Rider, or an active admin. An additive orders SELECT policy exposes merchant-source rows only when rider_id belongs to the caller's Rider profile and a shop/Rider membership row exists; the membership status is deliberately not used for reads so an already-assigned job stays visible during revocation or re-invitation. New assignments still require accepted status.
 
 ## Pricing and GP
 
