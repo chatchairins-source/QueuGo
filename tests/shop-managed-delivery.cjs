@@ -295,6 +295,7 @@ function fnSchema(source,schema,name){
     eq(savedPolicy.enabled,true,'shop owner can enable persistent store-funded free delivery');
     eq(Number(savedPolicy.minimum_order_amount),100,'shop owner can set a minimum order amount');
     eq(Number(savedPolicy.max_subsidy_amount),30,'shop owner can set a per-order subsidy cap');
+    eq((await db.query("select current_setting('queuego.shop_delivery_settings_rpc',true) value")).rows[0].value,'','settings RPC clears its trusted context before returning');
     const reloadedPolicy=(await db.query('select public.qg_shop_delivery_settings() result')).rows[0].result;
     eq({enabled:reloadedPolicy.enabled,minimum_order_amount:Number(reloadedPolicy.minimum_order_amount),max_subsidy_amount:Number(reloadedPolicy.max_subsidy_amount)},
       {enabled:savedPolicy.enabled,minimum_order_amount:Number(savedPolicy.minimum_order_amount),max_subsidy_amount:Number(savedPolicy.max_subsidy_amount)},
@@ -367,6 +368,7 @@ function fnSchema(source,schema,name){
     eq(assigned.assigned_count,2,'shop can atomically batch assign two of its own orders');
     eq(assigned.assignment_source,'merchant','assignment is marked merchant-managed');
     eq(assigned.gp_accounting,'per_order_snapshot','existing per-order GP snapshots remain authoritative');
+    eq((await db.query("select current_setting('queuego.shop_managed_delivery',true) value")).rows[0].value,'','assignment RPC clears its trusted context before returning');
 
     const order31=(await db.query(
       'select status,rider_id,delivery_assignment_source,delivery_fee::float8 delivery_fee,total_amount::float8 total_amount,rider_delivery_payout::float8 rider_delivery_payout,merchant_delivery_funded,merchant_delivery_subsidy_amount::float8 subsidy,gp_rate::float8 gp_rate,gp_amount::float8 gp_amount from public.orders where id=$1',
