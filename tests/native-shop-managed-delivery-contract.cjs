@@ -28,6 +28,13 @@ assert(migration.includes('merchant_delivery_subsidy_amount'), 'store subsidy is
 assert(migration.includes('orders_rider_select'), 'Rider row-level security must be scoped by assigned rider and membership');
 assert(migration.includes('order_items') && migration.includes('payments') && migration.includes('deliveries'), 'detail-row RLS and guarded pending-payment repricing must remain in the backend migration');
 assert(migration.includes('p_store_funded_free_delivery'), 'assignment supports store-funded free delivery');
+assert(migration.includes('qg_shop_delivery_settings') && migration.includes('qg_shop_update_delivery_settings'), 'backend exposes persistent shop-owned free-delivery settings');
+assert(migration.includes('guard_shop_free_delivery_policy'), 'server enforces the saved free-delivery minimum and subsidy cap on each order');
+assert(merchant.includes('"qg_shop_delivery_settings"'), 'Native Merchant reads the saved free-delivery policy');
+assert(merchant.includes('"qg_shop_update_delivery_settings"'), 'Native Merchant saves the persistent free-delivery policy');
+assert(merchant.includes('settingsDraftDirty') && merchant.includes('policyReady'), 'unsaved settings cannot authorize a free-delivery assignment');
+assert(merchant.includes('minimumOrderAmount') && merchant.includes('maxSubsidyAmount'), 'Native Merchant exposes the minimum order and per-order subsidy cap');
+
 assert(migration.includes('round(') && migration.includes('10::numeric/110::numeric'), 'GP must use the existing per-order 10% inclusive-price formula');
 assert(migration.includes('qg_merchant_action_receipts'), 'batch assignment must be idempotent');
 assert(!/drop\s+table|truncate\s+table|delete\s+from\s+public\.orders/i.test(migration), 'migration must be additive');
