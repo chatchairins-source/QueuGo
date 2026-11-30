@@ -20,7 +20,7 @@
 | qg_rider_shop_invitations() | active Rider | Read invitations addressed to that Rider |
 | qg_rider_shop_invitation_action(uuid,boolean) | invited Rider | Accept or reject; same-decision retries are idempotent |
 | qg_shop_revoke_rider(uuid) | active shop | Revoke future assignment permission |
-| qg_shop_assign_orders(uuid,uuid,uuid[],boolean) | active shop | Idempotently assign 1..configured-limit own orders to an accepted Rider (default 100; hard ceiling 500) |
+| qg_shop_assign_orders(uuid,uuid,uuid[],boolean) | active shop | Idempotently assign 1..500 own orders per transaction; clients chunk larger selections, with no business maximum |
 
 All RPCs are SECURITY DEFINER with a fixed search path, authenticated-only execution, and actor/role checks. Direct client INSERT/UPDATE/DELETE on the membership table is revoked. Membership SELECT RLS is limited to the owning shop, the associated Rider, or an active admin. The existing `orders_rider_select` policy is narrowed so merchant-source orders require the caller's Rider profile and a matching shop/Rider membership row; central assignments remain visible through the original rider_id rule. Membership status is deliberately not used for reads so already-assigned work stays visible during revocation or re-invitation. New assignments still require accepted status. The same unassigned-order predicate is added to `order_items`, `deliveries`, and `payments`, so a shop can inspect only its own QueueGo Delivery order details after a Rider accepts.
 
