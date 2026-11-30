@@ -509,6 +509,8 @@ function fnSchema(source,schema,name){
       );
       await db.query("insert into public.deliveries(order_id,rider_id,status,delivery_fee) values($1,null,'pending',0)",[batchIds[i]]);
     }
+    await db.exec('reset role');
+    await db.query("update public.queuego_platform_rules set value='30'::jsonb where rule_key='merchant_rider.max_active_orders'");
     await as(id(102));
     const batch=(await db.query(
       'select public.qg_shop_assign_orders($1,$2,$3::uuid[],false) result',
@@ -531,6 +533,7 @@ function fnSchema(source,schema,name){
       'active Rider queue capacity is configurable and enforced server-side'
     );
     await db.exec('reset role');
+    await db.query("update public.queuego_platform_rules set value='500'::jsonb where rule_key='merchant_rider.max_active_orders'");
     await db.query(
       "insert into public.orders(id,order_number,shop_id,rider_id,customer_id,order_type,fulfillment_vertical,status,subtotal,total_amount,delivery_fee,delivery_assignment_source) values($1,'QT-SM-FORBIDDEN',$2,$3,$4,'shopping','food','rider_assigned',100,100,0,'merchant')",
       [id(37),id(11),id(22),id(5)]
