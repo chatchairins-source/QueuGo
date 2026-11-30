@@ -27,6 +27,7 @@ All RPCs are SECURITY DEFINER with a fixed search path, authenticated-only execu
 ## Pricing and GP
 
 - Normal merchant assignment does not change delivery_fee, total_amount, POS storefront pricing, gp_rate, or gp_amount.
+- Shop-managed assignment requires every order to carry its own 10% GP snapshot (`gp_rate=10`, `gp_amount=round(subtotal*10/110,2)`, matching the existing `orders_set_gp()` formula). A batch never aggregates GP; a non-10% snapshot is rejected before assignment.
 - Store-funded free delivery is accepted only before payment settlement and only while any existing payment row is still `pending`. It sets the customer delivery fee to zero, subtracts only that fee from the order total and pending payment amount, preserves the original per-order Rider payout in rider_delivery_payout, and records the subsidy on that order. The migration pins the reviewed cash order/payment/delivery guard definitions and fails closed if their source hashes have drifted.
 - The subsidy is an order snapshot, not a settlement/ledger entry. No real financial settlement is implemented or executed.
 - The existing orders_set_gp() trigger remains authoritative. Assignment does not change subtotal, gp_rate, or gp_amount; each order retains its own GP snapshot and the batch receipt prevents duplicate assignment side effects.
