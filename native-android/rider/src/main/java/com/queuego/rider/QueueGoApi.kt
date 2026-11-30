@@ -1967,16 +1967,18 @@ class QueueGoApi {
 
         val membershipRows = requestArray(
             "GET",
-            "/rest/v1/shop_rider_memberships?select=shop_id&status=eq.accepted&rider_id=eq." + enc(riderId),
+            "/rest/v1/shop_rider_memberships?select=shop_id,status&status=in.(accepted,revoked)&rider_id=eq." + enc(riderId),
             token
         )
-        val shopIds = buildList {
+        val membershipEntries = buildList {
             for (index in 0 until membershipRows.length()) {
-                val id = membershipRows.optJSONObject(index)?.optString("shop_id")
-                    ?.takeIf { it.isNotBlank() && it != "null" } ?: continue
-                add(id)
+                val row = membershipRows.optJSONObject(index) ?: continue
+                val id = row.optString("shop_id").takeIf { it.isNotBlank() && it != "null" } ?: continue
+                add(id to row.optString("status"))
             }
-        }.distinct()
+        }
+        val shopIds = membershipEntries.map { it.first }.distinct()
+        val activeShopIds = membershipEntries.filter { it.second == "accepted" }.map { it.first }.distinct()
         val shopNames = if (shopIds.isEmpty()) emptyMap() else {
             val rows = requestArray(
                 "GET",
@@ -1992,14 +1994,18 @@ class QueueGoApi {
                 }
             }
         }
-        val orderRows = requestArray(
-            "GET",
-            "/rest/v1/orders?select=id,order_number,status,delivery_address,rider_delivery_payout,shop_id,rider_assigned_at" +
-                "&delivery_assignment_source=eq.merchant&rider_id=eq." + enc(riderId) +
-                "&status=in.(rider_assigned,preparing,ready,assigned,picked_up,in_progress)" +
-                "&order=created_at.asc&limit=100",
-            token
-        )
+        val orderRows = JSONArray()
+        val orderPath = "/rest/v1/orders?select=id,order_number,status,delivery_address,rider_delivery_payout,shop_id,rider_assigned_at" +
+            "&delivery_assignment_source=eq.merchant&rider_id=eq." + enc(riderId) +
+            "&status=in.(rider_assigned,preparing,ready,assigned,picked_up,in_progress)" +
+            "&order=created_at.asc,id.asc"
+        var offset = 0
+        while (true) {
+            val page = requestArray("GET", "$orderPath&limit=100&offset=$offset", token)
+            for (index in 0 until page.length()) orderRows.put(page.get(index))
+            if (page.length() < 100) break
+            offset += 100
+        }
         val orders = buildList {
             for (index in 0 until orderRows.length()) {
                 val row = orderRows.optJSONObject(index) ?: continue
@@ -2018,7 +2024,7 @@ class QueueGoApi {
         }
         RiderShopDeliveryState(
             invites = invites,
-            shops = shopIds.mapNotNull { shopNames[it] }.distinct(),
+            shops = activeShopIds.mapNotNull { shopNames[it] }.distinct(),
             orders = orders
         )
     }
