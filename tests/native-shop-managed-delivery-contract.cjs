@@ -8,6 +8,7 @@ const merchant = read('native-android/merchant/src/main/java/com/queuego/merchan
 const merchantApp = read('native-android/merchant/src/main/java/com/queuego/merchant/QueueGoMerchantApp.kt');
 const riderApi = read('native-android/rider/src/main/java/com/queuego/rider/QueueGoApi.kt');
 const riderUi = read('native-android/rider/src/main/java/com/queuego/rider/RiderShopDelivery.kt');
+const riderLaundryUi = read('native-android/rider/src/main/java/com/queuego/rider/RiderLaundryUi.kt');
 const riderProfile = read('native-android/rider/src/main/java/com/queuego/rider/RiderProfileScreen.kt');
 
 assert(migration.includes('create table if not exists public.shop_rider_memberships'), 'one canonical shop/Rider membership table must exist');
@@ -62,6 +63,7 @@ assert(merchant.includes('offset=$offset'), 'Native Merchant must paginate unass
 assert(!merchant.includes('selectedOrderIds.intersect(selectableIds).take(20)') && !merchant.includes('selectedOrderIds.size >= (state?.batchLimit'), 'Native Merchant must not impose a 20-order selection cap');
 assert(merchant.includes('gpAmount') && merchant.includes('subtotal * 10.0 / 110.0'), 'Merchant UI must display the existing per-order GP snapshot');
 assert(!merchant.includes('subtotal * 0.10'), 'do not recompute GP as 10% of subtotal');
+assert(merchant.includes('lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED)'), 'Merchant shop-delivery polling must pause when the app is backgrounded');
 assert(merchant.includes('shop.deliveryEnabled'), 'existing POS Delivery opt-in remains authoritative');
 assert(merchant.includes('paymentCanBeRepriced'), 'free delivery is limited to unsettled orders');
 assert(/storeFundedFreeDelivery by remember\(auth\.user\.id, shop\.id\) \{ mutableStateOf\(false\) \}/.test(merchant), 'store-funded free delivery must require explicit merchant opt-in by default');
@@ -81,6 +83,8 @@ assert(riderUi.includes('onInviteAction') && riderUi.includes('order.shopName'),
 assert(riderUi.includes('เปิดหน้าจัดส่ง Queue Rider'), 'assigned work must reuse existing Queue Rider navigation');
 assert(riderProfile.includes('RiderShopDeliverySection('), 'Rider profile must render the existing-app delivery section');
 assert(riderProfile.includes('lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED)'), 'Rider shop delivery polling must pause when the app is backgrounded');
+assert(riderUi.includes('RiderInviteCards(') && riderLaundryUi.includes('RiderInviteCards('), 'Laundry and shop-managed delivery must share one Queue Rider invitation UI component');
+assert(riderLaundryUi.includes('RiderLaundryInvites(') && riderLaundryUi.includes('RiderInviteCardModel'), 'existing Laundry invitations must delegate to the shared invitation component');
 
 for (const source of [merchant, merchantApp, riderApi, riderUi, riderProfile]) {
   assert(!/WebView/i.test(source), 'Native feature must not introduce WebView');
