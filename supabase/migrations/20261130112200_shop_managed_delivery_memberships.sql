@@ -26,7 +26,8 @@ begin
   end if;
   if not exists (select 1 from pg_policies where schemaname='public' and tablename='order_items' and policyname='order_items_shop_select')
      or not exists (select 1 from pg_policies where schemaname='public' and tablename='deliveries' and policyname='deliveries_shop_select')
-     or not exists (select 1 from pg_policies where schemaname='public' and tablename='payments' and policyname='payments_shop_select') then
+     or not exists (select 1 from pg_policies where schemaname='public' and tablename='payments' and policyname='payments_shop_select')
+     or not exists (select 1 from pg_policies where schemaname='public' and tablename='orders' and policyname='orders_rider_select') then
     raise exception 'existing shop order-detail RLS policies are required';
   end if;
   if not exists (
@@ -43,6 +44,37 @@ begin
   end if;
 end
 $preflight$;
+
+-- The live cash guards are source-locked: fail closed if Production has drifted
+-- from the reviewed 2026-11-21 snapshots. Payment guard retains its existing
+-- pending-payment merchant_order_edit path; delivery guard is extended narrowly.
+do $cash_guard_preflight$
+begin
+  if to_regprocedure('public.queuego_guard_cash_order()') is null
+     or to_regprocedure('public.queuego_guard_cash_payment()') is null
+     or to_regprocedure('public.queuego_guard_cash_delivery()') is null then
+    raise exception 'QueueGo cash order/payment/delivery guards are required';
+  end if;
+  if md5(pg_get_functiondef('public.queuego_guard_cash_order()'::regprocedure))
+       <> 'faec72ee314f12ef37a2c72005c44bc0'
+     or md5(pg_get_functiondef('public.queuego_guard_cash_payment()'::regprocedure))
+       <> 'cd73f6eec0a50bb8fd02fa2684ed685d'
+     or md5(pg_get_functiondef('public.queuego_guard_cash_delivery()'::regprocedure))
+       <> '034a0abb8a4743ae46325d1923022126' then
+    raise exception 'QueueGo cash guard source drift; reconcile before shop-managed delivery';
+  end if;
+  if to_regprocedure('public.queuego_rule_numeric(text,numeric,timestamptz)') is null then
+    raise exception 'QueueGo platform numeric rule helper is required';
+  end if;
+  if not exists (
+    select 1 from pg_policies
+    where schemaname='public' and tablename='orders' and policyname='orders_rider_select'
+  ) then
+    raise exception 'existing Rider order RLS policy is required';
+  end if;
+end
+$cash_guard_preflight$;
+
 
 alter table public.orders
   add column if not exists delivery_assignment_source text not null default 'central',
@@ -97,6 +129,521 @@ create table if not exists public.shop_rider_memberships (
   check (revoked_at is null or status='revoked')
 );
 
+
+-- Extend the exact reviewed cash guards without weakening their other paths.
+-- The new branch is callable only from the ownership-checked shop RPC.
+CREATE OR REPLACE FUNCTION public.queuego_guard_cash_order()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare v_role text;v_own_rider uuid;
+begin
+  if old.fulfillment_vertical='ride' and current_setting('queuego.ride_action',true)='rpc' then return new; end if;
+  if not exists(select 1 from public.queuego_cash_order_locks where order_id=old.id) then
+    return new;
+  end if;
+
+  if current_setting('queuego.market_recalc',true)='on'
+     and old.market_order_id is not null
+     and new.market_order_id=old.market_order_id then
+    return new;
+  end if;
+
+  v_role:=public.get_my_role();
+
+  if current_setting('queuego.merchant_order_edit',true)='on'
+     and v_role='shop'
+     and new.id=old.id
+     and new.status=old.status
+     and new.rider_id is not distinct from old.rider_id
+     and new.customer_id is not distinct from old.customer_id
+     and new.shop_id is not distinct from old.shop_id
+     and new.delivery_fee is not distinct from old.delivery_fee
+     and new.market_order_id is null
+     and old.market_order_id is null then
+    return new;
+  end if;
+
+
+  if current_setting('queuego.shop_managed_delivery',true)='rpc'
+     and v_role='shop' then
+    if old.market_order_id is null
+       and new.market_order_id is null
+       and old.route_bundle_id is null
+       and new.route_bundle_id is null
+       and old.delivery_assignment_source='central'
+       and new.delivery_assignment_source='merchant'
+       and old.merchant_delivery_funded=false
+       and coalesce(old.merchant_delivery_subsidy_amount,0)=0
+       and old.rider_id is null
+       and new.rider_id is not null
+       and old.status='searching_rider'
+       and new.status='rider_assigned'
+       and lower(coalesce(old.order_type,''))='shopping'
+       and lower(coalesce(old.fulfillment_vertical,'')) in ('food','grocery')
+       and old.sales_channel='QUEUEGO_DELIVERY'
+       and new.order_number is not distinct from old.order_number
+       and new.customer_id is not distinct from old.customer_id
+       and new.shop_id is not distinct from old.shop_id
+       and new.order_type is not distinct from old.order_type
+       and new.fulfillment_vertical is not distinct from old.fulfillment_vertical
+       and new.sales_channel is not distinct from old.sales_channel
+       and new.subtotal is not distinct from old.subtotal
+       and new.gp_rate is not distinct from old.gp_rate
+       and new.gp_amount is not distinct from old.gp_amount
+       and new.pickup_address is not distinct from old.pickup_address
+       and new.pickup_latitude is not distinct from old.pickup_latitude
+       and new.pickup_longitude is not distinct from old.pickup_longitude
+       and new.delivery_address is not distinct from old.delivery_address
+       and new.delivery_latitude is not distinct from old.delivery_latitude
+       and new.delivery_longitude is not distinct from old.delivery_longitude
+       and new.created_by is not distinct from old.created_by
+       and new.payment_status is not distinct from old.payment_status
+       and new.route_bundle_sequence is not distinct from old.route_bundle_sequence
+       and new.bundle_original_delivery_fee is not distinct from old.bundle_original_delivery_fee
+       and new.bundle_customer_savings is not distinct from old.bundle_customer_savings
+       and new.bundle_rider_extra_fee is not distinct from old.bundle_rider_extra_fee
+       and new.bundle_detour_km is not distinct from old.bundle_detour_km
+       and new.bundle_added_minutes is not distinct from old.bundle_added_minutes
+       and new.bundle_route_sequence is not distinct from old.bundle_route_sequence
+       and new.rider_assigned_at is not null
+       and new.merchant_accepted_at is not null
+       and new.note is not distinct from (
+         '__QT_ORDER_STATUS__=rider_assigned'||E'\\n'||
+         regexp_replace(coalesce(old.note,''),E'^__QT_ORDER_STATUS__=[^\\n]*\\n?','','g')
+       )
+       and exists (
+         select 1
+         from public.shop_profiles sp
+         join public.users su on su.id=sp.user_id
+         where sp.id=old.shop_id
+           and sp.user_id=public.get_my_user_id()
+           and sp.status='active' and sp.archived_at is null
+           and su.role='shop' and su.status='active'
+       )
+       and exists (
+         select 1
+         from public.rider_profiles rp
+         join public.users ru on ru.id=rp.user_id
+         where rp.id=new.rider_id
+           and rp.status='active'
+           and ru.role='rider' and ru.status='active'
+       )
+       and exists (
+         select 1 from public.shop_rider_memberships m
+         where m.shop_id=old.shop_id
+           and m.rider_id=new.rider_id
+           and m.status='accepted'
+       )
+       and (
+         (
+           new.merchant_delivery_funded=false
+           and new.merchant_delivery_subsidy_amount=0
+           and new.delivery_fee is not distinct from old.delivery_fee
+           and new.total_amount is not distinct from old.total_amount
+           and new.rider_delivery_payout is not distinct from old.rider_delivery_payout
+         )
+         or
+         (
+           new.merchant_delivery_funded=true
+           and lower(coalesce(old.payment_status,'')) in ('','unpaid','pending','created','awaiting_payment')
+           and new.delivery_fee=0
+           and new.total_amount=greatest(coalesce(old.total_amount,0)-coalesce(old.delivery_fee,0),0)
+           and new.rider_delivery_payout=greatest(coalesce(old.rider_delivery_payout,old.delivery_fee,0),0)
+           and new.merchant_delivery_subsidy_amount=greatest(coalesce(old.rider_delivery_payout,old.delivery_fee,0),0)
+           and not exists (
+             select 1 from public.payments p
+             where p.order_id=old.id
+               and lower(coalesce(p.status,''))<>'pending'
+           )
+         )
+       ) then
+      return new;
+    end if;
+    raise exception 'shop-managed delivery order assignment rejected';
+  end if;
+
+  if v_role='admin' then return new; end if;
+
+  if current_setting('queuego.route_bundle_reprice',true)='on'
+     and v_role='rider'
+     and old.market_order_id is null
+     and new.market_order_id is null then
+    select id into v_own_rider
+    from public.rider_profiles
+    where user_id=public.get_my_user_id();
+
+    if v_own_rider is not null
+       and new.order_number is not distinct from old.order_number
+       and new.customer_id is not distinct from old.customer_id
+       and new.shop_id is not distinct from old.shop_id
+       and new.order_type is not distinct from old.order_type
+       and new.subtotal is not distinct from old.subtotal
+       and new.gp_rate is not distinct from old.gp_rate
+       and new.gp_amount is not distinct from old.gp_amount
+       and new.pickup_address is not distinct from old.pickup_address
+       and new.pickup_latitude is not distinct from old.pickup_latitude
+       and new.pickup_longitude is not distinct from old.pickup_longitude
+       and new.delivery_address is not distinct from old.delivery_address
+       and new.delivery_latitude is not distinct from old.delivery_latitude
+       and new.delivery_longitude is not distinct from old.delivery_longitude
+       and new.created_by is not distinct from old.created_by
+       and (
+         (
+           old.status='searching_rider' and old.rider_id is null
+           and new.status='rider_assigned' and new.rider_id=v_own_rider
+           and new.delivery_fee<=old.delivery_fee
+           and new.total_amount=old.total_amount-old.delivery_fee+new.delivery_fee
+           and new.route_bundle_id is not null
+           and new.route_bundle_sequence>1
+           and new.bundle_original_delivery_fee=old.delivery_fee
+           and new.bundle_customer_savings=old.delivery_fee-new.delivery_fee
+           and new.bundle_rider_extra_fee=new.delivery_fee
+         )
+         or
+         (
+           old.rider_id=v_own_rider and new.rider_id=old.rider_id
+           and new.status=old.status
+           and new.delivery_fee=old.delivery_fee
+           and new.total_amount=old.total_amount
+           and old.route_bundle_id is null
+           and new.route_bundle_id is not null
+           and new.route_bundle_sequence=1
+           and new.bundle_customer_savings=0
+           and new.bundle_rider_extra_fee=0
+         )
+       ) then
+      return new;
+    end if;
+  end if;
+
+  if new.order_number is distinct from old.order_number
+     or new.customer_id is distinct from old.customer_id
+     or new.shop_id is distinct from old.shop_id
+     or new.order_type is distinct from old.order_type
+     or new.subtotal is distinct from old.subtotal
+     or new.delivery_fee is distinct from old.delivery_fee
+     or new.total_amount is distinct from old.total_amount
+     or new.gp_rate is distinct from old.gp_rate
+     or new.gp_amount is distinct from old.gp_amount
+     or new.pickup_address is distinct from old.pickup_address
+     or new.pickup_latitude is distinct from old.pickup_latitude
+     or new.pickup_longitude is distinct from old.pickup_longitude
+     or new.delivery_address is distinct from old.delivery_address
+     or new.delivery_latitude is distinct from old.delivery_latitude
+     or new.delivery_longitude is distinct from old.delivery_longitude
+     or new.created_by is distinct from old.created_by
+     or new.route_bundle_id is distinct from old.route_bundle_id
+     or new.route_bundle_sequence is distinct from old.route_bundle_sequence
+     or new.bundle_original_delivery_fee is distinct from old.bundle_original_delivery_fee
+     or new.bundle_customer_savings is distinct from old.bundle_customer_savings
+     or new.bundle_rider_extra_fee is distinct from old.bundle_rider_extra_fee
+     or new.bundle_detour_km is distinct from old.bundle_detour_km
+     or new.bundle_added_minutes is distinct from old.bundle_added_minutes
+     or new.bundle_route_sequence is distinct from old.bundle_route_sequence then
+    raise exception 'order financial details are locked';
+  end if;
+
+  if new.rider_id is distinct from old.rider_id
+     and not (
+       v_role='rider'
+       and old.rider_id is null
+       and (
+         (old.status='searching_rider' and new.status='rider_assigned')
+         or (old.status='ready' and new.status='assigned')
+       )
+       and new.rider_id in(
+         select id from public.rider_profiles
+         where user_id=public.get_my_user_id()
+       )
+     ) then
+    raise exception 'rider assignment is locked';
+  end if;
+
+  if new.status is distinct from old.status then
+    if v_role='customer' then
+      if not (
+        old.status in('pending','searching_rider')
+        and new.status='cancelled'
+        and old.rider_id is null
+      ) then
+        raise exception 'customer cannot change order status';
+      end if;
+    elsif v_role='shop' then
+      if not (
+        (old.status,new.status) in(
+          ('pending','searching_rider'),
+          ('rider_assigned','preparing'),
+          ('preparing','ready'),
+          ('pending','accepted'),
+          ('accepted','preparing')
+        )
+        or (
+          new.status='cancelled'
+          and old.status in(
+            'pending','accepted','searching_rider',
+            'rider_assigned','preparing','ready','assigned'
+          )
+        )
+      ) then
+        raise exception 'invalid shop order transition';
+      end if;
+    elsif v_role='rider' then
+      if not (
+        (old.status,new.status) in(
+          ('searching_rider','rider_assigned'),
+          ('ready','picked_up'),
+          ('picked_up','in_progress'),
+          ('in_progress','completed'),
+          ('ready','assigned'),
+          ('assigned','picked_up')
+        )
+        and (
+          old.rider_id=new.rider_id
+          or (old.rider_id is null and new.rider_id is not null)
+        )
+      ) then
+        raise exception 'invalid rider order transition';
+      end if;
+    else
+      raise exception 'order status change forbidden';
+    end if;
+  end if;
+
+  return new;
+end
+$function$
+
+CREATE OR REPLACE FUNCTION public.queuego_guard_cash_delivery()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare v_order uuid;v_src public.orders%rowtype;v_role text;
+begin
+ v_order:=case when tg_op='DELETE' then old.order_id else new.order_id end;
+
+ if current_setting('queuego.ride_reprice',true)='on'
+   and tg_op='UPDATE'
+   and new.order_id is not distinct from old.order_id
+   and new.rider_id is not distinct from old.rider_id
+   and new.status is not distinct from old.status
+   and new.distance_km is not distinct from old.distance_km
+   and new.pickup_address is not distinct from old.pickup_address
+   and new.pickup_latitude is not distinct from old.pickup_latitude
+   and new.pickup_longitude is not distinct from old.pickup_longitude
+   and new.delivery_address is not distinct from old.delivery_address
+   and new.delivery_latitude is not distinct from old.delivery_latitude
+   and new.delivery_longitude is not distinct from old.delivery_longitude
+   and new.delivery_fee=round(old.delivery_fee,0)
+   and exists(
+     select 1 from public.orders o
+     where o.id=old.order_id
+       and o.fulfillment_vertical='ride'
+       and o.delivery_fee=new.delivery_fee
+   )
+ then return new; end if;
+
+ v_role:=public.get_my_role();
+ if v_role='admin' then return case when tg_op='DELETE' then old else new end; end if;
+ if not exists(select 1 from public.queuego_cash_order_locks where order_id=v_order) then
+   return case when tg_op='DELETE' then old else new end;
+ end if;
+
+ if tg_op='INSERT' then
+   if current_setting('queuego.v22_transition',true) is distinct from 'rpc' then raise exception 'cash delivery is locked'; end if;
+   select * into v_src from public.orders where id=new.order_id;
+   if not found or new.rider_id is not null or new.status<>'pending'
+      or new.delivery_fee is distinct from v_src.delivery_fee
+      or new.pickup_address is distinct from v_src.pickup_address
+      or new.pickup_latitude is distinct from v_src.pickup_latitude
+      or new.pickup_longitude is distinct from v_src.pickup_longitude
+      or new.delivery_address is distinct from v_src.delivery_address
+      or new.delivery_latitude is distinct from v_src.delivery_latitude
+      or new.delivery_longitude is distinct from v_src.delivery_longitude
+   then raise exception 'invalid server delivery insert'; end if;
+   return new;
+ end if;
+
+ if tg_op='DELETE' then raise exception 'cash delivery is locked'; end if;
+
+ if current_setting('queuego.route_bundle_reprice',true)='on' and v_role='rider'
+   and new.order_id is not distinct from old.order_id
+   and new.distance_km is not distinct from old.distance_km
+   and new.pickup_address is not distinct from old.pickup_address
+   and new.pickup_latitude is not distinct from old.pickup_latitude
+   and new.pickup_longitude is not distinct from old.pickup_longitude
+   and new.delivery_address is not distinct from old.delivery_address
+   and new.delivery_latitude is not distinct from old.delivery_latitude
+   and new.delivery_longitude is not distinct from old.delivery_longitude
+   and new.delivery_fee<=old.delivery_fee
+   and exists(
+     select 1 from public.orders o
+     join public.rider_profiles r on r.id=o.rider_id
+     where o.id=old.order_id and o.route_bundle_id is not null
+       and r.user_id=public.get_my_user_id()
+       and new.rider_id=o.rider_id
+       and new.delivery_fee=o.delivery_fee
+   )
+ then return new; end if;
+
+
+ if current_setting('queuego.shop_managed_delivery',true)='rpc'
+   and v_role='shop'
+   and tg_op='UPDATE'
+   and old.status='pending'
+   and old.rider_id is null
+   and new.status='assigned'
+   and new.rider_id is not null
+   and new.order_id is not distinct from old.order_id
+   and new.distance_km is not distinct from old.distance_km
+   and new.pickup_address is not distinct from old.pickup_address
+   and new.pickup_latitude is not distinct from old.pickup_latitude
+   and new.pickup_longitude is not distinct from old.pickup_longitude
+   and new.delivery_address is not distinct from old.delivery_address
+   and new.delivery_latitude is not distinct from old.delivery_latitude
+   and new.delivery_longitude is not distinct from old.delivery_longitude
+   and new.note is not distinct from old.note
+   and exists (
+     select 1
+     from public.orders o
+     join public.shop_profiles sp on sp.id=o.shop_id
+     join public.users su on su.id=sp.user_id
+     join public.rider_profiles rp on rp.id=o.rider_id
+     join public.users ru on ru.id=rp.user_id
+     join public.shop_rider_memberships m on m.shop_id=o.shop_id and m.rider_id=o.rider_id
+     where o.id=new.order_id
+       and o.delivery_assignment_source='merchant'
+       and o.status='rider_assigned'
+       and o.rider_id=new.rider_id
+       and o.delivery_fee=new.delivery_fee
+       and sp.user_id=public.get_my_user_id()
+       and sp.status='active' and sp.archived_at is null
+       and su.role='shop' and su.status='active'
+       and rp.status='active'
+       and ru.role='rider' and ru.status='active'
+       and m.status='accepted'
+   )
+ then return new; end if;
+
+ if new.order_id is distinct from old.order_id
+ or new.delivery_fee is distinct from old.delivery_fee
+ or new.distance_km is distinct from old.distance_km
+ or new.pickup_address is distinct from old.pickup_address
+ or new.pickup_latitude is distinct from old.pickup_latitude
+ or new.pickup_longitude is distinct from old.pickup_longitude
+ or new.delivery_address is distinct from old.delivery_address
+ or new.delivery_latitude is distinct from old.delivery_latitude
+ or new.delivery_longitude is distinct from old.delivery_longitude
+ then raise exception 'cash delivery amount and location are locked'; end if;
+
+ return new;
+end
+$function$;
+
+CREATE OR REPLACE FUNCTION public.queuego_guard_cash_payment()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare v_order uuid;v_role text;
+begin
+  v_order:=case when tg_op='DELETE' then old.order_id else new.order_id end;
+  if not exists(select 1 from public.queuego_cash_order_locks where order_id=v_order) then
+    return case when tg_op='DELETE' then old else new end;
+  end if;
+
+  if current_setting('queuego.ride_reprice',true)='on'
+     and tg_op='UPDATE'
+     and new.order_id is not distinct from old.order_id
+     and new.payer_id is not distinct from old.payer_id
+     and new.payment_method is not distinct from old.payment_method
+     and new.status is not distinct from old.status
+     and old.status='pending'
+     and new.amount=round(old.amount,0)
+     and exists(
+       select 1 from public.orders o
+       where o.id=old.order_id
+         and o.fulfillment_vertical='ride'
+         and o.total_amount=new.amount
+     )
+  then return new; end if;
+
+  v_role:=public.get_my_role();
+
+  if current_setting('queuego.merchant_order_edit',true)='on'
+     and v_role='shop'
+     and tg_op='UPDATE'
+     and new.order_id is not distinct from old.order_id
+     and new.payer_id is not distinct from old.payer_id
+     and new.payment_method is not distinct from old.payment_method
+     and new.status is not distinct from old.status
+     and old.status='pending' then
+    return new;
+  end if;
+
+  if v_role='admin' then
+    return case when tg_op='DELETE' then old else new end;
+  end if;
+
+  if current_setting('queuego.route_bundle_reprice',true)='on'
+     and v_role='rider' and tg_op='UPDATE'
+     and new.order_id is not distinct from old.order_id
+     and new.payer_id is not distinct from old.payer_id
+     and new.payment_method is not distinct from old.payment_method
+     and new.status is not distinct from old.status
+     and old.status='pending'
+     and new.amount<=old.amount
+     and exists(
+       select 1 from public.orders o
+       join public.rider_profiles r on r.id=o.rider_id
+       where o.id=old.order_id and o.route_bundle_id is not null
+         and r.user_id=public.get_my_user_id()
+         and new.amount=o.total_amount
+     ) then
+    return new;
+  end if;
+
+  if tg_op<>'UPDATE' then raise exception 'cash payment is locked'; end if;
+
+  if new.order_id is distinct from old.order_id
+     or new.payer_id is distinct from old.payer_id
+     or new.amount is distinct from old.amount
+     or new.payment_method is distinct from old.payment_method then
+    raise exception 'cash payment amount is locked';
+  end if;
+
+  if not (
+    (v_role='rider' and old.status='pending' and new.status='paid'
+      and exists(
+        select 1 from public.orders o
+        join public.rider_profiles r on r.id=o.rider_id
+        where o.id=old.order_id and o.status='completed'
+          and r.user_id=public.get_my_user_id()
+      ))
+    or
+    (old.status='pending' and new.status='cancelled' and exists(
+      select 1 from public.orders o
+      left join public.shop_profiles s on s.id=o.shop_id
+      where o.id=old.order_id and o.status='cancelled'
+        and (
+          (v_role='customer' and o.customer_id=public.get_my_user_id())
+          or
+          (v_role='shop' and s.user_id=public.get_my_user_id())
+        )
+    ))
+  ) then
+    raise exception 'cash payment status change forbidden';
+  end if;
+
+  return new;
+end
+$function$;
+
 create index if not exists shop_rider_memberships_rider_status_idx
   on public.shop_rider_memberships(rider_id,status,updated_at desc);
 create index if not exists shop_rider_memberships_shop_status_idx
@@ -130,22 +677,20 @@ grant select on public.shop_rider_memberships to authenticated;
 -- profile and an existing shop membership row (including revoked rows so an
 -- already-assigned delivery can be completed safely).
 alter table public.orders enable row level security;
-drop policy if exists shop_managed_rider_assigned_orders_select on public.orders;
-create policy shop_managed_rider_assigned_orders_select
-  on public.orders
-  for select to authenticated
+alter policy orders_rider_select on public.orders
   using (
-    public.get_my_role()='rider'
-    and delivery_assignment_source='merchant'
-    and rider_id in (
+    rider_id in (
       select rp.id from public.rider_profiles rp
       where rp.user_id=public.get_my_user_id()
         and rp.status='active'
     )
-    and exists (
-      select 1 from public.shop_rider_memberships m
-      where m.shop_id=orders.shop_id
-        and m.rider_id=orders.rider_id
+    and (
+      delivery_assignment_source is distinct from 'merchant'
+      or exists (
+        select 1 from public.shop_rider_memberships m
+        where m.shop_id=orders.shop_id
+          and m.rider_id=orders.rider_id
+      )
     )
   );
 
@@ -169,6 +714,8 @@ as $function$
       and o.sales_channel='QUEUEGO_DELIVERY'
       and o.fulfillment_vertical in ('food','grocery')
       and o.delivery_assignment_source='central'
+      and o.market_order_id is null
+      and o.route_bundle_id is null
       and o.status='searching_rider'
       and o.rider_id is null
       and exists (
@@ -190,6 +737,27 @@ drop policy if exists shop_managed_unassigned_delivery_orders_select on public.o
 create policy shop_managed_unassigned_delivery_orders_select
   on public.orders for select to authenticated
   using (qg_private.shop_can_view_unassigned_delivery(id));
+
+
+-- Detail rows follow the same narrowly-scoped unassigned order predicate.
+-- Existing shop/Rider/central policies remain additive and unchanged.
+alter table public.order_items enable row level security;
+drop policy if exists shop_managed_unassigned_delivery_items_select on public.order_items;
+create policy shop_managed_unassigned_delivery_items_select
+  on public.order_items for select to authenticated
+  using (qg_private.shop_can_view_unassigned_delivery(order_id));
+
+alter table public.deliveries enable row level security;
+drop policy if exists shop_managed_unassigned_delivery_deliveries_select on public.deliveries;
+create policy shop_managed_unassigned_delivery_deliveries_select
+  on public.deliveries for select to authenticated
+  using (qg_private.shop_can_view_unassigned_delivery(order_id));
+
+alter table public.payments enable row level security;
+drop policy if exists shop_managed_unassigned_delivery_payments_select on public.payments;
+create policy shop_managed_unassigned_delivery_payments_select
+  on public.payments for select to authenticated
+  using (qg_private.shop_can_view_unassigned_delivery(order_id));
 
 comment on table public.shop_rider_memberships is
   'One shop/rider relationship. Pending is an invitation; accepted grants future merchant assignment; revoked blocks future assignment but does not strand already assigned orders.';
@@ -601,6 +1169,8 @@ declare
   v_new_total numeric;
   v_subsidy numeric;
   v_note text;
+  v_batch_limit integer;
+  v_active_limit integer;
 begin
   select u.id,sp.id,sp.shop_name into v_user,v_shop_id,v_shop_name
   from public.users u
@@ -618,8 +1188,11 @@ begin
   if coalesce(p_store_funded_free_delivery,false) is distinct from p_store_funded_free_delivery then
     raise exception 'invalid store-funded delivery flag';
   end if;
-  if cardinality(p_order_ids)<1 or cardinality(p_order_ids)>20 then
-    raise exception 'batch must contain 1 to 20 orders';
+  v_batch_limit:=greatest(1,least(500,coalesce(public.queuego_rule_numeric('merchant_rider.max_batch_orders',100,now()),100)::integer));
+  v_active_limit:=greatest(1,least(500,coalesce(public.queuego_rule_numeric('merchant_rider.max_active_orders',100,now()),100)::integer));
+
+  if cardinality(p_order_ids)<1 or cardinality(p_order_ids)>v_batch_limit then
+    raise exception 'batch exceeds configured limit';
   end if;
 
   select array_agg(x order by x)
@@ -688,12 +1261,13 @@ begin
   if v_active_other then
     raise exception 'Rider has active work outside this shop-managed queue';
   end if;
-  if v_active_count+cardinality(v_order_ids)>20 then
-    raise exception 'Rider shop-managed queue is limited to 20 active orders';
+  if v_active_count+cardinality(v_order_ids)>v_active_limit then
+    raise exception 'Rider shop-managed queue exceeds configured active-order limit';
   end if;
 
   perform set_config('queuego.v22_transition','rpc',true);
   perform set_config('queuego.shop_managed_delivery','rpc',true);
+  perform set_config('queuego.merchant_order_edit','on',true);
 
   for v_order in
     select o.*
@@ -711,17 +1285,18 @@ begin
        or lower(coalesce(v_order.fulfillment_vertical,'')) not in ('food','grocery')
        or v_order.market_order_id is not null
        or v_order.route_bundle_id is not null
-       or lower(coalesce(v_order.sales_channel,''))='pos'
+       or v_order.sales_channel is distinct from 'QUEUEGO_DELIVERY'
        or v_order.status<>'searching_rider'
        or v_order.rider_id is not null then
       raise exception 'order is not eligible for shop-managed assignment';
     end if;
-    if exists(
+    if not exists(
       select 1 from public.deliveries d
       where d.order_id=v_order.id
-        and coalesce(d.status,'pending') not in ('pending','assigned')
+        and d.status='pending'
+        and d.rider_id is null
     ) then
-      raise exception 'delivery is no longer assignable';
+      raise exception 'pending delivery row required';
     end if;
 
     v_original_fee:=greatest(coalesce(v_order.delivery_fee,0),0);
@@ -741,10 +1316,9 @@ begin
       if exists(
         select 1 from public.payments p
         where p.order_id=v_order.id
-          and lower(coalesce(p.status,'')) not in
-            ('pending','unpaid','created','awaiting_payment')
+          and lower(coalesce(p.status,''))<>'pending'
       ) then
-        raise exception 'free delivery must be applied before payment is settled';
+        raise exception 'free delivery requires a pending payment row';
       end if;
 
       v_rider_payout:=greatest(coalesce(v_order.rider_delivery_payout,v_original_fee),0);
@@ -780,26 +1354,20 @@ begin
       update public.payments
       set amount=v_new_total,updated_at=now()
       where order_id=v_order.id
-        and lower(coalesce(status,'')) in ('pending','unpaid','created','awaiting_payment');
+        and lower(coalesce(status,''))='pending';
     end if;
 
-    insert into public.deliveries(
-      order_id,rider_id,status,
-      pickup_address,pickup_latitude,pickup_longitude,
-      delivery_address,delivery_latitude,delivery_longitude,
-      delivery_fee,note
-    ) values(
-      v_order.id,p_rider_id,'assigned',
-      v_order.pickup_address,v_order.pickup_latitude,v_order.pickup_longitude,
-      v_order.delivery_address,v_order.delivery_latitude,v_order.delivery_longitude,
-      v_new_fee,'Merchant-managed delivery'
-    )
-    on conflict(order_id) do update
-      set rider_id=excluded.rider_id,
-          status='assigned',
-          delivery_fee=excluded.delivery_fee,
-          note=excluded.note,
-          updated_at=now();
+    update public.deliveries
+    set rider_id=p_rider_id,
+        status='assigned',
+        delivery_fee=v_new_fee,
+        updated_at=now()
+    where order_id=v_order.id
+      and rider_id is null
+      and status='pending';
+    if not found then
+      raise exception 'pending delivery row required';
+    end if;
 
     insert into public.audit_logs(user_id,action,entity_type,entity_id,description,metadata)
     values(
