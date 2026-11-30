@@ -155,9 +155,10 @@ function fnSchema(source,schema,name){
     await db.exec(deliveryRlsMigration);
     await db.exec(membershipEpochMigration);
     ok(assignmentIdentityMigration.includes('new.shop_id is distinct from old.shop_id') &&
+       assignmentIdentityMigration.includes('new.customer_id is distinct from old.customer_id') &&
        assignmentIdentityMigration.includes('new.rider_id is distinct from old.rider_id') &&
-       assignmentIdentityMigration.includes('before update of shop_id,rider_id,delivery_assignment_source,rider_assigned_at,merchant_rider_membership_accepted_at'),
-       'assignment identity migration freezes shop and Rider ownership after merchant assignment');
+       assignmentIdentityMigration.includes('before update of shop_id,customer_id,rider_id,delivery_assignment_source,rider_assigned_at,merchant_rider_membership_accepted_at'),
+       'assignment identity migration freezes shop, customer and Rider ownership after merchant assignment');
     await db.exec(assignmentIdentityMigration);
 
     await db.query("insert into public.users(id,auth_user_id,name,phone,role,status) values($1,$2,'Rider Three','0810000003','rider','active')",[id(6),id(106)]);
@@ -568,6 +569,15 @@ function fnSchema(source,schema,name){
     ok(
       /merchant assignment fields are immutable after assignment/.test(String(riderRebindError?.message||'')),
       'Rider reassignment is rejected by the membership-epoch identity guard; actual error: '+String(riderRebindError?.message||'no error')
+    );
+    const customerRebindError=await db.query(
+      "update public.orders set customer_id=$1 where id=$2",
+      [id(6),id(9002)]
+    ).then(()=>null,error=>error);
+    ok(Boolean(customerRebindError),'a stale merchant assignment cannot be transferred to another customer');
+    ok(
+      /merchant assignment fields are immutable after assignment/.test(String(customerRebindError?.message||'')),
+      'customer reassignment is rejected by the membership-epoch identity guard; actual error: '+String(customerRebindError?.message||'no error')
     );
     const sourceReclassifyError=await db.query(
       "update public.orders set delivery_assignment_source='central',merchant_rider_membership_accepted_at=null where id=$1",
