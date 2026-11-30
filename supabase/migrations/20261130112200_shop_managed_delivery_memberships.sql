@@ -125,6 +125,7 @@ create table if not exists public.shop_rider_memberships (
   invited_by uuid references public.users(id) on delete set null,
   accepted_at timestamptz,
   revoked_at timestamptz,
+  last_revoked_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique(shop_id,rider_id),
@@ -692,6 +693,14 @@ alter policy orders_rider_select on public.orders
         select 1 from public.shop_rider_memberships m
         where m.shop_id=orders.shop_id
           and m.rider_id=orders.rider_id
+          and (
+            m.status='accepted'
+            or (
+              m.last_revoked_at is not null
+              and orders.rider_assigned_at is not null
+              and orders.rider_assigned_at<=m.last_revoked_at
+            )
+          )
       )
     )
   );
@@ -768,6 +777,8 @@ create policy shop_managed_unassigned_delivery_payments_select
   on public.payments for select to authenticated
   using (qg_private.shop_can_view_unassigned_delivery(order_id));
 
+comment on column public.shop_rider_memberships.last_revoked_at is
+  'Latest revocation boundary retained across reinvites so only pre-revocation assignments remain readable until the Rider accepts again.';
 comment on table public.shop_rider_memberships is
   'One shop/rider relationship. Pending is an invitation; accepted grants future merchant assignment; revoked blocks future assignment but does not strand already assigned orders.';
 comment on column public.orders.delivery_assignment_source is
@@ -1109,7 +1120,7 @@ begin
   end if;
 
   update public.shop_rider_memberships
-  set status='revoked',revoked_at=now(),updated_at=now()
+  set status='revoked',revoked_at=now(),last_revoked_at=now(),updated_at=now()
   where id=v_membership.id
   returning * into v_membership;
 
@@ -1380,7 +1391,7 @@ begin
     set rider_id=p_rider_id,
         status='rider_assigned',
         delivery_assignment_source='merchant',
-        rider_assigned_at=coalesce(rider_assigned_at,now()),
+        rider_assigned_at=now(),
         merchant_accepted_at=coalesce(merchant_accepted_at,now()),
         rider_delivery_payout=case when p_store_funded_free_delivery then v_rider_payout else rider_delivery_payout end,
         delivery_fee=v_new_fee,
