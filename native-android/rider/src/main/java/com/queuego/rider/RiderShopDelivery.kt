@@ -18,6 +18,34 @@ import androidx.compose.ui.unit.dp
 import com.queuego.shared.QgMuted
 import java.util.Locale
 
+internal data class RiderShopMembershipRow(
+    val shopId: String?,
+    val shopName: String?,
+    val status: String?
+)
+
+internal data class RiderShopMembership(
+    val shopId: String,
+    val shopName: String,
+    val status: String
+)
+
+/** Normalize the authenticated Rider roster without trusting malformed or unknown rows. */
+internal fun riderShopMembershipsFromRows(rows: List<RiderShopMembershipRow>): List<RiderShopMembership> {
+    val seenShopIds = mutableSetOf<String>()
+    val allowedStatuses = setOf("pending", "accepted", "rejected", "revoked")
+    return rows.mapNotNull { row ->
+        val shopId = row.shopId?.trim()?.takeIf { it.isNotEmpty() && it != "null" }
+            ?: return@mapNotNull null
+        val status = row.status?.trim()?.lowercase(Locale.US)
+            ?.takeIf { it in allowedStatuses }
+            ?: return@mapNotNull null
+        if (!seenShopIds.add(shopId)) return@mapNotNull null
+        val shopName = row.shopName?.trim()?.takeIf { it.isNotEmpty() && it != "null" } ?: "ร้านค้า"
+        RiderShopMembership(shopId = shopId, shopName = shopName, status = status)
+    }
+}
+
 internal data class RiderShopDeliveryInvite(
     val inviteId: String,
     val shopName: String,

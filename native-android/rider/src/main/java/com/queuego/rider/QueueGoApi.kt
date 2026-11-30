@@ -1968,16 +1968,22 @@ class QueueGoApi {
         // Shop names and all own membership states come from a narrow Rider-only RPC.
         // Do not broaden shop_profiles SELECT or expose other shops' profile columns to Riders.
         val membershipRows = rpc("qg_rider_shop_memberships", token, JSONObject()) as? JSONArray ?: JSONArray()
-        val membershipEntries = buildList {
-            for (index in 0 until membershipRows.length()) {
-                val row = membershipRows.optJSONObject(index) ?: continue
-                val id = row.optString("shop_id").takeIf { it.isNotBlank() && it != "null" } ?: continue
-                val name = row.optString("shop_name").takeIf { it.isNotBlank() && it != "null" } ?: "ร้านค้า"
-                add(Triple(id, row.optString("status"), name))
+        val membershipEntries = riderShopMembershipsFromRows(
+            buildList {
+                for (index in 0 until membershipRows.length()) {
+                    val row = membershipRows.optJSONObject(index) ?: continue
+                    add(
+                        RiderShopMembershipRow(
+                            shopId = row.optString("shop_id"),
+                            shopName = row.optString("shop_name"),
+                            status = row.optString("status")
+                        )
+                    )
+                }
             }
-        }
-        val activeShopIds = membershipEntries.filter { it.second == "accepted" }.map { it.first }.distinct()
-        val shopNames = membershipEntries.associate { it.first to it.third }
+        )
+        val activeShopIds = membershipEntries.filter { it.status == "accepted" }.map { it.shopId }.distinct()
+        val shopNames = membershipEntries.associate { it.shopId to it.shopName }
         val orderRows = JSONArray()
         val orderPath = "/rest/v1/orders?select=id,order_number,status,delivery_address,rider_delivery_payout,shop_id,rider_assigned_at" +
             "&delivery_assignment_source=eq.merchant&rider_id=eq." + enc(riderId) +
