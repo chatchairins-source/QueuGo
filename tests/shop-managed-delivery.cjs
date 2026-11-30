@@ -317,6 +317,7 @@ function fnSchema(source,schema,name){
     await db.exec('reset role');
     await db.query("select set_config('test.uid',$1,false)",[id(101)]);
     await db.exec('set role service_role');
+    await db.query("select set_config('queuego.v22_transition','test',false),set_config('queuego.shop_managed_delivery','',false),set_config('queuego.merchant_order_edit','',false)");
     await rejects(
       db.query("update public.orders set rider_id=$1,status='rider_assigned' where id=$2",[id(21),id(34)]),
       /order transition requires server RPC/,
