@@ -121,13 +121,27 @@ function fnSchema(source,schema,name){
       "grant update on public.orders,public.payments,public.deliveries to service_role;"
     );
 
-    const gpSnapshotMigration=read('supabase/migrations/20261201042500_queuego_delivery_gp_snapshot.sql');
-    ok(gpSnapshotMigration.includes("new.sales_channel='QUEUEGO_DELIVERY'") &&
-       gpSnapshotMigration.includes('effective_gp_rate_at') &&
-       gpSnapshotMigration.includes('gp_amount') &&
-       gpSnapshotMigration.includes('100+v_rate'),
-       'QueueGo Delivery snapshots effective GP per order without touching POS storefront orders');
-    await db.exec(gpSnapshotMigration);
+    // Model the already-deployed Production GP trigger, not a second QueueGo Delivery trigger.
+    // The existing orders_set_gp_trg owns GP snapshots for delivery, POS and passenger-ride rows.
+    const productionGpSource=read('supabase/migrations/20261017113000_passenger_ride_production_enable.sql');
+    const ordersSetGp=fn(productionGpSource,'orders_set_gp');
+    ok(ordersSetGp.includes("new.fulfillment_vertical='ride'") &&
+       ordersSetGp.includes('public.effective_gp_rate_at') &&
+       ordersSetGp.includes('old.gp_amount/old.subtotal'),
+       'the canonical Production orders_set_gp trigger preserves ride exclusion and historical GP proportions');
+    await db.exec("create or replace function public.effective_gp_rate_at(p_shop_profile_id uuid,p_at timestamptz default now()) returns numeric language sql stable security definer set search_path to 'public','pg_temp' as $ select 10::numeric $;");
+    await db.exec(ordersSetGp);
+    await db.exec("create trigger orders_set_gp_trg before insert or update on public.orders for each row execute function public.orders_set_gp();");
+    await db.exec("revoke all on function public.orders_set_gp() from public,anon,authenticated; grant execute on function public.orders_set_gp() to service_role;");
+    eq(await count("select count(*)::int n from pg_trigger where tgrelid='public.orders'::regclass and not tgisinternal and tgfoid='public.orders_set_gp()'::regprocedure"),1,
+      'exactly one canonical orders_set_gp trigger owns per-order GP snapshots');
+    eq(await count("select count(*)::int n from pg_trigger where tgrelid='public.orders'::regclass and not tgisinternal and tgname='qg_queuego_delivery_gp_snapshot'"),0,
+      'shop-managed delivery does not install a duplicate GP trigger');
+    const rideGp=(await db.query(
+      "insert into public.orders(id,order_type,fulfillment_vertical,subtotal) values($1,'shopping','ride',100) returning gp_rate::float8 gp_rate,gp_amount::float8 gp_amount",
+      [id(8999)]
+    )).rows[0];
+    eq(rideGp,{gp_rate:0,gp_amount:0},'existing GP trigger continues to exclude passenger rides');
 
     const transitionSource=read('QueueGo-Rider-Shop-Arrival-Notifications.sql');
     await db.exec(fn(transitionSource,'qg_v22_order_transition_guard'));
@@ -215,16 +229,22 @@ function fnSchema(source,schema,name){
     // Seed one historical order with an explicit non-10% GP snapshot.
     // Disable only the GP INSERT trigger for this synthetic fixture row; normal
     // order creation and all later UPDATE guards remain enabled and are exercised.
-    await db.exec("alter table public.orders disable trigger qg_queuego_delivery_gp_snapshot");
+    await db.exec("alter table public.orders disable trigger orders_set_gp_trg");
     await db.query(
       "insert into public.orders(id,order_number,shop_id,customer_id,order_type,fulfillment_vertical,status,payment_status,subtotal,total_amount,delivery_fee,pickup_address,pickup_latitude,pickup_longitude,delivery_address,delivery_latitude,delivery_longitude,sales_channel,gp_rate,gp_amount) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,15,103,$13,$14,103,'QUEUEGO_DELIVERY',$15,$16)",
       [id(9001),'QT-SM-GP',id(11),id(5),'shopping','food','searching_rider','unpaid',100,130,30,'Shop One','Customer GP',15.05,15,13.04]
     );
-    await db.exec("alter table public.orders enable trigger qg_queuego_delivery_gp_snapshot");
+    await db.exec("alter table public.orders enable trigger orders_set_gp_trg");
     const legacyGp=(await db.query(
       'select gp_rate::float8 gp_rate,gp_amount::float8 gp_amount from public.orders where id=$1',[id(9001)]
     )).rows[0];
     eq(legacyGp,{gp_rate:15,gp_amount:13.04},'legacy GP fixture preserves its explicit non-10% snapshot');
+    await db.query("update public.orders set subtotal=200,total_amount=230 where id=$1",[id(9001)]);
+    const legacyGpRescaled=(await db.query(
+      'select gp_rate::float8 gp_rate,gp_amount::float8 gp_amount from public.orders where id=$1',[id(9001)]
+    )).rows[0];
+    eq(legacyGpRescaled,{gp_rate:15,gp_amount:26.08},
+      'canonical orders_set_gp preserves the historical per-order GP proportion when subtotal changes');
     await db.query("update public.orders set sales_channel='QUEUEGO_DELIVERY' where id=$1",[id(9001)]);
     await db.query("insert into public.payments(order_id,status,amount,payment_method) values($1,'pending',130,'cash')",[id(9001)]);
     await db.query("insert into public.deliveries(order_id,rider_id,status,delivery_fee) values($1,null,'pending',30)",[id(9001)]);
