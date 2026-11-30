@@ -140,6 +140,7 @@ function fnSchema(source,schema,name){
     const riderRosterMigration=read('supabase/migrations/20261130172314_shop_rider_membership_roster_rpc.sql');
     const deliveryRlsMigration=read('supabase/migrations/20261130172400_shop_managed_delivery_detail_rls.sql');
     const membershipEpochMigration=read('supabase/migrations/20261201005000_shop_rider_membership_epoch_rls.sql');
+    const assignmentIdentityMigration=read('supabase/migrations/20261201012000_shop_rider_assignment_identity_immutable.sql');
     ok(migrationSource.includes('faec72ee314f12ef37a2c72005c44bc0') &&
        migrationSource.includes('cd73f6eec0a50bb8fd02fa2684ed685d') &&
        migrationSource.includes('034a0abb8a4743ae46325d1923022126'),
@@ -153,6 +154,11 @@ function fnSchema(source,schema,name){
     await db.exec(riderRosterMigration);
     await db.exec(deliveryRlsMigration);
     await db.exec(membershipEpochMigration);
+    ok(assignmentIdentityMigration.includes('new.shop_id is distinct from old.shop_id') &&
+       assignmentIdentityMigration.includes('new.rider_id is distinct from old.rider_id') &&
+       assignmentIdentityMigration.includes('before update of shop_id,rider_id,delivery_assignment_source,rider_assigned_at,merchant_rider_membership_accepted_at'),
+       'assignment identity migration freezes shop and Rider ownership after merchant assignment');
+    await db.exec(assignmentIdentityMigration);
 
     await db.query("insert into public.users(id,auth_user_id,name,phone,role,status) values($1,$2,'Rider Three','0810000003','rider','active')",[id(6),id(106)]);
     await db.query("insert into public.rider_profiles(id,user_id,status,rider_name) values($1,$2,'active','Rider Three')",[id(23),id(6)]);
@@ -553,6 +559,15 @@ function fnSchema(source,schema,name){
     ok(
       /(merchant assignment fields are immutable after assignment|shop-managed delivery snapshot requires authoritative RPC)/.test(String(shopRebindError?.message||'')),
       'cross-shop reassignment is rejected by the membership-epoch or existing cash-order guard; actual error: '+String(shopRebindError?.message||'no error')
+    );
+    const riderRebindError=await db.query(
+      "update public.orders set rider_id=$1 where id=$2",
+      [id(22),id(9002)]
+    ).then(()=>null,error=>error);
+    ok(Boolean(riderRebindError),'a stale merchant assignment cannot be moved to another Rider');
+    ok(
+      /merchant assignment fields are immutable after assignment/.test(String(riderRebindError?.message||'')),
+      'Rider reassignment is rejected by the membership-epoch identity guard; actual error: '+String(riderRebindError?.message||'no error')
     );
     const sourceReclassifyError=await db.query(
       "update public.orders set delivery_assignment_source='central',merchant_rider_membership_accepted_at=null where id=$1",
