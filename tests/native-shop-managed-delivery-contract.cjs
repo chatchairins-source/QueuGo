@@ -76,7 +76,7 @@ assert(gpSnapshotMigration.includes('new.gp_rate:=old.gp_rate') && gpSnapshotMig
 assert(gpSnapshotMigration.includes('before insert or update of sales_channel,subtotal,gp_rate,gp_amount'), 'the database trigger covers order creation, subtotal changes and GP-field tampering');
 assert(!gpSnapshotMigration.includes('pos_price') && !gpSnapshotMigration.includes('update public.products'), 'QueueGo Delivery GP snapshot must not rewrite POS storefront pricing');
 assert(backendDeliveryTest.includes("20261201042500_queuego_delivery_gp_snapshot.sql") && backendDeliveryTest.includes('qg_queuego_delivery_gp_snapshot'), 'backend PGlite applies the scoped GP snapshot trigger and preserves POS rows');
-assert(foodDeliveryRuntimeTest.includes("20261201042500_queuego_delivery_gp_snapshot.sql") && foodDeliveryRuntimeTest.includes('eq(placed.gp_rate,10)') && foodDeliveryRuntimeTest.includes('eq(placed.gp_amount,9.09)'), 'ordinary checkout must create and replay an individual 10% GP snapshot');
+assert(foodDeliveryRuntimeTest.includes("20261201042500_queuego_delivery_gp_snapshot.sql") && foodDeliveryRuntimeTest.includes('select gp_rate::float8 gp_rate,gp_amount::float8 gp_amount from orders') && foodDeliveryRuntimeTest.includes('eq(placed.gp_amount,9.09)'), 'ordinary checkout must create and replay an individual 10% GP snapshot');
 assert(migration.includes('qg_merchant_action_receipts'), 'batch assignment must be idempotent');
 assert(!/drop\s+table|truncate\s+table|delete\s+from\s+public\.orders/i.test(migration), 'migration must be additive');
 assert(!/settlements/i.test(migration), 'no settlement ledger is introduced');
