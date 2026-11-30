@@ -12,6 +12,7 @@ on:
       - 'supabase/migrations/20261201042500_queuego_delivery_gp_snapshot.sql'
       - 'tests/shop-managed-delivery.cjs'
       - 'tests/fixtures/rider-dispatch-schema.cjs'
+      - 'tests/fixtures/rider-dispatch-schema.cjs'
       - 'tests/food-delivery-flow-runtime.cjs'
       - 'tests/native-shop-managed-delivery-contract.cjs'
       - '.github/workflows/native-shop-managed-delivery.yml'
