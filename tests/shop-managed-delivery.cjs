@@ -259,7 +259,7 @@ function fnSchema(source,schema,name){
     eq(gpBefore.map(x=>x.gp_rate),[10,10],'existing orders snapshot the configured 10% GP independently');
     eq(gpBefore.map(x=>x.gp_amount),[9.09,18.18],'GP is recorded per order, not as a deferred batch aggregate');
     const posGp=(await db.query('select gp_rate::float8 gp_rate,gp_amount::float8 gp_amount from public.orders where id=$1',[id(35)])).rows[0];
-    eq(posGp,{gp_rate:null,gp_amount:null},'POS storefront order GP fields are not rewritten by the QueueGo Delivery snapshot trigger');
+    eq(posGp,{gp_rate:0,gp_amount:0},'canonical orders_set_gp keeps DINE_IN/POS GP at zero without changing storefront pricing');
 
     await as(id(101));
     const invited=(await db.query('select public.qg_shop_invite_rider($1) result',['081-000-0001'])).rows[0].result;
