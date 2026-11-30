@@ -28,6 +28,7 @@ on:
       - work-release-main-source-20261109
       - work-merchant-numeric-guards-20261109
       - 'work-native-**'
+      - 'work/play-testing-backend-20261128'
       - 'fix/native-**'
       - 'fix-native-**'
       - 'work-rider-**'
