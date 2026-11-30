@@ -10,7 +10,7 @@ ok(pos.includes('sales_channel=eq.QUEUEGO_DELIVERY&delivery_assignment_source=eq
 ok(pos.includes('gp_rate,gp_amount,merchant_delivery_funded,merchant_delivery_subsidy_amount'),'POS accounting reads per-order GP and store-funded delivery snapshots');
 ok(pos.includes('const DELIVERY_HISTORY_PAGE_SIZE=50'),'POS delivery history uses a bounded 50-row page size');
 ok(pos.includes('order=created_at.desc,id.desc'),'POS delivery history uses a stable timestamp and ID ordering');
-ok(pos.includes('DELIVERY_HISTORY_PAGE_SIZE+1')&&content.includes('deliveryHistoryHasNext'),'POS delivery history fetches one look-ahead row to detect another page');
+ok(pos.includes('DELIVERY_HISTORY_PAGE_SIZE+1')&&pos.includes('deliveryHistoryHasNext'),'POS delivery history fetches one look-ahead row to detect another page');
 ok(pos.includes('&offset=\'+offset'),'POS delivery history uses server-side offset pagination');
 ok(pos.includes('window.qgPosShopDeliveryPage'),'POS delivery history exposes previous/next page controls');
 ok(pos.includes('state.deliveryHistoryOffset=Math.max(0,state.deliveryHistoryOffset-DELIVERY_HISTORY_PAGE_SIZE)'),'POS previous-page navigation cannot produce a negative offset');
