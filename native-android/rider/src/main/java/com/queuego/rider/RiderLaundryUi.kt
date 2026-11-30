@@ -199,12 +199,17 @@ internal fun RiderLaundryPoolCard(
     }
 }
 
+internal data class RiderInviteCardModel(
+    val inviteId: String,
+    val shopName: String,
+    val title: String
+)
+
 @Composable
-internal fun RiderLaundryInvites(
-    invites: List<RiderLaundryInvite>,
+internal fun RiderInviteCards(
+    invites: List<RiderInviteCardModel>,
     busy: Boolean,
-    onAction: (RiderLaundryInvite, Boolean) -> Unit,
-    title: String = "คำเชิญงานฝากซัก"
+    onAction: (RiderInviteCardModel, Boolean) -> Unit
 ) {
     if (invites.isEmpty()) return
     Column(Modifier.fillMaxWidth().padding(top = 10.dp)) {
@@ -216,8 +221,8 @@ internal fun RiderLaundryInvites(
                 border = BorderStroke(1.dp, Color(0xFFEEE6E8))
             ) {
                 Column(Modifier.padding(12.dp)) {
-                    Text(title, fontSize = 11.sp, fontWeight = FontWeight.Black)
-                    Text(invite.shopName.ifBlank { invite.hubName }, color = QgMuted, fontSize = 9.sp)
+                    Text(invite.title, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                    Text(invite.shopName, color = QgMuted, fontSize = 9.sp)
                     Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         Button(
                             onClick = { onAction(invite, true) },
@@ -237,4 +242,26 @@ internal fun RiderLaundryInvites(
             }
         }
     }
+}
+
+@Composable
+internal fun RiderLaundryInvites(
+    invites: List<RiderLaundryInvite>,
+    busy: Boolean,
+    onAction: (RiderLaundryInvite, Boolean) -> Unit
+) {
+    val inviteById = invites.associateBy { it.inviteId }
+    RiderInviteCards(
+        invites = invites.map { invite ->
+            RiderInviteCardModel(
+                inviteId = invite.inviteId,
+                shopName = invite.shopName.ifBlank { invite.hubName },
+                title = "คำเชิญงานฝากซัก"
+            )
+        },
+        busy = busy,
+        onAction = { card, accept ->
+            inviteById[card.inviteId]?.let { onAction(it, accept) }
+        }
+    )
 }
