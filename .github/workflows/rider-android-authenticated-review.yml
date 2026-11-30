@@ -369,9 +369,13 @@ jobs:
       group: queuego-play-pack-${{ github.ref }}
       cancel-in-progress: true
     # No review-account login, Production writes, signing secrets or Play upload.
-    # Debug AABs prove packaging separately from certified release acceptance.
+    # Debug AABs are explicitly bound to isolated QueueGo-Testing, never Production.
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    env:
+      QG_DEBUG_BACKEND_URL: https://ddauuodnxnclabevwmgu.supabase.co
+      QG_DEBUG_BACKEND_PUBLISHABLE_KEY: ${{ secrets.QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY }}
+      QG_MAP_SERVICE_BASE_URL: https://queuego-map-testing.onrender.com
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -385,6 +389,46 @@ jobs:
           gradle-version: '9.6.0'
       - name: Test fail-closed transient GitHub API retries
         run: python3 native-android/qa/test_rider_ci_gh_api.py
+      - name: Prepare isolated QueueGo-Testing Firebase configuration
+        env:
+          QG_TEST_FIREBASE_B64: ${{ secrets.QG_PLAY_TESTING_FIREBASE_GOOGLE_SERVICES_JSON_B64 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 - <<'PY'
+          import base64, json, os
+          from pathlib import Path
+          try:
+              raw = base64.b64decode(os.environ["QG_TEST_FIREBASE_B64"], validate=True)
+              config = json.loads(raw)
+          except Exception:
+              raise SystemExit("::error::Dedicated QueueGo-Testing Firebase configuration is required")
+          if config.get("project_info", {}).get("project_id") != "queuego-testing":
+              raise SystemExit("::error::Firebase project is not queuego-testing")
+          packages = {
+              "customer": "com.queuego.customer",
+              "merchant": "com.queuego.merchant",
+              "rider": "com.queuego.rider",
+          }
+          for role, package in packages.items():
+              matches = [
+                  client for client in config.get("client", [])
+                  if client.get("client_info", {}).get("android_client_info", {}).get("package_name") == package
+              ]
+              if len(matches) != 1 or not matches[0].get("client_info", {}).get("mobilesdk_app_id"):
+                  raise SystemExit("::error::Missing exact Testing Firebase client: " + package)
+              target = Path("native-android") / role / "google-services.json"
+              target.write_bytes(raw)
+              target.chmod(0o600)
+          print("QUEUEGO_TEST_FIREBASE_CONFIGURED")
+          PY
+      - name: Require isolated Debug backend inputs
+        run: |
+          set -euo pipefail
+          test "$QG_DEBUG_BACKEND_URL" = "https://ddauuodnxnclabevwmgu.supabase.co"
+          test "$QG_MAP_SERVICE_BASE_URL" = "https://queuego-map-testing.onrender.com"
+          case "$QG_DEBUG_BACKEND_PUBLISHABLE_KEY" in sb_publishable_*) ;; *) echo "::error::Missing Testing publishable key"; exit 1 ;; esac
+          echo "QUEUEGO_DEBUG_BACKEND_ISOLATION=PASS"
       - name: Fetch successful exact-source offline-tested Rider APK
         env:
           GH_TOKEN: ${{ github.token }}
@@ -500,12 +544,14 @@ jobs:
       - name: Label Debug-only bundle evidence
         run: |
           cat > artifacts/play-pack-runtime/README.txt <<'EOF'
-          QueueGo internal Debug Test AAB pack.
+          QueueGo isolated QueueGo-Testing Debug Test AAB pack.
+          Backend: https://ddauuodnxnclabevwmgu.supabase.co
+          Map service: https://queuego-map-testing.onrender.com
           Source commit is recorded in build-commit.txt.
           Per-file SHA-256 values are recorded in debug-aab.sha256.
           These bundles use the Debug signing identity and are NOT Signed Release AABs.
           Do NOT upload these files to Google Play or treat them as production release artifacts.
-          Use only for isolated internal installation/testing.
+          Use only for internal isolated Testing; they must not connect to Production.
           EOF
       - name: Retain actual split-install and routing results
         if: always()
@@ -529,3 +575,6 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
+      - name: Remove decoded Testing Firebase configuration
+        if: always()
+        run: rm -f native-android/customer/google-services.json native-android/merchant/google-services.json native-android/rider/google-services.json
