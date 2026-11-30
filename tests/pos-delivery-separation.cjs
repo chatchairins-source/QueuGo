@@ -15,6 +15,16 @@ ok(pos.includes('&offset=\'+offset'),'POS delivery history uses server-side offs
 ok(pos.includes('window.qgPosShopDeliveryPage'),'POS delivery history exposes previous/next page controls');
 ok(pos.includes('state.deliveryHistoryOffset=Math.max(0,state.deliveryHistoryOffset-DELIVERY_HISTORY_PAGE_SIZE)'),'POS previous-page navigation cannot produce a negative offset');
 ok(pos.includes('state.deliveryHistoryOffset+=DELIVERY_HISTORY_PAGE_SIZE'),'POS next-page navigation advances by one page');
+ok(pos.includes('deliveryHistoryActor:null'),'POS delivery pagination records the current owner session as well as the shop');
+ok(pos.includes('const requestShop=String(state.shop)')&&pos.includes('const requestActor=qtSessionRead()?.authUserId??null'),'POS delivery report captures the exact shop and authenticated actor before querying');
+ok(pos.includes('requestGeneration===generation')&&pos.includes("root()==='pos'")&&pos.includes('state.owner===true'),'POS delivery report discards responses after route, generation, or owner changes');
+ok(pos.includes('&shop_id=eq.'+'+encodeURIComponent(requestShop)'),'POS delivery report query remains bound to its captured shop');
+const payoutMatch=pos.match(/money\\((o\\.rider_delivery_payout\\?\\?o\\.delivery_fee\\?\\?0)\\)/);
+ok(Boolean(payoutMatch),'POS delivery report uses nullish payout fallback so a valid zero payout is preserved');
+const payoutForDisplay=new Function('o','return '+payoutMatch[1]);
+eq(payoutForDisplay({rider_delivery_payout:0,delivery_fee:45}),0,'zero Rider payout must not fall back to the customer delivery fee');
+eq(payoutForDisplay({rider_delivery_payout:null,delivery_fee:45}),45,'missing Rider payout may fall back to the existing delivery fee');
+
 ok(!pos.includes('delivery_assignment_source=eq.merchant&order=created_at.desc&limit=200'),'POS delivery history no longer silently truncates at 200 rows');
 ok(pos.includes('&sales_channel=eq.POS&created_at=gte.'),'POS history requests only POS orders');
 ok(!pos.includes('value="DELIVERY"'),'POS history has no Delivery filter');

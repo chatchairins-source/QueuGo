@@ -1,7 +1,7 @@
 /* QueueGo counter sales — Supabase is the only source of order and payment data. */
 (()=>{
   'use strict';
-  const state={shop:null,shopName:'',shopCategory:'',owner:false,staff:null,staffRows:[],tables:[],products:[],orders:[],items:[],selected:null,mode:'DINE_IN',table:null,noTable:false,view:'counter',channel:null,client:null,loading:false,pendingCreate:null,shift:null,shiftHistory:[],cashEvents:[],pendingMovement:null,shiftLoading:false,shiftError:'',reportDays:1,reportRows:[],deliveryHistoryOffset:0,deliveryHistoryHasNext:false,deliveryHistoryLoading:false,deliveryHistoryRequest:0,deliveryHistoryShop:null,codes:[],codesLoaded:false,codesLoading:false,codeProduct:null,scanQueue:[],scanBusy:false,scanAddInProgress:false,scanContext:null,offlineDrafts:[],activeDraft:null,offlineOnly:false,offlineCachedAt:null,draftSaving:false,productCategory:'all'};
+  const state={shop:null,shopName:'',shopCategory:'',owner:false,staff:null,staffRows:[],tables:[],products:[],orders:[],items:[],selected:null,mode:'DINE_IN',table:null,noTable:false,view:'counter',channel:null,client:null,loading:false,pendingCreate:null,shift:null,shiftHistory:[],cashEvents:[],pendingMovement:null,shiftLoading:false,shiftError:'',reportDays:1,reportRows:[],deliveryHistoryOffset:0,deliveryHistoryHasNext:false,deliveryHistoryLoading:false,deliveryHistoryRequest:0,deliveryHistoryShop:null,deliveryHistoryActor:null,codes:[],codesLoaded:false,codesLoading:false,codeProduct:null,scanQueue:[],scanBusy:false,scanAddInProgress:false,scanContext:null,offlineDrafts:[],activeDraft:null,offlineOnly:false,offlineCachedAt:null,draftSaving:false,productCategory:'all'};
   let generation=0,loadTask=null,reloadRequested=false,subscribeTask=null,reconnectTimer=null,cancelSdkLoad=null;
   const requestStore='queuego-pos-pending-create';
   try{state.pendingCreate=JSON.parse(sessionStorage.getItem(requestStore)||'null')}catch(_){sessionStorage.removeItem(requestStore)}
@@ -142,28 +142,38 @@
   window.qgPosShopDeliverySummary=async()=>{
     const el=document.getElementById('qg-pos-shop-delivery');
     if(!el||!state.owner||!state.shop)return;
-    if(state.deliveryHistoryShop!==state.shop){
-      state.deliveryHistoryShop=state.shop;
+    const requestShop=String(state.shop);
+    const requestActor=qtSessionRead()?.authUserId??null;
+    if(state.deliveryHistoryShop!==requestShop||state.deliveryHistoryActor!==requestActor){
+      state.deliveryHistoryShop=requestShop;
+      state.deliveryHistoryActor=requestActor;
       state.deliveryHistoryOffset=0;
       state.deliveryHistoryHasNext=false;
     }
     const requestId=++state.deliveryHistoryRequest;
+    const requestGeneration=generation;
     const offset=state.deliveryHistoryOffset;
+    const isCurrent=()=>requestId===state.deliveryHistoryRequest
+      &&requestGeneration===generation
+      &&requestShop===String(state.shop)
+      &&requestActor===(qtSessionRead()?.authUserId??null)
+      &&root()==='pos'
+      &&state.owner===true;
     state.deliveryHistoryLoading=true;
     el.setAttribute('aria-busy','true');
     el.innerHTML='<p>กำลังโหลดประวัติการจัดส่ง...</p>';
     try{
       const rows=await request(
         'orders?select=id,order_number,status,delivery_fee,rider_delivery_payout,gp_rate,gp_amount,merchant_delivery_funded,merchant_delivery_subsidy_amount,created_at'+
-        '&shop_id=eq.'+encodeURIComponent(state.shop)+
+        '&shop_id=eq.'+encodeURIComponent(requestShop)+
         '&sales_channel=eq.QUEUEGO_DELIVERY&delivery_assignment_source=eq.merchant'+
         '&order=created_at.desc,id.desc&limit='+(DELIVERY_HISTORY_PAGE_SIZE+1)+'&offset='+offset
       );
-      if(requestId!==state.deliveryHistoryRequest||!el.isConnected)return;
+      if(!isCurrent()||!el.isConnected)return;
       const result=Array.isArray(rows)?rows:[];
       state.deliveryHistoryHasNext=result.length>DELIVERY_HISTORY_PAGE_SIZE;
       const page=result.slice(0,DELIVERY_HISTORY_PAGE_SIZE);
-      const cards=page.map(o=>'<div class="qg-pos-row"><span><b>'+esc(o.order_number||o.id)+'</b><small>'+esc(o.status)+' · '+new Date(o.created_at).toLocaleString('th-TH')+'</small><small>GP '+esc(o.gp_rate)+'% · '+money(o.gp_amount)+'</small><small>'+(o.merchant_delivery_funded?'ร้านรับภาระค่าส่ง '+money(o.merchant_delivery_subsidy_amount):'ค่าส่งลูกค้า '+money(o.delivery_fee))+'</small></span><strong>ไรเดอร์ '+money(o.rider_delivery_payout||o.delivery_fee)+'</strong></div>').join('');
+      const cards=page.map(o=>'<div class="qg-pos-row"><span><b>'+esc(o.order_number||o.id)+'</b><small>'+esc(o.status)+' · '+new Date(o.created_at).toLocaleString('th-TH')+'</small><small>GP '+esc(o.gp_rate)+'% · '+money(o.gp_amount)+'</small><small>'+(o.merchant_delivery_funded?'ร้านรับภาระค่าส่ง '+money(o.merchant_delivery_subsidy_amount):'ค่าส่งลูกค้า '+money(o.delivery_fee))+'</small></span><strong>ไรเดอร์ '+money(o.rider_delivery_payout??o.delivery_fee??0)+'</strong></div>').join('');
       const first=page.length?offset+1:0,last=offset+page.length;
       const empty=offset===0?'<p>ยังไม่มีออเดอร์ที่ร้านมอบหมาย</p>':'<p>ไม่พบรายการในหน้านี้ ลองย้อนกลับไปหน้าก่อนหน้า</p>';
       el.innerHTML=(cards||empty)+
@@ -172,12 +182,12 @@
         '<button type="button" onclick="qgPosShopDeliveryPage(-1)" '+(offset===0?'disabled':'')+'>ก่อนหน้า</button>'+
         '<button type="button" onclick="qgPosShopDeliveryPage(1)" '+(!state.deliveryHistoryHasNext?'disabled':'')+'>ถัดไป</button></div>';
     }catch(e){
-      if(requestId===state.deliveryHistoryRequest&&el.isConnected){
+      if(isCurrent()&&el.isConnected){
         el.innerHTML='<p role="alert">โหลดรายงานการจัดส่งไม่สำเร็จ</p>';
         message(e);
       }
     }finally{
-      if(requestId===state.deliveryHistoryRequest){
+      if(isCurrent()){
         state.deliveryHistoryLoading=false;
         if(el.isConnected)el.setAttribute('aria-busy','false');
       }
