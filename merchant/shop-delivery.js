@@ -29,7 +29,7 @@ function eligible(o){
   return s.free_delivery_enabled===true&&Number(o.delivery_fee||0)===0&&subtotal>=Number(s.minimum_order||0)&&payout>0&&payout<=Number(s.max_subsidy||0);
 }
 function render(){
-  const d=state.data||{},s=state.settings||{},riders=Array.isArray(d.riders)?d.riders:[],orders=Array.isArray(d.orders)?d.orders:[],assigned=Array.isArray(d.assigned_orders)?d.assigned_orders:[];
+  const d=state.data||{},s=state.settings||{},riders=Array.isArray(d.riders)?d.riders:[],orders=Array.isArray(d.orders)?d.orders:[];
   const accepted=riders.filter(r=>r.status==='accepted'),pending=riders.filter(r=>r.status==='pending');
   const assigned=state.report;
   const selected=assigned.reduce((sum,o)=>sum+Number(o.gp_amount||0),0),subsidy=assigned.reduce((sum,o)=>sum+Number(o.shop_delivery_subsidy||0),0);
