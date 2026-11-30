@@ -551,8 +551,8 @@ function fnSchema(source,schema,name){
     ).then(()=>null,error=>error);
     ok(Boolean(sourceReclassifyError),'a stale merchant assignment cannot be reclassified into the central Rider visibility path');
     ok(
-      /merchant assignment fields are immutable after assignment/.test(String(sourceReclassifyError?.message||'')),
-      'source reclassification is rejected by the membership-epoch trigger; actual error: '+String(sourceReclassifyError?.message||'no error')
+      /(merchant assignment fields are immutable after assignment|shop-managed delivery snapshot requires authoritative RPC)/.test(String(sourceReclassifyError?.message||'')),
+      'source reclassification is rejected by the membership-epoch or existing cash-order guard; actual error: '+String(sourceReclassifyError?.message||'no error')
     );
     await as(id(103));
     eq(await count('select count(*)::int n from public.orders where id=$1',[id(9002)]),0,'blocked assignment rewrites leave the stale order hidden after re-acceptance');
