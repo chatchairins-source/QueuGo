@@ -1967,7 +1967,8 @@ class QueueGoApi {
 
         val membershipRows = requestArray(
             "GET",
-            "/rest/v1/shop_rider_memberships?select=shop_id,status&status=in.(accepted,revoked)&rider_id=eq." + enc(riderId),
+            // Read all own membership states so pre-revocation orders keep their shop label after a re-invite is pending or rejected.
+            "/rest/v1/shop_rider_memberships?select=shop_id,status&rider_id=eq." + enc(riderId),
             token
         )
         val membershipEntries = buildList {
