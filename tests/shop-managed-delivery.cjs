@@ -115,7 +115,7 @@ function fnSchema(source,schema,name){
       "grant usage on schema public,auth to authenticated,anon,service_role;"+
       "grant select on public.shop_profiles,public.rider_profiles,public.orders,public.order_items,public.deliveries,public.payments to authenticated;"+
       "grant select on public.notifications,public.audit_logs to service_role;"+
-      "grant update on public.shop_profiles,public.orders,public.payments,public.deliveries to service_role;"
+      "grant update on public.orders,public.payments,public.deliveries to service_role;"
     );
 
     const gpSource=read('supabase/migrations/20261005095500_delivery_gp_markup_accounting.sql');
@@ -311,13 +311,12 @@ function fnSchema(source,schema,name){
       /active shop login required/,
       'customer cannot update a shop free-delivery policy'
     );
-    await db.exec('reset role; set role service_role');
+    await as(id(101));
     await rejects(
       db.query('update public.shop_profiles set merchant_free_delivery_enabled=false where id=$1',[id(11)]),
-      /merchant free-delivery settings require the owner RPC/,
-      'direct privileged writes cannot bypass the settings RPC guard'
+      /permission denied/,
+      'authenticated clients cannot mutate shop free-delivery settings outside the owner RPC'
     );
-    await db.exec('reset role');
     await db.exec('reset role');
     await db.query(
       "insert into public.orders(id,order_number,shop_id,customer_id,order_type,fulfillment_vertical,status,payment_status,sales_channel,subtotal,total_amount,delivery_fee,rider_delivery_payout,pickup_address,delivery_address) values($1,'QT-SM-MIN',$2,$3,'shopping','food','searching_rider','unpaid','QUEUEGO_DELIVERY',50,60,10,10,'Shop One','Minimum Customer')",
