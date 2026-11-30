@@ -82,10 +82,10 @@ assert(riderApi.includes('rider_id=eq.'), 'Rider order read must be filtered to 
 assert(riderUi.includes('RiderShopDeliverySection('), 'existing Queue Rider profile must host invitations');
 assert(riderUi.includes('onInviteAction') && riderUi.includes('order.shopName'), 'Rider UI must show scoped invitations and assigned store orders');
 assert(riderUi.includes('เปิดหน้าจัดส่ง Queue Rider'), 'assigned work must reuse existing Queue Rider navigation');
-const activeQueueStart = riderApp.indexOf('val activeRows = requestArray(');
-const activeQueueEnd = riderApp.indexOf('// NEXT is displayed separately', activeQueueStart);
+const activeQueueStart = riderApi.indexOf('val activeRows = requestArray(');
+const activeQueueEnd = riderApi.indexOf('// NEXT is displayed separately', activeQueueStart);
 const activeQueue = activeQueueStart >= 0 && activeQueueEnd > activeQueueStart
-  ? riderApp.slice(activeQueueStart, activeQueueEnd)
+  ? riderApi.slice(activeQueueStart, activeQueueEnd)
   : '';
 assert(activeQueue.includes('&rider_id=eq." + enc(profileId)') && !activeQueue.includes('delivery_assignment_source=eq.central'), 'existing Queue Rider home must continue using the same Rider-scoped active-order queue for central and merchant assignments');
 assert(riderProfile.includes('RiderShopDeliverySection('), 'Rider profile must render the existing-app delivery section');
