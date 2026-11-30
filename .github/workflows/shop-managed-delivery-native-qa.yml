@@ -3,7 +3,7 @@ name: Shop-managed Delivery Native Rider QA
 on:
   push:
     branches:
-      - work-web-pos-shop-delivery-canonical-v2-20261130
+      - 'work-web-pos-shop-delivery-canonical-*'
     paths:
       - 'native-android/rider/**'
       - 'tests/shop-managed-delivery-web.cjs'
