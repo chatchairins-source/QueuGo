@@ -1,0 +1,78 @@
+name: Merchant Web POS shop-managed delivery
+on:
+  push:
+    branches: [work-web-pos-shop-delivery-20261130]
+    paths:
+      - 'merchant/index.html'
+      - 'merchant/pos-table-v2.js'
+      - 'merchant/shop-delivery.js'
+      - 'merchant/shop-delivery.css'
+      - 'supabase/migrations/20261130130000_shop_delivery_free_settings_v1.sql'
+      - 'tests/shop-managed-delivery-web.cjs'
+      - 'tests/fixtures/shop-managed-delivery-flow.sql'
+      - 'tests/fixtures/shop-managed-delivery-settings-flow.sql'
+      - '.github/workflows/shop-managed-delivery-web.yml'
+  pull_request:
+    branches: [main, work-native-shop-managed-delivery-20261130]
+    paths:
+      - 'merchant/index.html'
+      - 'merchant/pos-table-v2.js'
+      - 'merchant/shop-delivery.js'
+      - 'merchant/shop-delivery.css'
+      - 'supabase/migrations/20261130130000_shop_delivery_free_settings_v1.sql'
+      - 'tests/shop-managed-delivery-web.cjs'
+      - 'tests/fixtures/shop-managed-delivery-flow.sql'
+      - 'tests/fixtures/shop-managed-delivery-settings-flow.sql'
+      - '.github/workflows/shop-managed-delivery-web.yml'
+permissions:
+  contents: read
+concurrency:
+  group: merchant-web-pos-shop-managed-delivery
+  cancel-in-progress: false
+jobs:
+  source-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Check JavaScript syntax and Web/POS contracts
+        run: |
+          node --check merchant/shop-delivery.js
+          node --check merchant/pos-table-v2.js
+          node tests/shop-managed-delivery-contract.cjs
+          node tests/shop-managed-delivery-web.cjs
+          node tests/merchant-laundry-runtime.cjs
+          node tests/pos-runtime.cjs
+  postgres-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: queuego_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d queuego_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Apply isolated schema and source-only migrations
+        env:
+          QG_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/queuego_test
+        run: |
+          psql "$QG_TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/shop-managed-delivery-schema.sql
+          psql "$QG_TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261130121700_shop_managed_delivery_v1.sql
+          psql "$QG_TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261130130000_shop_delivery_free_settings_v1.sql
+          psql "$QG_TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/shop-managed-delivery-flow.sql
+          psql "$QG_TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/shop-managed-delivery-settings-flow.sql
