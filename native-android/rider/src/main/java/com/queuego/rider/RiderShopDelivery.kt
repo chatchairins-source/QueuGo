@@ -1,8 +1,6 @@
 package com.queuego.rider
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -13,7 +11,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -51,7 +48,20 @@ internal fun RiderShopDeliverySection(
     error: String?,
     onInviteAction: (RiderShopDeliveryInvite, Boolean) -> Unit,
     onOpenHome: () -> Unit
-) {
+ ) {
+    val shopInvites = state?.invites.orEmpty()
+    val inviteById = shopInvites.associateBy { it.inviteId }
+    // Reuse the existing Laundry invitation card and Queue Rider accept/reject interaction.
+    val inviteCards = shopInvites.map { invite ->
+        RiderLaundryInvite(
+            inviteId = invite.inviteId,
+            hubId = "",
+            hubName = invite.shopName,
+            shopName = invite.shopName,
+            status = "pending",
+            createdAt = invite.createdAt
+        )
+    }
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
@@ -72,18 +82,14 @@ internal fun RiderShopDeliverySection(
                 Spacer(Modifier.height(8.dp))
                 Text("กำลังโหลดคำเชิญจากร้านค้า…", color = QgMuted)
             }
-            state?.invites.orEmpty().forEach { invite ->
-                Spacer(Modifier.height(8.dp))
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-                    Column(Modifier.fillMaxWidth().padding(10.dp)) {
-                        Text("คำเชิญจาก ${invite.shopName}", fontWeight = FontWeight.SemiBold)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(enabled = !busy, onClick = { onInviteAction(invite, true) }) { Text("ตอบรับ") }
-                            TextButton(enabled = !busy, onClick = { onInviteAction(invite, false) }) { Text("ปฏิเสธ") }
-                        }
-                    }
-                }
-            }
+            RiderLaundryInvites(
+                invites = inviteCards,
+                busy = busy,
+                onAction = { invite, accept ->
+                    inviteById[invite.inviteId]?.let { onInviteAction(it, accept) }
+                },
+                title = "คำเชิญจัดส่งโดยร้านค้า"
+            )
             if (state?.shops.orEmpty().isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
                 Text("ร้านที่คุณตอบรับแล้ว", fontWeight = FontWeight.SemiBold)
