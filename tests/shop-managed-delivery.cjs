@@ -136,6 +136,7 @@ function fnSchema(source,schema,name){
     await db.exec("create trigger zz_queuego_cash_delivery_guard before insert or update or delete on public.deliveries for each row execute function public.queuego_guard_cash_delivery();");
 
     const migrationSource=read('supabase/migrations/20261130112200_shop_managed_delivery_memberships.sql');
+    const riderRosterMigration=read('supabase/migrations/20261201001000_shop_rider_membership_roster_rpc.sql');
     ok(migrationSource.includes('faec72ee314f12ef37a2c72005c44bc0') &&
        migrationSource.includes('cd73f6eec0a50bb8fd02fa2684ed685d') &&
        migrationSource.includes('034a0abb8a4743ae46325d1923022126'),
@@ -146,6 +147,7 @@ function fnSchema(source,schema,name){
        'migration adds owner-scoped persistent free-delivery settings and assignment enforcement');
     const migrationForPglite=migrationSource.replace(/do \$cash_guard_preflight\$[\s\S]*?\$cash_guard_preflight\$;/i,'');
     await db.exec(migrationForPglite);
+    await db.exec(riderRosterMigration);
 
     await db.query("insert into public.users(id,auth_user_id,name,phone,role,status) values($1,$2,'Rider Three','0810000003','rider','active')",[id(6),id(106)]);
     await db.query("insert into public.rider_profiles(id,user_id,status,rider_name) values($1,$2,'active','Rider Three')",[id(23),id(6)]);
@@ -238,6 +240,8 @@ function fnSchema(source,schema,name){
     await as(id(104));
     const wrongRiderInvites=(await db.query('select public.qg_rider_shop_invitations() result')).rows[0].result;
     eq(wrongRiderInvites.length,0,'uninvited Rider sees no invitation');
+    const wrongRiderRoster=(await db.query('select public.qg_rider_shop_memberships() result')).rows[0].result;
+    eq(wrongRiderRoster.length,0,'Rider roster RPC returns no other Rider memberships');
     await rejects(
       db.query('select public.qg_rider_shop_invitation_action($1,true)',[invited.membership_id]),
       /invitation unavailable/,
@@ -249,6 +253,11 @@ function fnSchema(source,schema,name){
     eq(riderInvites.length,1,'invited Rider sees the pending shop invitation');
     const accepted=(await db.query('select public.qg_rider_shop_invitation_action($1,true) result',[invited.membership_id])).rows[0].result;
     eq(accepted.status,'accepted','Rider accepts invitation from the existing QueueGo account');
+    const acceptedRoster=(await db.query('select public.qg_rider_shop_memberships() result')).rows[0].result;
+    eq(acceptedRoster.length,1,'Rider roster RPC returns only the authenticated Rider membership');
+    eq(acceptedRoster[0].shop_id,id(11),'Rider roster RPC returns the associated shop id');
+    eq(acceptedRoster[0].shop_name,'Shop One','Rider roster RPC returns the shop display name without shop_profiles table access');
+    eq(acceptedRoster[0].status,'accepted','Rider roster RPC returns the accepted membership state');
     const acceptedReplay=(await db.query('select public.qg_rider_shop_invitation_action($1,true) result',[invited.membership_id])).rows[0].result;
     eq(acceptedReplay.replayed,true,'same Rider acceptance can be safely retried');
     eq(await countPrivileged('select count(*)::int n from public.notifications where user_id=$1',[id(1)]),1,'shop receives one acceptance notification');
@@ -466,6 +475,9 @@ function fnSchema(source,schema,name){
     await as(id(101));
     const revoked=(await db.query('select public.qg_shop_revoke_rider($1) result',[id(21)])).rows[0].result;
     eq(revoked.status,'revoked','shop can revoke Rider access');
+    const revokedRoster=(await db.query('select public.qg_rider_shop_memberships() result')).rows[0].result;
+    eq(revokedRoster[0].status,'revoked','Rider roster retains the revoked membership state');
+    ok(Boolean(revokedRoster[0].last_revoked_at),'Rider roster preserves the revocation boundary for existing assigned work');
     eq(revoked.existing_assignments_retained,true,'already assigned work remains visible for safe completion');
     await db.exec('reset role');
     await db.query(
