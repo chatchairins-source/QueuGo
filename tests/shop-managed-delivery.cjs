@@ -90,11 +90,11 @@ function fnSchema(source,schema,name){
         "($3,$4,'Shop Two','0800000002','shop','active'),"+
         "($5,$6,'Rider One','+66 81 000 0001','rider','active'),"+
         "($7,$8,'Rider Two','0810000002','rider','active'),"+
-        "($9,$10,'Customer One','0820000001','customer','active');"
+        "($9,$10,'Customer One','0820000001','customer','active'),($11,$12,'Customer Two','0830000002','customer','active');"
     ];
     await db.exec(bootstrap.slice(0,-1).join('\n'));
     await db.query(bootstrap[bootstrap.length-1],[
-      id(1),id(101),id(2),id(102),id(3),id(103),id(4),id(104),id(5),id(105)
+      id(1),id(101),id(2),id(102),id(3),id(103),id(4),id(104),id(5),id(105),id(7),id(107)
     ]);
     await db.exec(
       "insert into public.shop_profiles(id,user_id,shop_name,phone,public_category,status,archived_at) values"+
@@ -572,7 +572,7 @@ function fnSchema(source,schema,name){
     );
     const customerRebindError=await db.query(
       "update public.orders set customer_id=$1 where id=$2",
-      [id(6),id(9002)]
+      [id(7),id(9002)]
     ).then(()=>null,error=>error);
     ok(Boolean(customerRebindError),'a stale merchant assignment cannot be transferred to another customer');
     ok(
