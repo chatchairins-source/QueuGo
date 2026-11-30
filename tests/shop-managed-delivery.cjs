@@ -161,6 +161,23 @@ function fnSchema(source,schema,name){
        'assignment identity migration freezes shop, customer and Rider ownership after merchant assignment');
     await db.exec(assignmentIdentityMigration);
 
+    const cashGuardAclMigration=read('supabase/migrations/20261201043000_revoke_cash_guard_trigger_api_execute.sql');
+    await db.exec(cashGuardAclMigration);
+    for(const signature of [
+      'public.queuego_guard_cash_order()',
+      'public.queuego_guard_cash_payment()',
+      'public.queuego_guard_cash_delivery()'
+    ]){
+      const acl=(await db.query(
+        "select has_function_privilege('anon',$1,'EXECUTE') as anon, "+
+        "has_function_privilege('authenticated',$1,'EXECUTE') as authenticated, "+
+        "has_function_privilege('service_role',$1,'EXECUTE') as service_role",
+        [signature]
+      )).rows[0];
+      eq(acl,{anon:false,authenticated:false,service_role:false},
+        signature+' is trigger-only and not directly executable by API roles');
+    }
+
     await db.query("insert into public.users(id,auth_user_id,name,phone,role,status) values($1,$2,'Rider Three','0810000003','rider','active')",[id(6),id(106)]);
     await db.query("insert into public.rider_profiles(id,user_id,status,rider_name) values($1,$2,'active','Rider Three')",[id(23),id(6)]);
     await db.exec("create table qg_private.rider_dispatch_preferences(rider_id uuid primary key,bundle_enabled boolean not null default false);");
