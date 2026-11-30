@@ -19,7 +19,7 @@ ok(pos.includes('deliveryHistoryActor:null'),'POS delivery pagination records th
 ok(pos.includes('const requestShop=String(state.shop)')&&pos.includes('const requestActor=qtSessionRead()?.authUserId??null'),'POS delivery report captures the exact shop and authenticated actor before querying');
 ok(pos.includes('requestGeneration===generation')&&pos.includes("root()==='pos'")&&pos.includes('state.owner===true'),'POS delivery report discards responses after route, generation, or owner changes');
 ok(pos.includes('&shop_id=eq.'+'+encodeURIComponent(requestShop)'),'POS delivery report query remains bound to its captured shop');
-const payoutMatch=pos.match(/money\\((o\\.rider_delivery_payout\\?\\?o\\.delivery_fee\\?\\?0)\\)/);
+const payoutMatch=pos.match(/money\((o\.rider_delivery_payout\?\?o\.delivery_fee\?\?0)\)/);
 ok(Boolean(payoutMatch),'POS delivery report uses nullish payout fallback so a valid zero payout is preserved');
 const payoutForDisplay=new Function('o','return '+payoutMatch[1]);
 eq(payoutForDisplay({rider_delivery_payout:0,delivery_fee:45}),0,'zero Rider payout must not fall back to the customer delivery fee');
