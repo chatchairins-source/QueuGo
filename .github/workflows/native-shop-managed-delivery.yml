@@ -23,6 +23,8 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
+      - name: Run repository regression suite
+        run: npm ci --no-audit --no-fund && npm test
       - name: Verify scoped invitation, assignment, finance and RLS contracts
         run: node tests/shop-managed-delivery-contract.cjs
   postgres-contract:
