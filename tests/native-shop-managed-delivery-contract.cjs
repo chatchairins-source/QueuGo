@@ -80,6 +80,7 @@ assert(riderUi.includes('RiderShopDeliverySection('), 'existing Queue Rider prof
 assert(riderUi.includes('onInviteAction') && riderUi.includes('order.shopName'), 'Rider UI must show scoped invitations and assigned store orders');
 assert(riderUi.includes('เปิดหน้าจัดส่ง Queue Rider'), 'assigned work must reuse existing Queue Rider navigation');
 assert(riderProfile.includes('RiderShopDeliverySection('), 'Rider profile must render the existing-app delivery section');
+assert(riderProfile.includes('lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED)'), 'Rider shop delivery polling must pause when the app is backgrounded');
 
 for (const source of [merchant, merchantApp, riderApi, riderUi, riderProfile]) {
   assert(!/WebView/i.test(source), 'Native feature must not introduce WebView');
