@@ -36,7 +36,7 @@ await db.exec(read('supabase/migrations/20261013023547_grocery_cash_checkout_loc
 // Reuse the canonical Production GP trigger. Do not create a parallel delivery-only GP guard.
 await db.exec("create or replace function public.effective_gp_rate_at(p_shop_profile_id uuid,p_at timestamptz default now()) returns numeric language sql stable security definer set search_path to 'public','pg_temp' as $qg$ select 10::numeric $qg$;");
 await db.exec(fn('supabase/migrations/20261017113000_passenger_ride_production_enable.sql','orders_set_gp'));
-await db.exec("create trigger orders_set_gp_trg before insert or update on public.orders for each row execute function public.orders_set_gp();");
+await db.exec("drop trigger if exists orders_set_gp_trg on public.orders; create trigger orders_set_gp_trg before insert or update on public.orders for each row execute function public.orders_set_gp();");
 await db.exec(read('supabase/migrations/20261014234500_rider_continuous_dispatch_phase1.sql'));
 await db.exec(fn('QueueGo-Rider-Shop-Arrival-Notifications.sql','queuego_shop_delivery_transition'));
 await db.exec(read('supabase/migrations/20261005205000_merchant_order_action_repeat_safe.sql'));
