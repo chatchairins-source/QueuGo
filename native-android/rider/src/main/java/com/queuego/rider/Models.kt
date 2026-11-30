@@ -150,6 +150,36 @@ data class RiderLaundryInvite(
     val createdAt: String?
 )
 
+data class RiderShopInvitation(
+    val membershipId: String,
+    val shopId: String,
+    val shopName: String,
+    val shopPhone: String?,
+    val status: String,
+    val invitedAt: String?
+)
+
+data class RiderShopDeliveryQueueItem(
+    val orderId: String,
+    val orderNumber: String?,
+    val status: String,
+    val deliveryAddress: String?,
+    val riderPayout: Double,
+    val storeFundedFreeDelivery: Boolean,
+    val subsidy: Double
+) {
+    val statusLabel: String
+        get() = when (status) {
+            "rider_assigned" -> "รอร้านเตรียมสินค้า"
+            "preparing" -> "ร้านกำลังเตรียม"
+            "ready" -> "พร้อมรับสินค้า"
+            "assigned" -> "มอบหมายแล้ว"
+            "picked_up" -> "รับสินค้าแล้ว"
+            "in_progress" -> "กำลังจัดส่ง"
+            else -> status
+        }
+}
+
 data class RiderLaundryJob(
     val jobId: String,
     val laundryOrderId: String,
