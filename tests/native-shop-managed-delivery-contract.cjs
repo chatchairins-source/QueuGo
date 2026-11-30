@@ -30,7 +30,8 @@ assert(membershipEpochMigration.includes('merchant assignment fields are immutab
 assert(membershipEpochMigration.includes('before update of rider_id,delivery_assignment_source,rider_assigned_at,merchant_rider_membership_accepted_at'), 'the database update trigger protects all immutable merchant assignment fields');
 assert(assignmentIdentityMigration.includes('new.shop_id is distinct from old.shop_id'), 'merchant assignment shop ownership cannot be rewritten');
 assert(assignmentIdentityMigration.includes('new.rider_id is distinct from old.rider_id'), 'merchant assignment cannot be moved to another Rider');
-assert(assignmentIdentityMigration.includes('before update of shop_id,rider_id,delivery_assignment_source,rider_assigned_at,merchant_rider_membership_accepted_at'), 'database trigger watches shop and Rider identity after assignment');
+assert(assignmentIdentityMigration.includes('new.customer_id is distinct from old.customer_id'), 'merchant assignment cannot be transferred to another customer');
+assert(assignmentIdentityMigration.includes('before update of shop_id,customer_id,rider_id,delivery_assignment_source,rider_assigned_at,merchant_rider_membership_accepted_at'), 'database trigger watches shop, customer and Rider identity after assignment');
 assert(backendDeliveryTest.includes("read('supabase/migrations/20261201012000_shop_rider_assignment_identity_immutable.sql')") && backendDeliveryTest.includes('await db.exec(assignmentIdentityMigration)'), 'PGlite applies the assignment identity migration before its stale-row rewrite regressions');
 assert(backendDeliveryTest.includes('sourceReclassifyError'), 'backend RLS regression must explicitly verify the immutable source-reclassification guard');
 assert(!migration.includes('shop_delivery_assignments'), 'do not add a duplicate assignment/GP ledger table');
