@@ -391,9 +391,9 @@
     if(!el||!state.owner)return;
     el.innerHTML='<p role="status">กำลังโหลดรายการจัดส่ง...</p>';
     try{
-      const raw=await rpc('queuego_shop_delivery_state',{});
+      const raw=await rpc('queuego_shop_delivery_report',{});
       const data=Array.isArray(raw)?(raw[0]||{}):(raw||{});
-      const rows=Array.isArray(data.assigned_orders)?data.assigned_orders:[];
+      const rows=Array.isArray(data.orders)?data.orders:[];
       const gp=rows.reduce((sum,row)=>sum+Number(row.gp_amount||0),0);
       const subsidy=rows.reduce((sum,row)=>sum+Number(row.shop_delivery_subsidy||0),0);
       el.innerHTML='<div class="qg-pos-report-totals"><div>GP 10% รายออเดอร์ <b>'+money(gp)+'</b></div><div>ร้านรับภาระค่าส่ง <b>'+money(subsidy)+'</b></div><div>จำนวนออเดอร์ <b>'+rows.length+'</b></div></div>'+
