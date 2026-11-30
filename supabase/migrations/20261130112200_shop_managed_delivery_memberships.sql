@@ -1304,6 +1304,15 @@ begin
       raise exception 'pending delivery row required';
     end if;
 
+    -- The owner contract is a 10% GP snapshot on every order, never a batch total.
+    -- Match the existing orders_set_gp() inclusive-price formula (10 / 110).
+    if v_order.gp_rate is distinct from 10::numeric
+       or v_order.gp_amount is distinct from round(
+         coalesce(v_order.subtotal,0)*10::numeric/110::numeric,2
+       ) then
+      raise exception 'shop-managed delivery requires per-order 10 percent GP snapshot';
+    end if;
+
     v_original_fee:=greatest(coalesce(v_order.delivery_fee,0),0);
     v_new_fee:=v_original_fee;
     v_rider_payout:=v_order.rider_delivery_payout;
