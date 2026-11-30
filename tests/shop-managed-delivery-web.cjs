@@ -1,5 +1,6 @@
 'use strict';
 const fs = require('node:fs');
+const vm = require('node:vm');
 const path = require('node:path');
 const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 let checks = 0;
@@ -42,4 +43,45 @@ ok(pos.includes('sales_channel=eq.QUEUEGO_DELIVERY&delivery_assignment_source=eq
 ok(pos.includes('gp_rate,gp_amount,merchant_delivery_funded,merchant_delivery_subsidy_amount'), 'POS accounting must display per-order GP and subsidy snapshots');
 ok(pos.includes('sales_channel=eq.POS&created_at=gte.'), 'POS history must remain restricted to POS storefront orders');
 
-console.log(JSON.stringify({ checks, failures: 0, scope: 'Merchant Web/POS only; canonical qg_shop_* RPCs; POS totals remain POS-only; no Production writes or settlement' }));
+async function verifyStaleShopLoadCannotOverwriteCurrentSession() {
+  let session = { shopId: 'shop-a', token: 'token-a' };
+  let resolveShopA;
+  const delayedShopA = new Promise(resolve => { resolveShopA = resolve; });
+  const rendered = [];
+  const context = {
+    window: { qtShopRoute: function () {} },
+    location: { hash: '#shop-delivery' },
+    shopUser: () => ({ id: session.token, status: 'approved' }),
+    profileId: () => session.shopId,
+    qtGetAccessToken: () => session.token,
+    qtSupabaseTable: async (endpoint, options) => {
+      if (endpoint === 'rpc/qg_shop_rider_memberships') {
+        if (options.accessToken === 'token-a') return delayedShopA;
+        return [{ rider_id: 'rider-b', status: 'accepted', rider_name: 'Rider B', phone: '0000000002' }];
+      }
+      if (endpoint === 'rpc/qg_shop_delivery_settings') {
+        return { enabled: false, minimum_order_amount: 0, max_subsidy_amount: null };
+      }
+      if (endpoint.startsWith('orders?')) return [];
+      throw new Error('Unexpected endpoint in isolated session-race test: ' + endpoint);
+    },
+    qtShopLayout: (_title, html) => rendered.push(html)
+  };
+  vm.runInNewContext(page, context, { filename: 'merchant/shop-delivery.js' });
+  const oldShopLoad = context.window.qgShopDeliveryRender();
+  session = { shopId: 'shop-b', token: 'token-b' };
+  const newShopLoad = context.window.qgShopDeliveryRender();
+  await newShopLoad;
+  ok(rendered.length === 1 && rendered[0].includes('Rider B'), 'Current shop B roster must render after a shop switch');
+  resolveShopA([{ rider_id: 'rider-a', status: 'accepted', rider_name: 'Rider A', phone: '0000000001' }]);
+  await oldShopLoad;
+  ok(rendered.length === 1 && rendered[0].includes('Rider B') && !rendered[0].includes('Rider A'), 'Late shop A response must not overwrite shop B UI');
+}
+ok(page.includes('loadRequest:0') && page.includes('loadRequest===state.loadRequest'), 'Shop delivery reads must discard superseded requests');
+ok(page.includes('isCurrentShopDelivery()') && page.includes("page!=='shop-delivery'"), 'Shop delivery reads must stop rendering after route or session changes');
+verifyStaleShopLoadCannotOverwriteCurrentSession().then(() => {
+  console.log(JSON.stringify({ checks, failures: 0, scope: 'Merchant Web/POS only; canonical qg_shop_* RPCs; POS totals remain POS-only; stale shop/session responses discarded; no Production writes or settlement' }));
+}).catch(error => {
+  console.error(error);
+  process.exit(1);
+});

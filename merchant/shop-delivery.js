@@ -1,7 +1,7 @@
 (function(){
   'use strict';
   const RPC_CHUNK_SIZE=500;
-  const state={shopId:null,riders:[],unassigned:[],assigned:[],selected:new Set(),selectedRider:'',freeDelivery:false,settings:{enabled:false,minimum_order_amount:0,max_subsidy_amount:null},settingsDraft:{enabled:false,minimum:'0',maxSubsidy:''},settingsBusy:false,pendingRequest:null,busy:false,loading:false,error:''};
+  const state={shopId:null,riders:[],unassigned:[],assigned:[],selected:new Set(),selectedRider:'',freeDelivery:false,settings:{enabled:false,minimum_order_amount:0,max_subsidy_amount:null},settingsDraft:{enabled:false,minimum:'0',maxSubsidy:''},settingsBusy:false,pendingRequest:null,busy:false,loading:false,error:'',loadRequest:0};
   const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const money=value=>Number(value||0).toLocaleString('th-TH',{minimumFractionDigits:0,maximumFractionDigits:2})+' ฿';
   const arr=value=>Array.isArray(value)?value:(value&&Array.isArray(value.data)?value.data:[]);
@@ -29,6 +29,11 @@
     const id=typeof profileId==='function'?profileId(user):(user.shopProfileId||user.shop_profile_id);
     if(!id)throw Error('ยังไม่พบข้อมูลร้านค้า');
     return {user:user,id:String(id)};
+  }
+  function isCurrentShopDelivery(){
+    const page=(location.hash.replace('#','')||'dashboard').split('/')[0];
+    if(page!=='shop-delivery')return false;
+    try{return currentShop().id===state.shopId}catch(_){return false}
   }
   function requestId(){
     if(window.crypto&&typeof window.crypto.randomUUID==='function')return window.crypto.randomUUID();
@@ -109,15 +114,26 @@
     else if(typeof toast==='function')toast('ไม่สามารถเปิดหน้าจัดส่งโดยร้านได้');
   }
   async function load(){
-    const shop=currentShop();state.shopId=shop.id;
+    const shop=currentShop();
+    const loadRequest=++state.loadRequest;
+    if(state.shopId!==shop.id){
+      state.riders=[];state.unassigned=[];state.assigned=[];state.selected.clear();
+      state.selectedRider='';state.freeDelivery=false;state.pendingRequest=null;
+      state.settings={enabled:false,minimum_order_amount:0,max_subsidy_amount:null};
+      state.settingsDraft={enabled:false,minimum:'0',maxSubsidy:''};
+    }
+    state.shopId=shop.id;
+    const isCurrent=()=>loadRequest===state.loadRequest&&isCurrentShopDelivery();
     const orderFields='id,order_number,status,subtotal,total_amount,delivery_fee,rider_delivery_payout,gp_rate,gp_amount,merchant_delivery_funded,merchant_delivery_subsidy_amount,payment_status,created_at,rider_id,delivery_assignment_source';
     const base='&shop_id=eq.'+encodeURIComponent(shop.id)+'&sales_channel=eq.QUEUEGO_DELIVERY&order_type=eq.shopping&fulfillment_vertical=in.(food,grocery)&market_order_id=is.null&route_bundle_id=is.null';
-    const results=await Promise.all([
+    let results;
+    try{results=await Promise.all([
       rpc('qg_shop_rider_memberships',{}),
       requestAll('orders?select='+orderFields+base+'&delivery_assignment_source=eq.central&status=eq.searching_rider&rider_id=is.null&order=created_at.asc,id.asc'),
       requestAll('orders?select='+orderFields+base+'&delivery_assignment_source=eq.merchant&status=in.(rider_assigned,preparing,ready,assigned,picked_up,in_progress)&order=created_at.asc,id.asc'),
       rpc('qg_shop_delivery_settings',{})
-    ]);
+    ]);}catch(error){if(!isCurrent())return false;throw error;}
+    if(!isCurrent())return false;
     state.riders=arr(results[0]);state.unassigned=arr(results[1]);state.assigned=arr(results[2]);
     const policy=Array.isArray(results[3])?results[3][0]:results[3];
     state.settings={enabled:policy?.enabled===true,minimum_order_amount:Number(policy?.minimum_order_amount||0),max_subsidy_amount:policy?.max_subsidy_amount==null?null:Number(policy.max_subsidy_amount)};
@@ -130,17 +146,24 @@
       state.pendingRequest=null;state.selected.clear();state.freeDelivery=false;
     }
     render();
+    return true;
   }
   window.qgShopDeliveryRefresh=async function(){
     if(state.busy)return;
-    state.loading=true;state.error='';render();
-    try{await load()}catch(e){state.error=String(e?.message||e);render()}
-    finally{state.loading=false}
+    let request=0;
+    try{
+      const task=load();request=state.loadRequest;state.loading=true;state.error='';render();
+      await task;
+    }catch(e){if(request===state.loadRequest&&isCurrentShopDelivery()){state.error=String(e?.message||e);render()}}
+    finally{if(request===state.loadRequest)state.loading=false}
   };
   window.qgShopDeliveryRender=async function(){
-    state.loading=true;state.error='';render();
-    try{await load()}catch(e){state.error=String(e?.message||e);render()}
-    finally{state.loading=false}
+    let request=0;
+    try{
+      const task=load();request=state.loadRequest;state.loading=true;state.error='';
+      await task;
+    }catch(e){if(request===state.loadRequest&&isCurrentShopDelivery()){state.error=String(e?.message||e);render()}}
+    finally{if(request===state.loadRequest)state.loading=false}
   };
   window.qgShopDeliveryInvite=async function(){
     if(state.busy||state.pendingRequest)return;
