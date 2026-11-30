@@ -118,6 +118,29 @@ create policy shop_rider_memberships_participant_read
 revoke all on public.shop_rider_memberships from public,anon,authenticated;
 grant select on public.shop_rider_memberships to authenticated;
 
+-- The existing central offer/read policies remain intact. This additive policy
+-- exposes only merchant-assigned orders linked to the authenticated Rider's own
+-- profile and an existing shop membership row (including revoked rows so an
+-- already-assigned delivery can be completed safely).
+alter table public.orders enable row level security;
+drop policy if exists shop_managed_rider_assigned_orders_select on public.orders;
+create policy shop_managed_rider_assigned_orders_select
+  on public.orders
+  for select to authenticated
+  using (
+    public.get_my_role()='rider'
+    and delivery_assignment_source='merchant'
+    and rider_id in (
+      select rp.id from public.rider_profiles rp
+      where rp.user_id=public.get_my_user_id()
+    )
+    and exists (
+      select 1 from public.shop_rider_memberships m
+      where m.shop_id=orders.shop_id
+        and m.rider_id=orders.rider_id
+    )
+  );
+
 comment on table public.shop_rider_memberships is
   'One shop/rider relationship. Pending is an invitation; accepted grants future merchant assignment; revoked blocks future assignment but does not strand already assigned orders.';
 comment on column public.orders.delivery_assignment_source is
