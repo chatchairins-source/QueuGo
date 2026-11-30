@@ -82,10 +82,17 @@ internal data class MerchantShopAssignedOrder(
     val shopSubsidy: Double
 )
 
+internal data class MerchantShopDeliverySettings(
+    val enabled: Boolean,
+    val minimumOrderAmount: Double,
+    val maxSubsidyAmount: Double?
+)
+
 internal data class MerchantShopDeliveryState(
     val riders: List<MerchantShopRiderMember>,
     val readyOrders: List<MerchantShopDeliveryOrder>,
     val assignedOrders: List<MerchantShopAssignedOrder>,
+    val settings: MerchantShopDeliverySettings = MerchantShopDeliverySettings(false, 0.0, null),
     val batchLimit: Int = 20,
     val deliveryEnabled: Boolean
 )
@@ -197,12 +204,49 @@ internal class MerchantShopDeliveryApi(
             }
         }
 
+        val settingsJson = http.obj(
+            http.rpc("qg_shop_delivery_settings", token, JSONObject())
+        )
+        val maxSubsidyValue = settingsJson.opt("max_subsidy_amount")
+        val settings = MerchantShopDeliverySettings(
+            enabled = settingsJson.optBoolean("enabled", false),
+            minimumOrderAmount = settingsJson.optDouble("minimum_order_amount", 0.0),
+            maxSubsidyAmount = if (maxSubsidyValue == null || maxSubsidyValue == JSONObject.NULL) {
+                null
+            } else {
+                settingsJson.optDouble("max_subsidy_amount", 0.0)
+            }
+        )
+
         return MerchantShopDeliveryState(
             riders = riders,
             readyOrders = readyOrders,
             assignedOrders = assignedOrders,
+            settings = settings,
             batchLimit = 500,
             deliveryEnabled = shop.deliveryEnabled
+        )
+    }
+
+    suspend fun updateSettings(
+        auth: NativeAuth,
+        enabled: Boolean,
+        minimumOrderAmount: Double,
+        maxSubsidyAmount: Double?
+    ) {
+        require(minimumOrderAmount.isFinite() && minimumOrderAmount in 0.0..999999.99) {
+            "ยอดสั่งซื้อขั้นต่ำไม่ถูกต้อง"
+        }
+        require(maxSubsidyAmount == null || (
+            maxSubsidyAmount.isFinite() && maxSubsidyAmount in 0.0..999999.99
+        )) { "วงเงินอุดหนุนไม่ถูกต้อง" }
+        http.rpc(
+            "qg_shop_update_delivery_settings",
+            auth.session.accessToken,
+            JSONObject()
+                .put("p_enabled", enabled)
+                .put("p_minimum_order_amount", minimumOrderAmount)
+                .put("p_max_subsidy_amount", maxSubsidyAmount ?: JSONObject.NULL)
         )
     }
 
@@ -265,6 +309,10 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
     var selectedRiderId by remember(auth.user.id, shop.id) { mutableStateOf("") }
     var selectedOrderIds by remember(auth.user.id, shop.id) { mutableStateOf<Set<String>>(emptySet()) }
     var storeFundedFreeDelivery by remember(auth.user.id, shop.id) { mutableStateOf(false) }
+    var freeDeliveryEnabled by rememberSaveable(auth.user.id, shop.id) { mutableStateOf(false) }
+    var freeDeliveryMinimum by rememberSaveable(auth.user.id, shop.id) { mutableStateOf("0") }
+    var freeDeliveryMaxSubsidy by rememberSaveable(auth.user.id, shop.id) { mutableStateOf("") }
+    var settingsDraftDirty by rememberSaveable(auth.user.id, shop.id) { mutableStateOf(false) }
     var pendingRequestId by rememberSaveable(auth.user.id, shop.id) { mutableStateOf<String?>(null) }
     var pendingRequestFingerprint by rememberSaveable(auth.user.id, shop.id) { mutableStateOf<String?>(null) }
     var message by remember(auth.user.id, shop.id) { mutableStateOf<String?>(null) }
@@ -272,7 +320,13 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
 
     suspend fun refresh() {
         try {
-            state = api.load(auth, shop)
+            val loaded = api.load(auth, shop)
+            state = loaded
+            if (!settingsDraftDirty) {
+                freeDeliveryEnabled = loaded.settings.enabled
+                freeDeliveryMinimum = loaded.settings.minimumOrderAmount.toString()
+                freeDeliveryMaxSubsidy = loaded.settings.maxSubsidyAmount?.toString().orEmpty()
+            }
             error = null
             val accepted = state?.riders.orEmpty().firstOrNull { it.status == "accepted" }
             if (selectedRiderId.isBlank() ||
@@ -319,6 +373,16 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp)) {
+        val savedPolicy = state?.settings
+        val policyReady = savedPolicy?.enabled == true && freeDeliveryEnabled && !settingsDraftDirty
+        val policyMinimum = savedPolicy?.minimumOrderAmount ?: 0.0
+        val policyCap = savedPolicy?.maxSubsidyAmount
+        val selectedOrders = state?.readyOrders.orEmpty().filter { it.id in selectedOrderIds }
+        val freeEligible = selectedOrders.isNotEmpty() && selectedOrders.all { order ->
+            order.paymentCanBeRepriced &&
+                order.subtotal >= policyMinimum &&
+                (policyCap == null || order.riderPayout <= policyCap)
+        }
         Text("จัดส่งโดยร้านค้า", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
         Text(
             "ใช้บัญชี Queue Rider เดิม · จำกัดสิทธิ์ตามร้าน · ใช้คิวและระบบนำทางเดิม",
@@ -406,6 +470,88 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
         Spacer(Modifier.height(10.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp)) {
+                Text("นโยบายส่งฟรีของร้าน", fontWeight = FontWeight.Bold)
+                Text(
+                    "กำหนดยอดขั้นต่ำและเพดานอุดหนุนต่อออเดอร์ ระบบจะตรวจสอบซ้ำที่ Server ก่อนมอบหมาย",
+                    color = QgMuted,
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(
+                        checked = freeDeliveryEnabled,
+                        onCheckedChange = {
+                            freeDeliveryEnabled = it
+                            settingsDraftDirty = true
+                            storeFundedFreeDelivery = false
+                        },
+                        enabled = !busy
+                    )
+                    Text("เปิดใช้งานร้านออกค่าส่งแทนลูกค้า")
+                }
+                OutlinedTextField(
+                    value = freeDeliveryMinimum,
+                    onValueChange = {
+                        freeDeliveryMinimum = it
+                        settingsDraftDirty = true
+                        storeFundedFreeDelivery = false
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("ยอดสั่งซื้อขั้นต่ำ (บาท)") },
+                    singleLine = true,
+                    enabled = !busy
+                )
+                OutlinedTextField(
+                    value = freeDeliveryMaxSubsidy,
+                    onValueChange = {
+                        freeDeliveryMaxSubsidy = it
+                        settingsDraftDirty = true
+                        storeFundedFreeDelivery = false
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("วงเงินอุดหนุนสูงสุดต่อออเดอร์ (บาท)") },
+                    placeholder = { Text("เว้นว่าง = ไม่จำกัด") },
+                    singleLine = true,
+                    enabled = !busy
+                )
+                Button(
+                    enabled = !busy,
+                    onClick = {
+                        val minimum = freeDeliveryMinimum.trim().toDoubleOrNull()
+                        val capText = freeDeliveryMaxSubsidy.trim()
+                        val cap = if (capText.isBlank()) null else capText.toDoubleOrNull()
+                        val capValid = capText.isBlank() ||
+                            (cap != null && cap.isFinite() && cap in 0.0..999999.99)
+                        if (minimum == null || !minimum.isFinite() ||
+                            minimum !in 0.0..999999.99 || !capValid
+                        ) {
+                            error = "กรุณาตรวจสอบยอดขั้นต่ำและวงเงินอุดหนุน"
+                            return@Button
+                        }
+                        mutate("บันทึกนโยบายส่งฟรีแล้ว") {
+                            api.updateSettings(auth, freeDeliveryEnabled, minimum, cap)
+                            settingsDraftDirty = false
+                            storeFundedFreeDelivery = false
+                        }
+                    }
+                ) { Text("บันทึกนโยบายส่งฟรี") }
+                Text(
+                    if (savedPolicy?.enabled == true) {
+                        "นโยบายที่บันทึกแล้ว: ขั้นต่ำ ฿" +
+                            merchantShopDeliveryMoney(savedPolicy.minimumOrderAmount) +
+                            " · เพดาน " +
+                            (savedPolicy.maxSubsidyAmount?.let { "฿" + merchantShopDeliveryMoney(it) } ?: "ไม่จำกัด")
+                    } else {
+                        "ยังไม่ได้เปิดใช้นโยบายส่งฟรี ลูกค้าจะยังชำระค่าส่งตามปกติ"
+                    },
+                    color = QgMuted,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+
+        Spacer(Modifier.height(10.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(14.dp)) {
                 Text("มอบหมายออเดอร์เป็นชุด", fontWeight = FontWeight.Bold)
                 Text(
                     "เลือกได้ตามกำลังร้าน · ระบบแบ่งคำขออัตโนมัติชุดละไม่เกิน " + (state?.batchLimit ?: 500) + " ออเดอร์",
@@ -434,17 +580,29 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                             storeFundedFreeDelivery = checked
                             if (checked) {
                                 val eligible = state?.readyOrders.orEmpty()
-                                    .filter { it.selectable && it.paymentCanBeRepriced }
+                                    .filter {
+                                        it.selectable &&
+                                            it.paymentCanBeRepriced &&
+                                            it.subtotal >= policyMinimum &&
+                                            (policyCap == null || it.riderPayout <= policyCap)
+                                    }
                                     .map { it.id }.toSet()
                                 selectedOrderIds = selectedOrderIds.intersect(eligible)
                             }
                         },
-                        enabled = !busy
+                        enabled = !busy && policyReady && selectedOrderIds.isNotEmpty()
                     )
                     Column(Modifier.weight(1f)) {
                         Text("ร้านสนับสนุนค่าส่ง ลูกค้าจ่ายค่าส่ง 0 บาท", fontWeight = FontWeight.SemiBold)
                         Text(
-                            "ใช้ได้ก่อนชำระเงินเท่านั้น ระบบคงค่าตอบแทนไรเดอร์เดิมและลดเฉพาะค่าส่งของลูกค้า",
+                            if (policyReady) {
+                                "ขั้นต่ำ ฿" + merchantShopDeliveryMoney(policyMinimum) +
+                                    " · เพดานอุดหนุน " +
+                                    (policyCap?.let { "฿" + merchantShopDeliveryMoney(it) } ?: "ไม่จำกัด") +
+                                    " · ใช้ได้ก่อนชำระเงินเท่านั้น"
+                            } else {
+                                "ต้องเปิดและบันทึกนโยบายส่งฟรีก่อน · ระบบคงค่าตอบแทนไรเดอร์เดิม"
+                            },
                             color = QgMuted,
                             style = MaterialTheme.typography.bodySmall
                         )
@@ -452,7 +610,12 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                 }
 
                 state?.readyOrders.orEmpty().forEach { order ->
-                    val eligible = order.selectable && (!storeFundedFreeDelivery || order.paymentCanBeRepriced)
+                    val eligible = order.selectable && (
+                        !storeFundedFreeDelivery ||
+                            (policyReady && order.paymentCanBeRepriced &&
+                                order.subtotal >= policyMinimum &&
+                                (policyCap == null || order.riderPayout <= policyCap))
+                    )
                     Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(
                             checked = order.id in selectedOrderIds,
@@ -485,6 +648,12 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                                 Text("GP ของออเดอร์นี้ไม่ตรง snapshot 10% จึงมอบหมายไม่ได้", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                             } else if (storeFundedFreeDelivery && !order.paymentCanBeRepriced) {
                                 Text("ออเดอร์ชำระแล้ว จึงไม่สามารถเปลี่ยนค่าส่งเป็นฟรีได้", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                            } else if (storeFundedFreeDelivery && order.subtotal < policyMinimum) {
+                                Text("ยอดสินค้าไม่ถึงยอดขั้นต่ำของนโยบายส่งฟรี", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                            } else if (storeFundedFreeDelivery && policyCap != null && order.riderPayout > policyCap) {
+                                Text("ค่าตอบแทนไรเดอร์เกินเพดานอุดหนุนต่อออเดอร์", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                            } else if (storeFundedFreeDelivery && !policyReady) {
+                                Text("กรุณาบันทึกนโยบายส่งฟรีก่อนมอบหมาย", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }
@@ -499,7 +668,8 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
 
                 Spacer(Modifier.height(8.dp))
                 Button(
-                    enabled = !busy && shop.deliveryEnabled && selectedRiderId.isNotBlank() && selectedOrderIds.isNotEmpty(),
+                    enabled = !busy && shop.deliveryEnabled && selectedRiderId.isNotBlank() &&
+                        selectedOrderIds.isNotEmpty() && (!storeFundedFreeDelivery || (policyReady && freeEligible)),
                     onClick = {
                         val ids = selectedOrderIds.sorted()
                         val fingerprint = merchantShopDeliveryRequestFingerprint(
