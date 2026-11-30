@@ -56,6 +56,9 @@ begin
   if not exists(select 1 from jsonb_array_elements(v_report->'orders') x where x->>'order_number'='QT-FREE-OK') then
     raise exception 'shop delivery POS report omitted per-order GP/subsidy snapshot';
   end if;
+  if (v_report->'totals'->>'order_count')::integer<2 then
+    raise exception 'shop delivery POS report total must include all assignment snapshots';
+  end if;
 
   perform public.queuego_shop_delivery_save_settings(false,100,0);
   v_rejected:=false;
