@@ -15,7 +15,12 @@ const riderUi = read('native-android/rider/src/main/java/com/queuego/rider/Rider
 const riderLaundryUi = read('native-android/rider/src/main/java/com/queuego/rider/RiderLaundryUi.kt');
 const riderApp = read('native-android/rider/src/main/java/com/queuego/rider/QueueGoRiderApp.kt');
 const riderProfile = read('native-android/rider/src/main/java/com/queuego/rider/RiderProfileScreen.kt');
+const nativeWorkflow = read('.github/workflows/native-shop-managed-delivery.yml');
 
+assert(nativeWorkflow.split("'supabase/migrations/20261130112200_shop_managed_delivery_memberships.sql'").length - 1 >= 2, 'Native CI must run for 20261130112200_shop_managed_delivery_memberships.sql changes on both push and pull request');
+assert(nativeWorkflow.split("'supabase/migrations/20261130172314_shop_rider_membership_roster_rpc.sql'").length - 1 >= 2, 'Native CI must run for 20261130172314_shop_rider_membership_roster_rpc.sql changes on both push and pull request');
+assert(nativeWorkflow.split("'supabase/migrations/20261201005000_shop_rider_membership_epoch_rls.sql'").length - 1 >= 2, 'Native CI must run for 20261201005000_shop_rider_membership_epoch_rls.sql changes on both push and pull request');
+assert(nativeWorkflow.split("'supabase/migrations/20261201012000_shop_rider_assignment_identity_immutable.sql'").length - 1 >= 2, 'Native CI must run for 20261201012000_shop_rider_assignment_identity_immutable.sql changes on both push and pull request');
 assert(migration.includes('create table if not exists public.shop_rider_memberships'), 'one canonical shop/Rider membership table must exist');
 assert(riderRosterMigration.includes('create or replace function public.qg_rider_shop_memberships'), 'Rider shop labels and membership states use a dedicated read-only scoped RPC');
 assert(riderRosterMigration.includes('grant execute on function public.qg_rider_shop_memberships() to authenticated'), 'Rider roster RPC is authenticated-only');
