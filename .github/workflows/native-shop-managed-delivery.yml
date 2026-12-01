@@ -2,6 +2,7 @@ name: Native Merchant-managed Delivery
 on:
   push:
     branches:
+      - fix/merchant-rider-action-epoch-guard-20261202
       - work-native-shop-managed-delivery-stack-v6-20261201
       - work-native-shop-rider-capacity-ui-20261201
       - work-native-shop-managed-delivery-fixed-gp-stack-20261201
@@ -25,6 +26,7 @@ on:
       - 'supabase/migrations/20261201104640_shop_managed_assignment_clears_stale_central_offer_notifications.sql'
       - 'supabase/migrations/20261201125907_shop_managed_legacy_api_retirement.sql'
       - 'supabase/migrations/20261201144154_shop_managed_delivery_current_shop_selection.sql'
+      - 'supabase/migrations/20261202065116_shop_managed_offer_rls_exclusive_guard.sql'
       - 'supabase/migrations/20261201054500_queuego_delivery_fixed_ten_percent_gp.sql'
       - 'supabase/migrations/20261201063553_queuego_delivery_gross_subtotal_gp.sql'
       - 'supabase/migrations/20261201080000_queuego_delivery_checkout_quote_preview.sql'
@@ -39,6 +41,7 @@ on:
       - '.github/workflows/native-customer-p0.yml'
   pull_request:
     branches:
+      - fix/merchant-rider-action-epoch-guard-20261202
       - fix/shop-managed-clear-central-offers-20261201
       - work-native-shop-managed-delivery-stack-v6-20261201
       - fix/queuego-delivery-fixed-ten-percent-gp-20261201
@@ -62,6 +65,7 @@ on:
       - 'supabase/migrations/20261201104640_shop_managed_assignment_clears_stale_central_offer_notifications.sql'
       - 'supabase/migrations/20261201125907_shop_managed_legacy_api_retirement.sql'
       - 'supabase/migrations/20261201144154_shop_managed_delivery_current_shop_selection.sql'
+      - 'supabase/migrations/20261202065116_shop_managed_offer_rls_exclusive_guard.sql'
       - 'supabase/migrations/20261201054500_queuego_delivery_fixed_ten_percent_gp.sql'
       - 'supabase/migrations/20261201063553_queuego_delivery_gross_subtotal_gp.sql'
       - 'supabase/migrations/20261201080000_queuego_delivery_checkout_quote_preview.sql'
