@@ -66,13 +66,13 @@ function fnSchema(source,schema,name){
       "create schema qg_private;",
       "create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid',true),'')::uuid $$;",
       "create table public.users(id uuid primary key,auth_user_id uuid unique,name text,phone text,role text,status text);",
-      "create table public.shop_profiles(id uuid primary key,user_id uuid,shop_name text,phone text,public_category text,status text,delivery_enabled boolean not null default true,latitude double precision default 15,longitude double precision default 103,archived_at timestamptz,created_at timestamptz default now(),updated_at timestamptz default now());",
+      "create table public.shop_profiles(id uuid primary key,user_id uuid,shop_name text,phone text,public_category text,status text,delivery_enabled boolean not null default true,address text default 'Synthetic shop address',latitude double precision default 15,longitude double precision default 103,archived_at timestamptz,created_at timestamptz default now(),updated_at timestamptz default now());",
       "create table public.rider_profiles(id uuid primary key,user_id uuid,status text,rider_name text,updated_at timestamptz default now(),metadata jsonb default '{}'::jsonb);",
       "create table public.orders(id uuid primary key,order_number text,shop_id uuid,rider_id uuid,customer_id uuid,order_type text,fulfillment_vertical text,status text,market_order_id uuid,route_bundle_id uuid,route_bundle_sequence integer,bundle_original_delivery_fee numeric,bundle_customer_savings numeric,bundle_rider_extra_fee numeric,bundle_detour_km numeric,bundle_added_minutes integer,bundle_route_sequence text,sales_channel text,payment_status text,subtotal numeric,total_amount numeric,delivery_fee numeric,rider_delivery_payout numeric,gp_rate numeric,gp_amount numeric,merchant_accepted_at timestamptz,rider_assigned_at timestamptz,rider_search_started_at timestamptz,rider_arrived_shop_at timestamptz,note text,pickup_address text,pickup_latitude double precision,pickup_longitude double precision,delivery_address text,delivery_latitude double precision,delivery_longitude double precision,created_by uuid,created_at timestamptz default now(),updated_at timestamptz default now());",
-      "create table public.order_items(order_id uuid,product_id uuid);",
+      "create table public.order_items(order_id uuid,product_id uuid,item_type text,item_name text,description text,quantity integer,unit_price numeric,total_price numeric);",
       "create table public.products(id uuid primary key,shop_id uuid,name text,description text,price numeric,delivery_price numeric,available boolean,delivery_available boolean);",
       "create table public.shop_open_states(shop_id uuid,is_open boolean,resume_at timestamptz);",
-      "create table public.payments(order_id uuid primary key,status text,amount numeric,payer_id uuid,payment_method text,paid_at timestamptz,transaction_reference text,updated_at timestamptz default now());",
+      "create table public.payments(order_id uuid primary key,status text,amount numeric,payer_id uuid,payment_method text,note text,paid_at timestamptz,transaction_reference text,updated_at timestamptz default now());",
       "create table public.deliveries(order_id uuid primary key,rider_id uuid,status text,distance_km numeric,pickup_address text,pickup_latitude double precision,pickup_longitude double precision,delivery_address text,delivery_latitude double precision,delivery_longitude double precision,delivery_fee numeric,note text,updated_at timestamptz default now());",
       // Mirror the existing Production dispatch-offer table required by the new atomic cleanup trigger.
       "create table public.qg_rider_order_offers(order_id uuid primary key references public.orders(id) on delete cascade,rider_id uuid not null references public.rider_profiles(id) on delete cascade,offered_at timestamptz not null default now(),expires_at timestamptz not null,attempt integer not null default 1,constraint qg_rider_order_offers_expiry check(expires_at>offered_at));",
@@ -86,6 +86,8 @@ function fnSchema(source,schema,name){
       "alter table public.qg_merchant_action_receipts enable row level security;",
       "revoke all on public.qg_merchant_action_receipts from public,anon,authenticated;",
       "create table public.queuego_cash_order_locks(order_id uuid primary key);",
+      "create sequence public.qg_test_order_number_seq;",
+      "create function public.qg_next_order_number() returns text language sql volatile as $$ select 'QT-TEST-'||lpad(nextval('public.qg_test_order_number_seq')::text,6,'0') $$;",
       "create function public.get_my_user_id() returns uuid language sql stable security definer set search_path=public as $$ select id from public.users where auth_user_id=auth.uid() and status='active' limit 1 $$;",
       "create function public.get_my_role() returns text language sql stable security definer set search_path=public as $$ select role from public.users where auth_user_id=auth.uid() and status='active' limit 1 $$;",
       "create function public.is_active_admin() returns boolean language sql stable security definer set search_path=public as $$ select coalesce(public.get_my_role()='admin',false) $$;",
@@ -101,11 +103,13 @@ function fnSchema(source,schema,name){
         "($3,$4,'Shop Two','0800000002','shop','active'),"+
         "($5,$6,'Rider One','+66 81 000 0001','rider','active'),"+
         "($7,$8,'Rider Two','0810000002','rider','active'),"+
-        "($9,$10,'Customer One','0820000001','customer','active'),($11,$12,'Customer Two','0830000002','customer','active');"
+        "($9,$10,'Customer One','0820000001','customer','active'),($11,$12,'Customer Two','0830000002','customer','active'),"+
+        "($13,$14,'Checkout Customer','0840000008','customer','active'),($15,$16,'Checkout Rider','0810000004','rider','active'),"+
+        "($17,$18,'Stale Quote Customer','0850000010','customer','active'),($19,$20,'Below Minimum Customer','0860000011','customer','active');"
     ];
     await db.exec(bootstrap.slice(0,-1).join('\n'));
     await db.query(bootstrap[bootstrap.length-1],[
-      id(1),id(101),id(2),id(102),id(3),id(103),id(4),id(104),id(5),id(105),id(7),id(107)
+      id(1),id(101),id(2),id(102),id(3),id(103),id(4),id(104),id(5),id(105),id(7),id(107),id(8),id(108),id(9),id(109),id(10),id(110),id(11),id(111)
     ]);
     await db.exec(
       "insert into public.shop_profiles(id,user_id,shop_name,phone,public_category,status,archived_at) values"+
@@ -113,7 +117,8 @@ function fnSchema(source,schema,name){
       "('"+id(12)+"','"+id(2)+"','Shop Two','0800000002','food','active',null);"+
       "insert into public.rider_profiles(id,user_id,status,rider_name) values"+
       "('"+id(21)+"','"+id(3)+"','active','Rider One'),"+
-      "('"+id(22)+"','"+id(4)+"','active','Rider Two');"+
+      "('"+id(22)+"','"+id(4)+"','active','Rider Two'),"+
+      "('"+id(24)+"','"+id(9)+"','active','Checkout Rider');"+
       "alter table public.orders enable row level security;"+
       "alter table public.order_items enable row level security;"+
       "alter table public.deliveries enable row level security;"+
@@ -218,9 +223,22 @@ function fnSchema(source,schema,name){
     const grossSubtotalGpForPglite=grossSubtotalGpMigration.replace(/do \$preflight\$[\s\S]*?\$preflight\$;/i,'');
     await db.exec(grossSubtotalGpForPglite);
 
+    // Load the exact existing QueueGo cash-order wrapper/core and the forward route-lock correction.
+    // The checkout integration migration below replaces this canonical core; it does not create a second order path.
+    await db.exec(read('QueueGo-Market-Checkout-Migration.sql'));
+    await db.exec(read('supabase/migrations/20261013023547_grocery_cash_checkout_lock_order.sql'));
+
     // Read-only customer quote preview: it must not create orders, payments, deliveries or notifications.
     const checkoutQuoteMigration=read('supabase/migrations/20261201080000_queuego_delivery_checkout_quote_preview.sql');
     await db.exec(checkoutQuoteMigration);
+    const checkoutIntegrationMigration=read('supabase/migrations/20261201080001_queuego_delivery_checkout_policy_integration.sql');
+    ok(checkoutIntegrationMigration.includes('bc93d44b90ffd55589e36a1e45f498d9') &&
+       checkoutIntegrationMigration.includes('a5729388564a186e9784d7e21df444f8') &&
+       checkoutIntegrationMigration.includes('c8126cc00f7ee983fccdd7c9851a069e') &&
+       checkoutIntegrationMigration.includes('b8029eada20034e64ad4bdfb06f87b1e'),
+       'checkout integration pins the exact existing core, assignment and two shop snapshot guards');
+    const checkoutIntegrationForPglite=checkoutIntegrationMigration.replace(/do \$preflight\$[\s\S]*?\$preflight\$;/i,'');
+    await db.exec(checkoutIntegrationForPglite);
     const quoteCounts=async()=>({
       orders:await countPrivileged('select count(*)::int n from public.orders'),
       payments:await countPrivileged('select count(*)::int n from public.payments'),
@@ -237,8 +255,9 @@ function fnSchema(source,schema,name){
       'select public.queuego_quote_cash_order($1,$2::jsonb,$3,$4) result',
       quoteArgs([{product_id:id(601),qty:1}])
     )).rows[0].result;
-    eq(disabledQuote.quote_mode,'preview_only','checkout quote is explicitly advisory until the existing order core is integrated');
-    eq(disabledQuote.checkout_integrated,false,'quote API does not claim to be wired into order placement');
+    eq(disabledQuote.quote_mode,'authoritative_preflight','quote is the read-only preflight for the authoritative existing order core');
+    eq(disabledQuote.checkout_integrated,true,'existing cash-order core independently enforces the same shop policy');
+    eq(disabledQuote.free_delivery_will_apply,false,'disabled policy will not be applied at order creation');
     eq(Number(disabledQuote.subtotal),100,'quote recomputes subtotal from the shop product rows');
     eq(Number(disabledQuote.base_delivery_fee),30,'quote uses the existing authoritative delivery fee schedule');
     eq(Number(disabledQuote.customer_delivery_fee),30,'disabled shop policy keeps the ordinary customer delivery fee');
@@ -256,7 +275,8 @@ function fnSchema(source,schema,name){
       quoteArgs([{product_id:id(601),qty:1}])
     )).rows[0].result;
     eq(eligibleQuote.free_delivery_eligible,true,'enabled shop policy with minimum met and full rider-fee cap qualifies');
-    eq(eligibleQuote.free_delivery_applied,true,'eligible preview returns a fully store-funded delivery quote');
+    eq(eligibleQuote.free_delivery_applied,false,'a read-only quote never claims a subsidy has already been applied');
+    eq(eligibleQuote.free_delivery_will_apply,true,'eligible preflight predicts the authoritative checkout subsidy');
     eq(Number(eligibleQuote.customer_delivery_fee),0,'eligible customer delivery fee is zero');
     eq(Number(eligibleQuote.store_subsidy_amount),30,'store subsidy equals the full per-order base delivery fee');
     eq(Number(eligibleQuote.rider_delivery_payout),30,'Rider payout remains the original per-order fee');
@@ -269,6 +289,7 @@ function fnSchema(source,schema,name){
     )).rows[0].result;
     eq(belowMinimumQuote.free_delivery_eligible,false,'subtotal below the saved minimum is not eligible');
     eq(belowMinimumQuote.free_delivery_reason,'minimum_order_not_met','minimum threshold rejection is explicit');
+    eq(belowMinimumQuote.free_delivery_will_apply,false,'below-minimum preflight will not apply a subsidy');
     eq(Number(belowMinimumQuote.customer_delivery_fee),30,'ineligible minimum keeps the ordinary customer fee');
 
     await as(id(101));
@@ -280,6 +301,7 @@ function fnSchema(source,schema,name){
     )).rows[0].result;
     eq(cappedQuote.free_delivery_eligible,false,'a cap below the full base fee cannot promise free delivery');
     eq(cappedQuote.free_delivery_reason,'subsidy_cap_below_base_fee','full-free-delivery cap rejection is explicit');
+    eq(cappedQuote.free_delivery_will_apply,false,'insufficient cap will not be applied at order creation');
     eq(Number(cappedQuote.customer_delivery_fee),30,'insufficient subsidy cap leaves the ordinary fee unchanged');
 
     await as(id(101));
@@ -993,10 +1015,141 @@ function fnSchema(source,schema,name){
       {status:'searching_rider',rider_id:null},
       'work-preference rejection rolls back the assignment atomically');
 
+
+    // Authoritative checkout integration: quote and order creation use the same saved shop policy.
+    await as(id(101));
+    await db.query('select public.qg_shop_update_delivery_settings($1,$2,$3)',[true,100,30]);
+    const checkoutInvite=(await db.query('select public.qg_shop_invite_rider($1) result',['0810000004'])).rows[0].result;
+    eq(checkoutInvite.status,'pending','shop invites an existing synthetic Queue Rider');
+    await as(id(109));
+    const checkoutAccepted=(await db.query('select public.qg_rider_shop_invitation_action($1,true) result',[checkoutInvite.membership_id])).rows[0].result;
+    eq(checkoutAccepted.status,'accepted','existing Queue Rider accepts shop membership');
+
+    await as(id(108));
+    const checkoutQuote=(await db.query(
+      'select public.queuego_quote_cash_order($1,$2::jsonb,$3,$4) result',
+      [id(11),JSON.stringify([{product_id:id(601),qty:1}]),15.01,103.01]
+    )).rows[0].result;
+    eq(Number(checkoutQuote.customer_delivery_fee),0,'eligible quote shows zero customer delivery fee');
+    eq(Number(checkoutQuote.store_subsidy_amount),30,'eligible quote reserves full base Rider payout');
+    eq(Number(checkoutQuote.rider_delivery_payout),30,'eligible quote preserves Rider payout');
+
+    const checkoutOrder=(await db.query(
+      'select public.queuego_place_cash_order($1,$2,$3::jsonb,$4,$5,$6,$7,$8,$9) result',
+      [id(7777),id(11),JSON.stringify([{product_id:id(601),qty:1}]),15.01,103.01,'Synthetic checkout address',100,0,'Checkout-funded synthetic test']
+    )).rows[0].result;
+    eq(checkoutOrder.id,id(7777),'existing cash-order wrapper creates checkout-funded order');
+    eq(checkoutOrder.status,'searching_rider','checkout retains existing Central Rider search state');
+    eq(Number(checkoutOrder.delivery_fee),0,'checkout charges zero customer delivery fee');
+    eq(Number(checkoutOrder.total_amount),100,'checkout total contains merchandise subtotal only');
+    eq(Number(checkoutOrder.gp_amount),10,'checkout preserves fixed 10% per-order GP');
+    eq(checkoutOrder.merchant_delivery_funded,true,'checkout snapshots store funding');
+    eq(Number(checkoutOrder.store_subsidy_amount),30,'checkout snapshots per-order subsidy');
+    eq(Number(checkoutOrder.rider_delivery_payout),30,'checkout preserves original Rider payout');
+    const checkoutSnapshot=(await db.query(
+      'select delivery_fee::float8 delivery_fee,total_amount::float8 total_amount,rider_delivery_payout::float8 rider_delivery_payout,merchant_delivery_funded,merchant_delivery_subsidy_amount::float8 subsidy,gp_rate::float8 gp_rate,gp_amount::float8 gp_amount from public.orders where id=$1',
+      [id(7777)]
+    )).rows[0];
+    eq(checkoutSnapshot,{delivery_fee:0,total_amount:100,rider_delivery_payout:30,merchant_delivery_funded:true,subsidy:30,gp_rate:10,gp_amount:10},
+      'checkout persists customer fee, store subsidy, Rider payout and GP snapshots together');
+    eq((await db.query('select status,amount::float8 amount from public.payments where order_id=$1',[id(7777)])).rows[0],
+      {status:'pending',amount:100},'pending cash payment uses post-subsidy customer total');
+    eq((await db.query('select status,delivery_fee::float8 delivery_fee from public.deliveries where order_id=$1',[id(7777)])).rows[0],
+      {status:'pending',delivery_fee:0},'delivery row stores customer fee while order preserves Rider payout');
+    eq(await count('select count(*)::int n from public.order_items where order_id=$1',[id(7777)]),1,
+      'existing checkout creates exactly one order item');
+
+    const checkoutReplay=(await db.query(
+      'select public.queuego_place_cash_order($1,$2,$3::jsonb,$4,$5,$6,$7,$8,$9) result',
+      [id(7777),id(11),JSON.stringify([{product_id:id(601),qty:1}]),15.01,103.01,'Synthetic checkout address',100,0,'Checkout-funded synthetic test']
+    )).rows[0].result;
+    eq(checkoutReplay.replayed,true,'cash-order retry returns committed subsidy snapshot');
+    eq(await countPrivileged('select count(*)::int n from public.orders where id=$1',[id(7777)]),1,'retry does not duplicate order');
+    eq(await countPrivileged('select count(*)::int n from public.payments where order_id=$1',[id(7777)]),1,'retry does not duplicate payment');
+    eq(await countPrivileged('select count(*)::int n from public.deliveries where order_id=$1',[id(7777)]),1,'retry does not duplicate delivery');
+
+    // A later policy disable cannot rewrite a subsidy already promised at checkout.
+    await as(id(101));
+    await db.query('select public.qg_shop_update_delivery_settings($1,$2,$3)',[false,0,null]);
+    const beforeAssignNotifications=await countPrivileged('select count(*)::int n from public.notifications where user_id=$1',[id(9)]);
+    const checkoutAssignment=(await db.query(
+      'select public.qg_shop_assign_orders($1,$2,$3::uuid[],false) result',
+      [id(7800),id(24),[id(7777)]]
+    )).rows[0].result;
+    eq(checkoutAssignment.assigned_count,1,'shop assigns checkout-funded order to accepted existing Rider');
+    eq(checkoutAssignment.store_funded_free_delivery,true,'assignment reports preserved checkout subsidy');
+    eq(Number(checkoutAssignment.store_funded_order_count),1,'assignment reports one funded order');
+    eq(checkoutAssignment.store_funded_order_ids,[id(7777)],'assignment identifies funded order');
+    const assignedCheckout=(await db.query(
+      'select status,delivery_assignment_source,delivery_fee::float8 delivery_fee,total_amount::float8 total_amount,rider_delivery_payout::float8 rider_delivery_payout,merchant_delivery_funded,merchant_delivery_subsidy_amount::float8 subsidy from public.orders where id=$1',
+      [id(7777)]
+    )).rows[0];
+    eq(assignedCheckout,{status:'rider_assigned',delivery_assignment_source:'merchant',delivery_fee:0,total_amount:100,rider_delivery_payout:30,merchant_delivery_funded:true,subsidy:30},
+      'assignment preserves checkout snapshot without deducting subsidy twice');
+    eq((await db.query('select amount::float8 amount,status from public.payments where order_id=$1',[id(7777)])).rows[0],
+      {amount:100,status:'pending'},'assignment leaves adjusted pending payment unchanged');
+    eq((await db.query('select delivery_fee::float8 delivery_fee,status from public.deliveries where order_id=$1',[id(7777)])).rows[0],
+      {delivery_fee:0,status:'assigned'},'assignment preserves zero customer fee');
+    const checkoutAssignReplay=(await db.query(
+      'select public.qg_shop_assign_orders($1,$2,$3::uuid[],false) result',
+      [id(7800),id(24),[id(7777)]]
+    )).rows[0].result;
+    eq(checkoutAssignReplay.replayed,true,'assignment receipt makes checkout-funded assignment idempotent');
+    eq(await countPrivileged('select count(*)::int n from public.notifications where user_id=$1',[id(9)]),
+      beforeAssignNotifications+1,'assignment replay does not duplicate Rider notification');
+    await as(id(109));
+    eq(await count('select count(*)::int n from public.orders where id=$1',[id(7777)]),1,'assigned Rider sees own order');
+    eq(await count('select count(*)::int n from public.order_items where order_id=$1',[id(7777)]),1,'assigned Rider sees own order item under RLS');
+    eq(await count('select count(*)::int n from public.deliveries where order_id=$1',[id(7777)]),1,'assigned Rider sees own delivery under RLS');
+    await as(id(103));
+    eq(await count('select count(*)::int n from public.orders where id=$1',[id(7777)]),0,'another Rider cannot read this merchant assignment');
+
+    await as(id(101));
+    await db.query('select public.qg_shop_update_delivery_settings($1,$2,$3)',[true,100,20]);
+    await as(id(110));
+    const cappedQuote=(await db.query(
+      'select public.queuego_quote_cash_order($1,$2::jsonb,$3,$4) result',
+      [id(11),JSON.stringify([{product_id:id(601),qty:1}]),15.01,103.01]
+    )).rows[0].result;
+    eq(Number(cappedQuote.customer_delivery_fee),30,'insufficient cap quotes normal fee');
+    eq(cappedQuote.free_delivery_will_apply,false,'insufficient cap will not be applied');
+    await rejects(
+      db.query('select public.queuego_place_cash_order($1,$2,$3::jsonb,$4,$5,$6,$7,$8,$9)',
+        [id(7778),id(11),JSON.stringify([{product_id:id(601),qty:1}]),15.01,103.01,'Synthetic stale quote address',100,0,'Stale quote test']),
+      /price or delivery fee changed/,'stale zero-fee client quote cannot bypass a lower subsidy cap'
+    );
+    eq(await countPrivileged('select count(*)::int n from public.orders where id=$1',[id(7778)]),0,'rejected stale quote creates no order');
+    const cappedOrder=(await db.query(
+      'select public.queuego_place_cash_order($1,$2,$3::jsonb,$4,$5,$6,$7,$8,$9) result',
+      [id(7778),id(11),JSON.stringify([{product_id:id(601),qty:1}]),15.01,103.01,'Synthetic capped quote address',100,30,'Capped policy test']
+    )).rows[0].result;
+    eq(Number(cappedOrder.delivery_fee),30,'cap-ineligible checkout retains standard delivery fee');
+    eq(Number(cappedOrder.total_amount),130,'cap-ineligible checkout retains standard total');
+    eq(cappedOrder.merchant_delivery_funded,false,'cap-ineligible checkout has no subsidy snapshot');
+    eq(Number(cappedOrder.store_subsidy_amount),0,'cap-ineligible checkout subsidy is zero');
+    eq(cappedOrder.rider_delivery_payout,null,'ordinary checkout does not invent a Rider payout snapshot');
+
+    await as(id(101));
+    await db.query('select public.qg_shop_update_delivery_settings($1,$2,$3)',[true,200,30]);
+    await as(id(111));
+    const minimumQuote=(await db.query(
+      'select public.queuego_quote_cash_order($1,$2::jsonb,$3,$4) result',
+      [id(11),JSON.stringify([{product_id:id(601),qty:1}]),15.01,103.01]
+    )).rows[0].result;
+    eq(Number(minimumQuote.customer_delivery_fee),30,'below-minimum checkout quote keeps normal fee');
+    eq(minimumQuote.free_delivery_reason,'minimum_order_not_met','below-minimum checkout has explicit reason');
+    const minimumOrder=(await db.query(
+      'select public.queuego_place_cash_order($1,$2,$3::jsonb,$4,$5,$6,$7,$8,$9) result',
+      [id(7779),id(11),JSON.stringify([{product_id:id(601),qty:1}]),15.01,103.01,'Synthetic minimum address',100,30,'Below minimum test']
+    )).rows[0].result;
+    eq(Number(minimumOrder.delivery_fee),30,'below-minimum order creation retains standard fee');
+    eq(minimumOrder.merchant_delivery_funded,false,'below-minimum order has no store-funded snapshot');
+    eq(Number(minimumOrder.store_subsidy_amount),0,'below-minimum order subsidy is zero');
+
     console.log(JSON.stringify({
       checks,
       failures:0,
-      scope:'isolated shop/rider membership and detail-row RLS, invite/accept/revoke, 25-order configurable batch and active capacity, cash-guard integration, central-flow preservation, store-funded free-delivery snapshots, existing Rider payout, per-order GP and receipt idempotency'
+      scope:'isolated shop/rider membership and detail-row RLS, invite/accept/revoke, 25-order configurable batch and active capacity, authoritative cash-checkout subsidy integration, immutable Rider payout, stale-quote rejection, central-flow preservation, per-order GP and receipt idempotency'
     }));
   }finally{
     await db.close();
