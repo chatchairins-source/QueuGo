@@ -1296,7 +1296,7 @@ function fnSchema(source,schema,name){
     await db.query('insert into public.shop_profiles(id,user_id,shop_name,phone,public_category,status,archived_at,created_at) values($1,$2,$3,$4,$5,$6,null,$7)',
       [id(14),id(1),'Shop One Latest','0800000001','food','active',oldShopTime]);
     await db.query("insert into public.users(id,auth_user_id,name,phone,role,status) values($1,$2,'Rider Three','0870000003','rider','active')",[id(13),id(113)]);
-    await db.query("insert into public.rider_profiles(id,user_id,status,rider_name) values($1,$2,'active','Rider Three')",[id(23),id(13)]);
+    await db.query("insert into public.rider_profiles(id,user_id,status,rider_name) values($1,$2,'active','Rider Three')",[id(25),id(13)]);
     await as(id(101));
     eq((await db.query('select public.qg_shop_delivery_settings() result')).rows[0].result.shop_id,id(14),'settings RPC selects latest shop with id DESC tie-break');
     const updatedPolicy=(await db.query('select public.qg_shop_update_delivery_settings($1,$2,$3) result',[true,150,30])).rows[0].result;
@@ -1307,14 +1307,14 @@ function fnSchema(source,schema,name){
     await as(id(101));
     const invite=(await db.query('select public.qg_shop_invite_rider($1) result',['0870000003'])).rows[0].result;
     eq(invite.shop_id,id(14),'invitation RPC resolves same latest shop');
-    eq(invite.rider_id,id(23),'invitation reuses existing Queue Rider profile');
+    eq(invite.rider_id,id(25),'invitation reuses existing Queue Rider profile');
     await as(id(113));
     eq((await db.query('select public.qg_rider_shop_invitation_action($1,true) result',[invite.membership_id])).rows[0].result.status,'accepted','existing Rider accepts latest shop invitation');
     await as(id(101));
     const roster=(await db.query('select public.qg_shop_rider_memberships() result')).rows[0].result;
     eq(roster.length,1,'roster RPC returns only latest shop membership');
-    eq(roster[0].rider_id,id(23),'roster RPC returns latest shop Rider');
-    const capacity=(await db.query('select public.qg_shop_rider_capacity($1) result',[id(23)])).rows[0].result;
+    eq(roster[0].rider_id,id(25),'roster RPC returns latest shop Rider');
+    const capacity=(await db.query('select public.qg_shop_rider_capacity($1) result',[id(25)])).rows[0].result;
     eq(capacity.shop_id,id(14),'capacity RPC resolves same latest shop');
     eq(capacity.active_order_count,0,'new latest-shop Rider starts with empty queue');
 
@@ -1327,14 +1327,14 @@ function fnSchema(source,schema,name){
     eq((await db.query('select gp_rate::float8 gp_rate,gp_amount::float8 gp_amount from public.orders where id=$1',[id(9100)])).rows[0],
       {gp_rate:10,gp_amount:15},'latest-shop order retains gross-subtotal 10% GP');
     await as(id(101));
-    const assignment=(await db.query('select public.qg_shop_assign_orders($1,$2,$3::uuid[],false) result',[id(9200),id(23),[id(9100)]])).rows[0].result;
+    const assignment=(await db.query('select public.qg_shop_assign_orders($1,$2,$3::uuid[],false) result',[id(9200),id(25),[id(9100)]])).rows[0].result;
     eq(assignment.shop_id,id(14),'assignment RPC resolves same latest shop');
     eq(assignment.assigned_count,1,'latest-shop order is assigned to accepted existing Rider');
     await db.exec('reset role');
     eq((await db.query('select shop_id,rider_id,status,delivery_assignment_source from public.orders where id=$1',[id(9100)])).rows[0],
-      {shop_id:id(14),rider_id:id(23),status:'rider_assigned',delivery_assignment_source:'merchant'},'assignment stays within latest shop');
+      {shop_id:id(14),rider_id:id(25),status:'rider_assigned',delivery_assignment_source:'merchant'},'assignment stays within latest shop');
     await as(id(101));
-    eq((await db.query('select public.qg_shop_rider_capacity($1) result',[id(23)])).rows[0].result.active_order_count,1,'capacity counts latest-shop assignment');
+    eq((await db.query('select public.qg_shop_rider_capacity($1) result',[id(25)])).rows[0].result.active_order_count,1,'capacity counts latest-shop assignment');
 
     await db.exec('reset role');
     await db.query("insert into public.orders(id,order_number,shop_id,customer_id,order_type,fulfillment_vertical,status,payment_status,sales_channel,subtotal,total_amount,delivery_fee,rider_delivery_payout,pickup_address,pickup_latitude,pickup_longitude,delivery_address,delivery_latitude,delivery_longitude) values($1,$2,$3,$4,'shopping','food','searching_rider','unpaid','QUEUEGO_DELIVERY',150,180,30,30,'Older Shop',15,103,'Other Shop Customer',15.02,103.02)",
@@ -1343,23 +1343,23 @@ function fnSchema(source,schema,name){
     await db.query("insert into public.deliveries(order_id,rider_id,status,delivery_fee) values($1,null,'pending',30)",[id(9101)]);
     await db.query("insert into public.queuego_cash_order_locks(order_id) values($1)",[id(9101)]);
     await as(id(101));
-    await rejects(db.query('select public.qg_shop_assign_orders($1,$2,$3::uuid[],false)',[id(9201),id(23),[id(9101)]]),/order unavailable/,
+    await rejects(db.query('select public.qg_shop_assign_orders($1,$2,$3::uuid[],false)',[id(9201),id(25),[id(9101)]]),/order unavailable/,
       'latest shop cannot assign an order belonging to older shop profile');
     await db.exec('reset role');
     eq((await db.query('select status,rider_id from public.orders where id=$1',[id(9101)])).rows[0],
       {status:'searching_rider',rider_id:null},'cross-profile assignment rejection leaves older order untouched');
     await db.query("insert into public.shop_rider_memberships(id,shop_id,rider_id,status) values($1,$2,$3,'pending')",
-      [id(904),id(11),id(23)]);
+      [id(904),id(11),id(25)]);
     await as(id(101));
-    eq((await db.query('select public.qg_shop_revoke_rider($1) result',[id(23)])).rows[0].result.status,'revoked',
+    eq((await db.query('select public.qg_shop_revoke_rider($1) result',[id(25)])).rows[0].result.status,'revoked',
       'latest-shop revoke targets its own accepted Rider membership');
     await db.exec('reset role');
     const olderMembershipStatus=(await db.query(
-      'select status from public.shop_rider_memberships where shop_id=$1 and rider_id=$2',[id(11),id(23)]
+      'select status from public.shop_rider_memberships where shop_id=$1 and rider_id=$2',[id(11),id(25)]
     )).rows[0].status;
     eq(olderMembershipStatus,'pending','revoking the latest shop membership leaves the older shop membership untouched');
     const latestMembershipStatus=(await db.query(
-      'select status from public.shop_rider_memberships where shop_id=$1 and rider_id=$2',[id(14),id(23)]
+      'select status from public.shop_rider_memberships where shop_id=$1 and rider_id=$2',[id(14),id(25)]
     )).rows[0].status;
     eq(latestMembershipStatus,'revoked','latest-shop membership is revoked without touching older shop history');
     await as(id(101));
