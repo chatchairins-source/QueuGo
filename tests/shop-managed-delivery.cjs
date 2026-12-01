@@ -66,10 +66,12 @@ function fnSchema(source,schema,name){
       "create schema qg_private;",
       "create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid',true),'')::uuid $$;",
       "create table public.users(id uuid primary key,auth_user_id uuid unique,name text,phone text,role text,status text);",
-      "create table public.shop_profiles(id uuid primary key,user_id uuid,shop_name text,phone text,public_category text,status text,delivery_enabled boolean not null default true,archived_at timestamptz,created_at timestamptz default now(),updated_at timestamptz default now());",
+      "create table public.shop_profiles(id uuid primary key,user_id uuid,shop_name text,phone text,public_category text,status text,delivery_enabled boolean not null default true,latitude double precision default 15,longitude double precision default 103,archived_at timestamptz,created_at timestamptz default now(),updated_at timestamptz default now());",
       "create table public.rider_profiles(id uuid primary key,user_id uuid,status text,rider_name text,updated_at timestamptz default now(),metadata jsonb default '{}'::jsonb);",
       "create table public.orders(id uuid primary key,order_number text,shop_id uuid,rider_id uuid,customer_id uuid,order_type text,fulfillment_vertical text,status text,market_order_id uuid,route_bundle_id uuid,route_bundle_sequence integer,bundle_original_delivery_fee numeric,bundle_customer_savings numeric,bundle_rider_extra_fee numeric,bundle_detour_km numeric,bundle_added_minutes integer,bundle_route_sequence text,sales_channel text,payment_status text,subtotal numeric,total_amount numeric,delivery_fee numeric,rider_delivery_payout numeric,gp_rate numeric,gp_amount numeric,merchant_accepted_at timestamptz,rider_assigned_at timestamptz,rider_search_started_at timestamptz,rider_arrived_shop_at timestamptz,note text,pickup_address text,pickup_latitude double precision,pickup_longitude double precision,delivery_address text,delivery_latitude double precision,delivery_longitude double precision,created_by uuid,created_at timestamptz default now(),updated_at timestamptz default now());",
-      "create table public.order_items(order_id uuid,product_id uuid);",
+      "create table public.order_items(order_id uuid,product_id uuid);
+      create table public.products(id uuid primary key,shop_id uuid,name text,description text,price numeric,delivery_price numeric,available boolean,delivery_available boolean);
+      create table public.shop_open_states(shop_id uuid,is_open boolean,resume_at timestamptz);",
       "create table public.payments(order_id uuid primary key,status text,amount numeric,payer_id uuid,payment_method text,paid_at timestamptz,transaction_reference text,updated_at timestamptz default now());",
       "create table public.deliveries(order_id uuid primary key,rider_id uuid,status text,distance_km numeric,pickup_address text,pickup_latitude double precision,pickup_longitude double precision,delivery_address text,delivery_latitude double precision,delivery_longitude double precision,delivery_fee numeric,note text,updated_at timestamptz default now());",
       // Mirror the existing Production dispatch-offer table required by the new atomic cleanup trigger.
@@ -91,7 +93,8 @@ function fnSchema(source,schema,name){
       "create table if not exists public.shop_gp_rates(shop_user_id uuid,rate_percent numeric,promo_until date,note text,updated_at timestamptz,updated_by uuid);",
       "create table if not exists public.system_settings(key text primary key,value jsonb,updated_at timestamptz,updated_by uuid);",
       "create function public.queuego_rule_numeric(p_key text,p_default numeric,p_at timestamptz) returns numeric language sql stable as $qg$ select coalesce((select (value #>> '{}')::numeric from public.queuego_platform_rules where rule_key=p_key),p_default) $qg$;",
-      "create function public.queuego_feature_enabled(p_key text,p_at timestamptz) returns boolean language sql stable as $qg$ select true $qg$;",
+      "create function public.queuego_feature_enabled(p_key text,p_at timestamptz) returns boolean language sql stable as $qg$ select true $qg$;
+      create function public.queuego_assert_service_route(p_pickup_lat double precision,p_pickup_lng double precision,p_delivery_lat double precision,p_delivery_lng double precision,p_vertical text default 'delivery') returns numeric language plpgsql stable security definer set search_path=public,pg_temp as $ begin if p_delivery_lat is null or p_delivery_lng is null or abs(p_delivery_lat)>90 or abs(p_delivery_lng)>180 then raise exception 'outside service area'; end if; return 5.0; end $;",
       "insert into public.queuego_platform_rules(rule_key,value) values('merchant_rider.max_batch_orders','30'::jsonb),('merchant_rider.max_active_orders','30'::jsonb);",
       "insert into public.users(id,auth_user_id,name,phone,role,status) values"+
         "($1,$2,'Shop One','0800000001','shop','active'),"+
@@ -127,6 +130,13 @@ function fnSchema(source,schema,name){
       "grant select on public.shop_profiles,public.rider_profiles,public.orders,public.order_items,public.deliveries,public.payments to authenticated;"+
       "grant select on public.notifications,public.audit_logs to service_role;"+
       "grant update on public.orders,public.payments,public.deliveries to service_role;"
+    );
+
+    await db.exec(
+      "insert into public.products(id,shop_id,name,description,price,delivery_price,available,delivery_available) values"+
+      "('"+id(601)+"','"+id(11)+"','Food 100','Quote fixture',100,100,true,true),"+
+      "('"+id(602)+"','"+id(11)+"','Food 50','Quote fixture',50,50,true,true),"+
+      "('"+id(604)+"','"+id(12)+"','Other Shop Food','Quote fixture',100,100,true,true);"
     );
 
     // Model the already-deployed Production GP trigger, not a second QueueGo Delivery trigger.
@@ -207,6 +217,107 @@ function fnSchema(source,schema,name){
        'forward-only gross-subtotal migration pins both canonical functions and validates 10% per order');
     const grossSubtotalGpForPglite=grossSubtotalGpMigration.replace(/do \$preflight\$[\s\S]*?\$preflight\$;/i,'');
     await db.exec(grossSubtotalGpForPglite);
+
+    // Read-only customer quote preview: it must not create orders, payments, deliveries or notifications.
+    const checkoutQuoteMigration=read('supabase/migrations/20261201080000_queuego_delivery_checkout_quote_preview.sql');
+    await db.exec(checkoutQuoteMigration);
+    const quoteCounts=async()=>({
+      orders:await countPrivileged('select count(*)::int n from public.orders'),
+      payments:await countPrivileged('select count(*)::int n from public.payments'),
+      deliveries:await countPrivileged('select count(*)::int n from public.deliveries'),
+      audit_logs:await countPrivileged('select count(*)::int n from public.audit_logs'),
+      notifications:await countPrivileged('select count(*)::int n from public.notifications')
+    });
+    const quoteArgs=(items,lat=15.01,lng=103.01)=>[
+      id(11),JSON.stringify(items),lat,lng
+    ];
+    await as(id(105));
+    const beforeDisabledQuote=await quoteCounts();
+    const disabledQuote=(await db.query(
+      'select public.queuego_quote_cash_order($1,$2::jsonb,$3,$4) result',
+      quoteArgs([{product_id:id(601),qty:1}])
+    )).rows[0].result;
+    eq(disabledQuote.quote_mode,'preview_only','checkout quote is explicitly advisory until the existing order core is integrated');
+    eq(disabledQuote.checkout_integrated,false,'quote API does not claim to be wired into order placement');
+    eq(Number(disabledQuote.subtotal),100,'quote recomputes subtotal from the shop product rows');
+    eq(Number(disabledQuote.base_delivery_fee),30,'quote uses the existing authoritative delivery fee schedule');
+    eq(Number(disabledQuote.customer_delivery_fee),30,'disabled shop policy keeps the ordinary customer delivery fee');
+    eq(Number(disabledQuote.total_amount),130,'disabled policy keeps the ordinary checkout total');
+    eq(disabledQuote.free_delivery_eligible,false,'free delivery is opt-in and disabled by default');
+    eq(disabledQuote.free_delivery_reason,'policy_disabled','disabled policy has an explicit quote reason');
+    eq(await quoteCounts(),beforeDisabledQuote,'read-only quote creates no order, payment, delivery, audit or notification rows');
+
+    await as(id(101));
+    await db.query('select public.qg_shop_update_delivery_settings($1,$2,$3)',[true,100,30]);
+    await as(id(105));
+    const beforeEligibleQuote=await quoteCounts();
+    const eligibleQuote=(await db.query(
+      'select public.queuego_quote_cash_order($1,$2::jsonb,$3,$4) result',
+      quoteArgs([{product_id:id(601),qty:1}])
+    )).rows[0].result;
+    eq(eligibleQuote.free_delivery_eligible,true,'enabled shop policy with minimum met and full rider-fee cap qualifies');
+    eq(eligibleQuote.free_delivery_applied,true,'eligible preview returns a fully store-funded delivery quote');
+    eq(Number(eligibleQuote.customer_delivery_fee),0,'eligible customer delivery fee is zero');
+    eq(Number(eligibleQuote.store_subsidy_amount),30,'store subsidy equals the full per-order base delivery fee');
+    eq(Number(eligibleQuote.rider_delivery_payout),30,'Rider payout remains the original per-order fee');
+    eq(Number(eligibleQuote.total_amount),100,'customer total is merchandise subtotal when fully subsidized');
+    eq(await quoteCounts(),beforeEligibleQuote,'eligible quote preview is read-only');
+
+    const belowMinimumQuote=(await db.query(
+      'select public.queuego_quote_cash_order($1,$2::jsonb,$3,$4) result',
+      quoteArgs([{product_id:id(602),qty:1}])
+    )).rows[0].result;
+    eq(belowMinimumQuote.free_delivery_eligible,false,'subtotal below the saved minimum is not eligible');
+    eq(belowMinimumQuote.free_delivery_reason,'minimum_order_not_met','minimum threshold rejection is explicit');
+    eq(Number(belowMinimumQuote.customer_delivery_fee),30,'ineligible minimum keeps the ordinary customer fee');
+
+    await as(id(101));
+    await db.query('select public.qg_shop_update_delivery_settings($1,$2,$3)',[true,100,20]);
+    await as(id(105));
+    const cappedQuote=(await db.query(
+      'select public.queuego_quote_cash_order($1,$2::jsonb,$3,$4) result',
+      quoteArgs([{product_id:id(601),qty:1}])
+    )).rows[0].result;
+    eq(cappedQuote.free_delivery_eligible,false,'a cap below the full base fee cannot promise free delivery');
+    eq(cappedQuote.free_delivery_reason,'subsidy_cap_below_base_fee','full-free-delivery cap rejection is explicit');
+    eq(Number(cappedQuote.customer_delivery_fee),30,'insufficient subsidy cap leaves the ordinary fee unchanged');
+
+    await as(id(101));
+    await db.query('select public.qg_shop_update_delivery_settings($1,$2,$3)',[true,100,30]);
+    await as(id(105));
+    await rejects(
+      db.query('select public.queuego_quote_cash_order($1,$2::jsonb,$3,$4)',quoteArgs([{product_id:id(604),qty:1}])),
+      /product unavailable/,
+      'a Customer cannot quote another shop product against this shop'
+    );
+    await rejects(
+      db.query('select public.queuego_quote_cash_order($1,$2::jsonb,$3,$4)',quoteArgs([{product_id:id(601),qty:1},{product_id:id(601),qty:1}])),
+      /duplicate product in cart/,
+      'duplicate products are rejected before a quote is returned'
+    );
+    await rejects(
+      db.query('select public.queuego_quote_cash_order($1,$2::jsonb,$3,$4)',quoteArgs([{product_id:id(601),qty:0}])),
+      /invalid cart item/,
+      'zero quantity is rejected'
+    );
+    await rejects(
+      db.query('select public.queuego_quote_cash_order($1,$2::jsonb,$3,$4)',quoteArgs([{product_id:id(601),qty:1}],91,103)),
+      /delivery location required/,
+      'invalid delivery coordinates are rejected'
+    );
+    await as(id(999));
+    await rejects(
+      db.query('select public.queuego_quote_cash_order($1,$2::jsonb,$3,$4)',quoteArgs([{product_id:id(601),qty:1}])),
+      /active customer required/,
+      'an unregistered or inactive identity cannot quote as a Customer'
+    );
+    await db.exec('reset role; set role anon');
+    await rejects(
+      db.query('select public.queuego_quote_cash_order($1,$2::jsonb,$3,$4)',quoteArgs([{product_id:id(601),qty:1}])),
+      /permission denied/,
+      'anonymous execution of the customer quote RPC is denied'
+    );
+    await db.exec('reset role');
     eq(await count("select count(*)::int n from pg_trigger where tgrelid='public.orders'::regclass and not tgisinternal and tgfoid='public.orders_set_gp()'::regprocedure"),1,
       'fixed QueueGo Delivery GP keeps exactly one canonical trigger');
     eq(await count("select count(*)::int n from pg_trigger where tgrelid='public.orders'::regclass and not tgisinternal and tgname='qg_queuego_delivery_gp_snapshot'"),0,
