@@ -152,6 +152,9 @@ internal data class MerchantShopDeliveryState(
 internal fun merchantShopDeliveryScopeMatches(selectedShopId: String, resolvedShopId: String?): Boolean =
     selectedShopId.isNotBlank() && resolvedShopId?.trim() == selectedShopId.trim()
 
+internal class MerchantShopDeliveryScopeMismatchException :
+    IllegalStateException("ขอบเขตจัดส่งของร้านไม่ตรงกับร้านที่เปิดอยู่ ระบบปิดการดำเนินการเพื่อป้องกันการข้ามร้าน")
+
 internal fun merchantShopDeliveryRequestFingerprint(
     riderId: String,
     orderIds: List<String>,
@@ -268,8 +271,8 @@ internal class MerchantShopDeliveryApi(
             http.rpc("qg_shop_delivery_settings", auth.session.accessToken, JSONObject())
         )
         val resolvedShopId = settings.textOrNull("shop_id")
-        require(merchantShopDeliveryScopeMatches(shopId, resolvedShopId)) {
-            "ขอบเขตจัดส่งของร้านไม่ตรงกับร้านที่เปิดอยู่ ระบบปิดการดำเนินการเพื่อป้องกันการข้ามร้าน"
+        if (!merchantShopDeliveryScopeMatches(shopId, resolvedShopId)) {
+            throw MerchantShopDeliveryScopeMismatchException()
         }
         return settings
     }
@@ -570,6 +573,12 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            if (e is MerchantShopDeliveryScopeMismatchException) {
+                state = null
+                scopeReady = false
+                riderCapacity = null
+                if (pendingRequestId == null) selectedOrderIds = emptySet()
+            }
             if (selectedRiderId == riderId) {
                 capacityError = e.message ?: "ตรวจสอบคิวไรเดอร์ไม่สำเร็จ"
             }
@@ -590,6 +599,12 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                if (e is MerchantShopDeliveryScopeMismatchException) {
+                    state = null
+                    scopeReady = false
+                    riderCapacity = null
+                    if (pendingRequestId == null) selectedOrderIds = emptySet()
+                }
                 error = e.message ?: "ดำเนินการไม่สำเร็จ"
             } finally {
                 busy = false
@@ -647,7 +662,8 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                     onValueChange = { phone = it.filter { ch -> ch.isDigit() || ch == '+' || ch == '-' || ch == ' ' }.take(20) },
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("เบอร์โทร Queue Rider") },
-                    singleLine = true
+                    singleLine = true,
+                    enabled = !busy && scopeReady
                 )
                 Spacer(Modifier.height(8.dp))
                 Button(
