@@ -89,3 +89,6 @@ The Native screen now calls the existing read-only `qg_shop_delivery_settings()`
 
 This is a temporary safety boundary, not a substitute for backend multi-profile support. Before enabling shop-managed delivery for merchants with multiple active shop profiles, all `qg_shop_*` RPCs must resolve the same canonical newest active profile as `MerchantApi.loadShop()`, with a PGlite regression covering two active profiles owned by one merchant. Single-profile owners continue through the existing canonical flow. No new membership, assignment or settlement system is introduced.
 
+## Multiple active shop profiles
+
+Native Merchant and all seven shop-managed delivery RPCs resolve the same current profile: the newest active, non-archived shop, with descending shop UUID as a deterministic tie-break when creation timestamps are equal. Invitation, roster, revocation, capacity, delivery settings and batch assignment must never resolve different shops for the same authenticated Merchant. Native Merchant retains its fail-closed shop-scope comparison as defense in depth. The forward migration `20261201120000_shop_managed_delivery_current_shop_selection.sql` is covered by isolated PGlite tests for two active profiles with identical timestamps; it is source-only and must not be applied to Production until migration reconciliation #1444 is approved.
