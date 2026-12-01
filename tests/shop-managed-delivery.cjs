@@ -280,8 +280,10 @@ function fnSchema(source,schema,name){
        'funded-assignment guard pins the live source and permits only immutable checkout-funded snapshots');
     const fundedAssignmentGuardForPglite=fundedAssignmentGuardMigration.replace(/do \$preflight\$[\s\S]*?\$preflight\$;/i,'');
     await db.exec(fundedAssignmentGuardForPglite);
-    ok((currentShopSelectionMigration.match(/order by sp\.created_at desc,sp\.id desc/g)||[]).length===7,
-      'all seven shop-managed RPCs resolve the newest active shop with a deterministic UUID tie-break');
+    ok((currentShopSelectionMigration.match(/join lateral \(\s+select \*\s+from public\.shop_profiles sp\s+where sp\.user_id=u\.id/g)||[]).length===7,
+      'all seven shop-managed RPCs select the newest non-archived profile before requiring active status');
+    ok((currentShopSelectionMigration.match(/order by sp\.created_at desc,sp\.id desc/g)||[]).length===14,
+      'all seven current-shop resolvers use the same creation-time and UUID descending order');
     await db.exec(currentShopSelectionMigration);
     const cashGuardAcl=(await db.query(`
       select has_function_privilege('anon','public.queuego_guard_cash_order()','EXECUTE') anon_execute,
@@ -1349,6 +1351,7 @@ function fnSchema(source,schema,name){
     )).rows[0];
     eq(originalProfilePolicy,{enabled:true,minimum:200,cap:30},
       'updating the newest profile does not mutate the older active shop profile');
+    await as(id(101));
 
     await db.exec('reset role');
     await db.query(
@@ -1399,6 +1402,23 @@ function fnSchema(source,schema,name){
     await as(id(1120));
     eq(await count('select count(*)::int n from public.orders where id=$1',[id(9903)]),1,
       'Rider retains pre-revocation assignment for safe completion');
+    await db.exec('reset role');
+    const pendingShopCreatedAt='2026-12-03T00:00:00Z';
+    await db.query(
+      "insert into public.shop_profiles(id,user_id,shop_name,phone,public_category,status,delivery_enabled,created_at,updated_at) values($1,$2,'Newest Pending Shop','0810000015','food','pending',true,$3,$3)",
+      [id(15),id(1),pendingShopCreatedAt]
+    );
+    await as(id(101));
+    await rejects(
+      db.query('select public.qg_shop_delivery_settings()'),
+      /active shop login required/,
+      'newest non-archived pending profile blocks fallback to an older active shop'
+    );
+    await rejects(
+      db.query('select public.qg_shop_invite_rider($1)',['0810000120']),
+      /active shop login required/,
+      'invitation cannot silently target an older active profile than the Native Merchant loader selected'
+    );
 
     console.log(JSON.stringify({
       checks,
