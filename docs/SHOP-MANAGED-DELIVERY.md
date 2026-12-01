@@ -73,3 +73,10 @@ The Customer Native/Web checkout UI still needs a separate client change to call
 ## Checkout-funded assignment guard correction — 2026-12-01
 
 The first hosted/PGlite checkout integration exposed a real transition gap: the canonical `qg_shop_assign_orders` already preserved a subsidy snapshot created at checkout, but the existing `queuego_guard_cash_order()` still required the old order to be unfunded. The follow-up migration `20261201100000_queuego_checkout_funded_assignment_guard.sql` pins the exact live guard, assignment and snapshot-guard hashes, then replaces only that existing trigger function. It allows the accepted shop Rider transition only when the pre-funded order, zero customer fee, unchanged total, pending payment amount, store subsidy and Rider payout all remain identical. It adds no trigger, does not reapply the subsidy, and keeps the trigger function non-callable by anon/authenticated/service_role. The regression now executes the follow-up guard before testing checkout-funded assignment after the shop disables the promotion.
+
+
+## Legacy shop-delivery snapshot retirement
+
+The canonical shop-managed path uses `orders.delivery_assignment_source` and the per-order snapshots on `orders`; idempotent batch replay uses `qg_merchant_action_receipts`. It does not read or write the older `shop_delivery_assignments` snapshot table or call the legacy `queuego_shop_delivery_*` RPCs.
+
+A forward-only retirement migration now enables RLS on that legacy table when present and revokes table privileges plus EXECUTE on the three legacy RPCs from PUBLIC, anon, authenticated, and service_role. It deliberately does not DROP, TRUNCATE, DELETE, or rewrite legacy rows. The isolated QueueGo-Testing project currently retains 20 legacy snapshot rows; read-only inspection confirmed the old RPCs and table have no application/service-role grants. Production read-only inspection confirmed that the legacy table and RPCs are absent there. The table is retained as non-authoritative audit residue until any separate retention/disposal review; it is not a second active delivery system.
