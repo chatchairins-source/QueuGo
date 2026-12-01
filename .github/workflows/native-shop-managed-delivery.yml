@@ -1,7 +1,9 @@
 name: Native Merchant-managed Delivery
 on:
   push:
-    branches: [work-native-shop-managed-delivery-stack-v6-20261201]
+    branches:
+      - work-native-shop-managed-delivery-stack-v6-20261201
+      - work-native-shop-rider-capacity-ui-20261201
     paths:
       - 'native-android/merchant/**'
       - 'native-android/rider/**'

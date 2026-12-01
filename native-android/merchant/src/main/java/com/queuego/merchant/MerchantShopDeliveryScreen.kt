@@ -91,31 +91,80 @@ internal data class MerchantShopDeliverySettings(
     val maxSubsidyAmount: Double?
 )
 
+internal data class MerchantShopRiderCapacity(
+    val riderId: String,
+    val activeOrderCount: Int,
+    val maxActiveOrders: Int,
+    val remainingCapacity: Int,
+    val hasActiveOtherWork: Boolean,
+    val maxBatchOrders: Int
+) {
+    fun canAccept(orderCount: Int): Boolean =
+        orderCount > 0 && !hasActiveOtherWork && orderCount <= remainingCapacity
+
+    val canAcceptMore: Boolean
+        get() = canAccept(1)
+}
+
+internal fun merchantShopRiderCapacityFromValues(
+    riderId: String,
+    activeOrderCount: Int,
+    maxActiveOrders: Int,
+    remainingCapacity: Int,
+    hasActiveOtherWork: Boolean,
+    maxBatchOrders: Int
+): MerchantShopRiderCapacity {
+    require(riderId.isNotBlank()) { "Rider capacity response has no Rider identity" }
+    require(activeOrderCount >= 0) { "Rider active-order count is invalid" }
+    require(maxActiveOrders >= 1) { "Rider active-order limit is invalid" }
+    require(maxBatchOrders in 1..500) { "Rider batch limit is invalid" }
+    val expectedRemaining = if (hasActiveOtherWork) {
+        0
+    } else {
+        (maxActiveOrders - activeOrderCount).coerceAtLeast(0)
+    }
+    require(remainingCapacity == expectedRemaining) {
+        "Rider capacity response is inconsistent"
+    }
+    return MerchantShopRiderCapacity(
+        riderId = riderId,
+        activeOrderCount = activeOrderCount,
+        maxActiveOrders = maxActiveOrders,
+        remainingCapacity = remainingCapacity,
+        hasActiveOtherWork = hasActiveOtherWork,
+        maxBatchOrders = maxBatchOrders
+    )
+}
+
 internal data class MerchantShopDeliveryState(
     val riders: List<MerchantShopRiderMember>,
     val readyOrders: List<MerchantShopDeliveryOrder>,
     val assignedOrders: List<MerchantShopAssignedOrder>,
     val settings: MerchantShopDeliverySettings = MerchantShopDeliverySettings(false, 0.0, null),
-    val batchLimit: Int = 20,
     val deliveryEnabled: Boolean
 )
 
 internal fun merchantShopDeliveryRequestFingerprint(
     riderId: String,
     orderIds: List<String>,
-    storeFundedFreeDelivery: Boolean
+    storeFundedFreeDelivery: Boolean,
+    maxBatchOrders: Int = 500
 ): String = buildString {
+    require(maxBatchOrders in 1..500) { "ขีดจำกัดต่อคำขอไม่ถูกต้อง" }
     append(riderId.trim())
     append('|')
     append(orderIds.distinct().sorted().joinToString(","))
     append('|')
     append(storeFundedFreeDelivery)
+    append('|')
+    append(maxBatchOrders)
 }
 
 internal data class MerchantShopDeliveryRequestPayload(
     val riderId: String,
     val orderIds: List<String>,
-    val storeFundedFreeDelivery: Boolean
+    val storeFundedFreeDelivery: Boolean,
+    val maxBatchOrders: Int = 500
 )
 
 internal data class MerchantShopDeliveryBatch(
@@ -125,19 +174,21 @@ internal data class MerchantShopDeliveryBatch(
 
 /**
  * Each transport chunk receives a deterministic receipt ID derived from the
- * parent request. Replaying the same saved payload therefore replays every
- * chunk with the same receipt ID, including after process recreation.
+ * parent request. The server-configured chunk size is persisted with the
+ * retry payload so process recreation replays identical receipt boundaries.
  */
 internal fun merchantShopDeliveryBatches(
     requestId: String,
-    orderIds: List<String>
+    orderIds: List<String>,
+    maxBatchOrders: Int = 500
 ): List<MerchantShopDeliveryBatch> {
     require(runCatching { UUID.fromString(requestId) }.isSuccess) {
         "รหัสคำขอมอบหมายไม่ถูกต้อง"
     }
+    require(maxBatchOrders in 1..500) { "ขีดจำกัดต่อคำขอไม่ถูกต้อง" }
     val normalizedOrderIds = orderIds.distinct().sorted()
     require(normalizedOrderIds.isNotEmpty()) { "กรุณาเลือกออเดอร์อย่างน้อยหนึ่งรายการ" }
-    return normalizedOrderIds.chunked(500).mapIndexed { index, chunk ->
+    return normalizedOrderIds.chunked(maxBatchOrders).mapIndexed { index, chunk ->
         MerchantShopDeliveryBatch(
             requestId = UUID.nameUUIDFromBytes(
                 "$requestId:$index".toByteArray(Charsets.UTF_8)
@@ -148,15 +199,15 @@ internal fun merchantShopDeliveryBatches(
 }
 
 /**
- * The persisted fingerprint is also the minimal durable retry payload. It lets
- * an Android process recreated after an ambiguous network result replay the
- * exact same idempotent batch without depending on transient Compose state.
+ * The persisted fingerprint is also the minimal durable retry payload. Older
+ * three-part fingerprints remain readable and retain their original 500-order
+ * transport chunk size; new requests persist the authoritative server limit.
  */
 internal fun merchantShopDeliveryRequestPayload(
     fingerprint: String?
 ): MerchantShopDeliveryRequestPayload? {
-    val parts = fingerprint?.split('|', limit = 3) ?: return null
-    if (parts.size != 3) return null
+    val parts = fingerprint?.split('|', limit = 4) ?: return null
+    if (parts.size !in 3..4) return null
     val riderId = parts[0].trim()
     val orderIds = parts[1].split(',').filter { it.isNotBlank() }
     val storeFundedFreeDelivery = when (parts[2]) {
@@ -164,17 +215,28 @@ internal fun merchantShopDeliveryRequestPayload(
         "false" -> false
         else -> return null
     }
-    if (riderId.isBlank() || orderIds.isEmpty()) return null
-    val payload = MerchantShopDeliveryRequestPayload(
-        riderId = riderId,
-        orderIds = orderIds,
-        storeFundedFreeDelivery = storeFundedFreeDelivery
-    )
-    return payload.takeIf {
-        merchantShopDeliveryRequestFingerprint(
-            it.riderId, it.orderIds, it.storeFundedFreeDelivery
-        ) == fingerprint
+    val maxBatchOrders = if (parts.size == 4) {
+        parts[3].toIntOrNull() ?: return null
+    } else {
+        500
     }
+    if (riderId.isBlank() || orderIds.isEmpty() || maxBatchOrders !in 1..500) return null
+    val normalizedOrderIds = orderIds.distinct().sorted()
+    val expectedFingerprint = if (parts.size == 3) {
+        listOf(riderId, normalizedOrderIds.joinToString(","), storeFundedFreeDelivery.toString())
+            .joinToString("|")
+    } else {
+        merchantShopDeliveryRequestFingerprint(
+            riderId, normalizedOrderIds, storeFundedFreeDelivery, maxBatchOrders
+        )
+    }
+    if (expectedFingerprint != fingerprint) return null
+    return MerchantShopDeliveryRequestPayload(
+        riderId = riderId,
+        orderIds = normalizedOrderIds,
+        storeFundedFreeDelivery = storeFundedFreeDelivery,
+        maxBatchOrders = maxBatchOrders
+    )
 }
 
 internal class MerchantShopDeliveryApi(
@@ -291,8 +353,29 @@ internal class MerchantShopDeliveryApi(
             readyOrders = readyOrders,
             assignedOrders = assignedOrders,
             settings = settings,
-            batchLimit = 500,
             deliveryEnabled = shop.deliveryEnabled
+        )
+    }
+
+    suspend fun loadRiderCapacity(auth: NativeAuth, riderId: String): MerchantShopRiderCapacity {
+        val token = auth.session.accessToken
+        val response = http.obj(
+            http.rpc(
+                "qg_shop_rider_capacity",
+                token,
+                JSONObject().put("p_rider_id", riderId)
+            )
+        )
+        val returnedRiderId = response.optString("rider_id")
+        require(returnedRiderId == riderId) { "ข้อมูลคิวไรเดอร์ไม่ตรงกับบัญชีที่เลือก" }
+        require(response.has("has_active_other_work")) { "ข้อมูลคิวไรเดอร์ไม่ครบ" }
+        return merchantShopRiderCapacityFromValues(
+            riderId = returnedRiderId,
+            activeOrderCount = response.optInt("active_order_count", -1),
+            maxActiveOrders = response.optInt("max_active_orders", 0),
+            remainingCapacity = response.optInt("remaining_capacity", -1),
+            hasActiveOtherWork = response.optBoolean("has_active_other_work"),
+            maxBatchOrders = response.optInt("max_batch_orders", 0)
         )
     }
 
@@ -344,9 +427,10 @@ internal class MerchantShopDeliveryApi(
         requestId: String,
         riderId: String,
         orderIds: List<String>,
-        storeFundedFreeDelivery: Boolean
+        storeFundedFreeDelivery: Boolean,
+        maxBatchOrders: Int = 500
     ) {
-        merchantShopDeliveryBatches(requestId, orderIds).forEach { batch ->
+        merchantShopDeliveryBatches(requestId, orderIds, maxBatchOrders).forEach { batch ->
             http.rpc(
                 "qg_shop_assign_orders",
                 auth.session.accessToken,
@@ -370,6 +454,10 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
     var busy by remember(auth.user.id, shop.id) { mutableStateOf(false) }
     var phone by remember(auth.user.id, shop.id) { mutableStateOf("") }
     var selectedRiderId by remember(auth.user.id, shop.id) { mutableStateOf("") }
+    var riderCapacity by remember(auth.user.id, shop.id) { mutableStateOf<MerchantShopRiderCapacity?>(null) }
+    var capacityLoading by remember(auth.user.id, shop.id) { mutableStateOf(false) }
+    var capacityError by remember(auth.user.id, shop.id) { mutableStateOf<String?>(null) }
+    var capacityRefresh by remember(auth.user.id, shop.id) { mutableStateOf(0) }
     var selectedOrderIds by remember(auth.user.id, shop.id) { mutableStateOf<Set<String>>(emptySet()) }
     var storeFundedFreeDelivery by remember(auth.user.id, shop.id) { mutableStateOf(false) }
     var freeDeliveryEnabled by rememberSaveable(auth.user.id, shop.id) { mutableStateOf(false) }
@@ -396,6 +484,7 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                 state?.riders.orEmpty().none { it.riderId == selectedRiderId && it.status == "accepted" }) {
                 selectedRiderId = accepted?.riderId.orEmpty()
             }
+            capacityRefresh += 1
             val selectableIds = state?.readyOrders.orEmpty()
                 .filter { it.selectable && (!storeFundedFreeDelivery || it.paymentCanBeRepriced) }
                 .map { it.id }.toSet()
@@ -408,6 +497,8 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            riderCapacity = null
+            capacityError = e.message ?: "โหลดข้อมูลคิวไรเดอร์ไม่สำเร็จ"
             error = e.message ?: "โหลดข้อมูลไรเดอร์ของร้านไม่สำเร็จ"
         } finally {
             loading = false
@@ -420,6 +511,39 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                 if (!busy) refresh()
                 delay(15_000)
             }
+        }
+    }
+
+    val selectedRiderStatus = state?.riders?.firstOrNull { it.riderId == selectedRiderId }?.status
+    LaunchedEffect(
+        auth.user.id,
+        auth.session.accessToken,
+        shop.id,
+        selectedRiderId,
+        selectedRiderStatus,
+        capacityRefresh
+    ) {
+        if (selectedRiderId.isBlank() || selectedRiderStatus != "accepted") {
+            riderCapacity = null
+            capacityError = null
+            capacityLoading = false
+            return@LaunchedEffect
+        }
+        val riderId = selectedRiderId
+        riderCapacity = null
+        capacityLoading = true
+        capacityError = null
+        try {
+            val loadedCapacity = api.loadRiderCapacity(auth, riderId)
+            if (selectedRiderId == riderId) riderCapacity = loadedCapacity
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (selectedRiderId == riderId) {
+                capacityError = e.message ?: "ตรวจสอบคิวไรเดอร์ไม่สำเร็จ"
+            }
+        } finally {
+            if (selectedRiderId == riderId) capacityLoading = false
         }
     }
 
@@ -447,6 +571,9 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
         val policyReady = savedPolicy?.enabled == true && freeDeliveryEnabled && !settingsDraftDirty
         val policyMinimum = savedPolicy?.minimumOrderAmount ?: 0.0
         val policyCap = savedPolicy?.maxSubsidyAmount
+        val selectedCapacity = riderCapacity?.takeIf { it.riderId == selectedRiderId }
+        val capacityAllowsBatch = selectedCapacity?.canAccept(selectedOrderIds.size) == true
+        val capacityAllowsAnotherOrder = selectedCapacity?.canAccept(selectedOrderIds.size + 1) == true
         val selectedOrders = state?.readyOrders.orEmpty().filter { it.id in selectedOrderIds }
         val freeEligible = selectedOrders.isNotEmpty() && selectedOrders.all { order ->
             order.paymentCanBeRepriced &&
@@ -624,7 +751,7 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
             Column(Modifier.padding(14.dp)) {
                 Text("มอบหมายออเดอร์เป็นชุด", fontWeight = FontWeight.Bold)
                 Text(
-                    "เลือกได้ตามกำลังร้าน · ระบบแบ่งคำขออัตโนมัติชุดละไม่เกิน " + (state?.batchLimit ?: 500) + " ออเดอร์",
+                    "เลือกออเดอร์ได้ตามคิวว่างของไรเดอร์ · ระบบแบ่งคำขอตามขีดจำกัดที่เซิร์ฟเวอร์กำหนด",
                     color = QgMuted,
                     style = MaterialTheme.typography.bodySmall
                 )
@@ -632,7 +759,12 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(
                             selected = selectedRiderId == rider.riderId,
-                            onClick = { selectedRiderId = rider.riderId },
+                            onClick = {
+                                if (selectedRiderId != rider.riderId) {
+                                    selectedRiderId = rider.riderId
+                                    selectedOrderIds = emptySet()
+                                }
+                            },
                             enabled = !busy && pendingRequestId == null
                         )
                         Text(rider.name + (rider.phone?.let { " · " + it } ?: ""))
@@ -640,6 +772,51 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                 }
                 if (state?.riders.orEmpty().none { it.status == "accepted" }) {
                     Text("ต้องรอให้ไรเดอร์ตอบรับคำเชิญก่อน", color = QgMuted, style = MaterialTheme.typography.bodySmall)
+                }
+                when {
+                    selectedRiderId.isBlank() -> Text(
+                        "เลือกไรเดอร์ที่ตอบรับแล้วเพื่อดูจำนวนงานที่รับเพิ่มได้",
+                        color = QgMuted,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    capacityLoading -> Text(
+                        "กำลังตรวจสอบคิวและกำลังรับงานของไรเดอร์…",
+                        color = QgMuted,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    capacityError != null -> Column {
+                        Text(
+                            "ตรวจสอบคิวไม่สำเร็จ: " + capacityError + " · ปิดการมอบหมายไว้จนกว่าจะตรวจสอบได้",
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        TextButton(
+                            onClick = { capacityRefresh += 1 },
+                            enabled = !busy && !capacityLoading
+                        ) {
+                            Text("ลองตรวจสอบคิวอีกครั้ง")
+                        }
+                    }
+                    selectedCapacity?.hasActiveOtherWork == true -> Text(
+                        "ไรเดอร์มีงานจากระบบจัดส่งกลางหรือร้านอื่นอยู่ จึงยังรับงานจากร้านนี้เพิ่มไม่ได้",
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    selectedCapacity != null -> Column {
+                        Text(
+                            "คิวร้านนี้ " + selectedCapacity.activeOrderCount + "/" + selectedCapacity.maxActiveOrders +
+                                " งาน · รับเพิ่มได้ " + selectedCapacity.remainingCapacity +
+                                " งาน · แบ่งคำขอไม่เกิน " + selectedCapacity.maxBatchOrders + " ออเดอร์/คำขอ",
+                            color = QgMuted,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        TextButton(
+                            onClick = { capacityRefresh += 1 },
+                            enabled = !busy && !capacityLoading
+                        ) {
+                            Text("รีเฟรชคิวไรเดอร์")
+                        }
+                    }
                 }
 
                 Spacer(Modifier.height(8.dp))
@@ -694,7 +871,8 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                                     selectedOrderIds + order.id
                                 } else selectedOrderIds - order.id
                             },
-                            enabled = !busy && pendingRequestId == null && eligible
+                            enabled = !busy && pendingRequestId == null && eligible &&
+                                (order.id in selectedOrderIds || capacityAllowsAnotherOrder)
                         )
                         Column(Modifier.weight(1f)) {
                             Text("ออเดอร์ " + order.number, fontWeight = FontWeight.SemiBold)
@@ -744,7 +922,7 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                     pendingPayload != null
                 } else {
                     shop.deliveryEnabled && selectedRiderId.isNotBlank() &&
-                        selectedOrderIds.isNotEmpty() &&
+                        selectedOrderIds.isNotEmpty() && capacityAllowsBatch &&
                         (!storeFundedFreeDelivery || (policyReady && freeEligible))
                 }
                 if (hasPendingRequest) {
@@ -779,13 +957,17 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                             MerchantShopDeliveryRequestPayload(
                                 riderId = selectedRiderId,
                                 orderIds = ids,
-                                storeFundedFreeDelivery = storeFundedFreeDelivery
+                                storeFundedFreeDelivery = storeFundedFreeDelivery,
+                                maxBatchOrders = selectedCapacity?.maxBatchOrders ?: 500
                             )
                         }
                         val requestId = existingRequestId ?: UUID.randomUUID().toString().also { id ->
                             pendingRequestId = id
                             pendingRequestFingerprint = merchantShopDeliveryRequestFingerprint(
-                                payload.riderId, payload.orderIds, payload.storeFundedFreeDelivery
+                                payload.riderId,
+                                payload.orderIds,
+                                payload.storeFundedFreeDelivery,
+                                payload.maxBatchOrders
                             )
                         }
                         mutate("มอบหมาย " + payload.orderIds.size + " ออเดอร์แล้ว · GP แยกรายออเดอร์") {
@@ -794,7 +976,8 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                                 requestId,
                                 payload.riderId,
                                 payload.orderIds,
-                                payload.storeFundedFreeDelivery
+                                payload.storeFundedFreeDelivery,
+                                payload.maxBatchOrders
                             )
                             if (pendingRequestId == requestId) {
                                 pendingRequestId = null

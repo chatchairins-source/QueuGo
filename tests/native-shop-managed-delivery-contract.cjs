@@ -9,6 +9,7 @@ const membershipEpochMigration = read('supabase/migrations/20261201005000_shop_r
 const assignmentIdentityMigration = read('supabase/migrations/20261201012000_shop_rider_assignment_identity_immutable.sql');
 const canonicalGpSource = read('supabase/migrations/20261017113000_passenger_ride_production_enable.sql');
 const centralOfferCleanupMigration = read('supabase/migrations/20261201050000_shop_managed_assignment_clears_central_offers.sql');
+const riderCapacityMigration = read('supabase/migrations/20261201070000_shop_rider_capacity_read_rpc.sql');
 const backendDeliveryTest = read('tests/shop-managed-delivery.cjs');
 const foodDeliveryRuntimeTest = read('tests/food-delivery-flow-runtime.cjs');
 const merchant = read('native-android/merchant/src/main/java/com/queuego/merchant/MerchantShopDeliveryScreen.kt');
@@ -40,6 +41,7 @@ const watchedPaths = [
   'supabase/migrations/20261201012000_shop_rider_assignment_identity_immutable.sql',
   'supabase/migrations/20261017113000_passenger_ride_production_enable.sql',
   'supabase/migrations/20261201050000_shop_managed_assignment_clears_central_offers.sql',
+  'supabase/migrations/20261201070000_shop_rider_capacity_read_rpc.sql',
   'tests/shop-managed-delivery.cjs',
   'tests/fixtures/rider-dispatch-schema.cjs',
   'tests/food-delivery-flow-runtime.cjs',
@@ -99,11 +101,43 @@ assert(migration.includes('order_items') && migration.includes('payments') && mi
 assert(migration.includes('p_store_funded_free_delivery'), 'assignment supports store-funded free delivery');
 assert(migration.includes('qg_shop_delivery_settings') && migration.includes('qg_shop_update_delivery_settings'), 'backend exposes persistent shop-owned free-delivery settings');
 assert(migration.includes('guard_shop_free_delivery_policy'), 'server enforces the saved free-delivery minimum and subsidy cap on each order');
+assert(riderCapacityMigration.includes('create or replace function public.qg_shop_rider_capacity') &&
+  riderCapacityMigration.includes("queuego_rule_numeric('merchant_rider.max_active_orders'") &&
+  riderCapacityMigration.includes("queuego_rule_numeric('merchant_rider.max_batch_orders'") &&
+  riderCapacityMigration.includes("o.delivery_assignment_source is distinct from 'merchant'"),
+  'capacity preview reuses the authoritative configurable active and per-RPC batch limits');
+assert(riderCapacityMigration.includes('revoke all on function public.qg_shop_rider_capacity(uuid) from public,anon,authenticated') &&
+  riderCapacityMigration.includes('grant execute on function public.qg_shop_rider_capacity(uuid) to authenticated'),
+  'capacity preview is authenticated-only and does not expose anonymous order workload');
+assert(backendDeliveryTest.includes("20261201070000_shop_rider_capacity_read_rpc.sql") &&
+  backendDeliveryTest.includes('owner-scoped capacity preview matches the authoritative active and transport limits') &&
+  backendDeliveryTest.includes('another shop cannot inspect a Rider capacity preview') &&
+  backendDeliveryTest.includes('central or other-shop active work blocks additional shop-managed assignments'),
+  'PGlite verifies capacity values, cross-shop isolation and the central-work block');
 assert(merchant.includes('"qg_shop_delivery_settings"'), 'Native Merchant reads the saved free-delivery policy');
 assert(merchant.includes('"qg_shop_update_delivery_settings"'), 'Native Merchant saves the persistent free-delivery policy');
 assert(merchant.includes('settingsDraftDirty') && merchant.includes('policyReady'), 'unsaved settings cannot authorize a free-delivery assignment');
 assert(merchant.includes('pendingRequestId == null'), 'free-delivery policy edits are locked while a batch receipt is pending');
 assert(merchant.includes('minimumOrderAmount') && merchant.includes('maxSubsidyAmount'), 'Native Merchant exposes the minimum order and per-order subsidy cap');
+assert(merchant.includes('"qg_shop_rider_capacity"') &&
+  merchant.includes('MerchantShopRiderCapacity') &&
+  merchant.includes('capacityAllowsBatch') &&
+  merchant.includes('hasActiveOtherWork') &&
+  merchant.includes('remainingCapacity'),
+  'Native Merchant reads the selected Rider capacity and fails closed when the Rider has no available queue');
+assert(merchant.includes('chunked(maxBatchOrders)') &&
+  merchant.includes('payload.maxBatchOrders') &&
+  merchant.includes('maxBatchOrders = selectedCapacity?.maxBatchOrders'),
+  'Native batch chunking follows the server-configured transport limit and persists it for exact retries');
+const legacyPayloadStart = merchant.indexOf('internal fun merchantShopDeliveryRequestPayload(');
+const legacyPayloadEnd = merchant.indexOf('\ninternal class MerchantShopDeliveryApi', legacyPayloadStart);
+const legacyPayloadParser = legacyPayloadStart >= 0 && legacyPayloadEnd > legacyPayloadStart
+  ? merchant.slice(legacyPayloadStart, legacyPayloadEnd)
+  : '';
+assert(legacyPayloadParser.includes('parts.size !in 3..4') &&
+  legacyPayloadParser.includes('} else {\n        500\n    }') &&
+  legacyPayloadParser.includes('maxBatchOrders = maxBatchOrders'),
+  'existing pending three-part idempotency fingerprints remain replayable at their original 500-order chunk size');
 
 assert(migration.includes('round(') && migration.includes('10::numeric/110::numeric'), 'shop assignment validates the existing per-order 10% inclusive-price snapshot');
 assert(canonicalGpSource.includes('CREATE OR REPLACE FUNCTION public.orders_set_gp()') &&
