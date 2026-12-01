@@ -653,7 +653,10 @@ function fnSchema(source,schema,name){
       "($1,'มีงานใหม่','มีออเดอร์ใหม่ใกล้คุณ กรุณาตอบรับภายใน 30 วินาที','order',$3),"+
       "($1,'มีงานใหม่','มีออเดอร์ใหม่ใกล้คุณ กรุณาตอบรับภายใน 30 วินาที','order',$4),"+
       "($5,'มีงานใหม่','มีออเดอร์ใหม่ใกล้คุณ กรุณาตอบรับภายใน 30 วินาที','order',$2),"+
-      "($5,'มีงานใหม่','มีออเดอร์ใหม่ใกล้คุณ กรุณาตอบรับภายใน 30 วินาที','order',$3)",
+      "($5,'มีงานใหม่','มีออเดอร์ใหม่ใกล้คุณ กรุณาตอบรับภายใน 30 วินาที','order',$3),"+
+      "($1,'สถานะออเดอร์','ร้านรับออเดอร์แล้ว','order',$2),"+
+      "($1,'มีงานใหม่','ข้อความแจ้งเตือนอื่น','order',$2),"+
+      "($1,'มีงานใหม่','มีออเดอร์ใหม่ใกล้คุณ กรุณาตอบรับภายใน 30 วินาที','system',$2)",
       [id(4),id(31),id(32),id(34),id(3)]
     );
     await as(id(101));
@@ -678,6 +681,8 @@ function fnSchema(source,schema,name){
       'merchant assignment removes stale notifications for prior expired/declined central offers');
     eq(await countPrivileged("select count(*)::int n from public.notifications where user_id=$1 and reference_id=$2 and type='order' and title='มีงานใหม่'",[id(4),id(34)]),1,
       'merchant assignment preserves an unrelated central-offer notification');
+    eq(await countPrivileged("select count(*)::int n from public.notifications where user_id=$1 and reference_id=$2 and ((type='order' and title='สถานะออเดอร์') or (type='order' and title='มีงานใหม่' and message='ข้อความแจ้งเตือนอื่น') or (type='system' and title='มีงานใหม่'))",[id(4),id(31)]),3,
+      'merchant assignment preserves same-order notifications that do not match the exact central-offer type, title and message');
     eq((await db.query("select current_setting('queuego.shop_managed_delivery',true) value")).rows[0].value,'','assignment RPC clears its trusted context before returning');
 
     const order31=(await db.query(
