@@ -76,6 +76,8 @@ function fnSchema(source,schema,name){
       "create role service_role bypassrls;",
       "create schema auth;",
       "create schema qg_private;",
+      "create table qg_private.rider_dispatch_preferences(rider_id uuid primary key,bundle_enabled boolean not null default false,services text[]);",
+      "create function qg_private.ride_owner_authorized(p_rider uuid) returns boolean language sql stable security definer set search_path='' as $$ select false $$;",
       "create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid',true),'')::uuid $$;",
       "create table public.users(id uuid primary key,auth_user_id uuid unique,name text,phone text,role text,status text);",
       "create table public.shop_profiles(id uuid primary key,user_id uuid,shop_name text,phone text,public_category text,status text,delivery_enabled boolean not null default true,address text default 'Synthetic shop address',latitude double precision default 15,longitude double precision default 103,archived_at timestamptz,created_at timestamptz default now(),updated_at timestamptz default now());",
@@ -136,6 +138,9 @@ function fnSchema(source,schema,name){
       "alter table public.order_items enable row level security;"+
       "alter table public.deliveries enable row level security;"+
       "alter table public.payments enable row level security;"+
+      "alter table public.notifications enable row level security;"+
+      "create policy notifications_select_own on public.notifications for select to authenticated using (user_id=public.get_my_user_id());"+
+      "grant select on public.notifications to authenticated;"+
       "create policy orders_shop_select on public.orders for select to authenticated using (shop_id in (select id from public.shop_profiles where user_id=public.get_my_user_id()) and (sales_channel is distinct from 'QUEUEGO_DELIVERY' or (rider_id is not null and status not in ('pending','accepted','searching_rider'))));"+
       "create policy orders_rider_select on public.orders for select to authenticated using (rider_id in (select id from public.rider_profiles where user_id=public.get_my_user_id()));"+
       // Match the current Production Rider detail policies before the forward hardening migration.
@@ -285,6 +290,14 @@ function fnSchema(source,schema,name){
     ok((currentShopSelectionMigration.match(/order by sp\.created_at desc,sp\.id desc/g)||[]).length===14,
       'all seven current-shop resolvers use the same creation-time and UUID descending order');
     await db.exec(currentShopSelectionMigration);
+    const exclusiveModeMigration=read('supabase/migrations/20261202042700_shop_managed_rider_exclusive_mode.sql');
+    ok(exclusiveModeMigration.includes('qg_private.rider_work_allows') &&
+       exclusiveModeMigration.includes('complete central or other-shop Rider work') &&
+       exclusiveModeMigration.includes('notifications_select_own') &&
+       exclusiveModeMigration.includes('orders_rider_select'),
+       'exclusive merchant Rider mode gates central dispatch, acceptance and RLS surfaces');
+    const exclusiveModeForPglite=exclusiveModeMigration.replace(/do \$preflight\$[\s\S]*?\$preflight\$;/i,'');
+    await db.exec(exclusiveModeForPglite);
     const cashGuardAcl=(await db.query(`
       select has_function_privilege('anon','public.queuego_guard_cash_order()','EXECUTE') anon_execute,
              has_function_privilege('authenticated','public.queuego_guard_cash_order()','EXECUTE') authenticated_execute,
@@ -410,9 +423,11 @@ function fnSchema(source,schema,name){
 
     await db.query("insert into public.users(id,auth_user_id,name,phone,role,status) values($1,$2,'Rider Three','0810000003','rider','active')",[id(6),id(106)]);
     await db.query("insert into public.rider_profiles(id,user_id,status,rider_name) values($1,$2,'active','Rider Three')",[id(23),id(6)]);
-    await db.exec("create table qg_private.rider_dispatch_preferences(rider_id uuid primary key,bundle_enabled boolean not null default false);");
-    await db.exec("create function qg_private.rider_work_allows(p_rider uuid,p_order uuid) returns boolean language sql stable security definer set search_path='' as $$ select p_rider <> '"+id(23)+"'::uuid $$;");
+    await db.query("insert into qg_private.rider_dispatch_preferences(rider_id,services) values($1,array['grocery'])",[id(23)]);
     const workPreferenceSource=read('supabase/migrations/20261023075430_rider_web_work_preferences.sql');
+    ok(workPreferenceSource.includes('qg_private.rider_work_allows(r.id,j.id)') &&
+       workPreferenceSource.includes('qg_private.rider_work_allows(rr,o.id)'),
+       'central dispatch and targeted offer reads share the Rider mode predicate');
     await db.exec(fnSchema(workPreferenceSource,'qg_private','guard_rider_work_choice'));
     await db.exec("create trigger orders_rider_work_choice before update of rider_id on public.orders for each row execute function qg_private.guard_rider_work_choice()");
 
@@ -525,6 +540,47 @@ function fnSchema(source,schema,name){
     await as(id(103));
     const riderInvites=(await db.query('select public.qg_rider_shop_invitations() result')).rows[0].result;
     eq(riderInvites.length,1,'invited Rider sees the pending shop invitation');
+
+    await db.exec('reset role');
+    await db.query(
+      "insert into public.orders(id,order_number,shop_id,customer_id,order_type,fulfillment_vertical,status,payment_status,sales_channel,subtotal,total_amount,delivery_fee,rider_id,delivery_assignment_source,rider_assigned_at,pickup_address,delivery_address) values($1,'QT-SM-CENTRAL-ACTIVE',$2,$3,'shopping','food','rider_assigned','unpaid','QUEUEGO_DELIVERY',100,130,30,$4,'central',now(),'Shop One','Central Customer')",
+      [id(8001),id(11),id(5),id(21)]
+    );
+    await as(id(103));
+    await rejects(
+      db.query('select public.qg_rider_shop_invitation_action($1,true)',[invited.membership_id]),
+      /complete central or other-shop Rider work/,
+      'Rider cannot enter merchant mode while a central or other-shop assignment is active'
+    );
+    await db.exec('reset role');
+    await db.query('delete from public.orders where id=$1',[id(8001)]);
+
+    await db.query(
+      "insert into public.orders(id,order_number,shop_id,customer_id,order_type,fulfillment_vertical,status,payment_status,sales_channel,subtotal,total_amount,delivery_fee) values($1,'QT-SM-CENTRAL-OFFER',$2,$3,'shopping','food','searching_rider','unpaid','QUEUEGO_DELIVERY',100,130,30)",
+      [id(8002),id(11),id(5)]
+    );
+    await db.query(
+      "insert into public.qg_rider_order_offers(order_id,rider_id,offered_at,expires_at,attempt) values($1,$2,now(),now()+interval '30 seconds',1)",
+      [id(8002),id(21)]
+    );
+    await db.query(
+      "insert into public.notifications(user_id,title,message,type,reference_id) values($1,'มีงานใหม่','มีออเดอร์ใหม่ใกล้คุณ กรุณาตอบรับภายใน 30 วินาที','order',$2)",
+      [id(3),id(8002)]
+    );
+    await as(id(103));
+    await rejects(
+      db.query('select public.qg_rider_shop_invitation_action($1,true)',[invited.membership_id]),
+      /active central Rider offer/,
+      'Rider cannot accept merchant mode while a central offer is still live'
+    );
+    await db.exec('reset role');
+    await db.query('delete from public.qg_rider_order_offers where order_id=$1',[id(8002)]);
+    await db.query(
+      "insert into public.qg_rider_offer_history(order_id,rider_id,offered_at,resolved_at,outcome,attempt) values($1,$2,now()-interval '1 minute',now(),'expired',1)",
+      [id(8002),id(21)]
+    );
+
+    await as(id(103));
     const accepted=(await db.query('select public.qg_rider_shop_invitation_action($1,true) result',[invited.membership_id])).rows[0].result;
     eq(accepted.status,'accepted','Rider accepts invitation from the existing QueueGo account');
     const acceptedRoster=(await db.query('select public.qg_rider_shop_memberships() result')).rows[0].result;
@@ -532,6 +588,22 @@ function fnSchema(source,schema,name){
     eq(acceptedRoster[0].shop_id,id(11),'Rider roster RPC returns the associated shop id');
     eq(acceptedRoster[0].shop_name,'Shop One','Rider roster RPC returns the shop display name without shop_profiles table access');
     eq(acceptedRoster[0].status,'accepted','Rider roster RPC returns the accepted membership state');
+    eq(await countPrivileged("select count(*)::int n from public.notifications where user_id=$1 and reference_id=$2 and title='มีงานใหม่'",[id(3),id(8002)]),0,
+      'acceptance removes the exact stale central-offer notification for the Rider');
+    await as(id(103));
+    eq(await count("select count(*)::int n from public.notifications where title='ร้านค้าเชิญคุณร่วมจัดส่ง QueueGo'"),1,
+      'merchant-mode notification policy preserves the Rider invitation notification');
+    await as(id(102));
+    const secondShopInvite=(await db.query('select public.qg_shop_invite_rider($1) result',['0810000001'])).rows[0].result;
+    await as(id(103));
+    await rejects(
+      db.query('select public.qg_rider_shop_invitation_action($1,true)',[secondShopInvite.membership_id]),
+      /already has an accepted merchant shop membership/,
+      'one Rider cannot accept a second shop membership while in merchant mode'
+    );
+    await db.exec('reset role');
+    await db.query('delete from public.notifications where reference_id=$1',[secondShopInvite.membership_id]);
+    await db.query('delete from public.shop_rider_memberships where id=$1',[secondShopInvite.membership_id]);
     const acceptedReplay=(await db.query('select public.qg_rider_shop_invitation_action($1,true) result',[invited.membership_id])).rows[0].result;
     eq(acceptedReplay.replayed,true,'same Rider acceptance can be safely retried');
     eq(await countPrivileged('select count(*)::int n from public.notifications where user_id=$1',[id(1)]),1,'shop receives one acceptance notification');
@@ -747,6 +819,40 @@ function fnSchema(source,schema,name){
       "select count(*)::int n from public.orders where id=any($1::uuid[]) and rider_id=$2 and delivery_assignment_source='merchant' and gp_rate=10 and gp_amount=10",
       [batchOrderIds,id(21)]
     ),25,'large batch preserves each order independent 10% GP snapshot');
+
+    await db.exec('reset role');
+    await db.query(
+      "insert into public.orders(id,order_number,shop_id,customer_id,order_type,fulfillment_vertical,status,payment_status,sales_channel,subtotal,total_amount,delivery_fee,rider_id,delivery_assignment_source,rider_assigned_at,pickup_address,delivery_address) values($1,'QT-SM-CENTRAL-AFTER-MODE',$2,$3,'shopping','food','rider_assigned','unpaid','QUEUEGO_DELIVERY',100,130,30,$4,'central',now(),'Shop One','Central Customer')",
+      [id(8003),id(11),id(5),id(21)]
+    );
+    await db.query("insert into public.order_items(order_id,product_id) values($1,$2)",[id(8003),id(601)]);
+    await db.query("insert into public.deliveries(order_id,rider_id,status,delivery_fee) values($1,$2,'assigned',30)",[id(8003),id(21)]);
+    await db.query(
+      "insert into public.notifications(user_id,title,message,type,reference_id) values($1,'มีงานใหม่','มีออเดอร์ใหม่ใกล้คุณ กรุณาตอบรับภายใน 30 วินาที','order',$2)",
+      [id(3),id(8003)]
+    );
+    await as(id(103));
+    eq(await count('select count(*)::int n from public.orders where id=$1',[id(8003)]),0,
+      'accepted merchant Rider cannot read a central QueueGo order assigned outside the shop');
+    eq(await count('select count(*)::int n from public.order_items where order_id=$1',[id(8003)]),0,
+      'accepted merchant Rider cannot read central order items or customer product details');
+    eq(await count('select count(*)::int n from public.deliveries where order_id=$1',[id(8003)]),0,
+      'accepted merchant Rider cannot read central delivery address/details');
+    eq(await count("select count(*)::int n from public.notifications where reference_id=$1 and title='มีงานใหม่'",[id(8003)]),0,
+      'accepted merchant Rider cannot read central offer notifications');
+    eq(await count("select count(*)::int n from public.notifications where reference_id=$1 and title='ร้านมอบหมายออเดอร์ให้คุณ'",[id(31)]),1,
+      'merchant assignment notifications remain visible for the Rider own shop job');
+    await db.exec('reset role');
+    const merchantWorkAllowed=(await db.query('select qg_private.rider_work_allows($1,$2) allowed',[id(21),id(31)])).rows[0].allowed;
+    const centralWorkBlocked=(await db.query('select qg_private.rider_work_allows($1,$2) allowed',[id(21),id(8003)])).rows[0].allowed;
+    const centralWorkPreserved=(await db.query('select qg_private.rider_work_allows($1,$2) allowed',[id(22),id(8003)])).rows[0].allowed;
+    eq(merchantWorkAllowed,true,'accepted Rider can still process the matching merchant-assigned order');
+    eq(centralWorkBlocked,false,'central dispatch predicate excludes an accepted merchant Rider');
+    eq(centralWorkPreserved,true,'central dispatch remains available to Riders without merchant membership');
+    await db.query('delete from public.notifications where reference_id=$1',[id(8003)]);
+    await db.query('delete from public.order_items where order_id=$1',[id(8003)]);
+    await db.query('delete from public.deliveries where order_id=$1',[id(8003)]);
+    await db.query('delete from public.orders where id=$1',[id(8003)]);
 
 
     await rejects(
