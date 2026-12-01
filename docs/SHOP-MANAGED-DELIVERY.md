@@ -80,3 +80,12 @@ A rollback-only hosted PostgreSQL probe also confirmed that the central dispatch
 The canonical shop-managed path uses `orders.delivery_assignment_source` and the per-order snapshots on `orders`; idempotent batch replay uses `qg_merchant_action_receipts`. It does not read or write the older `shop_delivery_assignments` snapshot table or call the legacy `queuego_shop_delivery_*` RPCs.
 
 A forward-only retirement migration now enables RLS on that legacy table when present and revokes table privileges plus EXECUTE on the three legacy RPCs from PUBLIC, anon, authenticated, and service_role. It deliberately does not DROP, TRUNCATE, DELETE, or rewrite legacy rows. The isolated QueueGo-Testing project currently retains 20 legacy snapshot rows; read-only inspection confirmed the old RPCs and table have no application/service-role grants. Production read-only inspection confirmed that the legacy table and RPCs are absent there. The table is retained as non-authoritative audit residue until any separate retention/disposal review; it is not a second active delivery system.
+
+## Native Merchant current-shop scope guard — 2026-12-01
+
+The existing Native Merchant `MerchantApi.loadShop()` selects the newest non-archived shop profile. The earlier shop-managed delivery RPCs resolved the earliest active profile. Until the backend RPCs share one canonical current-shop rule, the Native delivery screen must not combine a selected shop's orders with another shop's Rider roster or delivery settings.
+
+The Native screen now calls the existing read-only `qg_shop_delivery_settings()` RPC first and compares its returned `shop_id` with the currently open `MerchantShop.id`. A mismatch clears the displayed delivery state and disables invitation, revocation, policy, capacity and assignment controls. The API repeats the check before every write and before each idempotent batch chunk; a scope change detected mid-session fails closed.
+
+This is a temporary safety boundary, not a substitute for backend multi-profile support. Before enabling shop-managed delivery for merchants with multiple active shop profiles, all `qg_shop_*` RPCs must resolve the same canonical newest active profile as `MerchantApi.loadShop()`, with a PGlite regression covering two active profiles owned by one merchant. Single-profile owners continue through the existing canonical flow. No new membership, assignment or settlement system is introduced.
+
