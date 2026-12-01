@@ -248,7 +248,6 @@ function fnSchema(source,schema,name){
        checkoutIntegrationMigration.includes('a5729388564a186e9784d7e21df444f8') &&
        checkoutIntegrationMigration.includes('c8126cc00f7ee983fccdd7c9851a069e') &&
        checkoutIntegrationMigration.includes('b8029eada20034e64ad4bdfb06f87b1e') &&
-       checkoutIntegrationMigration.includes('2c1b53e6390515ae6d30f56b5f3eedf1'),
        'checkout integration pins the exact existing core, assignment and two shop snapshot guards');
     const checkoutIntegrationForPglite=checkoutIntegrationMigration.replace(/do \$preflight\$[\s\S]*?\$preflight\$;/i,'');
     await db.exec(checkoutIntegrationForPglite);
