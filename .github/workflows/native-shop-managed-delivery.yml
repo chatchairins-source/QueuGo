@@ -5,6 +5,7 @@ on:
       - work-native-shop-managed-delivery-stack-v6-20261201
       - work-native-shop-rider-capacity-ui-20261201
       - work-native-shop-managed-delivery-fixed-gp-stack-20261201
+      - work/native-customer-store-delivery-quote-20261201
     paths:
       - 'native-android/merchant/**'
       - 'native-android/rider/**'
@@ -27,6 +28,7 @@ on:
       - fix/shop-managed-clear-central-offers-20261201
       - work-native-shop-managed-delivery-stack-v6-20261201
       - fix/queuego-delivery-fixed-ten-percent-gp-20261201
+      - fix/queuego-delivery-checkout-integrated-20261201
       - work-native-shop-managed-delivery-fixed-gp-stack-20261201
     paths:
       - 'native-android/merchant/**'
