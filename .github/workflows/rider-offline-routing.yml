@@ -1,6 +1,12 @@
 name: Rider in-process Thailand routing
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - 'work/play-testing-backend-20261128'
+    paths:
+      - '.github/workflows/rider-offline-routing.yml'
+      - '.github/workflows/build-native-rider-pilot.yml'
   pull_request:
     paths:
       - '.github/workflows/rider-android-authenticated-review.yml'

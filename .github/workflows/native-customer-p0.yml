@@ -1,7 +1,7 @@
 name: Customer P0 Android runtime matrix
 on:
   push:
-    branches: [work-native-credit-live-enablement-20261016, work-native-customer-longdo-location-runtime-fix-20261016, fix-rider-invalid-step-metrics-20261106]
+    branches: [work-native-credit-live-enablement-20261016, work-native-customer-longdo-location-runtime-fix-20261016, fix-rider-invalid-step-metrics-20261106, 'work/play-testing-backend-20261128']
     paths:
       - 'native-android/customer/**'
       - 'native-android/shared/**'
@@ -12,6 +12,7 @@ on:
       - 'tests/native-customer-map-ready.cjs'
       - '.github/workflows/native-customer-p0.yml'
       - '.github/workflows/build-native-rider-pilot.yml'
+      - '.github/workflows/rider-android-authenticated-review.yml'
   pull_request:
     paths:
       - 'native-android/customer/**'

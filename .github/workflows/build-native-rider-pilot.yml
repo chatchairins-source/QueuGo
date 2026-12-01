@@ -28,6 +28,7 @@ on:
       - work-release-main-source-20261109
       - work-merchant-numeric-guards-20261109
       - 'work-native-**'
+      - 'work/play-testing-backend-20261128'
       - 'fix/native-**'
       - 'fix-native-**'
       - 'work-rider-**'
@@ -117,6 +118,9 @@ on:
       - 'supabase/migrations/*pos_edit_bill_idempotency.sql'
       - 'ops/pos-edit-idempotency-schema-baseline-*.sql'
       - '.github/workflows/build-native-rider-pilot.yml'
+      - '.github/workflows/native-customer-p0.yml'
+      - '.github/workflows/rider-offline-routing.yml'
+      - '.github/workflows/rider-android-authenticated-review.yml'
 
 permissions:
   contents: read

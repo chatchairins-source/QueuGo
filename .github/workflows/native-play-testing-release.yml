@@ -1,0 +1,224 @@
+name: QueueGo Native Play Testing Signed AAB
+
+# Only an explicit owner-run release operation. Never scheduled or auto-published.
+on:
+  workflow_dispatch:
+    inputs:
+      certification_run_id:
+        description: Successful exact-source isolated Play Testing certification run
+        required: true
+        type: string
+      rider_offline_run_id:
+        description: Successful exact-source nationwide Rider routing run
+        required: true
+        type: string
+      map_service_base_url:
+        description: Dedicated HTTPS Testing map origin
+        required: true
+        type: string
+      version_name:
+        description: Certified Testing versionName
+        required: true
+        type: string
+      customer_version_code:
+        description: Certified Customer versionCode
+        required: true
+        type: string
+      merchant_version_code:
+        description: Certified Merchant versionCode
+        required: true
+        type: string
+      rider_version_code:
+        description: Certified Rider versionCode
+        required: true
+        type: string
+      signing_certificate_sha256:
+        description: Existing certified upload key SHA-256
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: queuego-native-play-testing-release
+  cancel-in-progress: false
+
+env:
+  QG_ENABLE_PLAY_TESTING_VARIANT: '1'
+  QG_PLAY_TESTING_BACKEND_URL: https://ddauuodnxnclabevwmgu.supabase.co
+  QG_PLAY_TESTING_CERTIFICATION_RUN_ID: ${{ inputs.certification_run_id }}
+  QG_REQUIRED_OFFLINE_RUN_ID: ${{ inputs.rider_offline_run_id }}
+  QG_MAP_SERVICE_BASE_URL: ${{ inputs.map_service_base_url }}
+  QG_NATIVE_VERSION_NAME: ${{ inputs.version_name }}
+  QG_CUSTOMER_VERSION_CODE: ${{ inputs.customer_version_code }}
+  QG_MERCHANT_VERSION_CODE: ${{ inputs.merchant_version_code }}
+  QG_RIDER_VERSION_CODE: ${{ inputs.rider_version_code }}
+  QG_ANDROID_SIGNING_CERT_SHA256: ${{ inputs.signing_certificate_sha256 }}
+  QG_BUNDLETOOL_SHA256: a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29
+
+jobs:
+  build:
+    name: Signed Testing AAB (${{ matrix.role }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        role: [customer, merchant, rider]
+    env:
+      QG_ROLE: ${{ matrix.role }}
+      GH_TOKEN: ${{ github.token }}
+      QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY: ${{ secrets.QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY }}
+      QG_ANDROID_STORE_PASSWORD: ${{ secrets.QG_ANDROID_STORE_PASSWORD }}
+      QG_ANDROID_KEY_ALIAS: ${{ secrets.QG_ANDROID_KEY_ALIAS }}
+      QG_ANDROID_KEY_PASSWORD: ${{ secrets.QG_ANDROID_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Require trusted exact source
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$GITHUB_REF" in
+            refs/heads/main|refs/heads/work/play-testing-backend-20261128) ;;
+            *) echo "::error::Untrusted Play Testing source branch"; exit 1 ;;
+          esac
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          case "$QG_ROLE" in customer|merchant|rider) ;; *) exit 1 ;; esac
+          echo "QG_ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/queuego-testing-upload.keystore" >> "$GITHUB_ENV"
+          echo "QG_BUNDLETOOL_JAR=$RUNNER_TEMP/bundletool-all-1.18.3.jar" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Prepare dedicated Testing Firebase and existing upload key
+        shell: bash
+        env:
+          QG_TEST_FIREBASE_B64: ${{ secrets.QG_PLAY_TESTING_FIREBASE_GOOGLE_SERVICES_JSON_B64 }}
+          QG_EXISTING_KEYSTORE_B64: ${{ secrets.QG_ANDROID_KEYSTORE_B64 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 - <<'PY'
+          import base64, json, os
+          from pathlib import Path
+
+          for name in ("QG_TEST_FIREBASE_B64", "QG_EXISTING_KEYSTORE_B64",
+                       "QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY",
+                       "QG_ANDROID_STORE_PASSWORD", "QG_ANDROID_KEY_ALIAS",
+                       "QG_ANDROID_KEY_PASSWORD"):
+              if not os.environ.get(name):
+                  raise SystemExit("::error::Missing required Testing release configuration: " + name)
+          try:
+              firebase = base64.b64decode(os.environ["QG_TEST_FIREBASE_B64"], validate=True)
+              keystore = base64.b64decode(os.environ["QG_EXISTING_KEYSTORE_B64"], validate=True)
+              config = json.loads(firebase)
+          except Exception:
+              raise SystemExit("::error::Invalid dedicated Testing Firebase or upload keystore")
+          if not config.get("project_info", {}).get("project_id") or not keystore:
+              raise SystemExit("::error::Incomplete Firebase or existing upload key configuration")
+          for role in ("customer", "merchant", "rider"):
+              package = "com.queuego." + role
+              clients = [x for x in config.get("client", [])
+                         if x.get("client_info", {}).get("android_client_info", {}).get("package_name") == package]
+              if len(clients) != 1 or not clients[0].get("client_info", {}).get("mobilesdk_app_id"):
+                  raise SystemExit("::error::Missing dedicated Android Firebase client: " + package)
+              target = Path("native-android") / role / "google-services.json"
+              target.write_bytes(firebase)
+              target.chmod(0o600)
+          target = Path(os.environ["QG_ANDROID_KEYSTORE_PATH"])
+          target.write_bytes(keystore)
+          target.chmod(0o600)
+          PY
+      - name: Verify independent exact-source Testing certification before packaging
+        run: python3 native-android/qa/verify-play-testing-release-gate.py
+      - name: Install Android SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          { yes || true; } | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" >/dev/null
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        with:
+          gradle-version: '9.6.0'
+      - name: Download verified Google bundletool
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar" -o "$QG_BUNDLETOOL_JAR"
+          echo "$QG_BUNDLETOOL_SHA256  $QG_BUNDLETOOL_JAR" | sha256sum -c -
+      - name: Stage only exact-source Rider offline assets
+        if: matrix.role == 'rider'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$QG_REQUIRED_OFFLINE_RUN_ID"
+          python3 native-android/qa/fetch-rider-offline-candidate.py
+          python3 native-android/qa/stage-play-rider-assets.py native-android/rider/build/outputs/apk/debug/rider-debug.apk
+          echo "QG_OFFLINE_MAP_ASSETS=$GITHUB_WORKSPACE/native-android/rider_country_map/src/main/assets" >> "$GITHUB_ENV"
+          echo "QG_OFFLINE_ROUTING_ASSETS=$GITHUB_WORKSPACE/native-android/rider_country_routing/src/main/assets" >> "$GITHUB_ENV"
+      - name: Build actual signed non-debuggable Testing bundle
+        shell: bash
+        env:
+          QG_RIDER_PLAY_ASSET_PACKS: ${{ matrix.role == 'rider' && '1' || '0' }}
+        run: |
+          set -euo pipefail
+          gradle -p native-android ":$QG_ROLE:bundlePlayTesting" --no-daemon --no-build-cache --stacktrace
+      - name: Verify Rider install-time pack bytes
+        if: matrix.role == 'rider'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t bundles < <(find native-android/rider/build/outputs/bundle/playTesting -maxdepth 1 -type f -name '*.aab')
+          test "${#bundles[@]}" -eq 1
+          python3 native-android/qa/stage-play-rider-assets.py --verify-bundle "${bundles[0]}"
+      - name: Validate actual bundle and signing identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 native-android/qa/verify-play-testing-aab.py verify "$QG_ROLE" "$RUNNER_TEMP/queuego-testing-role"
+          (cd "$RUNNER_TEMP/queuego-testing-role" && sha256sum -c SHA256SUMS.txt)
+      - name: Retain verified per-role Testing AAB
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: queuego-play-testing-${{ matrix.role }}-${{ github.sha }}
+          path: ${{ runner.temp }}/queuego-testing-role/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Remove decoded credentials
+        if: always()
+        shell: bash
+        run: |
+          rm -f "$QG_ANDROID_KEYSTORE_PATH" native-android/customer/google-services.json native-android/merchant/google-services.json native-android/rider/google-services.json
+
+  collect:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Retrieve three actual verified bundles from this run
+        shell: bash
+        run: |
+          set -euo pipefail
+          for role in customer merchant rider; do
+            gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "queuego-play-testing-$role-$GITHUB_SHA" --dir "$RUNNER_TEMP/queuego-testing-roles/$role"
+          done
+          python3 native-android/qa/verify-play-testing-aab.py collect "$RUNNER_TEMP/queuego-testing-roles" "$RUNNER_TEMP/queuego-play-testing-upload"
+          (cd "$RUNNER_TEMP/queuego-play-testing-upload" && sha256sum -c SHA256SUMS.txt)
+      - name: Retain complete verified Play Testing upload package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: queuego-play-testing-upload-${{ github.sha }}
+          path: ${{ runner.temp }}/queuego-play-testing-upload/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
