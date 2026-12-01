@@ -776,6 +776,19 @@ function fnSchema(source,schema,name){
     eq(Number(batchRoster[0].max_active_orders),30,'shop roster reports the configured thirty-order capacity');
     eq(Number(batchRoster[0].remaining_active_capacity),5,'shop roster reports five remaining slots after the batch');
     await db.exec('reset role');
+    await db.query(
+      "insert into public.shop_rider_memberships(id,shop_id,rider_id,status) values($1,$2,$3,'pending')",
+      [id(903),id(11),id(22)]
+    );
+    await as(id(101));
+    const isolatedRoster=(await db.query('select public.qg_shop_rider_memberships() result')).rows[0].result;
+    const otherShopRider=isolatedRoster.find(m=>m.rider_id===id(22));
+    ok(Boolean(otherShopRider),'current shop can see only its own invitation for the existing Rider');
+    eq(Number(otherShopRider.active_order_count),0,'current shop roster does not reveal the Rider twenty-five active orders at another shop');
+    eq(Number(otherShopRider.remaining_active_capacity),30,'other-shop active work is not included in this shop capacity read model');
+    await db.exec('reset role');
+    await db.query('delete from public.shop_rider_memberships where id=$1',[id(903)]);
+    await db.exec('reset role');
     const capacityIds=Array.from({length:6},(_,i)=>id(80+i));
     for(let i=0;i<capacityIds.length;i++){
       await db.query(
