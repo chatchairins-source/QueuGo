@@ -15,10 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 REPO = "chatchairins-source/QueuGo"
 PROJECT = "ddauuodnxnclabevwmgu"
 BACKEND = f"https://{PROJECT}.supabase.co"
-PRODUCTION_HOSTS = {
-    "pkypiqhlrmzocysgeqew.supabase.co",
-    "queuego-map-buriram.onrender.com",
-}
+TESTING_MAP_HOST = "queuego-map-testing.onrender.com"
 SCOPE = "GOOGLE_PLAY_TESTING_ONLY"
 CERT_WORKFLOW = ".github/workflows/native-play-testing-certification.yml"
 ARTIFACT = "queuego-native-play-testing-certification"
@@ -76,9 +73,8 @@ def check_https_origin(value: str) -> None:
     require(p.scheme == "https" and bool(p.hostname) and not p.username and
             not p.password and not p.query and not p.fragment and
             p.path.rstrip("/") in ("", "/map-api") and p.port in (None, 443), "Invalid testing map origin")
-    require(p.hostname.lower() not in PRODUCTION_HOSTS and
-            p.hostname.lower() not in {"localhost"} and not p.hostname.endswith(".localhost"),
-            "Production or local origin is forbidden")
+    require(p.hostname.lower() == TESTING_MAP_HOST,
+            "Only the dedicated QueueGo-Testing map host is allowed")
     try:
         ip = ipaddress.ip_address(p.hostname)
     except ValueError:
