@@ -117,8 +117,8 @@ function fnSchema(source,schema,name){
       "alter table public.payments enable row level security;"+
       "create policy orders_shop_select on public.orders for select to authenticated using (shop_id in (select id from public.shop_profiles where user_id=public.get_my_user_id()) and (sales_channel is distinct from 'QUEUEGO_DELIVERY' or (rider_id is not null and status not in ('pending','accepted','searching_rider'))));"+
       "create policy orders_rider_select on public.orders for select to authenticated using (rider_id in (select id from public.rider_profiles where user_id=public.get_my_user_id()));"+
-      // Match Production's parent-order RLS joins for Rider-visible detail rows.
-      "create policy deliveries_rider_select on public.deliveries for select to authenticated using (rider_id in (select id from public.rider_profiles where user_id=public.get_my_user_id()) and exists (select 1 from public.orders o where o.id=deliveries.order_id and o.rider_id=deliveries.rider_id));"+
+      // Match the current Production Rider detail policies before the forward hardening migration.
+      "create policy deliveries_rider_select on public.deliveries for select to authenticated using (rider_id in (select id from public.rider_profiles where user_id=public.get_my_user_id()));"+
       "create policy order_items_rider_select on public.order_items for select to authenticated using (exists (select 1 from public.orders o join public.rider_profiles r on r.id=o.rider_id where o.id=order_items.order_id and r.user_id=public.get_my_user_id()));"+
       "create policy order_items_shop_select on public.order_items for select to authenticated using (order_id in (select o.id from public.orders o join public.shop_profiles s on s.id=o.shop_id where s.user_id=public.get_my_user_id() and (o.sales_channel is distinct from 'QUEUEGO_DELIVERY' or (o.rider_id is not null and o.status not in ('pending','accepted','searching_rider')))));"+
       "create policy deliveries_shop_select on public.deliveries for select to authenticated using (order_id in (select o.id from public.orders o join public.shop_profiles s on s.id=o.shop_id where s.user_id=public.get_my_user_id() and (o.sales_channel is distinct from 'QUEUEGO_DELIVERY' or (o.rider_id is not null and o.status not in ('pending','accepted','searching_rider')))));"+
@@ -169,6 +169,7 @@ function fnSchema(source,schema,name){
     const deliveryRlsMigration=read('supabase/migrations/20261130172400_shop_managed_delivery_detail_rls.sql');
     const membershipEpochMigration=read('supabase/migrations/20261201005000_shop_rider_membership_epoch_rls.sql');
     const assignmentIdentityMigration=read('supabase/migrations/20261201012000_shop_rider_assignment_identity_immutable.sql');
+    const riderDeliveryDetailMigration=read('supabase/migrations/20261201061500_shop_rider_delivery_detail_membership_rls.sql');
     const centralOfferCleanupMigration=read('supabase/migrations/20261201050000_shop_managed_assignment_clears_central_offers.sql');
     ok(migrationSource.includes('faec72ee314f12ef37a2c72005c44bc0') &&
        migrationSource.includes('cd73f6eec0a50bb8fd02fa2684ed685d') &&
@@ -189,6 +190,11 @@ function fnSchema(source,schema,name){
        assignmentIdentityMigration.includes('before update of shop_id,customer_id,rider_id,delivery_assignment_source,rider_assigned_at,merchant_rider_membership_accepted_at'),
        'assignment identity migration freezes shop, customer and Rider ownership after merchant assignment');
     await db.exec(assignmentIdentityMigration);
+    ok(riderDeliveryDetailMigration.includes('alter policy deliveries_rider_select') &&
+       riderDeliveryDetailMigration.includes('o.id=deliveries.order_id') &&
+       riderDeliveryDetailMigration.includes('o.rider_id=deliveries.rider_id'),
+       'forward migration gates Rider delivery details through the parent order');
+    await db.exec(riderDeliveryDetailMigration);
     await db.exec(centralOfferCleanupMigration);
 
     await db.query("insert into public.users(id,auth_user_id,name,phone,role,status) values($1,$2,'Rider Three','0810000003','rider','active')",[id(6),id(106)]);
