@@ -318,6 +318,9 @@ function fnSchema(source,schema,name){
       'anonymous execution of the customer quote RPC is denied'
     );
     await db.exec('reset role');
+    await as(id(101));
+    await db.query('select public.qg_shop_update_delivery_settings($1,$2,$3)',[false,0,null]);
+    await db.exec('reset role');
     eq(await count("select count(*)::int n from pg_trigger where tgrelid='public.orders'::regclass and not tgisinternal and tgfoid='public.orders_set_gp()'::regprocedure"),1,
       'fixed QueueGo Delivery GP keeps exactly one canonical trigger');
     eq(await count("select count(*)::int n from pg_trigger where tgrelid='public.orders'::regclass and not tgisinternal and tgname='qg_queuego_delivery_gp_snapshot'"),0,
