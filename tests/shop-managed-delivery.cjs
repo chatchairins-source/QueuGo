@@ -1060,7 +1060,7 @@ function fnSchema(source,schema,name){
     eq(Number(checkoutOrder.delivery_fee),0,'checkout charges zero customer delivery fee');
     eq(Number(checkoutOrder.total_amount),100,'checkout total contains merchandise subtotal only');
     eq(Number(checkoutOrder.gp_amount),10,'checkout preserves fixed 10% per-order GP');
-    eq(checkoutOrder.merchant_delivery_funded,true,'checkout snapshots store funding');
+    eq(checkoutOrder.free_delivery_applied,true,'checkout snapshots store funding');
     eq(Number(checkoutOrder.store_subsidy_amount),30,'checkout snapshots per-order subsidy');
     eq(Number(checkoutOrder.rider_delivery_payout),30,'checkout preserves original Rider payout');
     const checkoutSnapshot=await rowPrivileged(
@@ -1146,7 +1146,7 @@ function fnSchema(source,schema,name){
     )).rows[0].result;
     eq(Number(cappedOrder.delivery_fee),30,'cap-ineligible checkout retains standard delivery fee');
     eq(Number(cappedOrder.total_amount),130,'cap-ineligible checkout retains standard total');
-    eq(cappedOrder.merchant_delivery_funded,false,'cap-ineligible checkout has no subsidy snapshot');
+    eq(cappedOrder.free_delivery_applied,false,'cap-ineligible checkout has no subsidy snapshot');
     eq(Number(cappedOrder.store_subsidy_amount),0,'cap-ineligible checkout subsidy is zero');
     eq(cappedOrder.rider_delivery_payout,null,'ordinary checkout does not invent a Rider payout snapshot');
 
@@ -1164,7 +1164,7 @@ function fnSchema(source,schema,name){
       [id(7779),id(11),JSON.stringify([{product_id:id(601),qty:1}]),15.01,103.01,'Synthetic minimum address',100,30,'Below minimum test']
     )).rows[0].result;
     eq(Number(minimumOrder.delivery_fee),30,'below-minimum order creation retains standard fee');
-    eq(minimumOrder.merchant_delivery_funded,false,'below-minimum order has no store-funded snapshot');
+    eq(minimumOrder.free_delivery_applied,false,'below-minimum order has no store-funded snapshot');
     eq(Number(minimumOrder.store_subsidy_amount),0,'below-minimum order subsidy is zero');
 
     console.log(JSON.stringify({
