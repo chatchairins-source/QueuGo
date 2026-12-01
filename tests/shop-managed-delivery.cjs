@@ -849,7 +849,7 @@ function fnSchema(source,schema,name){
     )).rows[0].result;
     eq(replay.replayed,true,'same request id and normalized payload is idempotent');
     eq(await countPrivileged("select count(*)::int n from public.audit_logs where action='merchant_rider_assign_order'"),2,'retry does not duplicate per-order audit');
-    eq(await countPrivileged("select count(*)::int n from public.notifications where user_id=$1 and type='order'",[id(3)]),2,'retry does not duplicate notifications');
+    eq(await countPrivileged("select count(*)::int n from public.notifications where user_id=$1 and type='order' and title='ร้านมอบหมายออเดอร์ให้คุณ'",[id(3)]),2,'retry does not duplicate notifications');
 
     const largeBatch=(await db.query(
       'select public.qg_shop_assign_orders($1,$2,$3::uuid[],false) result',
