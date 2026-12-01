@@ -1284,6 +1284,7 @@ private fun CustomerShell(
                             val submittedLocation = location?.copy(address = address.trim())
                             val submittedShop = shops.find { it.id == submittedCart.firstOrNull()?.product?.shopId }
                             val submittedNote = note
+                            val submittedQuoteKey = currentDeliveryQuoteKey
                             scope.launch {
                                 try {
                                     withContext(Dispatchers.IO) { cartStore.save(submittedCart) }
@@ -1299,10 +1300,21 @@ private fun CustomerShell(
                                     }
                                     val order = checkoutRecovery.submit(
                                         create = {
+                                            require(submittedShop != null && submittedLocation != null && submittedLocation.address.isNotBlank()) {
+                                                "กรุณาเลือกตำแหน่งและกรอกที่อยู่จัดส่ง"
+                                            }
+                                            val quoteKey = requireNotNull(submittedQuoteKey) {
+                                                "กรุณารอระบบคำนวณค่าจัดส่งก่อนยืนยันคำสั่งซื้อ"
+                                            }
+                                            // Re-fetch the authoritative quote immediately before journaling the
+                                            // idempotent order request. The server order core still revalidates it.
+                                            val freshQuote = withContext(Dispatchers.IO) {
+                                                api.quoteCashOrder(auth, submittedShop, submittedCart, submittedLocation)
+                                            }
+                                            require(latestDeliveryQuoteKey == quoteKey) {
+                                                "ตะกร้าหรือที่อยู่จัดส่งเปลี่ยนแปลง กรุณาคำนวณค่าจัดส่งอีกครั้ง"
+                                            }
                                             withContext(Dispatchers.IO) {
-                                                require(submittedShop != null && submittedLocation != null && submittedLocation.address.isNotBlank()) {
-                                                    "กรุณาเลือกตำแหน่งและกรอกที่อยู่จัดส่ง"
-                                                }
                                                 cartStore.pending(
                                                     api.checkoutBody(
                                                         auth,
@@ -1311,9 +1323,7 @@ private fun CustomerShell(
                                                         submittedCart,
                                                         submittedLocation,
                                                         submittedNote,
-                                                        requireNotNull(visibleDeliveryQuote) {
-                                                            "กรุณารอระบบคำนวณค่าจัดส่งก่อนยืนยันคำสั่งซื้อ"
-                                                        }.customerDeliveryFee
+                                                        freshQuote.customerDeliveryFee
                                                     ),
                                                     submittedCart
                                                 )
