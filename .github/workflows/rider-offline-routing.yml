@@ -9,6 +9,8 @@ on:
       - 'native-android/rider-maplibre-osm/**'
       - 'native-android/rider/**'
       - 'native-android/merchant/**'
+      - 'supabase/migrations/20261201120000_shop_managed_delivery_current_shop_selection.sql'
+      - 'tests/shop-managed-delivery.cjs'
       - 'native-android/qa/run-rider-offline-routing.py'
       - 'native-android/qa/gradle_maven_recovery.py'
       - 'native-android/qa/test_gradle_maven_recovery.py'
@@ -27,6 +29,8 @@ on:
     paths:
       - 'native-android/rider/**'
       - 'native-android/merchant/**'
+      - 'supabase/migrations/20261201120000_shop_managed_delivery_current_shop_selection.sql'
+      - 'tests/shop-managed-delivery.cjs'
       - 'ops/maps/**'
       - 'native-android/qa/run-rider-offline-routing.py'
       - 'native-android/qa/run-rider-fused-gps.py'
