@@ -117,7 +117,9 @@ function fnSchema(source,schema,name){
       "alter table public.payments enable row level security;"+
       "create policy orders_shop_select on public.orders for select to authenticated using (shop_id in (select id from public.shop_profiles where user_id=public.get_my_user_id()) and (sales_channel is distinct from 'QUEUEGO_DELIVERY' or (rider_id is not null and status not in ('pending','accepted','searching_rider'))));"+
       "create policy orders_rider_select on public.orders for select to authenticated using (rider_id in (select id from public.rider_profiles where user_id=public.get_my_user_id()));"+
+      // Match the current Production Rider detail policies before the forward hardening migration.
       "create policy deliveries_rider_select on public.deliveries for select to authenticated using (rider_id in (select id from public.rider_profiles where user_id=public.get_my_user_id()));"+
+      "create policy order_items_rider_select on public.order_items for select to authenticated using (exists (select 1 from public.orders o join public.rider_profiles r on r.id=o.rider_id where o.id=order_items.order_id and r.user_id=public.get_my_user_id()));"+
       "create policy order_items_shop_select on public.order_items for select to authenticated using (order_id in (select o.id from public.orders o join public.shop_profiles s on s.id=o.shop_id where s.user_id=public.get_my_user_id() and (o.sales_channel is distinct from 'QUEUEGO_DELIVERY' or (o.rider_id is not null and o.status not in ('pending','accepted','searching_rider')))));"+
       "create policy deliveries_shop_select on public.deliveries for select to authenticated using (order_id in (select o.id from public.orders o join public.shop_profiles s on s.id=o.shop_id where s.user_id=public.get_my_user_id() and (o.sales_channel is distinct from 'QUEUEGO_DELIVERY' or (o.rider_id is not null and o.status not in ('pending','accepted','searching_rider')))));"+
       "create policy payments_shop_select on public.payments for select to authenticated using (order_id in (select o.id from public.orders o join public.shop_profiles s on s.id=o.shop_id where s.user_id=public.get_my_user_id() and (o.sales_channel is distinct from 'QUEUEGO_DELIVERY' or (o.rider_id is not null and o.status not in ('pending','accepted','searching_rider')))));"+
@@ -284,6 +286,8 @@ function fnSchema(source,schema,name){
     eq(shopRoster[0].status,'pending','shop roster shows pending invitation');
     eq(await count('select count(*)::int n from public.orders where id=$1',[id(31)]),0,'shop cannot see unassigned QueueGo orders before Rider acceptance');
     eq(await count('select count(*)::int n from public.order_items where order_id=$1',[id(31)]),0,'shop cannot see order items before Rider acceptance');
+    eq(await count('select count(*)::int n from public.deliveries where order_id=$1',[id(31)]),0,'shop cannot see delivery details before Rider acceptance');
+    eq(await count('select count(*)::int n from public.payments where order_id=$1',[id(31)]),0,'shop cannot see pending payment details before Rider acceptance');
 
     await as(id(104));
     const wrongRiderInvites=(await db.query('select public.qg_rider_shop_invitations() result')).rows[0].result;
@@ -409,6 +413,9 @@ function fnSchema(source,schema,name){
     await as(id(102));
     eq(await count('select count(*)::int n from public.orders where id=$1',[id(34)]),1,'second shop sees its own unassigned QueueGo order after acceptance');
     eq(await count('select count(*)::int n from public.order_items where order_id=$1',[id(34)]),1,'second shop sees only its own order item');
+    eq(await count('select count(*)::int n from public.order_items where order_id=$1',[id(31)]),0,'second shop cannot read another shop order items');
+    eq(await count('select count(*)::int n from public.deliveries where order_id=$1',[id(31)]),0,'second shop cannot read another shop delivery details');
+    eq(await count('select count(*)::int n from public.payments where order_id=$1',[id(31)]),0,'second shop cannot read another shop payment details');
 
     await rejects(
       db.query('select public.qg_shop_assign_orders($1,$2,$3::uuid[],false)',[id(301),id(22),[id(31)]]),
@@ -539,6 +546,8 @@ function fnSchema(source,schema,name){
     eq(revokedRoster[0].status,'revoked','Rider roster retains the revoked membership state');
     ok(Boolean(revokedRoster[0].last_revoked_at),'Rider roster preserves the revocation boundary for existing assigned work');
     eq(revoked.existing_assignments_retained,true,'already assigned work remains visible for safe completion');
+    eq(await count('select count(*)::int n from public.order_items where order_id=$1',[id(31)]),1,'Rider retains item details for its pre-revocation assigned order');
+    eq(await count('select count(*)::int n from public.payments where order_id=$1',[id(31)]),0,'Rider cannot read customer payment details for its assigned order');
     await db.exec('reset role');
     await db.query("select set_config('queuego.shop_managed_delivery','rpc',false)");
     await rejects(
@@ -563,9 +572,11 @@ function fnSchema(source,schema,name){
       "insert into public.deliveries(order_id,rider_id,status,delivery_fee) values($1,$2,'assigned',0)",
       [id(9002),id(21)]
     );
+    await db.query('insert into public.order_items(order_id,product_id) values($1,$2)',[id(9002),id(601)]);
     await as(id(103));
     eq(await count('select count(*)::int n from public.orders where id=$1',[id(9002)]),0,'Rider cannot read a merchant assignment created after the shop membership was revoked');
     eq(await count('select count(*)::int n from public.deliveries where order_id=$1',[id(9002)]),0,'Rider cannot read delivery address/details when the parent merchant order is hidden after revocation');
+    eq(await count('select count(*)::int n from public.order_items where order_id=$1',[id(9002)]),0,'Rider cannot read item details when the parent merchant order is hidden after revocation');
     eq(await count("select count(*)::int n from public.deliveries d join public.orders o on o.id=d.order_id where d.rider_id=$1 and o.delivery_assignment_source='merchant'",[id(21)]),27,'pre-revocation merchant deliveries remain visible for safe completion');
     await as(id(101));
     await rejects(
@@ -585,6 +596,8 @@ function fnSchema(source,schema,name){
     await as(id(103));
     eq(await count('select count(*)::int n from public.orders where id=$1',[id(9002)]),0,'a stale assignment from the revoked membership epoch remains hidden after re-acceptance even with a future assignment timestamp');
     eq(await count('select count(*)::int n from public.orders where id=$1',[id(31)]),1,'pre-revocation assignments remain visible after re-acceptance');
+    eq(await count('select count(*)::int n from public.order_items where order_id=$1',[id(9002)]),0,'revoked-gap item details remain hidden after re-acceptance');
+    eq(await count('select count(*)::int n from public.deliveries where order_id=$1',[id(9002)]),0,'revoked-gap delivery details remain hidden after re-acceptance');
 
     // A privileged stale-row repair must not rewrite the assignment timestamp,
     // source, or accepted epoch to make a revoked-gap assignment pass Rider RLS.
