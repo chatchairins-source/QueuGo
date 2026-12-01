@@ -12,6 +12,14 @@
 - Revocation blocks new assignments. A `last_revoked_at` boundary keeps orders assigned before revocation visible to that Rider until completion, but hides any assignment timestamped after revocation. Re-invitation reuses the same membership row without reopening post-revocation assignments.
 - When a central-dispatch order transitions atomically from `searching_rider`/`central` to `rider_assigned`/`merchant`, the existing narrow AFTER trigger deletes only that order's outstanding central Rider offer rows and the exact matching `มีงานใหม่` notifications for live and previously expired/declined offer recipients in the same transaction. The merchant-assignment notification is inserted afterward; unrelated order notifications, other central offers, and the existing central claim/dispatch path remain unchanged.
 
+## Canonical current-shop resolution
+
+Every shop-owned RPC resolves the same current profile as Native Merchant: among the authenticated owner's active, non-archived `shop_profiles`, choose `created_at DESC, id DESC`. The UUID tie-break makes selection deterministic when two profiles share a timestamp. Native `MerchantApi.loadShop()` uses the identical ordering.
+
+The forward-only migration `20261201140732_shop_rider_current_profile_resolution.sql` pins the seven live function-definition hashes, SECURITY DEFINER/fixed-search-path contract, and authenticated/service-role execution ACLs before replacing only the current-shop selector in invitation, roster, revocation, assignment, settings, and capacity RPCs. It preserves the gross-subtotal 10% per-order GP guard, checkout-funded snapshot guard, existing RLS, and assignment receipts.
+
+This prevents a multi-profile merchant from seeing one shop's UI while reading another shop's Rider roster/settings/capacity, or assigning/revoking across shop profiles. Native `assertShopScope` remains defense-in-depth and still fails closed on any mismatch. The PGlite regression creates two active profiles for one owner with equal timestamps and verifies all seven RPCs plus cross-profile assignment/revocation rejection.
+
 ## RPC contract
 
 | RPC | Caller | Purpose |
