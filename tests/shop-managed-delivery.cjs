@@ -255,7 +255,7 @@ function fnSchema(source,schema,name){
        'checkout integration pins the exact existing core, assignment and two shop snapshot guards');
     const checkoutIntegrationForPglite=checkoutIntegrationMigration.replace(/do \$preflight\$[\s\S]*?\$preflight\$;/i,'');
     await db.exec(checkoutIntegrationForPglite);
-    const fundedAssignmentGuardMigration=read('supabase/migrations/20261201100000_queuego_checkout_funded_assignment_guard.sql');
+    const fundedAssignmentGuardMigration=read('supabase/migrations/20261201103238_queuego_checkout_funded_assignment_guard.sql');
     ok(fundedAssignmentGuardMigration.includes('2c1b53e6390515ae6d30f56b5f3eedf1') &&
        fundedAssignmentGuardMigration.includes('7bd30ce3edcb570f0e2592f3fac8c73c') &&
        fundedAssignmentGuardMigration.includes('old.merchant_delivery_funded=true') &&
