@@ -12,9 +12,11 @@ const fixedQueueGoGpMigration = read('supabase/migrations/20261201054500_queuego
 const grossSubtotalGpMigration = read('supabase/migrations/20261201063553_queuego_delivery_gross_subtotal_gp.sql');
 const centralOfferCleanupMigration = read('supabase/migrations/20261201050000_shop_managed_assignment_clears_central_offers.sql');
 const riderCapacityMigration = read('supabase/migrations/20261201070000_shop_rider_capacity_read_rpc.sql');
+const currentShopSelectionMigration = read('supabase/migrations/20261201120000_shop_managed_delivery_current_shop_selection.sql');
 const backendDeliveryTest = read('tests/shop-managed-delivery.cjs');
 const foodDeliveryRuntimeTest = read('tests/food-delivery-flow-runtime.cjs');
 const merchant = read('native-android/merchant/src/main/java/com/queuego/merchant/MerchantShopDeliveryScreen.kt');
+const merchantApi = read('native-android/merchant/src/main/java/com/queuego/merchant/MerchantApi.kt');
 const merchantApp = read('native-android/merchant/src/main/java/com/queuego/merchant/QueueGoMerchantApp.kt');
 const riderApi = read('native-android/rider/src/main/java/com/queuego/rider/QueueGoApi.kt');
 const riderUi = read('native-android/rider/src/main/java/com/queuego/rider/RiderShopDelivery.kt');
@@ -58,6 +60,15 @@ for (const path of watchedPaths) {
   assert.equal(pathCount(pushBlock, path), 1, `Native CI push filter must include ${path} exactly once`);
   assert.equal(pathCount(pullRequestBlock, path), 1, `Native CI pull_request filter must include ${path} exactly once`);
 }
+
+const currentShopOrderCount=(currentShopSelectionMigration.match(/order by sp\\.created_at desc,sp\\.id desc/g)||[]).length;
+assert.equal(currentShopOrderCount,7,'all seven shop RPCs use newest active shop plus UUID descending tie-break');
+assert(merchantApi.includes('&archived_at=is.null&order=created_at.desc,id.desc&limit=1'),
+  'Native Merchant loader uses the same deterministic newest-shop ordering as backend RPCs');
+assert(backendDeliveryTest.includes('currentShopSelectionMigration') &&
+  backendDeliveryTest.includes('multi-profile') &&
+  backendDeliveryTest.includes('newest active shop'),
+  'isolated PGlite regression covers an owner with multiple active shop profiles and all canonical shop RPCs');
 
 assert(riderReviewWorkflow.includes('QG_DEBUG_BACKEND_URL: https://ddauuodnxnclabevwmgu.supabase.co'), 'Native Debug AABs must use the isolated QueueGo-Testing Supabase origin');
 assert(riderReviewWorkflow.includes('QG_DEBUG_BACKEND_PUBLISHABLE_KEY: ${{ secrets.QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY }}'), 'Native Debug AABs must use the dedicated Testing publishable key');
