@@ -78,6 +78,9 @@ const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('ass
   eq(run('window.__checkoutQuote().quote.customerDeliveryFee'),0);
   eq(run('window.__checkoutQuote().quote.storeSubsidyAmount'),30);
   eq(run('window.__checkoutQuote().quote.freeDeliveryApplied'),true);
+  run("S.set({userId:'different-customer',authUserId:'different-auth',accessToken:'fixture'})");
+  eq(run('window.__checkoutQuote()'),null);
+  run("S.set({userId:'customer',authUserId:'auth',accessToken:'fixture'})");
   ok(w.document.getElementById('checkout-quote-status').textContent.includes('ร้านค้ารับผิดชอบค่าจัดส่ง'),
     'Customer Web must explain the store-funded subsidy');
   ok(!w.document.getElementById('place-order-btn').disabled,'checkout is enabled only after an authoritative quote');
