@@ -101,6 +101,9 @@ internal data class MerchantShopRiderCapacity(
 ) {
     fun canAccept(orderCount: Int): Boolean =
         orderCount > 0 && !hasActiveOtherWork && orderCount <= remainingCapacity
+
+    val canAcceptMore: Boolean
+        get() = canAccept(1)
 }
 
 internal fun merchantShopRiderCapacityFromValues(
@@ -494,6 +497,8 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            riderCapacity = null
+            capacityError = e.message ?: "โหลดข้อมูลคิวไรเดอร์ไม่สำเร็จ"
             error = e.message ?: "โหลดข้อมูลไรเดอร์ของร้านไม่สำเร็จ"
         } finally {
             loading = false
@@ -779,11 +784,19 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                         color = QgMuted,
                         style = MaterialTheme.typography.bodySmall
                     )
-                    capacityError != null -> Text(
-                        "ตรวจสอบคิวไม่สำเร็จ: " + capacityError + " · ปิดการมอบหมายไว้จนกว่าจะตรวจสอบได้",
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall
-                    )
+                    capacityError != null -> Column {
+                        Text(
+                            "ตรวจสอบคิวไม่สำเร็จ: " + capacityError + " · ปิดการมอบหมายไว้จนกว่าจะตรวจสอบได้",
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        TextButton(
+                            onClick = { capacityRefresh += 1 },
+                            enabled = !busy && !capacityLoading
+                        ) {
+                            Text("ลองตรวจสอบคิวอีกครั้ง")
+                        }
+                    }
                     selectedCapacity?.hasActiveOtherWork == true -> Text(
                         "ไรเดอร์มีงานจากระบบจัดส่งกลางหรือร้านอื่นอยู่ จึงยังรับงานจากร้านนี้เพิ่มไม่ได้",
                         color = MaterialTheme.colorScheme.error,
