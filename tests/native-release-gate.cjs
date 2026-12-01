@@ -456,6 +456,26 @@ assert.match(gradle,/isDebuggable = false/);
 assert.match(gradle,/signingConfig = nativeReleaseSigning/);
 assert.match(gradle,/name\.contains\("Release"\)/,'direct internal release tasks must also require the gate');
 assert.match(gradle,/dependsOn\(verifyNativeReleaseGate\)/);
+assert.match(gradle,/name\.contains\("PlayTesting"\)/,'direct testing tasks must require the isolated gate');
+assert.match(gradle,/dependsOn\(verifyNativePlayTestingGate\)/);
+assert.match(gradle,/verify-play-testing-release-gate\.py/);
+const testingVerifierUnit = require('node:child_process').spawnSync('python3',['tests/test-native-play-testing-gate.py'],{encoding:'utf8',timeout:15000,env:{...process.env,PYTHONDONTWRITEBYTECODE:'1'}});
+assert.strictEqual(testingVerifierUnit.status,0,testingVerifierUnit.stderr || 'Testing gate verifier unit cases failed');
+const testingCollectorUnit = require('node:child_process').spawnSync('python3',['tests/test-play-testing-aab.py'],{encoding:'utf8',timeout:15000,env:{...process.env,PYTHONDONTWRITEBYTECODE:'1'}});
+assert.strictEqual(testingCollectorUnit.status,0,testingCollectorUnit.stderr || 'Testing AAB collector unit cases failed');
+const testingCertificationUnit = require('node:child_process').spawnSync('python3',['tests/test-play-testing-certification.py'],{encoding:'utf8',timeout:15000,env:{...process.env,PYTHONDONTWRITEBYTECODE:'1'}});
+assert.strictEqual(testingCertificationUnit.status,0,testingCertificationUnit.stderr || 'Testing certification intake unit cases failed');
+const testingCertWorkflow=fs.readFileSync('.github/workflows/native-play-testing-certification.yml','utf8');
+assert.ok(testingCertWorkflow.includes('workflow_dispatch:')&&!testingCertWorkflow.includes('schedule:'),'Testing certification must be explicitly dispatched');
+assert.ok(testingCertWorkflow.includes('QG_PLAY_TESTING_SERVICE_ROLE_KEY')&&!testingCertWorkflow.includes('pkypiqhlrmzocysgeqew'),'Testing proof access must be dedicated and isolated');
+const testingBuildWorkflow=fs.readFileSync('.github/workflows/native-play-testing-release.yml','utf8');
+assert.ok(testingBuildWorkflow.includes('workflow_dispatch:')&&!testingBuildWorkflow.includes('schedule:'),'Testing signed build must be explicitly dispatched');
+assert.ok(testingBuildWorkflow.indexOf('verify-play-testing-release-gate.py')<testingBuildWorkflow.indexOf('bundlePlayTesting'),'Testing certification must precede packaging');
+assert.ok(testingBuildWorkflow.includes('max-parallel: 3')&&testingBuildWorkflow.includes('fail-fast: false'),'Independent role delivery must remain parallel');
+assert.ok(testingCertWorkflow.includes('refs/heads/work/play-testing-merchant-managed-20261202'),'Testing certification must trust the dedicated merchant-managed test branch');
+assert.ok(testingBuildWorkflow.includes('refs/heads/work/play-testing-merchant-managed-20261202'),'Testing signed build must trust the dedicated merchant-managed test branch');
+const testingGateSource = fs.readFileSync('native-android/qa/verify-play-testing-release-gate.py','utf8');
+assert.ok(testingGateSource.includes('work/play-testing-merchant-managed-20261202'),'Testing release verifier must trust the dedicated merchant-managed test branch');
 assert(!/signingConfigs.getByName\("debug"\)/.test(gradle),'release must not use debug signing');
 
 const roles=[
