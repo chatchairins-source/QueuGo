@@ -62,6 +62,7 @@ import kotlinx.coroutines.sync.withLock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -415,8 +416,9 @@ private fun CustomerShell(
     val visibleDeliveryQuote = deliveryQuote.takeIf { deliveryQuoteKey == currentDeliveryQuoteKey }
     val visibleDeliveryQuoteError = deliveryQuoteError.takeIf { deliveryQuoteKey == currentDeliveryQuoteKey }
     val visibleDeliveryQuoteLoading = deliveryQuoteLoading && deliveryQuoteKey == currentDeliveryQuoteKey
+    val latestDeliveryQuoteKey by rememberUpdatedState(currentDeliveryQuoteKey)
 
-    LaunchedEffect(currentDeliveryQuoteKey, deliveryQuoteRefresh) {
+    LaunchedEffect(auth.user.id, auth.session.accessToken, currentDeliveryQuoteKey, deliveryQuoteRefresh) {
         val requestKey = currentDeliveryQuoteKey
         if (requestKey == null || checkoutQuoteShop == null || checkoutQuoteLocation == null || cart.isEmpty()) {
             deliveryQuote = null
@@ -433,15 +435,15 @@ private fun CustomerShell(
             val quote = withContext(Dispatchers.IO) {
                 api.quoteCashOrder(auth, checkoutQuoteShop, cart.toList(), checkoutQuoteLocation)
             }
-            if (requestKey == currentDeliveryQuoteKey) deliveryQuote = quote
+            if (requestKey == latestDeliveryQuoteKey) deliveryQuote = quote
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            if (requestKey == currentDeliveryQuoteKey) {
+            if (requestKey == latestDeliveryQuoteKey) {
                 deliveryQuoteError = e.message ?: "คำนวณค่าจัดส่งไม่สำเร็จ กรุณาลองอีกครั้ง"
             }
         } finally {
-            if (requestKey == currentDeliveryQuoteKey) deliveryQuoteLoading = false
+            if (requestKey == latestDeliveryQuoteKey) deliveryQuoteLoading = false
         }
     }
 
