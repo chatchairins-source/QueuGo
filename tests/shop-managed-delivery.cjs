@@ -251,6 +251,8 @@ function fnSchema(source,schema,name){
        'checkout integration pins the exact existing core, assignment and two shop snapshot guards');
     const checkoutIntegrationForPglite=checkoutIntegrationMigration.replace(/do \$preflight\$[\s\S]*?\$preflight\$;/i,'');
     await db.exec(checkoutIntegrationForPglite);
+    // Match the hosted grant: RLS restricts rows, while authenticated still needs table SELECT.
+    await db.exec('grant select on public.order_items to authenticated');
     const quoteCounts=async()=>({
       orders:await countPrivileged('select count(*)::int n from public.orders'),
       payments:await countPrivileged('select count(*)::int n from public.payments'),
