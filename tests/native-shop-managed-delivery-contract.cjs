@@ -12,6 +12,8 @@ const fixedQueueGoGpMigration = read('supabase/migrations/20261201054500_queuego
 const grossSubtotalGpMigration = read('supabase/migrations/20261201063553_queuego_delivery_gross_subtotal_gp.sql');
 const centralOfferCleanupMigration = read('supabase/migrations/20261201050000_shop_managed_assignment_clears_central_offers.sql');
 const riderCapacityMigration = read('supabase/migrations/20261201070000_shop_rider_capacity_read_rpc.sql');
+const currentShopResolutionMigration = read('supabase/migrations/20261201140732_shop_rider_current_profile_resolution.sql');
+const merchantApi = read('native-android/merchant/src/main/java/com/queuego/merchant/MerchantApi.kt');
 const backendDeliveryTest = read('tests/shop-managed-delivery.cjs');
 const foodDeliveryRuntimeTest = read('tests/food-delivery-flow-runtime.cjs');
 const merchant = read('native-android/merchant/src/main/java/com/queuego/merchant/MerchantShopDeliveryScreen.kt');
@@ -121,6 +123,21 @@ assert(backendDeliveryTest.includes("20261201070000_shop_rider_capacity_read_rpc
   backendDeliveryTest.includes('another shop cannot inspect a Rider capacity preview') &&
   backendDeliveryTest.includes('central or other-shop active work blocks additional shop-managed assignments'),
   'PGlite verifies capacity values, cross-shop isolation and the central-work block');
+
+assert((currentShopResolutionMigration.match(/order by sp\.created_at desc,sp\.id desc/g) || []).length === 7 &&
+  !/order by sp\.created_at,sp\.id/.test(currentShopResolutionMigration),
+  'all seven shop-owned RPCs use one deterministic newest active-profile selector');
+for (const rpc of ['qg_shop_invite_rider','qg_shop_rider_memberships','qg_shop_revoke_rider','qg_shop_assign_orders','qg_shop_delivery_settings','qg_shop_update_delivery_settings','qg_shop_rider_capacity']) {
+  assert(currentShopResolutionMigration.includes('create or replace function public.' + rpc), 'current-shop migration updates ' + rpc);
+}
+assert(merchantApi.includes('&order=created_at.desc,id.desc&limit=1'), 'Native Merchant uses the same deterministic newest-profile ordering as backend RPCs');
+assert(backendDeliveryTest.includes('currentShopResolutionMigration') && backendDeliveryTest.includes('Two active shop profiles') && backendDeliveryTest.includes('cross-profile assignment rejection'),
+  'PGlite covers two active profiles and cross-profile assignment/revoke isolation');
+assert(pullRequestBlock.includes('work/native-merchant-customer-checkout-integration-20261201'),
+  'current-shop regression runs against the Native integration branch');
+assert(riderReviewWorkflow.includes("github.event.pull_request.head.ref == 'fix/native-shop-profile-resolution-20261201'"),
+  'the current-shop feature PR skips Production authenticated capture');
+
 assert(merchant.includes('"qg_shop_delivery_settings"'), 'Native Merchant reads the saved free-delivery policy');
 assert(migration.includes("'shop_id',v_shop_id"), 'the authoritative shop settings RPC returns the server-resolved shop identity');
 const shopScopeGuardCalls = merchant.match(/assertShopScope\(auth, (?:shop\.id|shopId)\)/g) || [];
