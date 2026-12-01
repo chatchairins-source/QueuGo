@@ -476,10 +476,10 @@ class CustomerApi(private val http: QueueGoNativeApi = QueueGoNativeApi()) {
         lines: List<CartLine>,
         location: CustomerLocation
     ): CustomerDeliveryQuote {
-        require(lines.isNotEmpty()) { "ตะกร้าว่าง" }
+        require(lines.size in 1..30) { "จำนวนรายการสินค้าไม่ถูกต้อง" }
         val items = JSONArray()
         lines.forEach { line ->
-            require(line.quantity in 1..30) { "จำนวนสินค้าไม่ถูกต้อง" }
+            require(line.quantity in 1..99) { "จำนวนสินค้าไม่ถูกต้อง" }
             items.put(JSONObject().put("product_id", line.product.id).put("qty", line.quantity))
         }
         val payload = JSONObject()
