@@ -6,6 +6,7 @@ on:
   pull_request:
     branches:
       - 'feature/shop-managed-delivery-backend-20261130'
+      - 'fix/shop-managed-gp-use-canonical-trigger-20261201'
     paths:
       - 'tests/shop-managed-delivery.cjs'
       - 'tests/food-delivery-flow-runtime.cjs'

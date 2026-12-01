@@ -72,6 +72,12 @@ function fnSchema(source,schema,name){
       "create table public.order_items(order_id uuid,product_id uuid);",
       "create table public.payments(order_id uuid primary key,status text,amount numeric,payer_id uuid,payment_method text,paid_at timestamptz,transaction_reference text,updated_at timestamptz default now());",
       "create table public.deliveries(order_id uuid primary key,rider_id uuid,status text,distance_km numeric,pickup_address text,pickup_latitude double precision,pickup_longitude double precision,delivery_address text,delivery_latitude double precision,delivery_longitude double precision,delivery_fee numeric,note text,updated_at timestamptz default now());",
+      // Mirror the existing Production dispatch-offer table required by the new atomic cleanup trigger.
+      "create table public.qg_rider_order_offers(order_id uuid primary key references public.orders(id) on delete cascade,rider_id uuid not null references public.rider_profiles(id) on delete cascade,offered_at timestamptz not null default now(),expires_at timestamptz not null,attempt integer not null default 1,constraint qg_rider_order_offers_expiry check(expires_at>offered_at));",
+      "create index qg_rider_order_offers_rider_exp_idx on public.qg_rider_order_offers(rider_id,expires_at);",
+      "alter table public.qg_rider_order_offers enable row level security;",
+      "revoke all on public.qg_rider_order_offers from public,anon,authenticated;",
+      "grant select on public.qg_rider_order_offers to service_role;",
       "create table public.notifications(user_id uuid,title text,message text,type text,reference_id uuid);",
       "create table public.audit_logs(user_id uuid,action text,entity_type text,entity_id uuid,description text,metadata jsonb);",
       "create table public.qg_merchant_action_receipts(request_id uuid primary key,user_id uuid,kind text,payload jsonb,result jsonb,created_at timestamptz default now());",
@@ -161,6 +167,7 @@ function fnSchema(source,schema,name){
     const deliveryRlsMigration=read('supabase/migrations/20261130172400_shop_managed_delivery_detail_rls.sql');
     const membershipEpochMigration=read('supabase/migrations/20261201005000_shop_rider_membership_epoch_rls.sql');
     const assignmentIdentityMigration=read('supabase/migrations/20261201012000_shop_rider_assignment_identity_immutable.sql');
+    const centralOfferCleanupMigration=read('supabase/migrations/20261201050000_shop_managed_assignment_clears_central_offers.sql');
     ok(migrationSource.includes('faec72ee314f12ef37a2c72005c44bc0') &&
        migrationSource.includes('cd73f6eec0a50bb8fd02fa2684ed685d') &&
        migrationSource.includes('034a0abb8a4743ae46325d1923022126'),
@@ -180,6 +187,7 @@ function fnSchema(source,schema,name){
        assignmentIdentityMigration.includes('before update of shop_id,customer_id,rider_id,delivery_assignment_source,rider_assigned_at,merchant_rider_membership_accepted_at'),
        'assignment identity migration freezes shop, customer and Rider ownership after merchant assignment');
     await db.exec(assignmentIdentityMigration);
+    await db.exec(centralOfferCleanupMigration);
 
     await db.query("insert into public.users(id,auth_user_id,name,phone,role,status) values($1,$2,'Rider Three','0810000003','rider','active')",[id(6),id(106)]);
     await db.query("insert into public.rider_profiles(id,user_id,status,rider_name) values($1,$2,'active','Rider Three')",[id(23),id(6)]);
@@ -409,6 +417,13 @@ function fnSchema(source,schema,name){
     );
     eq(await count('select count(*)::int n from public.orders where id=$1 and rider_id is not null',[id(31)]),0,'cross-shop rejection leaves the order unchanged');
 
+    // A live central offer must be retired atomically when the shop takes ownership.
+    // The unrelated second-shop central offer must remain untouched.
+    await db.exec('reset role');
+    await db.query(
+      "insert into public.qg_rider_order_offers(order_id,rider_id,offered_at,expires_at,attempt) values($1,$2,now(),now()+interval '30 seconds',1),($3,$4,now(),now()+interval '30 seconds',1),($5,$6,now(),now()+interval '30 seconds',1)",
+      [id(31),id(22),id(32),id(22),id(34),id(22)]
+    );
     await as(id(101));
     const assigned=(await db.query(
       'select public.qg_shop_assign_orders($1,$2,$3::uuid[],true) result',
@@ -417,6 +432,10 @@ function fnSchema(source,schema,name){
     eq(assigned.assigned_count,2,'shop can atomically batch assign two of its own orders');
     eq(assigned.assignment_source,'merchant','assignment is marked merchant-managed');
     eq(assigned.gp_accounting,'per_order_snapshot','existing per-order GP snapshots remain authoritative');
+    eq(await countPrivileged("select count(*)::int n from public.qg_rider_order_offers where order_id=any($1::uuid[])",[[id(31),id(32)]]),0,
+      'merchant assignment atomically clears outstanding central Rider offers for the assigned orders');
+    eq(await countPrivileged("select count(*)::int n from public.qg_rider_order_offers where order_id=$1",[id(34)]),1,
+      'merchant assignment leaves unrelated central Rider offers untouched');
     eq((await db.query("select current_setting('queuego.shop_managed_delivery',true) value")).rows[0].value,'','assignment RPC clears its trusted context before returning');
 
     const order31=(await db.query(
