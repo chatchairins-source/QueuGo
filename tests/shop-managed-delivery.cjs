@@ -272,6 +272,7 @@ function fnSchema(source,schema,name){
     const checkoutIntegrationForPglite=checkoutIntegrationMigration.replace(/do \$preflight\$[\s\S]*?\$preflight\$;/i,'');
     await db.exec(checkoutIntegrationForPglite);
     const fundedAssignmentGuardMigration=read('supabase/migrations/20261201103238_queuego_checkout_funded_assignment_guard.sql');
+    const currentShopSelectionMigration=read('supabase/migrations/20261201120000_shop_managed_delivery_current_shop_selection.sql');
     ok(fundedAssignmentGuardMigration.includes('2c1b53e6390515ae6d30f56b5f3eedf1') &&
        fundedAssignmentGuardMigration.includes('7bd30ce3edcb570f0e2592f3fac8c73c') &&
        fundedAssignmentGuardMigration.includes('old.merchant_delivery_funded=true') &&
@@ -279,6 +280,9 @@ function fnSchema(source,schema,name){
        'funded-assignment guard pins the live source and permits only immutable checkout-funded snapshots');
     const fundedAssignmentGuardForPglite=fundedAssignmentGuardMigration.replace(/do \$preflight\$[\s\S]*?\$preflight\$;/i,'');
     await db.exec(fundedAssignmentGuardForPglite);
+    ok((currentShopSelectionMigration.match(/order by sp\\.created_at desc,sp\\.id desc/g)||[]).length===7,
+      'all seven shop-managed RPCs resolve the newest active shop with a deterministic UUID tie-break');
+    await db.exec(currentShopSelectionMigration);
     const cashGuardAcl=(await db.query(`
       select has_function_privilege('anon','public.queuego_guard_cash_order()','EXECUTE') anon_execute,
              has_function_privilege('authenticated','public.queuego_guard_cash_order()','EXECUTE') authenticated_execute,
@@ -1283,6 +1287,114 @@ function fnSchema(source,schema,name){
     eq(Number(minimumOrder.delivery_fee),30,'below-minimum order creation retains standard fee');
     eq(minimumOrder.free_delivery_applied,false,'below-minimum order has no store-funded snapshot');
     eq(Number(minimumOrder.store_subsidy_amount),0,'below-minimum order subsidy is zero');
+
+
+    // Multi-profile owner regression: Native loadShop and all seven backend RPCs
+    // must resolve the same newest active shop, including equal-created_at ties.
+    await db.exec('reset role');
+    const tiedShopCreatedAt='2026-12-02T00:00:00Z';
+    await db.query(
+      "insert into public.shop_profiles(id,user_id,shop_name,phone,public_category,status,delivery_enabled,created_at,updated_at) values($1,$3,'Shop One Profile A','0810000013','food','active',true,$4,$4),($2,$3,'Shop One Profile B','0810000014','food','active',true,$4,$4)",
+      [id(13),id(14),id(1),tiedShopCreatedAt]
+    );
+    await db.query(
+      "insert into public.users(id,auth_user_id,name,phone,role,status) values($1,$2,'Multi-profile Rider','0810000120','rider','active')",
+      [id(120),id(1120)]
+    );
+    await db.query(
+      "insert into public.rider_profiles(id,user_id,status,rider_name) values($1,$2,'active','Multi-profile Rider')",
+      [id(121),id(120)]
+    );
+    await as(id(101));
+    const multiProfileSettings=(await db.query('select public.qg_shop_delivery_settings() result')).rows[0].result;
+    eq(multiProfileSettings.shop_id,id(14),'shop settings RPC selects the same newest profile as Native loadShop, with UUID tie-break');
+    eq((await db.query('select public.qg_shop_rider_memberships() result')).rows[0].result.length,0,
+      'newest profile roster does not leak memberships from the older profile');
+    const multiProfileInvite=(await db.query(
+      'select public.qg_shop_invite_rider($1) result',['0810000120']
+    )).rows[0].result;
+    eq(multiProfileInvite.shop_id,id(14),'Rider invitation is created under the newest active shop');
+    eq(await countPrivileged(
+      'select count(*)::int n from public.shop_rider_memberships where shop_id=$1 and rider_id=$2',
+      [id(13),id(121)]
+    ),0,'invitation does not create a membership on the tied older profile');
+
+    await as(id(1120));
+    const multiProfileAccepted=(await db.query(
+      'select public.qg_rider_shop_invitation_action($1,true) result',[multiProfileInvite.membership_id]
+    )).rows[0].result;
+    eq(multiProfileAccepted.status,'accepted','existing Queue Rider accepts the newest-profile invitation');
+    await as(id(101));
+    const multiProfileRoster=(await db.query('select public.qg_shop_rider_memberships() result')).rows[0].result;
+    eq(multiProfileRoster.length,1,'shop roster reads only the newest active profile');
+    eq(multiProfileRoster[0].rider_id,id(121),'newest-profile roster contains the invited existing Rider');
+    const multiProfileCapacity=(await db.query(
+      'select public.qg_shop_rider_capacity($1) result',[id(121)]
+    )).rows[0].result;
+    eq(multiProfileCapacity.shop_id,id(14),'capacity preview resolves the same newest active shop');
+
+    await db.query('select public.qg_shop_update_delivery_settings($1,$2,$3)',[true,0,null]);
+    const newestProfilePolicy=await rowPrivileged(
+      'select merchant_free_delivery_enabled enabled,merchant_free_delivery_minimum::float8 minimum,merchant_free_delivery_max_subsidy::float8 cap from public.shop_profiles where id=$1',
+      [id(14)]
+    );
+    eq(newestProfilePolicy,{enabled:true,minimum:0,cap:null},
+      'free-delivery policy updates the same newest profile selected by Native');
+    const originalProfilePolicy=await rowPrivileged(
+      'select merchant_free_delivery_enabled enabled,merchant_free_delivery_minimum::float8 minimum,merchant_free_delivery_max_subsidy::float8 cap from public.shop_profiles where id=$1',
+      [id(11)]
+    );
+    eq(originalProfilePolicy,{enabled:true,minimum:200,cap:30},
+      'updating the newest profile does not mutate the older active shop profile');
+
+    await db.exec('reset role');
+    await db.query(
+      "insert into public.orders(id,order_number,shop_id,customer_id,order_type,fulfillment_vertical,status,payment_status,sales_channel,subtotal,total_amount,delivery_fee,rider_delivery_payout,pickup_address,delivery_address) values($1,'QT-SM-MULTI-PROFILE',$2,$3,'shopping','food','searching_rider','unpaid','QUEUEGO_DELIVERY',100,130,30,30,'Shop One Profile B','Multi-profile Customer')",
+      [id(9903),id(14),id(5)]
+    );
+    await db.query(
+      "insert into public.payments(order_id,status,amount,payment_method) values($1,'pending',130,'cash')",
+      [id(9903)]
+    );
+    await db.query(
+      "insert into public.deliveries(order_id,rider_id,status,delivery_fee) values($1,null,'pending',30)",
+      [id(9903)]
+    );
+    await db.query("insert into public.queuego_cash_order_locks(order_id) values($1)",[id(9903)]);
+    await as(id(101));
+    const multiProfileAssignment=(await db.query(
+      'select public.qg_shop_assign_orders($1,$2,$3::uuid[],false) result',
+      [id(9904),id(121),[id(9903)]]
+    )).rows[0].result;
+    eq(multiProfileAssignment.assigned_count,1,'assignment RPC assigns an order from the same newest active shop');
+    const assignedMultiProfileOrder=(await db.query(
+      'select shop_id,rider_id,status,delivery_assignment_source,gp_rate::float8 gp_rate,gp_amount::float8 gp_amount from public.orders where id=$1',
+      [id(9903)]
+    )).rows[0];
+    eq(assignedMultiProfileOrder,{
+      shop_id:id(14),rider_id:id(121),status:'rider_assigned',
+      delivery_assignment_source:'merchant',gp_rate:10,gp_amount:10
+    },'newest-profile assignment preserves per-order GP and merchant-only assignment');
+
+    const multiProfileRevoked=(await db.query(
+      'select public.qg_shop_revoke_rider($1) result',[id(121)]
+    )).rows[0].result;
+    eq(multiProfileRevoked.status,'revoked','revoke RPC revokes membership on the same newest active shop');
+    const revokedRoster=(await db.query('select public.qg_shop_rider_memberships() result')).rows[0].result;
+    eq(revokedRoster.length,1,'newest shop roster retains its revoked membership audit row');
+    eq(revokedRoster[0].status,'revoked','newest shop roster reports the revoked membership');
+    await rejects(
+      db.query('select public.qg_shop_rider_capacity($1)',[id(121)]),
+      /accepted shop Rider membership required/,
+      'revoked membership cannot obtain new shop delivery capacity'
+    );
+    eq(await countPrivileged(
+      'select count(*)::int n from public.shop_rider_memberships where shop_id=$1 and rider_id=$2',
+      [id(11),id(21)]
+    ),1,'multi-profile invitation and revocation leave the original shop membership untouched');
+    await as(id(1120));
+    eq(await count('select count(*)::int n from public.orders where id=$1',[id(9903)]),1,
+      'Rider retains pre-revocation assignment for safe completion');
 
     console.log(JSON.stringify({
       checks,
