@@ -538,7 +538,7 @@ class CustomerApi(private val http: QueueGoNativeApi = QueueGoNativeApi()) {
         }
     }
 
-    suspend fun quoteCashOrder(
+    internal suspend fun quoteCashOrder(
         auth: NativeAuth,
         shop: CustomerShop,
         lines: List<CartLine>,
