@@ -7,7 +7,7 @@ const path=require('node:path');
 const {PGlite}=require('@electric-sql/pglite');
 
 const migration=fs.readFileSync(
-  path.resolve(__dirname,'../supabase/migrations/20261201101000_shop_managed_legacy_api_retirement.sql'),
+  path.resolve(__dirname,'../supabase/migrations/20261201125907_shop_managed_legacy_api_retirement.sql'),
   'utf8'
 );
 

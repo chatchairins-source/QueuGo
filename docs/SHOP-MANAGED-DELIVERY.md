@@ -80,3 +80,10 @@ A rollback-only hosted PostgreSQL probe also confirmed that the central dispatch
 The canonical shop-managed path uses `orders.delivery_assignment_source` and the per-order snapshots on `orders`; idempotent batch replay uses `qg_merchant_action_receipts`. It does not read or write the older `shop_delivery_assignments` snapshot table or call the legacy `queuego_shop_delivery_*` RPCs.
 
 A forward-only retirement migration now enables RLS on that legacy table when present and revokes table privileges plus EXECUTE on the three legacy RPCs from PUBLIC, anon, authenticated, and service_role. It deliberately does not DROP, TRUNCATE, DELETE, or rewrite legacy rows. The isolated QueueGo-Testing project currently retains 20 legacy snapshot rows; read-only inspection confirmed the old RPCs and table have no application/service-role grants. Production read-only inspection confirmed that the legacy table and RPCs are absent there. The table is retained as non-authoritative audit residue until any separate retention/disposal review; it is not a second active delivery system.
+
+
+## Canonical current-shop resolution
+
+Native Merchant selects the newest non-archived shop profile using `created_at DESC, id DESC`. Each of the seven shop-managed RPCs now selects that same newest non-archived profile first, then requires its status to be `active`. A newer pending/inactive profile therefore blocks delivery operations instead of silently falling back to an older active profile. This keeps order lists, Rider roster, capacity, settings, invitations, revocation and assignment on one shop identity.
+
+The isolated PGlite regression covers two active profiles for one owner with identical creation timestamps, verifies the UUID-descending tie-break across all seven RPCs, checks older-profile membership/settings isolation, and confirms that a newer pending profile fails closed. The forward-only migration is applied to QueueGo-Testing as ledger version `20261201144154`; it has not been applied to Production. #1444 remains open for wider Production migration reconciliation.
