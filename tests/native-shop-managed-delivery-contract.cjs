@@ -124,6 +124,7 @@ assert(backendDeliveryTest.includes("20261201070000_shop_rider_capacity_read_rpc
   backendDeliveryTest.includes('central or other-shop active work blocks additional shop-managed assignments'),
   'PGlite verifies capacity values, cross-shop isolation and the central-work block');
 
+assert(currentShopResolutionMigration.includes('store_funded_order_count') && currentShopResolutionMigration.includes('v_store_funded:=coalesce(v_order.merchant_delivery_funded,false)') && currentShopResolutionMigration.includes('10::numeric/100::numeric'), 'current-shop selector preserves checkout-funded snapshots and per-order gross-subtotal GP');
 assert((currentShopResolutionMigration.match(/order by sp\.created_at desc,sp\.id desc/g) || []).length === 7 &&
   !/order by sp\.created_at,sp\.id/.test(currentShopResolutionMigration),
   'all seven shop-owned RPCs use one deterministic newest active-profile selector');
