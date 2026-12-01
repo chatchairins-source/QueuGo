@@ -639,6 +639,7 @@ function fnSchema(source,schema,name){
     eq(defaultPolicy.max_subsidy_amount,null,'null subsidy cap means no configured cap');
 
     await db.exec('begin');
+    await db.exec('set local role service_role');
     await db.query("select set_config('queuego.v22_transition','rpc',true)");
     await rejects(
       db.query("update public.orders set rider_id=$1,status='rider_assigned',rider_assigned_at=now() where id=$2",[id(21),id(33)]),
