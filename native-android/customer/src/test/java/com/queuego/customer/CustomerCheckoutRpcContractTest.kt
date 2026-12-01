@@ -120,4 +120,27 @@ class CustomerCheckoutRpcContractTest {
         }.isSuccess
         assertFalse(accepted)
     }
+
+    @Test fun checkoutRejectsFreshQuoteWhenStoreFundingPolicyChanges() {
+        val displayed = customerDeliveryQuoteFromJson(quoteJson())
+        val fresh = customerDeliveryQuoteFromJson(
+            quoteJson(
+                customerFee = 30.0,
+                subsidy = 0.0,
+                total = 130.0,
+                enabled = false,
+                eligible = false,
+                applied = false
+            )
+        )
+
+        assertFalse(customerDeliveryQuoteMatches(displayed, fresh))
+    }
+
+    @Test fun checkoutAcceptsFreshQuoteWhenDisplayedAmountsAndPolicyMatch() {
+        val displayed = customerDeliveryQuoteFromJson(quoteJson())
+        val fresh = customerDeliveryQuoteFromJson(quoteJson())
+
+        assertTrue(customerDeliveryQuoteMatches(displayed, fresh))
+    }
 }
