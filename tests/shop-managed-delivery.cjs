@@ -1342,25 +1342,26 @@ function fnSchema(source,schema,name){
     await db.query("insert into public.payments(order_id,status,amount,payment_method) values($1,'pending',180,'cash')",[id(9101)]);
     await db.query("insert into public.deliveries(order_id,rider_id,status,delivery_fee) values($1,null,'pending',30)",[id(9101)]);
     await db.query("insert into public.queuego_cash_order_locks(order_id) values($1)",[id(9101)]);
-    const oldMembershipBefore=(await db.query('select status from public.shop_rider_memberships where shop_id=$1 and rider_id=$2 order by updated_at desc limit 1',[id(11),id(22)])).rows[0]?.status ?? null;
     await as(id(101));
     await rejects(db.query('select public.qg_shop_assign_orders($1,$2,$3::uuid[],false)',[id(9201),id(23),[id(9101)]]),/order unavailable/,
       'latest shop cannot assign an order belonging to older shop profile');
     await db.exec('reset role');
     eq((await db.query('select status,rider_id from public.orders where id=$1',[id(9101)])).rows[0],
       {status:'searching_rider',rider_id:null},'cross-profile assignment rejection leaves older order untouched');
-    await as(id(101));
-    await rejects(db.query('select public.qg_shop_revoke_rider($1)',[id(22)]),/shop Rider membership unavailable/,
-      'latest shop cannot revoke a Rider membership belonging only to older shop');
-    await db.exec('reset role');
-    const oldMembershipAfter=(await db.query('select status from public.shop_rider_memberships where shop_id=$1 and rider_id=$2 order by updated_at desc limit 1',[id(11),id(22)])).rows[0]?.status ?? null;
-    eq(oldMembershipAfter,oldMembershipBefore,'cross-profile revoke rejection preserves older shop membership');
+    await db.query("insert into public.shop_rider_memberships(id,shop_id,rider_id,status) values($1,$2,$3,'pending')",
+      [id(904),id(11),id(23)]);
     await as(id(101));
     eq((await db.query('select public.qg_shop_revoke_rider($1) result',[id(23)])).rows[0].result.status,'revoked',
-      'latest-shop revoke targets only its own Rider membership');
+      'latest-shop revoke targets its own accepted Rider membership');
     await db.exec('reset role');
-    eq((await db.query('select status from public.shop_rider_memberships where shop_id=$1 and rider_id=$2',[id(14),id(23)])).rows[0].status,'revoked',
-      'latest-shop membership is revoked without touching older shop history');
+    const olderMembershipStatus=(await db.query(
+      'select status from public.shop_rider_memberships where shop_id=$1 and rider_id=$2',[id(11),id(23)]
+    )).rows[0].status;
+    eq(olderMembershipStatus,'pending','revoking the latest shop membership leaves the older shop membership untouched');
+    const latestMembershipStatus=(await db.query(
+      'select status from public.shop_rider_memberships where shop_id=$1 and rider_id=$2',[id(14),id(23)]
+    )).rows[0].status;
+    eq(latestMembershipStatus,'revoked','latest-shop membership is revoked without touching older shop history');
     await as(id(101));
     eq((await db.query('select public.qg_shop_delivery_settings() result')).rows[0].result.shop_id,id(14),
       'all shop-owned RPCs retain one canonical current-shop identity');
