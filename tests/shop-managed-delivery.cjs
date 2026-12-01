@@ -428,8 +428,11 @@ function fnSchema(source,schema,name){
     ok(workPreferenceSource.includes('qg_private.rider_work_allows(r.id,j.id)') &&
        workPreferenceSource.includes('qg_private.rider_work_allows(rr,o.id)'),
        'central dispatch and targeted offer reads share the Rider mode predicate');
-    await db.exec(fnSchema(workPreferenceSource,'qg_private','guard_rider_work_choice'));
-    await db.exec("create trigger orders_rider_work_choice before update of rider_id on public.orders for each row execute function qg_private.guard_rider_work_choice()");
+    ok(exclusiveModeMigration.includes("current_setting('queuego.shop_managed_delivery',true)") &&
+       exclusiveModeMigration.includes("new.delivery_assignment_source='merchant'"),
+       'trusted merchant assignment guard authorizes only the canonical shop RPC');
+    eq(await count("select count(*)::int n from pg_trigger where tgrelid='public.orders'::regclass and tgname='orders_rider_work_choice' and not tgisinternal and tgenabled in ('O','A')"),1,
+       'exactly one enabled Rider work-choice trigger uses the exclusive-mode guard');
 
     const orderRows=[
       [31,'QT-SM-31',11,5,'shopping','food','searching_rider','unpaid',100,130,30,'Shop One','Customer A',15.01,103.01],
@@ -634,6 +637,15 @@ function fnSchema(source,schema,name){
     eq(defaultPolicy.enabled,false,'store-funded free delivery is opt-in by default');
     eq(Number(defaultPolicy.minimum_order_amount),0,'default minimum order threshold is zero');
     eq(defaultPolicy.max_subsidy_amount,null,'null subsidy cap means no configured cap');
+
+    await db.exec('begin');
+    await db.query("select set_config('queuego.v22_transition','rpc',true)");
+    await rejects(
+      db.query("update public.orders set rider_id=$1,status='rider_assigned',rider_assigned_at=now() where id=$2",[id(21),id(33)]),
+      /rider has not selected this service/,
+      'accepted merchant Rider cannot claim a public central order through the direct assignment path'
+    );
+    await db.exec('rollback');
 
     await rejects(
       db.query('select public.qg_shop_assign_orders($1,$2,$3::uuid[],true)',[id(299),id(21),[id(33)]]),
