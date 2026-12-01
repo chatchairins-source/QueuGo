@@ -18,6 +18,7 @@ on:
       - 'work-production-review-20261109'
       - 'fix-rider-**'
       - 'test-rider-**'
+      - 'work/native-merchant-customer-checkout-integration-20261201'
   push:
     branches:
       - main
@@ -28,6 +29,7 @@ on:
       - work-release-main-source-20261109
       - work-merchant-numeric-guards-20261109
       - 'work-native-**'
+      - 'work/play-testing-merchant-managed-20261202'
       - 'fix/native-**'
       - 'fix-native-**'
       - 'work-rider-**'
