@@ -802,6 +802,9 @@ function fnSchema(source,schema,name){
     eq(Number(batchRoster[0].active_order_count),25,'shop roster counts all twenty-five active assignments for its own Rider');
     eq(Number(batchRoster[0].max_active_orders),30,'shop roster reports the configured thirty-order capacity');
     eq(Number(batchRoster[0].remaining_active_capacity),5,'shop roster reports five remaining slots after the batch');
+    await db.exec('reset role');
+    await db.query("update public.queuego_platform_rules set value='30'::jsonb where rule_key='merchant_rider.max_batch_orders'");
+    await as(id(102));
     const capacityPreview=(await db.query(
       'select public.qg_shop_rider_capacity($1) result',[id(22)]
     )).rows[0].result;
@@ -828,6 +831,7 @@ function fnSchema(source,schema,name){
     );
     await as(id(102));
     await db.exec('reset role');
+    await db.query("update public.queuego_platform_rules set value='500'::jsonb where rule_key='merchant_rider.max_batch_orders'");
     await db.query(
       "insert into public.shop_rider_memberships(id,shop_id,rider_id,status) values($1,$2,$3,'pending')",
       [id(903),id(11),id(22)]
