@@ -272,7 +272,7 @@ function fnSchema(source,schema,name){
     const checkoutIntegrationForPglite=checkoutIntegrationMigration.replace(/do \$preflight\$[\s\S]*?\$preflight\$;/i,'');
     await db.exec(checkoutIntegrationForPglite);
     const fundedAssignmentGuardMigration=read('supabase/migrations/20261201103238_queuego_checkout_funded_assignment_guard.sql');
-    const currentShopSelectionMigration=read('supabase/migrations/20261201120000_shop_managed_delivery_current_shop_selection.sql');
+    const currentShopSelectionMigration=read('supabase/migrations/20261201144154_shop_managed_delivery_current_shop_selection.sql');
     ok(fundedAssignmentGuardMigration.includes('2c1b53e6390515ae6d30f56b5f3eedf1') &&
        fundedAssignmentGuardMigration.includes('7bd30ce3edcb570f0e2592f3fac8c73c') &&
        fundedAssignmentGuardMigration.includes('old.merchant_delivery_funded=true') &&
