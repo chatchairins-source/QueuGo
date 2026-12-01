@@ -24,6 +24,7 @@ const riderLaundryUi = read('native-android/rider/src/main/java/com/queuego/ride
 const riderApp = read('native-android/rider/src/main/java/com/queuego/rider/QueueGoRiderApp.kt');
 const riderProfile = read('native-android/rider/src/main/java/com/queuego/rider/RiderProfileScreen.kt');
 const nativeWorkflow = read('.github/workflows/native-shop-managed-delivery.yml');
+const customerWorkflow = read('.github/workflows/native-customer-p0.yml');
 const riderReviewWorkflow = read('.github/workflows/rider-android-authenticated-review.yml');
 
 const eventBlock = event => {
@@ -67,6 +68,24 @@ const pullRequestBlock = eventBlock('pull_request');
 for (const path of watchedPaths) {
   assert.equal(pathCount(pushBlock, path), 1, `Native CI push filter must include ${path} exactly once`);
   assert.equal(pathCount(pullRequestBlock, path), 1, `Native CI pull_request filter must include ${path} exactly once`);
+}
+const customerPushStart = customerWorkflow.indexOf('  push:');
+const customerPullRequestStart = customerWorkflow.indexOf('  pull_request:');
+const customerDispatchStart = customerWorkflow.indexOf('  workflow_dispatch:');
+assert(customerPushStart >= 0 && customerPullRequestStart > customerPushStart && customerDispatchStart > customerPullRequestStart,
+  'Customer P0 workflow must retain separate Push, Pull Request and manual event blocks');
+const customerPushBlock = customerWorkflow.slice(customerPushStart, customerPullRequestStart);
+const customerPullRequestBlock = customerWorkflow.slice(customerPullRequestStart, customerDispatchStart);
+const customerCheckoutPaths = [
+  'supabase/migrations/20261201054500_queuego_delivery_fixed_ten_percent_gp.sql',
+  'supabase/migrations/20261201063553_queuego_delivery_gross_subtotal_gp.sql',
+  'supabase/migrations/20261201080000_queuego_delivery_checkout_quote_preview.sql',
+  'supabase/migrations/20261201090000_queuego_delivery_checkout_integration.sql',
+  'supabase/migrations/20261201103238_queuego_checkout_funded_assignment_guard.sql'
+];
+for (const path of customerCheckoutPaths) {
+  assert.equal(pathCount(customerPushBlock, path), 1, `Customer P0 push filter must include ${path} exactly once`);
+  assert.equal(pathCount(customerPullRequestBlock, path), 1, `Customer P0 pull_request filter must include ${path} exactly once`);
 }
 
 const currentShopResolverCount=(currentShopSelectionMigration.match(/join lateral \(\s+select \*\s+from public\.shop_profiles sp\s+where sp\.user_id=u\.id/g)||[]).length;
