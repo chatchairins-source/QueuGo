@@ -354,6 +354,20 @@ begin
       ) then
         raise exception 'accepted shop Rider membership required' using errcode='42501';
       end if;
+      -- The merchant RPC is a separate assignment source, but it must not bypass
+      -- the Rider's existing food/grocery service preference guard.
+      if not (
+        coalesce(nullif(new.fulfillment_vertical,''),'food') = any(
+          coalesce(
+            (select p.services
+             from qg_private.rider_dispatch_preferences p
+             where p.rider_id=new.rider_id),
+            array['food','grocery','market','ride']::text[]
+          )
+        )
+      ) then
+        raise exception 'rider has not selected this service' using errcode='42501';
+      end if;
     elsif not qg_private.rider_work_allows(new.rider_id,new.id) then
       raise exception 'rider has not selected this service' using errcode='42501';
     end if;
