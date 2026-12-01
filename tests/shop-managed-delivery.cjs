@@ -616,7 +616,7 @@ function fnSchema(source,schema,name){
     await db.query('delete from public.notifications where reference_id=$1',[secondShopInvite.membership_id]);
     await db.query('delete from public.shop_rider_memberships where id=$1',[secondShopInvite.membership_id]);
     await rejects(
-      db.query("insert into public.shop_rider_memberships(id,shop_id,rider_id,invited_by,invite_phone,status,accepted_at) values($1,$2,$3,$4,'0810000001','accepted',now())",
+      db.query("insert into public.shop_rider_memberships(id,shop_id,rider_id,invited_by,status,accepted_at) values($1,$2,$3,$4,'accepted',now())",
         [id(9991),id(12),id(21),id(2)]),
       /shop_rider_memberships_one_accepted_per_rider/,
       'database index prevents a second accepted shop membership even through privileged DML'
