@@ -152,6 +152,7 @@ internal fun CustomerCheckoutScreen(
     note: String,
     busy: Boolean,
     resolveAddress: suspend (Double, Double) -> String?,
+    loadQuote: suspend (CustomerShop, List<CartLine>, CustomerLocation) -> CustomerDeliveryQuote,
     onBack: () -> Unit,
     onGps: () -> Unit,
     onLocationChange: (CustomerLocation) -> Unit,
@@ -181,6 +182,41 @@ internal fun CustomerCheckoutScreen(
     val checkoutMapHeight = (LocalConfiguration.current.screenHeightDp.dp * 0.28f)
         .coerceIn(200.dp, 300.dp)
     var lastAutoAddress by remember { mutableStateOf<String?>(null) }
+    var quote by remember { mutableStateOf<CustomerDeliveryQuote?>(null) }
+    var quoteKey by remember { mutableStateOf<String?>(null) }
+    var quoteError by remember { mutableStateOf<String?>(null) }
+    var quoteRetry by remember { mutableStateOf(0) }
+    val quoteInputKey = buildString {
+        append(shop?.id.orEmpty())
+        cart.forEach { line ->
+            append('|').append(line.product.id).append(':').append(line.quantity)
+                .append(':').append(line.product.deliveryPrice)
+        }
+        selected?.let { append('|').append(it.latitude).append(',').append(it.longitude) }
+    }
+    val quoteReady = !checkoutPending && quoteKey == quoteInputKey &&
+        quote?.checkoutIntegrated == true
+    val quoteLoading = !checkoutPending && shop != null && selected != null &&
+        cart.isNotEmpty() && quoteKey != quoteInputKey && quoteError == null
+
+    LaunchedEffect(quoteInputKey, checkoutPending, quoteRetry) {
+        quote = null
+        quoteKey = null
+        quoteError = null
+        if (checkoutPending) return@LaunchedEffect
+        val quoteShop = shop ?: return@LaunchedEffect
+        val quoteLocation = selected?.copy(address = address) ?: return@LaunchedEffect
+        if (cart.isEmpty()) return@LaunchedEffect
+        try {
+            val result = loadQuote(quoteShop, cart, quoteLocation)
+            quote = result
+            quoteKey = quoteInputKey
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            quoteError = "ตรวจสอบค่าจัดส่งไม่ได้ กรุณาลองใหม่อีกครั้ง"
+        }
+    }
 
     LaunchedEffect(location?.latitude, location?.longitude) {
         val next = location?.takeIf { validCheckoutPoint(it.latitude, it.longitude) } ?: return@LaunchedEffect
@@ -212,12 +248,12 @@ internal fun CustomerCheckoutScreen(
         ?: cart.sumOf { it.product.deliveryPrice * it.quantity }
     val fee = if (checkoutPending) {
         pendingBody?.optDouble("p_expected_delivery_fee")?.takeIf { it.isFinite() }
-    } else {
-        runCatching {
-            if (shop != null && selected != null) CustomerApi().deliveryFee(shop, selected!!.copy(address = address))
-            else null
-        }.getOrNull()
-    }
+    } else if (quoteReady) {
+        quote?.customerDeliveryFee
+    } else null
+    val displaySubtotal = if (!checkoutPending && quoteReady) quote?.subtotal ?: subtotal else subtotal
+    val displayTotal = if (!checkoutPending && quoteReady) quote?.totalAmount ?: displaySubtotal
+        else if (fee == null) displaySubtotal else displaySubtotal + fee
     val pendingMessage = if (checkoutPending) {
         "คำขอนี้ยังไม่ได้รับผลยืนยัน ระบบจะใช้รายการและที่อยู่เดิมเพื่อป้องกันออเดอร์ซ้ำ"
     } else null
@@ -320,15 +356,52 @@ internal fun CustomerCheckoutScreen(
                 }
             }
 
+            if (!checkoutPending && quoteLoading) {
+                CustomerCheckoutCard {
+                    Text("กำลังตรวจสอบค่าจัดส่งจากระบบ...", color = QgMuted, fontSize = 12.sp)
+                }
+            }
+            if (!checkoutPending && quoteError != null) {
+                CustomerCheckoutCard {
+                    Text("ยังยืนยันค่าจัดส่งไม่ได้", fontWeight = FontWeight.ExtraBold)
+                    Spacer(Modifier.height(5.dp))
+                    Text(quoteError.orEmpty(), color = QgMuted, fontSize = 11.sp)
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(onClick = { quoteRetry++ }) {
+                        Text("ลองตรวจสอบอีกครั้ง", fontSize = 12.sp)
+                    }
+                }
+            }
+            if (quoteReady && quote?.freeDeliveryWillApply == true) {
+                CustomerCheckoutCard {
+                    Text("ร้านสนับสนุนค่าจัดส่งเต็มจำนวน", fontWeight = FontWeight.ExtraBold)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "ร้านออกค่าจัดส่ง ฿" + "%.2f".format(quote?.storeSubsidyAmount ?: 0.0),
+                        color = QgMuted,
+                        fontSize = 12.sp
+                    )
+                    Text(
+                        "ระบบจะตรวจสอบสิทธิ์อีกครั้งเมื่อยืนยันคำสั่งซื้อ",
+                        color = QgMuted,
+                        fontSize = 10.sp
+                    )
+                }
+            } else if (quoteReady && quote?.freeDeliveryEnabled == true) {
+                CustomerCheckoutCard {
+                    Text("ออเดอร์นี้ยังไม่เข้าเงื่อนไขส่งฟรี จึงคิดค่าจัดส่งตามปกติ", color = QgMuted, fontSize = 11.sp)
+                }
+            }
+
             Spacer(Modifier.height(10.dp))
             CustomerSummaryCard(
                 rows = listOf(
-                    "ค่าสินค้า" to subtotal,
+                    "ค่าสินค้า" to displaySubtotal,
                     "ค่าจัดส่ง" to fee
                 ),
-                totalLabel = "ยอดรวม",
-                total = if (fee == null) subtotal else subtotal + fee,
-                nullAmountLabel = "เลือกตำแหน่งจัดส่ง"
+                totalLabel = if (fee == null) "ยอดสินค้าก่อนค่าส่ง" else "ยอดรวม",
+                total = displayTotal,
+                nullAmountLabel = if (quoteLoading) "กำลังตรวจสอบ" else "ตรวจสอบค่าจัดส่ง"
             )
             Spacer(Modifier.height(28.dp))
         }
@@ -339,7 +412,7 @@ internal fun CustomerCheckoutScreen(
                 checkoutPending -> "ตรวจผลคำสั่งซื้อเดิม"
                 else -> "ยืนยันสั่งซื้อ"
             },
-            enabled = !busy && (checkoutPending || (selected != null && address.isNotBlank() && fee != null && cart.isNotEmpty())),
+            enabled = !busy && (checkoutPending || (quoteReady && selected != null && address.isNotBlank() && cart.isNotEmpty())),
             onClick = onPlace
         )
     }

@@ -1210,6 +1210,9 @@ private fun CustomerShell(
                     note = note,
                     busy = busy,
                     resolveAddress = { latitude, longitude -> api.reverseGeocode(latitude, longitude) },
+                    loadQuote = { quoteShop, quoteLines, quoteLocation ->
+                        api.quoteCashOrder(auth, quoteShop, quoteLines, quoteLocation)
+                    },
                     onBack = { screen = "cart" },
                     onGps = ::requestGps,
                     onLocationChange = { next ->
@@ -1246,6 +1249,12 @@ private fun CustomerShell(
                                                 require(submittedShop != null && submittedLocation != null && submittedLocation.address.isNotBlank()) {
                                                     "กรุณาเลือกตำแหน่งและกรอกที่อยู่จัดส่ง"
                                                 }
+                                                val freshQuote = api.quoteCashOrder(
+                                                    auth, submittedShop, submittedCart, submittedLocation
+                                                )
+                                                require(freshQuote.checkoutIntegrated) {
+                                                    "ระบบ Checkout ยังไม่พร้อมยืนยันค่าส่งจากร้าน"
+                                                }
                                                 cartStore.pending(
                                                     api.checkoutBody(
                                                         auth,
@@ -1253,7 +1262,8 @@ private fun CustomerShell(
                                                         submittedShop,
                                                         submittedCart,
                                                         submittedLocation,
-                                                        submittedNote
+                                                        submittedNote,
+                                                        freshQuote.customerDeliveryFee
                                                     ),
                                                     submittedCart
                                                 )
