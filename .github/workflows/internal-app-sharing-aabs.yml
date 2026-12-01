@@ -33,6 +33,7 @@ jobs:
     env:
       QG_ROLE: ${{ matrix.role }}
       QG_DEBUG_BACKEND_URL: https://ddauuodnxnclabevwmgu.supabase.co
+      QG_MAP_SERVICE_BASE_URL: https://queuego-map-testing.onrender.com
       QG_DEBUG_BACKEND_PUBLISHABLE_KEY: ${{ secrets.QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY }}
       QG_FIREBASE_CONFIG_B64: ${{ secrets.QG_PLAY_TESTING_FIREBASE_GOOGLE_SERVICES_JSON_B64 }}
     steps:
@@ -49,6 +50,7 @@ jobs:
             *) echo "::error::Untrusted Internal App Sharing source"; exit 1 ;;
           esac
           test "$QG_DEBUG_BACKEND_URL" = 'https://ddauuodnxnclabevwmgu.supabase.co'
+          test "$QG_MAP_SERVICE_BASE_URL" = 'https://queuego-map-testing.onrender.com'
           case "$QG_ROLE" in customer|merchant|rider) ;; *) exit 1 ;; esac
           echo "::notice::QueueGo-Testing Debug AAB candidate only, NOT a certified Play release"
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
@@ -161,6 +163,8 @@ jobs:
               "distribution": "Google Play Internal App Sharing ONLY",
               "backend_scope": "QueueGo-Testing",
               "backend_url": "https://ddauuodnxnclabevwmgu.supabase.co",
+              "map_scope": "QueueGo-Testing",
+              "map_origin": "https://queuego-map-testing.onrender.com",
               "firebase_scope": "dedicated-testing",
               "debug_signing": True,
               "certified_release": False, "production_approved": False,
