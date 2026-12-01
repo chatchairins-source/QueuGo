@@ -113,6 +113,33 @@ internal data class CustomerDeliveryQuote(
     val maxSubsidyAmount: Double?
 )
 
+/**
+ * Checkout may only journal an order with the same authoritative price/policy
+ * that the customer reviewed. A refreshed server quote that changes any
+ * customer-facing amount or eligibility must be shown before the next attempt.
+ */
+internal fun customerDeliveryQuoteMatches(
+    displayed: CustomerDeliveryQuote,
+    fresh: CustomerDeliveryQuote
+): Boolean {
+    fun sameMoney(left: Double, right: Double): Boolean = abs(left - right) < 0.02
+    fun sameOptionalMoney(left: Double?, right: Double?): Boolean =
+        if (left == null || right == null) left == right else sameMoney(left, right)
+
+    return displayed.shopId == fresh.shopId &&
+        sameMoney(displayed.subtotal, fresh.subtotal) &&
+        sameMoney(displayed.baseDeliveryFee, fresh.baseDeliveryFee) &&
+        sameMoney(displayed.customerDeliveryFee, fresh.customerDeliveryFee) &&
+        sameMoney(displayed.storeSubsidyAmount, fresh.storeSubsidyAmount) &&
+        sameMoney(displayed.riderDeliveryPayout, fresh.riderDeliveryPayout) &&
+        displayed.freeDeliveryEnabled == fresh.freeDeliveryEnabled &&
+        displayed.freeDeliveryEligible == fresh.freeDeliveryEligible &&
+        displayed.freeDeliveryApplied == fresh.freeDeliveryApplied &&
+        displayed.freeDeliveryReason == fresh.freeDeliveryReason &&
+        sameMoney(displayed.minimumOrderAmount, fresh.minimumOrderAmount) &&
+        sameOptionalMoney(displayed.maxSubsidyAmount, fresh.maxSubsidyAmount)
+}
+
 internal fun customerDeliveryQuoteFromJson(row: JSONObject): CustomerDeliveryQuote {
     require(row.optString("quote_kind") == "queuego_delivery_checkout_quote_v1") {
         "รูปแบบใบเสนอราคาค่าจัดส่งไม่ถูกต้อง"
