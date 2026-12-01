@@ -399,7 +399,7 @@ internal fun CustomerCheckoutScreen(
                     "ค่าสินค้า" to displaySubtotal,
                     "ค่าจัดส่ง" to fee
                 ),
-                totalLabel = "ยอดรวม",
+                totalLabel = if (fee == null) "ยอดสินค้าก่อนค่าส่ง" else "ยอดรวม",
                 total = displayTotal,
                 nullAmountLabel = if (quoteLoading) "กำลังตรวจสอบ" else "ตรวจสอบค่าจัดส่ง"
             )
