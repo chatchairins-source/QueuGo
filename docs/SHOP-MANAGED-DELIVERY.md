@@ -55,3 +55,10 @@ Migration `20261201005000_shop_rider_membership_epoch_rls.sql` adds the per-orde
 ## Rider-owned shop roster
 
 The Queue Rider profile reads shop display names and all of the authenticated Rider's own membership states through `qg_rider_shop_memberships()`. The RPC returns only shop id/name, membership status, and the acceptance/revocation timestamps needed to retain labels for already-assigned work. It does not grant Riders broader `shop_profiles` SELECT access or direct membership writes. The existing membership RLS and order RLS remain authoritative.
+
+
+## Customer checkout delivery-quote preview — 2026-12-01
+
+A new authenticated, read-only RPC queuego_quote_cash_order(uuid,jsonb,double precision,double precision) previews the existing QueueGo Delivery distance fee and the shop's saved full-free-delivery policy. It recomputes the cart subtotal from the shop's currently available delivery products, calls the existing service-area route validator, and returns the base Rider payout, customer delivery fee, store subsidy, minimum and cap eligibility. A subsidy cap below the full base delivery fee does not qualify as free delivery; partial discounts are not implied.
+
+The RPC is customer-scoped, denies anonymous execution, and creates no order, payment, delivery, audit, notification or settlement row. It is explicitly marked quote_mode=preview_only and checkout_integrated=false: the existing queuego_place_cash_order_core still uses the ordinary distance fee. Native and Web Customer checkout must not display or apply the preview as a promised discount until a separately reviewed forward migration connects the same policy to order creation, pending-payment idempotency and the per-order Rider funding snapshot. This preview does not change POS storefront pricing or central dispatch.
