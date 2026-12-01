@@ -144,6 +144,14 @@ internal data class MerchantShopDeliveryState(
     val deliveryEnabled: Boolean
 )
 
+/**
+ * A Merchant session can own more than one shop profile. Until the backend
+ * RPCs resolve the same current shop as MerchantApi.loadShop(), fail closed
+ * rather than mixing one shop's roster/settings with another shop's orders.
+ */
+internal fun merchantShopDeliveryScopeMatches(selectedShopId: String, resolvedShopId: String?): Boolean =
+    selectedShopId.isNotBlank() && resolvedShopId?.trim() == selectedShopId.trim()
+
 internal fun merchantShopDeliveryRequestFingerprint(
     riderId: String,
     orderIds: List<String>,
@@ -254,8 +262,21 @@ internal class MerchantShopDeliveryApi(
         return result
     }
 
+    private suspend fun assertShopScope(auth: NativeAuth, shopId: String): JSONObject {
+        require(shopId.isNotBlank()) { "ไม่พบรหัสร้านที่กำลังเปิดอยู่" }
+        val settings = http.obj(
+            http.rpc("qg_shop_delivery_settings", auth.session.accessToken, JSONObject())
+        )
+        val resolvedShopId = settings.textOrNull("shop_id")
+        require(merchantShopDeliveryScopeMatches(shopId, resolvedShopId)) {
+            "ขอบเขตจัดส่งของร้านไม่ตรงกับร้านที่เปิดอยู่ ระบบปิดการดำเนินการเพื่อป้องกันการข้ามร้าน"
+        }
+        return settings
+    }
+
     suspend fun load(auth: NativeAuth, shop: MerchantShop): MerchantShopDeliveryState {
         val token = auth.session.accessToken
+        val settingsJson = assertShopScope(auth, shop.id)
         val memberRows = http.array(
             http.rpc("qg_shop_rider_memberships", token, JSONObject())
         )
@@ -334,9 +355,6 @@ internal class MerchantShopDeliveryApi(
             }
         }
 
-        val settingsJson = http.obj(
-            http.rpc("qg_shop_delivery_settings", token, JSONObject())
-        )
         val maxSubsidyValue = settingsJson.opt("max_subsidy_amount")
         val settings = MerchantShopDeliverySettings(
             enabled = settingsJson.optBoolean("enabled", false),
@@ -357,7 +375,8 @@ internal class MerchantShopDeliveryApi(
         )
     }
 
-    suspend fun loadRiderCapacity(auth: NativeAuth, riderId: String): MerchantShopRiderCapacity {
+    suspend fun loadRiderCapacity(auth: NativeAuth, shopId: String, riderId: String): MerchantShopRiderCapacity {
+        assertShopScope(auth, shopId)
         val token = auth.session.accessToken
         val response = http.obj(
             http.rpc(
@@ -381,10 +400,12 @@ internal class MerchantShopDeliveryApi(
 
     suspend fun updateSettings(
         auth: NativeAuth,
+        shopId: String,
         enabled: Boolean,
         minimumOrderAmount: Double,
         maxSubsidyAmount: Double?
     ) {
+        assertShopScope(auth, shopId)
         require(minimumOrderAmount.isFinite() && minimumOrderAmount in 0.0..999999.99) {
             "ยอดสั่งซื้อขั้นต่ำไม่ถูกต้อง"
         }
@@ -401,7 +422,8 @@ internal class MerchantShopDeliveryApi(
         )
     }
 
-    suspend fun invite(auth: NativeAuth, phone: String) {
+    suspend fun invite(auth: NativeAuth, shopId: String, phone: String) {
+        assertShopScope(auth, shopId)
         val rawDigits = phone.filter(Char::isDigit)
         val digits = if (rawDigits.length == 11 && rawDigits.startsWith("66")) {
             "0" + rawDigits.drop(2)
@@ -414,7 +436,8 @@ internal class MerchantShopDeliveryApi(
         )
     }
 
-    suspend fun revoke(auth: NativeAuth, riderId: String) {
+    suspend fun revoke(auth: NativeAuth, shopId: String, riderId: String) {
+        assertShopScope(auth, shopId)
         http.rpc(
             "qg_shop_revoke_rider",
             auth.session.accessToken,
@@ -424,6 +447,7 @@ internal class MerchantShopDeliveryApi(
 
     suspend fun assign(
         auth: NativeAuth,
+        shopId: String,
         requestId: String,
         riderId: String,
         orderIds: List<String>,
@@ -431,6 +455,7 @@ internal class MerchantShopDeliveryApi(
         maxBatchOrders: Int = 500
     ) {
         merchantShopDeliveryBatches(requestId, orderIds, maxBatchOrders).forEach { batch ->
+            assertShopScope(auth, shopId)
             http.rpc(
                 "qg_shop_assign_orders",
                 auth.session.accessToken,
@@ -450,6 +475,7 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
     val scope = rememberCoroutineScope()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var state by remember(auth.user.id, shop.id) { mutableStateOf<MerchantShopDeliveryState?>(null) }
+    var scopeReady by remember(auth.user.id, shop.id) { mutableStateOf(false) }
     var loading by remember(auth.user.id, shop.id) { mutableStateOf(true) }
     var busy by remember(auth.user.id, shop.id) { mutableStateOf(false) }
     var phone by remember(auth.user.id, shop.id) { mutableStateOf("") }
@@ -473,6 +499,7 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
         try {
             val loaded = api.load(auth, shop)
             state = loaded
+            scopeReady = true
             if (!settingsDraftDirty) {
                 freeDeliveryEnabled = loaded.settings.enabled
                 freeDeliveryMinimum = loaded.settings.minimumOrderAmount.toString()
@@ -497,6 +524,9 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            state = null
+            scopeReady = false
+            if (pendingRequestId == null) selectedOrderIds = emptySet()
             riderCapacity = null
             capacityError = e.message ?: "โหลดข้อมูลคิวไรเดอร์ไม่สำเร็จ"
             error = e.message ?: "โหลดข้อมูลไรเดอร์ของร้านไม่สำเร็จ"
@@ -521,9 +551,10 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
         shop.id,
         selectedRiderId,
         selectedRiderStatus,
+        scopeReady,
         capacityRefresh
     ) {
-        if (selectedRiderId.isBlank() || selectedRiderStatus != "accepted") {
+        if (!scopeReady || selectedRiderId.isBlank() || selectedRiderStatus != "accepted") {
             riderCapacity = null
             capacityError = null
             capacityLoading = false
@@ -534,7 +565,7 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
         capacityLoading = true
         capacityError = null
         try {
-            val loadedCapacity = api.loadRiderCapacity(auth, riderId)
+            val loadedCapacity = api.loadRiderCapacity(auth, shop.id, riderId)
             if (selectedRiderId == riderId) riderCapacity = loadedCapacity
         } catch (e: CancellationException) {
             throw e
@@ -548,7 +579,7 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
     }
 
     fun mutate(successMessage: String, action: suspend () -> Unit) {
-        if (busy) return
+        if (busy || !scopeReady) return
         busy = true
         message = null
         scope.launch {
@@ -620,10 +651,10 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                 )
                 Spacer(Modifier.height(8.dp))
                 Button(
-                    enabled = !busy && shop.deliveryEnabled && phone.filter(Char::isDigit).let { it.length in 9..10 || (it.length == 11 && it.startsWith("66")) },
+                    enabled = !busy && scopeReady && shop.deliveryEnabled && phone.filter(Char::isDigit).let { it.length in 9..10 || (it.length == 11 && it.startsWith("66")) },
                     onClick = {
                         mutate("ส่งคำเชิญแล้ว") {
-                            api.invite(auth, phone)
+                            api.invite(auth, shop.id, phone)
                             phone = ""
                         }
                     }
@@ -655,8 +686,8 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                         }
                         if (rider.status == "accepted" || rider.status == "pending") {
                             TextButton(
-                                enabled = !busy,
-                                onClick = { mutate("ถอนสิทธิ์ร้านแล้ว") { api.revoke(auth, rider.riderId) } }
+                                enabled = !busy && scopeReady,
+                                onClick = { mutate("ถอนสิทธิ์ร้านแล้ว") { api.revoke(auth, shop.id, rider.riderId) } }
                             ) { Text("ถอนสิทธิ์") }
                         }
                     }
@@ -681,7 +712,7 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                             settingsDraftDirty = true
                             storeFundedFreeDelivery = false
                         },
-                        enabled = !busy && pendingRequestId == null
+                        enabled = !busy && scopeReady && pendingRequestId == null
                     )
                     Text("เปิดใช้งานร้านออกค่าส่งแทนลูกค้า")
                 }
@@ -695,7 +726,7 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("ยอดสั่งซื้อขั้นต่ำ (บาท)") },
                     singleLine = true,
-                    enabled = !busy && pendingRequestId == null
+                    enabled = !busy && scopeReady && pendingRequestId == null
                 )
                 OutlinedTextField(
                     value = freeDeliveryMaxSubsidy,
@@ -708,10 +739,10 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                     label = { Text("วงเงินอุดหนุนสูงสุดต่อออเดอร์ (บาท)") },
                     placeholder = { Text("เว้นว่าง = ไม่จำกัด") },
                     singleLine = true,
-                    enabled = !busy && pendingRequestId == null
+                    enabled = !busy && scopeReady && pendingRequestId == null
                 )
                 Button(
-                    enabled = !busy && pendingRequestId == null,
+                    enabled = !busy && scopeReady && pendingRequestId == null,
                     onClick = {
                         val minimum = freeDeliveryMinimum.trim().toDoubleOrNull()
                         val capText = freeDeliveryMaxSubsidy.trim()
@@ -725,7 +756,7 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                             return@Button
                         }
                         mutate("บันทึกนโยบายส่งฟรีแล้ว") {
-                            api.updateSettings(auth, freeDeliveryEnabled, minimum, cap)
+                            api.updateSettings(auth, shop.id, freeDeliveryEnabled, minimum, cap)
                             settingsDraftDirty = false
                             storeFundedFreeDelivery = false
                         }
@@ -765,7 +796,7 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                                     selectedOrderIds = emptySet()
                                 }
                             },
-                            enabled = !busy && pendingRequestId == null
+                            enabled = !busy && scopeReady && pendingRequestId == null
                         )
                         Text(rider.name + (rider.phone?.let { " · " + it } ?: ""))
                     }
@@ -792,7 +823,7 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                         )
                         TextButton(
                             onClick = { capacityRefresh += 1 },
-                            enabled = !busy && !capacityLoading
+                            enabled = !busy && scopeReady && !capacityLoading
                         ) {
                             Text("ลองตรวจสอบคิวอีกครั้ง")
                         }
@@ -812,7 +843,7 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                         )
                         TextButton(
                             onClick = { capacityRefresh += 1 },
-                            enabled = !busy && !capacityLoading
+                            enabled = !busy && scopeReady && !capacityLoading
                         ) {
                             Text("รีเฟรชคิวไรเดอร์")
                         }
@@ -837,7 +868,7 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                                 selectedOrderIds = selectedOrderIds.intersect(eligible)
                             }
                         },
-                        enabled = !busy && pendingRequestId == null && policyReady && selectedOrderIds.isNotEmpty()
+                        enabled = !busy && scopeReady && pendingRequestId == null && policyReady && selectedOrderIds.isNotEmpty()
                     )
                     Column(Modifier.weight(1f)) {
                         Text("ร้านสนับสนุนค่าส่ง ลูกค้าจ่ายค่าส่ง 0 บาท", fontWeight = FontWeight.SemiBold)
@@ -871,7 +902,7 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                                     selectedOrderIds + order.id
                                 } else selectedOrderIds - order.id
                             },
-                            enabled = !busy && pendingRequestId == null && eligible &&
+                            enabled = !busy && scopeReady && pendingRequestId == null && eligible &&
                                 (order.id in selectedOrderIds || capacityAllowsAnotherOrder)
                         )
                         Column(Modifier.weight(1f)) {
@@ -940,7 +971,7 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                 }
                 Spacer(Modifier.height(8.dp))
                 Button(
-                    enabled = !busy && canSubmitBatch,
+                    enabled = !busy && scopeReady && canSubmitBatch,
                     onClick = {
                         val existingRequestId = pendingRequestId
                         val payload = if (existingRequestId != null) {
@@ -973,6 +1004,7 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                         mutate("มอบหมาย " + payload.orderIds.size + " ออเดอร์แล้ว · GP แยกรายออเดอร์") {
                             api.assign(
                                 auth,
+                                shop.id,
                                 requestId,
                                 payload.riderId,
                                 payload.orderIds,
