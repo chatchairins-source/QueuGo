@@ -1,7 +1,8 @@
 begin;
 
 -- Keep every Native Merchant shop-managed RPC on the same deterministic current-shop rule
--- as MerchantApi.loadShop(): newest active, non-archived profile; UUID descending breaks ties.
+-- as MerchantApi.loadShop(): newest non-archived profile; UUID descending breaks ties.
+-- The selected profile must itself be active; never fall back to an older active shop.
 -- This is a forward-only source migration. It is tested in isolated PGlite and is NOT applied to Production.
 
 create or replace function public.qg_shop_invite_rider(p_phone text)
@@ -25,10 +26,17 @@ begin
   select u.id,sp.id,sp.shop_name
     into v_user,v_shop_id,v_shop_name
   from public.users u
-  join public.shop_profiles sp on sp.user_id=u.id
+  join lateral (
+    select *
+    from public.shop_profiles sp
+    where sp.user_id=u.id
+      and sp.archived_at is null
+    order by sp.created_at desc,sp.id desc
+    limit 1
+  ) sp on true
   where u.auth_user_id=auth.uid()
     and u.role='shop' and u.status='active'
-    and sp.status='active' and sp.archived_at is null
+    and sp.status='active'
   order by sp.created_at desc,sp.id desc
   limit 1;
 
@@ -128,10 +136,17 @@ declare
 begin
   select u.id,sp.id into v_user,v_shop_id
   from public.users u
-  join public.shop_profiles sp on sp.user_id=u.id
+  join lateral (
+    select *
+    from public.shop_profiles sp
+    where sp.user_id=u.id
+      and sp.archived_at is null
+    order by sp.created_at desc,sp.id desc
+    limit 1
+  ) sp on true
   where u.auth_user_id=auth.uid()
     and u.role='shop' and u.status='active'
-    and sp.status='active' and sp.archived_at is null
+    and sp.status='active'
   order by sp.created_at desc,sp.id desc
   limit 1;
 
@@ -196,10 +211,17 @@ declare
 begin
   select u.id,sp.id into v_user,v_shop_id
   from public.users u
-  join public.shop_profiles sp on sp.user_id=u.id
+  join lateral (
+    select *
+    from public.shop_profiles sp
+    where sp.user_id=u.id
+      and sp.archived_at is null
+    order by sp.created_at desc,sp.id desc
+    limit 1
+  ) sp on true
   where u.auth_user_id=auth.uid()
     and u.role='shop' and u.status='active'
-    and sp.status='active' and sp.archived_at is null
+    and sp.status='active'
   order by sp.created_at desc,sp.id desc
   limit 1;
 
@@ -261,10 +283,17 @@ begin
          sp.merchant_free_delivery_minimum,sp.merchant_free_delivery_max_subsidy
     into v_shop_id,v_enabled,v_minimum,v_max_subsidy
   from public.users u
-  join public.shop_profiles sp on sp.user_id=u.id
+  join lateral (
+    select *
+    from public.shop_profiles sp
+    where sp.user_id=u.id
+      and sp.archived_at is null
+    order by sp.created_at desc,sp.id desc
+    limit 1
+  ) sp on true
   where u.auth_user_id=auth.uid()
     and u.role='shop' and u.status='active'
-    and sp.status='active' and sp.archived_at is null
+    and sp.status='active'
   order by sp.created_at desc,sp.id desc
   limit 1;
 
@@ -304,10 +333,17 @@ begin
 
   select u.id,sp.id into v_user_id,v_shop_id
   from public.users u
-  join public.shop_profiles sp on sp.user_id=u.id
+  join lateral (
+    select *
+    from public.shop_profiles sp
+    where sp.user_id=u.id
+      and sp.archived_at is null
+    order by sp.created_at desc,sp.id desc
+    limit 1
+  ) sp on true
   where u.auth_user_id=auth.uid()
     and u.role='shop' and u.status='active'
-    and sp.status='active' and sp.archived_at is null
+    and sp.status='active'
   order by sp.created_at desc,sp.id desc
   limit 1
   for update of sp;
@@ -381,10 +417,17 @@ declare
 begin
   select u.id,sp.id,sp.shop_name,sp.delivery_enabled into v_user,v_shop_id,v_shop_name,v_delivery_enabled
   from public.users u
-  join public.shop_profiles sp on sp.user_id=u.id
+  join lateral (
+    select *
+    from public.shop_profiles sp
+    where sp.user_id=u.id
+      and sp.archived_at is null
+    order by sp.created_at desc,sp.id desc
+    limit 1
+  ) sp on true
   where u.auth_user_id=auth.uid()
     and u.role='shop' and u.status='active'
-    and sp.status='active' and sp.archived_at is null
+    and sp.status='active'
   order by sp.created_at desc,sp.id desc
   limit 1;
 
@@ -686,10 +729,17 @@ begin
 
   select sp.id into v_shop_id
   from public.users u
-  join public.shop_profiles sp on sp.user_id=u.id
+  join lateral (
+    select *
+    from public.shop_profiles sp
+    where sp.user_id=u.id
+      and sp.archived_at is null
+    order by sp.created_at desc,sp.id desc
+    limit 1
+  ) sp on true
   where u.auth_user_id=auth.uid()
     and u.role='shop' and u.status='active'
-    and sp.status='active' and sp.archived_at is null
+    and sp.status='active'
   order by sp.created_at desc,sp.id desc
   limit 1;
 
