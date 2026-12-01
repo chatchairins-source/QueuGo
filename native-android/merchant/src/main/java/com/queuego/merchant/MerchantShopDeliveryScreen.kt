@@ -67,7 +67,7 @@ internal data class MerchantShopDeliveryOrder(
 ) {
     val gpSnapshotValid: Boolean
         get() = abs(gpRate - 10.0) < 0.0001 &&
-            abs(gpAmount - subtotal * 10.0 / 110.0) < 0.02
+            abs(gpAmount - subtotal * 10.0 / 100.0) < 0.02
 
     val paymentCanBeRepriced: Boolean
         get() = paymentStatus.lowercase() in setOf("", "unpaid", "pending", "created", "awaiting_payment")
