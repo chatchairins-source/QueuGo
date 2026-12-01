@@ -48,6 +48,8 @@ const watchedPaths = [
   'supabase/migrations/20261201063553_queuego_delivery_gross_subtotal_gp.sql',
   'supabase/migrations/20261201050000_shop_managed_assignment_clears_central_offers.sql',
   'supabase/migrations/20261201060530_shop_rider_capacity_read_rpc.sql',
+  'supabase/migrations/20261201104640_shop_managed_assignment_clears_stale_central_offer_notifications.sql',
+  'supabase/migrations/20261201125907_shop_managed_legacy_api_retirement.sql',
   'supabase/migrations/20261201144154_shop_managed_delivery_current_shop_selection.sql',
   'tests/shop-managed-delivery.cjs',
   'tests/fixtures/rider-dispatch-schema.cjs',
