@@ -480,7 +480,7 @@ BEGIN
 
   RETURN public.rider_order_action(p_order_id,'complete');
 END
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.qg_pickup_with_photo(p_order_id uuid, p_photo_path text, p_lat double precision DEFAULT NULL::double precision, p_lng double precision DEFAULT NULL::double precision)
@@ -558,7 +558,7 @@ BEGIN
 
   RETURN v_status;
 END
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.qg_rider_mark_arrival(p_order_id uuid, p_target text, p_lat double precision DEFAULT NULL::double precision, p_lng double precision DEFAULT NULL::double precision)
@@ -669,7 +669,7 @@ begin
 
   raise exception 'unsupported arrival target';
 end
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.rider_order_action(p_order_id uuid, p_action text)
@@ -834,7 +834,7 @@ BEGIN
 
   RETURN v_next;
 END
-$function$
+$function$;
 
 
 -- Preserve the existing authenticated Rider API surface; never expose the
