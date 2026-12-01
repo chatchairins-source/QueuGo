@@ -224,10 +224,9 @@ function fnSchema(source,schema,name){
     ];
     for(const o of orderRows){
       await db.query(
-        "insert into public.orders(id,order_number,shop_id,customer_id,order_type,fulfillment_vertical,status,payment_status,subtotal,total_amount,delivery_fee,pickup_address,pickup_latitude,pickup_longitude,delivery_address,delivery_latitude,delivery_longitude) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,15,103,$13,$14,103)",
-        [id(o[0]),o[1],id(o[2]),id(o[3]),o[4],o[5],o[6],o[7],o[8],o[9],o[10],o[11],o[12],o[13]]
+        "insert into public.orders(id,order_number,shop_id,customer_id,order_type,fulfillment_vertical,status,payment_status,sales_channel,subtotal,total_amount,delivery_fee,pickup_address,pickup_latitude,pickup_longitude,delivery_address,delivery_latitude,delivery_longitude) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,15,103,$14,$15,103)",
+        [id(o[0]),o[1],id(o[2]),id(o[3]),o[4],o[5],o[6],o[7],o[0]===35?'POS':'QUEUEGO_DELIVERY',o[8],o[9],o[10],o[11],o[12],o[13]]
       );
-      await db.query('update public.orders set sales_channel=$2 where id=$1',[id(o[0]),o[0]===35?'POS':'QUEUEGO_DELIVERY']);
     }
     for(const o of orderRows){
       const paymentStatus=o[0]===36?'paid':'pending';
