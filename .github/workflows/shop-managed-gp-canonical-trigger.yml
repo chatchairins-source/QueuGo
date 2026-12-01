@@ -19,6 +19,7 @@ on:
       - 'supabase/migrations/20261201063553_queuego_delivery_gross_subtotal_gp.sql'
       - 'supabase/migrations/20261201080000_queuego_delivery_checkout_quote_preview.sql'
       - 'supabase/migrations/20261201090000_queuego_delivery_checkout_integration.sql'
+      - 'supabase/migrations/20261201100000_queuego_checkout_funded_assignment_guard.sql'
 permissions:
   contents: read
 concurrency:

@@ -251,6 +251,21 @@ function fnSchema(source,schema,name){
        'checkout integration pins the exact existing core, assignment and two shop snapshot guards');
     const checkoutIntegrationForPglite=checkoutIntegrationMigration.replace(/do \$preflight\$[\s\S]*?\$preflight\$;/i,'');
     await db.exec(checkoutIntegrationForPglite);
+    const fundedAssignmentGuardMigration=read('supabase/migrations/20261201100000_queuego_checkout_funded_assignment_guard.sql');
+    ok(fundedAssignmentGuardMigration.includes('2c1b53e6390515ae6d30f56b5f3eedf1') &&
+       fundedAssignmentGuardMigration.includes('7bd30ce3edcb570f0e2592f3fac8c73c') &&
+       fundedAssignmentGuardMigration.includes('old.merchant_delivery_funded=true') &&
+       fundedAssignmentGuardMigration.includes('new.merchant_delivery_funded=true'),
+       'funded-assignment guard pins the live source and permits only immutable checkout-funded snapshots');
+    const fundedAssignmentGuardForPglite=fundedAssignmentGuardMigration.replace(/do \\$preflight\\$[\\s\\S]*?\\$preflight\\$;/i,'');
+    await db.exec(fundedAssignmentGuardForPglite);
+    const cashGuardAcl=(await db.query(`
+      select has_function_privilege('anon','public.queuego_guard_cash_order()','EXECUTE') anon_execute,
+             has_function_privilege('authenticated','public.queuego_guard_cash_order()','EXECUTE') authenticated_execute,
+             has_function_privilege('service_role','public.queuego_guard_cash_order()','EXECUTE') service_execute
+    `)).rows[0];
+    eq(cashGuardAcl,{anon_execute:false,authenticated_execute:false,service_execute:false},
+       'cash-order trigger function remains non-callable by application roles');
     // Match the hosted grant: RLS restricts rows, while authenticated still needs table SELECT.
     await db.exec('reset role');
     await db.exec('grant select on public.order_items to authenticated,service_role');
