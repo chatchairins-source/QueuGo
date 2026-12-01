@@ -301,8 +301,9 @@ function fnSchema(source,schema,name){
        exclusiveModeMigration.includes('qg_private.rider_assigned_order_access') &&
        exclusiveModeMigration.includes('complete central or other-shop Rider work') &&
        exclusiveModeMigration.includes('notifications_select_own') &&
-       exclusiveModeMigration.includes('orders_rider_select'),
-       'exclusive merchant Rider mode gates central dispatch, acceptance and RLS surfaces');
+       exclusiveModeMigration.includes('orders_rider_select') &&
+       !exclusiveModeMigration.includes('delete from public.notifications n'),
+       'exclusive merchant Rider mode gates central dispatch and RLS while retaining notification history');
      eq((exclusiveModeMigration.match(/qg_private\.rider_assigned_order_access\(v_rider,p_order_id\)/g)||[]).length,4,
         'all four Rider-facing SECURITY DEFINER action RPCs use the RLS-aligned assigned-order predicate');
      eq((exclusiveModeMigration.match(/qg_private\.rider_work_allows\(v_rider,p_order_id\)/g)||[]).length,0,
@@ -610,8 +611,10 @@ function fnSchema(source,schema,name){
     eq(acceptedRoster[0].shop_id,id(11),'Rider roster RPC returns the associated shop id');
     eq(acceptedRoster[0].shop_name,'Shop One','Rider roster RPC returns the shop display name without shop_profiles table access');
     eq(acceptedRoster[0].status,'accepted','Rider roster RPC returns the accepted membership state');
-    eq(await countPrivileged("select count(*)::int n from public.notifications where user_id=$1 and reference_id=$2 and title='มีงานใหม่'",[id(3),id(8002)]),0,
-      'acceptance removes the exact stale central-offer notification for the Rider');
+    eq(await countPrivileged("select count(*)::int n from public.notifications where user_id=$1 and reference_id=$2 and title='มีงานใหม่'",[id(3),id(8002)]),1,
+      'acceptance retains the exact stale central-offer notification for audit/history');
+    eq(await count("select count(*)::int n from public.notifications where user_id=$1 and reference_id=$2 and title='มีงานใหม่'",[id(3),id(8002)]),0,
+      'accepted merchant Rider cannot read the retained central-offer notification through RLS');
     await as(id(103));
     eq(await count("select count(*)::int n from public.notifications where title='ร้านค้าเชิญคุณร่วมจัดส่ง QueueGo'"),1,
       'merchant-mode notification policy preserves the Rider invitation notification');
