@@ -875,7 +875,7 @@ function fnSchema(source,schema,name){
     await db.query('delete from public.deliveries where order_id=$1',[id(8003)]);
     await db.query('delete from public.orders where id=$1',[id(8003)]);
 
-
+    await as(id(101));
     await rejects(
       db.query('select public.qg_shop_assign_orders($1,$2,$3::uuid[],false)',[id(9002),id(21),[id(9001)]]),
       /per-order 10 percent GP snapshot/,
