@@ -29,6 +29,7 @@ on:
       - work-release-main-source-20261109
       - work-merchant-numeric-guards-20261109
       - 'work-native-**'
+      # Dedicated isolated Play Testing source; native CI remains non-publishing.
       - 'work/play-testing-merchant-managed-20261202'
       - 'fix/native-**'
       - 'fix-native-**'
