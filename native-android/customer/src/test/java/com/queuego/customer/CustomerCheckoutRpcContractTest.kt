@@ -22,7 +22,7 @@ class CustomerCheckoutRpcContractTest {
     )
 
     private fun quoteJson(
-        quoteMode: String = "checkout_authoritative",
+        quoteMode: String = "authoritative_preflight",
         checkoutIntegrated: Boolean = true,
         subtotal: Double = 100.0,
         baseFee: Double = 30.0,
