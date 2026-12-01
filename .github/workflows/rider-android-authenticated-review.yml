@@ -5,6 +5,7 @@ on:
   pull_request:
     paths:
       - '.github/workflows/rider-android-authenticated-review.yml'
+      - '.github/workflows/native-shop-managed-delivery.yml'
       - 'native-android/rider/**'
       - 'native-android/merchant/**'
       - 'ops/maps/**'
@@ -31,6 +32,7 @@ on:
       - work-native-shop-managed-delivery-stack-v6-20261201
       - work-native-shop-rider-capacity-ui-20261201
       - work-native-shop-managed-delivery-fixed-gp-stack-20261201
+      - work/native-customer-store-delivery-quote-20261201
 
 # Authenticated capture retains the shared account lock at job scope.
 # Credential inspection and account-free Play packaging do not displace logins.
