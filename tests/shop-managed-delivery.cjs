@@ -72,6 +72,11 @@ function fnSchema(source,schema,name){
       "create table public.order_items(order_id uuid,product_id uuid);",
       "create table public.payments(order_id uuid primary key,status text,amount numeric,payer_id uuid,payment_method text,paid_at timestamptz,transaction_reference text,updated_at timestamptz default now());",
       "create table public.deliveries(order_id uuid primary key,rider_id uuid,status text,distance_km numeric,pickup_address text,pickup_latitude double precision,pickup_longitude double precision,delivery_address text,delivery_latitude double precision,delivery_longitude double precision,delivery_fee numeric,note text,updated_at timestamptz default now());",
+      // Mirror the existing Production dispatch-offer table required by the new atomic cleanup trigger.
+      "create table public.qg_rider_order_offers(order_id uuid primary key references public.orders(id) on delete cascade,rider_id uuid not null references public.rider_profiles(id) on delete cascade,offered_at timestamptz not null default now(),expires_at timestamptz not null,attempt integer not null default 1,constraint qg_rider_order_offers_expiry check(expires_at>offered_at));",
+      "create index qg_rider_order_offers_rider_exp_idx on public.qg_rider_order_offers(rider_id,expires_at);",
+      "alter table public.qg_rider_order_offers enable row level security;",
+      "revoke all on public.qg_rider_order_offers from public,anon,authenticated;",
       "create table public.notifications(user_id uuid,title text,message text,type text,reference_id uuid);",
       "create table public.audit_logs(user_id uuid,action text,entity_type text,entity_id uuid,description text,metadata jsonb);",
       "create table public.qg_merchant_action_receipts(request_id uuid primary key,user_id uuid,kind text,payload jsonb,result jsonb,created_at timestamptz default now());",
