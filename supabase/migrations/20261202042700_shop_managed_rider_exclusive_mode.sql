@@ -10,10 +10,13 @@ begin
      or to_regprocedure('public.qg_rider_shop_invitation_action(uuid,boolean)') is null then
     raise exception 'canonical Rider work and invitation functions are required';
   end if;
-  if to_regprocedure('qg_private.guard_rider_work_choice()') is not null
-     and pg_get_functiondef('qg_private.guard_rider_work_choice()'::regprocedure)
-       not ilike '%qg_private.rider_work_allows(new.rider_id,new.id)%' then
-    raise exception 'existing Rider assignment guard drifted; review before exclusive mode';
+  if to_regprocedure('qg_private.guard_rider_work_choice()') is not null then
+    if coalesce(
+      pg_get_functiondef(to_regprocedure('qg_private.guard_rider_work_choice()')),
+      ''
+    ) not ilike '%qg_private.rider_work_allows(new.rider_id,new.id)%' then
+      raise exception 'existing Rider assignment guard drifted; review before exclusive mode';
+    end if;
   end if;
   if (
     select count(*) from pg_trigger
