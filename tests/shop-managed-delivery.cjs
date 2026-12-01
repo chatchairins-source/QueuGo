@@ -1036,6 +1036,11 @@ function fnSchema(source,schema,name){
     // Authoritative checkout integration: quote and order creation use the same saved shop policy.
     await as(id(101));
     await db.query('select public.qg_shop_update_delivery_settings($1,$2,$3)',[true,100,30]);
+    const checkoutPolicy=(await db.query(
+      'select merchant_free_delivery_enabled enabled,merchant_free_delivery_minimum::float8 minimum,merchant_free_delivery_max_subsidy::float8 cap from public.shop_profiles where id=$1',
+      [id(11)]
+    )).rows[0];
+    eq(checkoutPolicy,{enabled:true,minimum:100,cap:30},'checkout shop policy is enabled with the exact minimum and cap');
     const checkoutInvite=(await db.query('select public.qg_shop_invite_rider($1) result',['0810000004'])).rows[0].result;
     eq(checkoutInvite.status,'pending','shop invites an existing synthetic Queue Rider');
     await as(id(109));
@@ -1050,11 +1055,14 @@ function fnSchema(source,schema,name){
     eq(Number(checkoutQuote.customer_delivery_fee),0,'eligible quote shows zero customer delivery fee');
     eq(Number(checkoutQuote.store_subsidy_amount),30,'eligible quote reserves full base Rider payout');
     eq(Number(checkoutQuote.rider_delivery_payout),30,'eligible quote preserves Rider payout');
+    eq(checkoutQuote.free_delivery_eligible,true,'checkout quote marks the full subsidy eligible');
+    eq(checkoutQuote.free_delivery_applied,true,'checkout quote applies the full subsidy to the customer total');
 
     const checkoutOrder=(await db.query(
       'select public.queuego_place_cash_order($1,$2,$3::jsonb,$4,$5,$6,$7,$8,$9) result',
       [id(7777),id(11),JSON.stringify([{product_id:id(601),qty:1}]),15.01,103.01,'Synthetic checkout address',100,0,'Checkout-funded synthetic test']
     )).rows[0].result;
+    console.log('CHECKOUT_DIAGNOSTIC '+JSON.stringify({checkoutPolicy,checkoutQuote,checkoutOrder}));
     eq(checkoutOrder.id,id(7777),'existing cash-order wrapper creates checkout-funded order');
     eq(checkoutOrder.status,'searching_rider','checkout retains existing Central Rider search state');
     eq(Number(checkoutOrder.delivery_fee),0,'checkout charges zero customer delivery fee');
