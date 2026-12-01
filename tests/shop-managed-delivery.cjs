@@ -257,7 +257,7 @@ function fnSchema(source,schema,name){
        fundedAssignmentGuardMigration.includes('old.merchant_delivery_funded=true') &&
        fundedAssignmentGuardMigration.includes('new.merchant_delivery_funded=true'),
        'funded-assignment guard pins the live source and permits only immutable checkout-funded snapshots');
-    const fundedAssignmentGuardForPglite=fundedAssignmentGuardMigration.replace(/do \\$preflight\\$[\\s\\S]*?\\$preflight\\$;/i,'');
+    const fundedAssignmentGuardForPglite=fundedAssignmentGuardMigration.replace(/do \$preflight\$[\s\S]*?\$preflight\$;/i,'');
     await db.exec(fundedAssignmentGuardForPglite);
     const cashGuardAcl=(await db.query(`
       select has_function_privilege('anon','public.queuego_guard_cash_order()','EXECUTE') anon_execute,
