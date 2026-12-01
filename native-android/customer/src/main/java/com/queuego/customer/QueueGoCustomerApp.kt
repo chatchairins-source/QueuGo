@@ -1285,6 +1285,7 @@ private fun CustomerShell(
                             val submittedShop = shops.find { it.id == submittedCart.firstOrNull()?.product?.shopId }
                             val submittedNote = note
                             val submittedQuoteKey = currentDeliveryQuoteKey
+                            val submittedVisibleQuote = visibleDeliveryQuote
                             scope.launch {
                                 try {
                                     withContext(Dispatchers.IO) { cartStore.save(submittedCart) }
@@ -1306,13 +1307,19 @@ private fun CustomerShell(
                                             val quoteKey = requireNotNull(submittedQuoteKey) {
                                                 "กรุณารอระบบคำนวณค่าจัดส่งก่อนยืนยันคำสั่งซื้อ"
                                             }
+                                            val displayedQuote = requireNotNull(submittedVisibleQuote) {
+                                                "กรุณารอใบเสนอราคาค่าจัดส่งก่อนยืนยันคำสั่งซื้อ"
+                                            }
                                             // Re-fetch the authoritative quote immediately before journaling the
-                                            // idempotent order request. The server order core still revalidates it.
+                                            // idempotent order request. Never silently charge a changed quote.
                                             val freshQuote = withContext(Dispatchers.IO) {
                                                 api.quoteCashOrder(auth, submittedShop, submittedCart, submittedLocation)
                                             }
                                             require(latestDeliveryQuoteKey == quoteKey) {
                                                 "ตะกร้าหรือที่อยู่จัดส่งเปลี่ยนแปลง กรุณาคำนวณค่าจัดส่งอีกครั้ง"
+                                            }
+                                            require(customerDeliveryQuoteMatches(displayedQuote, freshQuote)) {
+                                                "DELIVERY_QUOTE_CHANGED"
                                             }
                                             withContext(Dispatchers.IO) {
                                                 cartStore.pending(
@@ -1359,6 +1366,10 @@ private fun CustomerShell(
                                     message = when {
                                         checkoutPending ->
                                             "ยังยืนยันผลไม่ได้ กรุณาตรวจผลคำขอเดิมอีกครั้ง ระบบจะใช้รายการเดิมเพื่อป้องกันออเดอร์ซ้ำ"
+                                        e.message?.contains("DELIVERY_QUOTE_CHANGED") == true -> {
+                                            deliveryQuoteRefresh++
+                                            "ค่าจัดส่งหรือนโยบายส่งฟรีของร้านเปลี่ยนแปลง กรุณาตรวจสอบราคาใหม่ก่อนยืนยัน"
+                                        }
                                         e.message?.contains("OUTSIDE_SERVICE_AREA") == true ->
                                             "ตำแหน่งอยู่นอกพื้นที่ให้บริการ QueueGo"
                                         e.message?.contains("DELIVERY_DISTANCE_EXCEEDED") == true ->
