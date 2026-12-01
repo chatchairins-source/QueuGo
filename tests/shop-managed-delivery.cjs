@@ -252,7 +252,10 @@ function fnSchema(source,schema,name){
     const checkoutIntegrationForPglite=checkoutIntegrationMigration.replace(/do \$preflight\$[\s\S]*?\$preflight\$;/i,'');
     await db.exec(checkoutIntegrationForPglite);
     // Match the hosted grant: RLS restricts rows, while authenticated still needs table SELECT.
+    await db.exec('reset role');
     await db.exec('grant select on public.order_items to authenticated');
+    const orderItemsSelectGrant=(await db.query("select has_table_privilege('authenticated','public.order_items','SELECT') granted")).rows[0].granted;
+    ok(orderItemsSelectGrant===true,'authenticated has the same order_items table grant as Hosted Testing');
     const quoteCounts=async()=>({
       orders:await countPrivileged('select count(*)::int n from public.orders'),
       payments:await countPrivileged('select count(*)::int n from public.payments'),
