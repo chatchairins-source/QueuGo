@@ -152,6 +152,24 @@ internal data class MerchantShopDeliveryState(
 internal fun merchantShopDeliveryScopeMatches(selectedShopId: String, resolvedShopId: String?): Boolean =
     selectedShopId.isNotBlank() && resolvedShopId?.trim() == selectedShopId.trim()
 
+/** Normalize Thai local or +66 Rider phone input to the backend's local digit format. */
+internal fun normalizeShopRiderInvitePhone(phone: String): String {
+    val rawDigits = buildString {
+        phone.forEach { character ->
+            character.digitToIntOrNull()?.let { digit -> append(('0'.code + digit).toChar()) }
+        }
+    }
+    val normalized = if (rawDigits.length == 11 && rawDigits.startsWith("66")) {
+        "0" + rawDigits.drop(2)
+    } else {
+        rawDigits
+    }
+    require(normalized.length in 9..10) {
+        "กรุณากรอกเบอร์โทรของบัญชี Queue Rider ให้ครบ"
+    }
+    return normalized
+}
+
 internal class MerchantShopDeliveryScopeMismatchException :
     IllegalStateException("ขอบเขตจัดส่งของร้านไม่ตรงกับร้านที่เปิดอยู่ ระบบปิดการดำเนินการเพื่อป้องกันการข้ามร้าน")
 
@@ -427,11 +445,7 @@ internal class MerchantShopDeliveryApi(
 
     suspend fun invite(auth: NativeAuth, shopId: String, phone: String) {
         assertShopScope(auth, shopId)
-        val rawDigits = phone.filter(Char::isDigit)
-        val digits = if (rawDigits.length == 11 && rawDigits.startsWith("66")) {
-            "0" + rawDigits.drop(2)
-        } else rawDigits
-        require(digits.length in 9..10) { "กรุณากรอกเบอร์โทรของบัญชี Queue Rider ให้ครบ" }
+        val digits = normalizeShopRiderInvitePhone(phone)
         http.rpc(
             "qg_shop_invite_rider",
             auth.session.accessToken,

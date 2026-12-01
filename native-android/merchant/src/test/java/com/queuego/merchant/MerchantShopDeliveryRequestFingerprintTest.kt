@@ -9,6 +9,21 @@ import org.junit.Test
 
 class MerchantShopDeliveryRequestFingerprintTest {
     @Test
+    fun normalizesThaiLocalCountryCodeAndThaiDigitPhoneInputs() {
+        assertEquals("0812345678", normalizeShopRiderInvitePhone("081-234-5678"))
+        assertEquals("0812345678", normalizeShopRiderInvitePhone("+66 81 234 5678"))
+        assertEquals("0812345678", normalizeShopRiderInvitePhone("๐๘๑-๒๓๔-๕๖๗๘"))
+        assertEquals("021234567", normalizeShopRiderInvitePhone("02-123-4567"))
+    }
+
+    @Test
+    fun rejectsMissingOrOutOfRangeRiderPhoneDigits() {
+        assertTrue(runCatching { normalizeShopRiderInvitePhone("") }.isFailure)
+        assertTrue(runCatching { normalizeShopRiderInvitePhone("081-234") }.isFailure)
+        assertTrue(runCatching { normalizeShopRiderInvitePhone("081234567890") }.isFailure)
+    }
+
+    @Test
     fun deliveryActionsRequireTheBackendCurrentShopToMatchTheSelectedShop() {
         assertTrue(merchantShopDeliveryScopeMatches("shop-1", "shop-1"))
         assertFalse(merchantShopDeliveryScopeMatches("shop-1", "shop-2"))
