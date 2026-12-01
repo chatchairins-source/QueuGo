@@ -1806,7 +1806,7 @@ Do not treat every open PR as active work. Before touching any older PR, compare
 - Reuse the existing Laundry shop-managed membership/invitation and Queue Rider registration/app.
 - Merchant invites an existing Rider account; Rider accepts; server-side assignment enforces shop isolation; revoke blocks new assignments while preserving already-accepted work.
 - Batch assignment remains server-capacity-controlled (pilot example 20 orders); no new recruitment or delivery app.
-- Store-funded free delivery is a per-order subsidy snapshot; Rider payout remains unchanged.
+- Assignment RPC supports an explicit per-order store-funded subsidy snapshot and preserves Rider payout; Customer Checkout quote and saved shop policy enforcement remain outstanding, so free delivery is not yet end-to-end.
 - Owner accounting basis is explicit: QueueGo Delivery GP = 10% of each gross merchandise subtotal, per order. Owner example from #1453: THB 150 -> THB 15; 20 orders produce 20 independent GP snapshots, not a deferred batch aggregate.
 - POS/other channels retain the existing effective-rate inclusive-price behavior; Passenger Ride and DINE_IN/TAKEAWAY remain zero; historical snapshots remain immutable.
 
@@ -1825,6 +1825,12 @@ Do not treat every open PR as active work. Before touching any older PR, compare
 - Production authenticated capture is skipped for this feature branch. The Debug pack polls for a successful exact-source offline Rider APK before packaging Customer/Merchant/Rider AABs.
 - A previous Native source-contract run failed on a duplicate fixture UUID `9002`; the current branch uses `9902`. Do not claim the current Native exact-head suite has passed until its new run completes.
 
+### Remaining Customer Checkout subsidy integration gap
+- QueueGo-Testing `qg_shop_update_delivery_settings(boolean,numeric,numeric)` writes `merchant_free_delivery_enabled`, minimum order and maximum subsidy.
+- Current `qg_shop_assign_orders(...,p_store_funded_free_delivery)` applies an explicit per-order subsidy snapshot and preserves Rider payout, but does not enforce the saved enabled/minimum/maximum policy.
+- Current `queuego_place_cash_order_core(...)` still calculates and stores the normal distance-based customer delivery fee and total; it does not read the merchant free-delivery settings. No customer delivery-quote RPC was found.
+- Next: integrate the existing saved policy into the customer quote/checkout path; enforce the same threshold and cap server-side at assignment; snapshot once per order; preserve pending-payment idempotency, Rider payout, POS storefront pricing and the existing Central Rider flow. Add PGlite and Hosted Testing coverage before calling the feature complete.
+ 
 ### Production and release gates
 - #1072 remains merged.
 - #1268 Rider Dispatch P0 and #1444 Migration Reconciliation remain OPEN and are still Production gates.
