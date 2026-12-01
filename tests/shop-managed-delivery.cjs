@@ -1314,10 +1314,12 @@ function fnSchema(source,schema,name){
       'select public.qg_shop_invite_rider($1) result',['0810000120']
     )).rows[0].result;
     eq(multiProfileInvite.shop_id,id(14),'Rider invitation is created under the newest active shop');
-    eq(await countPrivileged(
+    await db.exec('reset role');
+    eq(await count(
       'select count(*)::int n from public.shop_rider_memberships where shop_id=$1 and rider_id=$2',
       [id(13),id(121)]
     ),0,'invitation does not create a membership on the tied older profile');
+    await as(id(101));
 
     await as(id(1120));
     const multiProfileAccepted=(await db.query(
@@ -1388,7 +1390,8 @@ function fnSchema(source,schema,name){
       /accepted shop Rider membership required/,
       'revoked membership cannot obtain new shop delivery capacity'
     );
-    eq(await countPrivileged(
+    await db.exec('reset role');
+    eq(await count(
       'select count(*)::int n from public.shop_rider_memberships where shop_id=$1 and rider_id=$2',
       [id(11),id(21)]
     ),1,'multi-profile invitation and revocation leave the original shop membership untouched');
