@@ -40,7 +40,7 @@ await db.exec("drop trigger if exists orders_set_gp_trg on public.orders; create
 const fixedQueueGoGpMigration=read('supabase/migrations/20261201054500_queuego_delivery_fixed_ten_percent_gp.sql');
 const fixedQueueGoGpForPglite=fixedQueueGoGpMigration.replace(/do \$preflight\$[\s\S]*?\$preflight\$;/i,'');
 await db.exec(fixedQueueGoGpForPglite);
-await db.exec(fn('supabase/migrations/20261201062000_queuego_delivery_gross_subtotal_gp.sql','orders_set_gp'));
+await db.exec(fn('supabase/migrations/20261201063000_queuego_delivery_gross_subtotal_gp.sql','orders_set_gp'));
 eq(Number((await db.query('select public.effective_gp_rate_at(null,now()) rate')).rows[0].rate),0);
 
 await db.exec(read('supabase/migrations/20261014234500_rider_continuous_dispatch_phase1.sql'));
