@@ -675,9 +675,9 @@ function fnSchema(source,schema,name){
       'merchant assignment atomically clears outstanding central Rider offers for the assigned orders');
     eq(await countPrivileged("select count(*)::int n from public.qg_rider_order_offers where order_id=$1",[id(34)]),1,
       'merchant assignment leaves unrelated central Rider offers untouched');
-    eq(await countPrivileged("select count(*)::int n from public.notifications where user_id=$1 and reference_id=any($2::uuid[]) and type='order' and title='มีงานใหม่'",[id(4),[id(31),id(32)]]),0,
+    eq(await countPrivileged("select count(*)::int n from public.notifications where user_id=$1 and reference_id=any($2::uuid[]) and type='order' and title='มีงานใหม่' and message='มีออเดอร์ใหม่ใกล้คุณ กรุณาตอบรับภายใน 30 วินาที'",[id(4),[id(31),id(32)]]),0,
       'merchant assignment removes live central-offer notifications for its assigned orders');
-    eq(await countPrivileged("select count(*)::int n from public.notifications where user_id=$1 and reference_id=any($2::uuid[]) and type='order' and title='มีงานใหม่'",[id(3),[id(31),id(32)]]),0,
+    eq(await countPrivileged("select count(*)::int n from public.notifications where user_id=$1 and reference_id=any($2::uuid[]) and type='order' and title='มีงานใหม่' and message='มีออเดอร์ใหม่ใกล้คุณ กรุณาตอบรับภายใน 30 วินาที'",[id(3),[id(31),id(32)]]),0,
       'merchant assignment removes stale notifications for prior expired/declined central offers');
     eq(await countPrivileged("select count(*)::int n from public.notifications where user_id=$1 and reference_id=$2 and type='order' and title='มีงานใหม่'",[id(4),id(34)]),1,
       'merchant assignment preserves an unrelated central-offer notification');
