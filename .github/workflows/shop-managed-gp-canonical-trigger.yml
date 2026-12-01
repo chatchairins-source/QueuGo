@@ -12,6 +12,7 @@ on:
       - 'fix/queuego-delivery-fixed-ten-percent-gp-20261201'
       - 'fix/queuego-delivery-checkout-integrated-20261201'
       - 'fix/queuego-retire-legacy-shop-delivery-api-on-checkout-20261201'
+      - 'fix/queuego-clear-stale-central-offer-notifications-20261201'
     paths:
       - 'tests/shop-managed-delivery.cjs'
       - 'tests/shop-managed-legacy-retirement.cjs'
@@ -23,7 +24,6 @@ on:
       - 'supabase/migrations/20261201080000_queuego_delivery_checkout_quote_preview.sql'
       - 'supabase/migrations/20261201090000_queuego_delivery_checkout_integration.sql'
       - 'supabase/migrations/20261201103238_queuego_checkout_funded_assignment_guard.sql'
-      - 'supabase/migrations/20261201144154_shop_managed_delivery_current_shop_selection.sql'
       - 'supabase/migrations/20261201144154_shop_managed_delivery_current_shop_selection.sql'
       - 'supabase/migrations/20261201060530_shop_rider_capacity_read_rpc.sql'
       - 'supabase/migrations/20261201125907_shop_managed_legacy_api_retirement.sql'

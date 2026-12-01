@@ -26,6 +26,7 @@ const riderProfile = read('native-android/rider/src/main/java/com/queuego/rider/
 const nativeWorkflow = read('.github/workflows/native-shop-managed-delivery.yml');
 const customerWorkflow = read('.github/workflows/native-customer-p0.yml');
 const riderReviewWorkflow = read('.github/workflows/rider-android-authenticated-review.yml');
+const shopManagedGpWorkflow = read('.github/workflows/shop-managed-gp-canonical-trigger.yml');
 
 const eventBlock = event => {
   const marker = `  ${event}:`;
@@ -98,6 +99,18 @@ assert(backendDeliveryTest.includes('currentShopSelectionMigration') &&
   backendDeliveryTest.includes('multi-profile') &&
   backendDeliveryTest.includes('newest non-archived pending profile'),
   'isolated PGlite regression covers an owner with multiple active shop profiles and all canonical shop RPCs');
+
+const gpCurrentShopPath = "supabase/migrations/20261201144154_shop_managed_delivery_current_shop_selection.sql";
+assert.equal(shopManagedGpWorkflow.split(`      - '${gpCurrentShopPath}'`).length - 1, 1,
+  'canonical GP workflow must watch the current-shop migration exactly once');
+assert(shopManagedGpWorkflow.includes("      - 'fix/queuego-clear-stale-central-offer-notifications-20261201'"),
+  'canonical GP workflow must run for the current stale-central-offer successor PR base');
+const shopDeliveryDocs = read('docs/SHOP-MANAGED-DELIVERY.md');
+assert(shopDeliveryDocs.includes('## Canonical current-shop resolution — 2026-12-02') &&
+  shopDeliveryDocs.includes('QueueGo-Testing as ledger version `20261201144154`') &&
+  shopDeliveryDocs.includes('not** been applied to Production'),
+  'shop-delivery documentation must distinguish isolated Testing application from Production');
+
 
 assert(riderReviewWorkflow.includes('QG_DEBUG_BACKEND_URL: https://ddauuodnxnclabevwmgu.supabase.co'), 'Native Debug AABs must use the isolated QueueGo-Testing Supabase origin');
 assert(riderReviewWorkflow.includes('QG_DEBUG_BACKEND_PUBLISHABLE_KEY: ${{ secrets.QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY }}'), 'Native Debug AABs must use the dedicated Testing publishable key');
