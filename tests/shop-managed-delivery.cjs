@@ -1336,18 +1336,20 @@ function fnSchema(source,schema,name){
     eq(multiProfileCapacity.shop_id,id(14),'capacity preview resolves the same newest active shop');
 
     await db.query('select public.qg_shop_update_delivery_settings($1,$2,$3)',[true,0,null]);
-    const newestProfilePolicy=await rowPrivileged(
+    await db.exec('reset role');
+    const newestProfilePolicy=(await db.query(
       'select merchant_free_delivery_enabled enabled,merchant_free_delivery_minimum::float8 minimum,merchant_free_delivery_max_subsidy::float8 cap from public.shop_profiles where id=$1',
       [id(14)]
-    );
+    )).rows[0];
     eq(newestProfilePolicy,{enabled:true,minimum:0,cap:null},
       'free-delivery policy updates the same newest profile selected by Native');
-    const originalProfilePolicy=await rowPrivileged(
+    const originalProfilePolicy=(await db.query(
       'select merchant_free_delivery_enabled enabled,merchant_free_delivery_minimum::float8 minimum,merchant_free_delivery_max_subsidy::float8 cap from public.shop_profiles where id=$1',
       [id(11)]
-    );
+    )).rows[0];
     eq(originalProfilePolicy,{enabled:true,minimum:200,cap:30},
       'updating the newest profile does not mutate the older active shop profile');
+    await as(id(101));
 
     await db.exec('reset role');
     await db.query(
