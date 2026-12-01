@@ -9,6 +9,14 @@ import org.junit.Test
 
 class MerchantShopDeliveryRequestFingerprintTest {
     @Test
+    fun deliveryActionsRequireTheBackendCurrentShopToMatchTheSelectedShop() {
+        assertTrue(merchantShopDeliveryScopeMatches("shop-1", "shop-1"))
+        assertFalse(merchantShopDeliveryScopeMatches("shop-1", "shop-2"))
+        assertFalse(merchantShopDeliveryScopeMatches("shop-1", null))
+        assertFalse(merchantShopDeliveryScopeMatches("", "shop-1"))
+    }
+
+    @Test
     fun selectionOrderAndDuplicateIdsDoNotChangeRetryIdentity() {
         val first = merchantShopDeliveryRequestFingerprint(
             riderId = "rider-1",
