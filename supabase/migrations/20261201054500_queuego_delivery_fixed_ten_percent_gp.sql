@@ -84,7 +84,6 @@ begin
     new.gp_rate:=v_rate;
     new.gp_amount:=case
       when v_rate=0 then 0
-      when new.sales_channel='QUEUEGO_DELIVERY' then round(coalesce(new.subtotal,0)*v_rate/100,2)
       else round(coalesce(new.subtotal,0)*v_rate/(100+v_rate),2)
     end;
   else
@@ -112,6 +111,6 @@ revoke all on function public.orders_set_gp() from public,anon,authenticated;
 grant execute on function public.orders_set_gp() to service_role;
 
 comment on function public.orders_set_gp() is
-  'Canonical per-order GP trigger: passenger rides and DINE_IN/TAKEAWAY are zero; new QUEUEGO_DELIVERY orders use fixed 10% of gross merchandise subtotal; other channels use effective_gp_rate_at; updates preserve each existing order historical GP snapshot.';
+  'Canonical per-order GP trigger: passenger rides and DINE_IN/TAKEAWAY are zero; new QUEUEGO_DELIVERY orders use fixed 10% inclusive-price GP; other channels use effective_gp_rate_at; updates preserve each existing order historical GP snapshot.';
 
 commit;
