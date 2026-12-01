@@ -1,7 +1,7 @@
 name: Customer P0 Android runtime matrix
 on:
   push:
-    branches: [work-native-credit-live-enablement-20261016, work-native-customer-longdo-location-runtime-fix-20261016, fix-rider-invalid-step-metrics-20261106]
+    branches: [work-native-credit-live-enablement-20261016, work-native-customer-longdo-location-runtime-fix-20261016, fix-rider-invalid-step-metrics-20261106, work/native-customer-store-delivery-quote-20261201]
     paths:
       - 'native-android/customer/**'
       - 'native-android/shared/**'
@@ -12,6 +12,8 @@ on:
       - 'tests/native-customer-map-ready.cjs'
       - '.github/workflows/native-customer-p0.yml'
       - '.github/workflows/build-native-rider-pilot.yml'
+      - '.github/workflows/rider-offline-routing.yml'
+      - '.github/workflows/native-shop-managed-delivery.yml'
   pull_request:
     paths:
       - 'native-android/customer/**'
@@ -21,6 +23,8 @@ on:
       - 'native-android/qa/test_gradle_maven_recovery.py'
       - 'tests/native-customer-p0-maven-recovery.cjs'
       - '.github/workflows/native-customer-p0.yml'
+      - '.github/workflows/rider-offline-routing.yml'
+      - '.github/workflows/native-shop-managed-delivery.yml'
   workflow_dispatch:
 permissions:
   contents: read

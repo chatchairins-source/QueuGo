@@ -29,6 +29,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.queuego.shared.QgAccountDeletionSection
@@ -58,6 +61,7 @@ fun RiderProfileScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     val profile = snapshot?.profile
     val displayName = profile?.riderName ?: auth.user.name
     val displayPhone = profile?.phone ?: auth.user.phone.orEmpty()
@@ -68,6 +72,10 @@ fun RiderProfileScreen(
     var phone by remember(auth.user.id) { mutableStateOf(displayPhone) }
     var busy by remember { mutableStateOf(false) }
     var laundryBusy by remember(auth.user.id) { mutableStateOf(false) }
+    var shopDeliveryState by remember(auth.user.id) { mutableStateOf<RiderShopDeliveryState?>(null) }
+    var shopDeliveryLoading by remember(auth.user.id) { mutableStateOf(true) }
+    var shopDeliveryBusy by remember(auth.user.id) { mutableStateOf(false) }
+    var shopDeliveryError by remember(auth.user.id) { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     var showAccountDetails by remember { mutableStateOf(false) }
     var showExtraTools by remember { mutableStateOf(false) }
@@ -97,6 +105,23 @@ fun RiderProfileScreen(
                 } finally {
                     busy = false
                 }
+            }
+        }
+    }
+    LaunchedEffect(auth.user.id, auth.session.accessToken, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                try {
+                    shopDeliveryState = api.shopDeliveryState(auth)
+                    shopDeliveryError = null
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    if (shopDeliveryState == null) shopDeliveryError = e.message ?: "โหลดคำเชิญจากร้านค้าไม่สำเร็จ"
+                } finally {
+                    shopDeliveryLoading = false
+                }
+                delay(15_000)
             }
         }
     }
@@ -169,7 +194,36 @@ fun RiderProfileScreen(
                     RiderProfilePill(snapshot?.online == true)
                 }
             }
-            Spacer(Modifier.height(22.dp))
+            Spacer(Modifier.height(14.dp))
+            RiderShopDeliverySection(
+                state = shopDeliveryState,
+                loading = shopDeliveryLoading,
+                busy = shopDeliveryBusy,
+                error = shopDeliveryError,
+                onInviteAction = { invite, accept ->
+                    if (!shopDeliveryBusy) {
+                        shopDeliveryBusy = true
+                        scope.launch {
+                            try {
+                                api.respondShopDeliveryInvite(auth, invite.inviteId, accept)
+                                shopDeliveryState = api.shopDeliveryState(auth)
+                                shopDeliveryError = null
+                                message = if (accept) "รับคำเชิญเป็นไรเดอร์ประจำร้านแล้ว" else "ปฏิเสธคำเชิญแล้ว"
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                message = e.message ?: "ตอบคำเชิญจากร้านค้าไม่สำเร็จ"
+                                runCatching { api.shopDeliveryState(auth) }
+                                    .onSuccess { shopDeliveryState = it }
+                            } finally {
+                                shopDeliveryBusy = false
+                            }
+                        }
+                    }
+                },
+                onOpenHome = onOpenHome
+            )
+            Spacer(Modifier.height(10.dp))
             RiderProfileSection("รูปแบบและประเภทงาน") { workSettings() }
             Spacer(Modifier.height(10.dp))
             RiderProfileSection("การรับงาน") {

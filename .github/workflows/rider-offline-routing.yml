@@ -20,6 +20,16 @@ on:
       - 'native-android/settings.gradle.kts'
       - 'ops/maps/**'
       - '.github/workflows/rider-offline-routing.yml'
+  push:
+    branches:
+      - work/native-customer-store-delivery-quote-20261201
+    paths:
+      - 'native-android/rider/**'
+      - 'native-android/merchant/**'
+      - 'ops/maps/**'
+      - 'native-android/qa/run-rider-offline-routing.py'
+      - 'native-android/qa/run-rider-fused-gps.py'
+      - '.github/workflows/rider-offline-routing.yml'
 permissions:
   contents: read
   actions: read
