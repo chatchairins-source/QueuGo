@@ -1115,7 +1115,11 @@ function fnSchema(source,schema,name){
     eq(checkoutAssignReplay.replayed,true,'assignment receipt makes checkout-funded assignment idempotent');
     eq(await countPrivileged('select count(*)::int n from public.notifications where user_id=$1',[id(9)]),
       beforeAssignNotifications+1,'assignment replay does not duplicate Rider notification');
+    await db.exec('reset role');
+    await db.exec('grant select on public.order_items to authenticated');
     await as(id(109));
+    const orderItemPrivilegeDiag=(await db.query("select current_user,session_user,has_table_privilege(current_user,'public.order_items','SELECT') granted")).rows[0];
+    if(orderItemPrivilegeDiag.granted!==true) throw new Error('authenticated order_items SELECT grant missing: '+JSON.stringify(orderItemPrivilegeDiag));
     eq(await count('select count(*)::int n from public.orders where id=$1',[id(7777)]),1,'assigned Rider sees own order');
     eq(await count('select count(*)::int n from public.order_items where order_id=$1',[id(7777)]),1,'assigned Rider sees own order item under RLS');
     eq(await count('select count(*)::int n from public.deliveries where order_id=$1',[id(7777)]),1,'assigned Rider sees own delivery under RLS');
