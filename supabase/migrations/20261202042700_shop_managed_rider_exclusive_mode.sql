@@ -28,9 +28,21 @@ begin
     where tgrelid='public.orders'::regclass
       and tgname='orders_rider_work_choice'
       and not tgisinternal
-      and tgfoid is distinct from to_regprocedure('qg_private.guard_rider_work_choice()')
+      and (
+        tgfoid is distinct from to_regprocedure('qg_private.guard_rider_work_choice()')::oid
+        or tgenabled not in ('O','A')
+      )
   ) then
-    raise exception 'Rider work-choice trigger is attached to an unexpected function';
+    raise exception 'Rider work-choice trigger is disabled or attached to an unexpected function';
+  end if;
+  if not exists (
+    select 1 from pg_trigger
+    where tgrelid='public.orders'::regclass
+      and tgname='orders_shop_rider_membership_epoch_update_guard'
+      and not tgisinternal
+      and tgenabled in ('O','A')
+  ) then
+    raise exception 'merchant membership epoch identity guard is required';
   end if;
   if md5(pg_get_functiondef('qg_private.rider_work_allows(uuid,uuid)'::regprocedure))
        <> '7d59af358d4daf1de9f72f5beee40b10' then
@@ -322,7 +334,9 @@ begin
 
     perform 1 from public.rider_profiles where id=new.rider_id for update;
 
-    if new.delivery_assignment_source='merchant' then
+    if old.rider_id is not null and old.delivery_assignment_source='merchant' then
+      raise exception 'merchant assignment fields are immutable after assignment' using errcode='42501';
+    elsif new.delivery_assignment_source='merchant' then
       if current_setting('queuego.shop_managed_delivery',true) is distinct from 'rpc' then
         raise exception 'merchant assignment requires the canonical shop assignment RPC' using errcode='42501';
       end if;
