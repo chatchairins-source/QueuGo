@@ -876,6 +876,8 @@ async function placeOrder(){
   const sameActor=()=>S.get()?.userId===u.userId&&S.get()?.authUserId===u.authUserId;
   checkoutBusy=true;
   const button=$('place-order-btn');if(button){button.disabled=true;button.textContent='กำลังยืนยันคำสั่งซื้อ...'}
+  const addressField=$('delivery-address'),addressWasDisabled=Boolean(addressField?.disabled);
+  if(addressField)addressField.disabled=true;
   let pending,result,confirmed=false;
   try{
     pending=readPendingCheckout();
@@ -911,6 +913,7 @@ async function placeOrder(){
     toast(serviceAreaError||(e.status||!readPendingCheckout()?'ยังสั่งไม่ได้ กรุณาตรวจตะกร้า ราคา และตำแหน่งแล้วลองอีกครั้ง':'ยังยืนยันผลไม่ได้ กรุณาตรวจผลคำขอเดิมอีกครั้ง ระบบจะใช้รายการเดิมเพื่อป้องกันออเดอร์ซ้ำ'));
     return;
   }finally{
+    if(addressField?.isConnected)addressField.disabled=addressWasDisabled;
     if(!confirmed){checkoutBusy=false;if(button&&sameActor()&&button.isConnected){const hasPending=Boolean(readPendingCheckout());button.disabled=hasPending?false:!window.__checkoutQuote?.();button.textContent=hasPending?'ตรวจผลคำสั่งซื้อเดิม':'ยืนยันสั่งซื้อ'}}
   }
   try{
