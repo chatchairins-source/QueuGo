@@ -122,6 +122,14 @@ assert(backendDeliveryTest.includes("20261201070000_shop_rider_capacity_read_rpc
   backendDeliveryTest.includes('central or other-shop active work blocks additional shop-managed assignments'),
   'PGlite verifies capacity values, cross-shop isolation and the central-work block');
 assert(merchant.includes('"qg_shop_delivery_settings"'), 'Native Merchant reads the saved free-delivery policy');
+assert(migration.includes("'shop_id',v_shop_id"), 'the authoritative shop settings RPC returns the server-resolved shop identity');
+const shopScopeGuardCalls = merchant.match(/assertShopScope\(auth, (?:shop\.id|shopId)\)/g) || [];
+assert(shopScopeGuardCalls.length >= 6 &&
+  merchant.includes('merchantShopDeliveryScopeMatches') &&
+  merchant.includes('settings.textOrNull("shop_id")') &&
+  merchant.includes('scopeReady = false') &&
+  merchant.includes('if (busy || !scopeReady) return'),
+  'Native Merchant fails closed when selected shop and backend RPC current-shop scope differ, including every mutation path');
 assert(merchant.includes('"qg_shop_update_delivery_settings"'), 'Native Merchant saves the persistent free-delivery policy');
 assert(merchant.includes('settingsDraftDirty') && merchant.includes('policyReady'), 'unsaved settings cannot authorize a free-delivery assignment');
 assert(merchant.includes('pendingRequestId == null'), 'free-delivery policy edits are locked while a batch receipt is pending');
