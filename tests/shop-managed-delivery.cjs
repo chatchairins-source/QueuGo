@@ -281,7 +281,12 @@ function fnSchema(source,schema,name){
       [[id(31),id(32)]]
     )).rows;
     eq(gpBefore.map(x=>x.gp_rate),[10,10],'existing orders snapshot the configured 10% GP independently');
-    eq(gpBefore.map(x=>x.gp_amount),[9.09,18.18],'GP is recorded per order, not as a deferred batch aggregate');
+    eq(gpBefore.map(x=>x.gp_amount),[10,20],'GP is 10% of each gross merchandise subtotal, not a deferred batch aggregate');
+    const ownerExampleGp=(await db.query(
+      "insert into public.orders(id,order_type,fulfillment_vertical,sales_channel,subtotal) values($1,'shopping','food','QUEUEGO_DELIVERY',150) returning gp_rate::float8 gp_rate,gp_amount::float8 gp_amount",
+      [id(9002)]
+    )).rows[0];
+    eq(ownerExampleGp,{gp_rate:10,gp_amount:15},'owner example: THB 150 merchandise subtotal produces THB 15 GP on that order');
     const posGp=(await db.query('select gp_rate::float8 gp_rate,gp_amount::float8 gp_amount from public.orders where id=$1',[id(35)])).rows[0];
     eq(posGp,{gp_rate:0,gp_amount:0},'canonical orders_set_gp keeps DINE_IN/POS GP at zero without changing storefront pricing');
 
@@ -484,7 +489,7 @@ function fnSchema(source,schema,name){
     eq(order31.merchant_delivery_funded,true,'store-funded free delivery is snapshotted');
     eq(order31.subsidy,30,'subsidy is recorded on this order only');
     eq(order31.gp_rate,10,'per-order GP rate is unchanged');
-    eq(order31.gp_amount,9.09,'per-order GP amount is unchanged');
+    eq(order31.gp_amount,10,'per-order GP is 10% of the THB 100 gross merchandise subtotal');
 
     const order32=(await db.query(
       'select delivery_fee::float8 delivery_fee,total_amount::float8 total_amount,rider_delivery_payout::float8 rider_delivery_payout,merchant_delivery_subsidy_amount::float8 subsidy,gp_amount::float8 gp_amount from public.orders where id=$1',
@@ -494,7 +499,7 @@ function fnSchema(source,schema,name){
     eq(order32.total_amount,200,'second customer total is reduced by its own fee');
     eq(order32.rider_delivery_payout,20,'second Rider payout remains per order');
     eq(order32.subsidy,20,'second subsidy is not merged into an aggregate');
-    eq(order32.gp_amount,18.18,'second GP snapshot remains independent');
+    eq(order32.gp_amount,20,'second GP is 10% of the THB 200 gross merchandise subtotal');
 
     eq((await db.query('select amount::float8 from public.payments where order_id=$1',[id(31)])).rows[0].amount,100,'only pending payment amount is repriced');
     eq((await db.query('select delivery_fee::float8 from public.deliveries where order_id=$1',[id(31)])).rows[0].delivery_fee,0,'delivery record matches customer zero-fee snapshot');
@@ -515,7 +520,7 @@ function fnSchema(source,schema,name){
     )).rows[0].result;
     eq(largeBatch.assigned_count,25,'shop can assign a 25-order batch without a 20-order business cap');
     eq(await count(
-      "select count(*)::int n from public.orders where id=any($1::uuid[]) and rider_id=$2 and delivery_assignment_source='merchant' and gp_rate=10 and gp_amount=9.09",
+      "select count(*)::int n from public.orders where id=any($1::uuid[]) and rider_id=$2 and delivery_assignment_source='merchant' and gp_rate=10 and gp_amount=10",
       [batchOrderIds,id(21)]
     ),25,'large batch preserves each order independent 10% GP snapshot');
 
