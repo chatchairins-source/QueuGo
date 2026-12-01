@@ -167,6 +167,7 @@ function fnSchema(source,schema,name){
     const deliveryRlsMigration=read('supabase/migrations/20261130172400_shop_managed_delivery_detail_rls.sql');
     const membershipEpochMigration=read('supabase/migrations/20261201005000_shop_rider_membership_epoch_rls.sql');
     const assignmentIdentityMigration=read('supabase/migrations/20261201012000_shop_rider_assignment_identity_immutable.sql');
+    const centralOfferCleanupMigration=read('supabase/migrations/20261201050000_shop_managed_assignment_clears_central_offers.sql');
     ok(migrationSource.includes('faec72ee314f12ef37a2c72005c44bc0') &&
        migrationSource.includes('cd73f6eec0a50bb8fd02fa2684ed685d') &&
        migrationSource.includes('034a0abb8a4743ae46325d1923022126'),
@@ -186,6 +187,7 @@ function fnSchema(source,schema,name){
        assignmentIdentityMigration.includes('before update of shop_id,customer_id,rider_id,delivery_assignment_source,rider_assigned_at,merchant_rider_membership_accepted_at'),
        'assignment identity migration freezes shop, customer and Rider ownership after merchant assignment');
     await db.exec(assignmentIdentityMigration);
+    await db.exec(centralOfferCleanupMigration);
 
     await db.query("insert into public.users(id,auth_user_id,name,phone,role,status) values($1,$2,'Rider Three','0810000003','rider','active')",[id(6),id(106)]);
     await db.query("insert into public.rider_profiles(id,user_id,status,rider_name) values($1,$2,'active','Rider Three')",[id(23),id(6)]);
