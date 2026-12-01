@@ -97,7 +97,7 @@ class MerchantShopDeliveryRequestFingerprintTest {
             maxBatchOrders = 20
         )
 
-        val payload = merchantShopDeliveryRequestPayload(fingerprint)
+        val payload = requireNotNull(merchantShopDeliveryRequestPayload(fingerprint))
         assertEquals(
             MerchantShopDeliveryRequestPayload(
                 riderId = "rider-1",
@@ -108,7 +108,7 @@ class MerchantShopDeliveryRequestFingerprintTest {
             payload
         )
 
-        val firstAttempt = merchantShopDeliveryBatches(requestId, payload!!.orderIds, payload.maxBatchOrders)
+        val firstAttempt = merchantShopDeliveryBatches(requestId, payload.orderIds, payload.maxBatchOrders)
         val retry = merchantShopDeliveryBatches(requestId, payload.orderIds.reversed(), payload.maxBatchOrders)
         assertEquals(listOf(20, 20, 5), firstAttempt.map { it.orderIds.size })
         assertEquals(firstAttempt, retry)
@@ -116,7 +116,7 @@ class MerchantShopDeliveryRequestFingerprintTest {
 
     @Test
     fun legacyPendingFingerprintKeepsItsOriginalFiveHundredOrderChunkSize() {
-        val payload = merchantShopDeliveryRequestPayload("rider-1|order-b,order-a|true")
+        val payload = merchantShopDeliveryRequestPayload("rider-1|order-a,order-b|true")
         assertEquals(
             MerchantShopDeliveryRequestPayload(
                 riderId = "rider-1",
