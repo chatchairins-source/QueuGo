@@ -1457,7 +1457,7 @@ V.checkout=async(_,ticket=routeVersion)=>{
   let picked=currentPos&&qgIsValidCoordinate(currentPos.lat,currentPos.lng,true)?{lat:Number(currentPos.lat),lng:Number(currentPos.lng)}:null;
   let locationVersion=0,lastAutoAddress=null,checkoutQuote=null,checkoutQuoteKey='',checkoutQuoteLoading=false,checkoutQuoteError='',quoteRevision=0,quoteRequestStarted=false,quoteRequestPromise=null;
   const currentQuoteKey=()=>{
-    if(!picked||!qgIsValidCoordinate(picked.lat,picked.lng,true))return '';
+    if(cart.shopId!==shopId||!picked||!qgIsValidCoordinate(picked.lat,picked.lng,true))return '';
     const items=cart.items.map(item=>[String(item.id),Number(item.qty)]).sort((a,b)=>a[0].localeCompare(b[0]));
     return JSON.stringify([shopId,items,Number(picked.lat),Number(picked.lng)]);
   };
@@ -1510,6 +1510,7 @@ V.checkout=async(_,ticket=routeVersion)=>{
     }
     const key=currentQuoteKey(),revision=++quoteRevision,requestActor=S.get()?.userId,requestAuthUserId=S.get()?.authUserId;
     const isCurrent=()=>revision===quoteRevision&&ticket===routeVersion&&
+      requestActor===actor&&requestAuthUserId===authUserId&&
       S.get()?.userId===requestActor&&S.get()?.authUserId===requestAuthUserId&&
       cart.shopId===shopId&&currentQuoteKey()===key;
     checkoutQuote=null;checkoutQuoteKey='';checkoutQuoteLoading=true;checkoutQuoteError='';
@@ -1541,7 +1542,8 @@ V.checkout=async(_,ticket=routeVersion)=>{
     return request;
   };
   window.__checkoutQuote=()=>{
-    if(!checkoutQuote||checkoutQuoteLoading||checkoutQuoteKey!==currentQuoteKey())return null;
+    if(S.get()?.userId!==actor||S.get()?.authUserId!==authUserId||
+       !checkoutQuote||checkoutQuoteLoading||checkoutQuoteKey!==currentQuoteKey())return null;
     return {key:checkoutQuoteKey,shopId,location:{lat:Number(picked.lat),lng:Number(picked.lng)},quote:checkoutQuote};
   };
   window.__refreshCheckoutQuote=()=>refreshCheckoutQuote();
