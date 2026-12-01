@@ -349,18 +349,9 @@ begin
   where id=v_membership.id
   returning * into v_membership;
 
-  if p_accept then
-    -- Remove only the exact central-dispatch offer notification. Invitation and
-    -- merchant-assignment notifications are intentionally preserved.
-    delete from public.notifications n
-    using public.qg_rider_offer_history h
-    where n.user_id=v_user
-      and n.reference_id=h.order_id
-      and h.rider_id=v_rider_id
-      and n.type='order'
-      and n.title='มีงานใหม่'
-      and n.message='มีออเดอร์ใหม่ใกล้คุณ กรุณาตอบรับภายใน 30 วินาที';
-  end if;
+  -- Retain stale central-offer notifications for audit/history. The
+  -- notifications_select_own policy below hides only this exact central-offer
+  -- notification from an accepted merchant Rider without deleting the row.
 
   select sp.user_id,sp.shop_name into v_shop_user,v_shop_name
   from public.shop_profiles sp where sp.id=v_membership.shop_id;
