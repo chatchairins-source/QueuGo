@@ -242,10 +242,9 @@ function fnSchema(source,schema,name){
     for(let index=0;index<batchOrderIds.length;index++){
       const orderId=batchOrderIds[index];
       await db.query(
-        "insert into public.orders(id,order_number,shop_id,customer_id,order_type,fulfillment_vertical,status,payment_status,subtotal,total_amount,delivery_fee,pickup_address,pickup_latitude,pickup_longitude,delivery_address,delivery_latitude,delivery_longitude) values($1,$2,$3,$4,'shopping','food','searching_rider','unpaid',100,110,10,'Shop One',15,103,'Batch Customer',15,103)",
+        "insert into public.orders(id,order_number,shop_id,customer_id,order_type,fulfillment_vertical,status,payment_status,sales_channel,subtotal,total_amount,delivery_fee,pickup_address,pickup_latitude,pickup_longitude,delivery_address,delivery_latitude,delivery_longitude) values($1,$2,$3,$4,'shopping','food','searching_rider','unpaid','QUEUEGO_DELIVERY',100,110,10,'Shop One',15,103,'Batch Customer',15,103)",
         [orderId,'QT-SM-BATCH-'+String(index+1).padStart(2,'0'),id(11),id(5)]
       );
-      await db.query("update public.orders set sales_channel='QUEUEGO_DELIVERY' where id=$1",[orderId]);
       await db.query("insert into public.payments(order_id,status,amount,payment_method) values($1,'pending',110,'cash')",[orderId]);
       await db.query("insert into public.deliveries(order_id,rider_id,status,delivery_fee) values($1,null,'pending',10)",[orderId]);
       await db.query("insert into public.queuego_cash_order_locks(order_id) values($1)",[orderId]);
@@ -269,7 +268,6 @@ function fnSchema(source,schema,name){
     )).rows[0];
     eq(legacyGpRescaled,{gp_rate:15,gp_amount:26.08},
       'canonical orders_set_gp preserves the historical per-order GP proportion when subtotal changes');
-    await db.query("update public.orders set sales_channel='QUEUEGO_DELIVERY' where id=$1",[id(9001)]);
     await db.query("insert into public.payments(order_id,status,amount,payment_method) values($1,'pending',130,'cash')",[id(9001)]);
     await db.query("insert into public.deliveries(order_id,rider_id,status,delivery_fee) values($1,null,'pending',30)",[id(9001)]);
     await db.query("insert into public.queuego_cash_order_locks(order_id) values($1)",[id(9001)]);
