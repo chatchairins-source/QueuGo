@@ -430,7 +430,7 @@ function fnSchema(source,schema,name){
     await db.query("insert into public.users(id,auth_user_id,name,phone,role,status) values($1,$2,'Rider Three','0810000003','rider','active')",[id(6),id(106)]);
     await db.query("insert into public.rider_profiles(id,user_id,status,rider_name) values($1,$2,'active','Rider Three')",[id(23),id(6)]);
     await db.query("insert into qg_private.rider_dispatch_preferences(rider_id,services) values($1,array['grocery'])",[id(23)]);
-    await db.query("insert into public.users(id,auth_user_id,name,phone,role,status) values($1,$2,'Rider Four','0810000004','rider','active')",[id(14),id(114)]);
+    await db.query("insert into public.users(id,auth_user_id,name,phone,role,status) values($1,$2,'Rider Four','0810000005','rider','active')",[id(14),id(114)]);
     await db.query("insert into public.rider_profiles(id,user_id,status,rider_name) values($1,$2,'active','Rider Four')",[id(25),id(14)]);
     const workPreferenceSource=read('supabase/migrations/20261023075430_rider_web_work_preferences.sql');
     ok(workPreferenceSource.includes('qg_private.rider_work_allows(r.id,j.id)') &&
