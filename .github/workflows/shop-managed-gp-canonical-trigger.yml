@@ -10,8 +10,10 @@ on:
       - 'fix/shop-managed-clear-central-offers-20261201'
       - 'fix/shop-managed-roster-capacity-20261201'
       - 'fix/queuego-delivery-fixed-ten-percent-gp-20261201'
+      - 'fix/queuego-delivery-checkout-integrated-20261201'
     paths:
       - 'tests/shop-managed-delivery.cjs'
+      - 'tests/shop-managed-legacy-retirement.cjs'
       - 'tests/food-delivery-flow-runtime.cjs'
       - 'docs/SHOP-MANAGED-DELIVERY.md'
       - '.github/workflows/shop-managed-gp-canonical-trigger.yml'
@@ -20,6 +22,7 @@ on:
       - 'supabase/migrations/20261201080000_queuego_delivery_checkout_quote_preview.sql'
       - 'supabase/migrations/20261201090000_queuego_delivery_checkout_integration.sql'
       - 'supabase/migrations/20261201103238_queuego_checkout_funded_assignment_guard.sql'
+      - 'supabase/migrations/20261201101000_shop_managed_legacy_api_retirement.sql'
 permissions:
   contents: read
 concurrency:
@@ -41,5 +44,7 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Test shop-managed delivery with canonical GP trigger
         run: node tests/shop-managed-delivery.cjs
+      - name: Retire legacy shop-delivery snapshot API without deleting audit rows
+        run: node tests/shop-managed-legacy-retirement.cjs
       - name: Test food delivery checkout with canonical GP trigger
         run: node tests/food-delivery-flow-runtime.cjs
