@@ -359,9 +359,7 @@ begin
       and tgname='orders_rider_work_choice'
       and not tgisinternal
   ) then
-    create trigger orders_rider_work_choice
-    before update of rider_id on public.orders
-    for each row execute function qg_private.guard_rider_work_choice();
+    execute 'create trigger orders_rider_work_choice before update of rider_id on public.orders for each row execute function qg_private.guard_rider_work_choice()';
   end if;
 end
 $trigger$;
