@@ -1116,7 +1116,7 @@ function fnSchema(source,schema,name){
     eq(await countPrivileged('select count(*)::int n from public.notifications where user_id=$1',[id(9)]),
       beforeAssignNotifications+1,'assignment replay does not duplicate Rider notification');
     await db.exec('reset role');
-    await db.exec('grant select on public.order_items to authenticated');
+    await db.exec('grant select on public.order_items to authenticated,service_role');
     await as(id(109));
     const orderItemPrivilegeDiag=(await db.query("select current_user,session_user,has_table_privilege(current_user,'public.order_items','SELECT') granted")).rows[0];
     if(orderItemPrivilegeDiag.granted!==true) throw new Error('authenticated order_items SELECT grant missing: '+JSON.stringify(orderItemPrivilegeDiag));
