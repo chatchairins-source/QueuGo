@@ -170,6 +170,7 @@ function fnSchema(source,schema,name){
     const membershipEpochMigration=read('supabase/migrations/20261201005000_shop_rider_membership_epoch_rls.sql');
     const assignmentIdentityMigration=read('supabase/migrations/20261201012000_shop_rider_assignment_identity_immutable.sql');
     const centralOfferCleanupMigration=read('supabase/migrations/20261201050000_shop_managed_assignment_clears_central_offers.sql');
+    const rosterCapacityMigration=read('supabase/migrations/20261201053000_shop_rider_roster_capacity.sql');
     ok(migrationSource.includes('faec72ee314f12ef37a2c72005c44bc0') &&
        migrationSource.includes('cd73f6eec0a50bb8fd02fa2684ed685d') &&
        migrationSource.includes('034a0abb8a4743ae46325d1923022126'),
@@ -190,6 +191,7 @@ function fnSchema(source,schema,name){
        'assignment identity migration freezes shop, customer and Rider ownership after merchant assignment');
     await db.exec(assignmentIdentityMigration);
     await db.exec(centralOfferCleanupMigration);
+    await db.exec(rosterCapacityMigration);
 
     await db.query("insert into public.users(id,auth_user_id,name,phone,role,status) values($1,$2,'Rider Three','0810000003','rider','active')",[id(6),id(106)]);
     await db.query("insert into public.rider_profiles(id,user_id,status,rider_name) values($1,$2,'active','Rider Three')",[id(23),id(6)]);
@@ -284,6 +286,9 @@ function fnSchema(source,schema,name){
     const shopRoster=(await db.query('select public.qg_shop_rider_memberships() result')).rows[0].result;
     eq(shopRoster.length,1,'shop roster is scoped to the current shop');
     eq(shopRoster[0].status,'pending','shop roster shows pending invitation');
+    eq(Number(shopRoster[0].active_order_count),0,'shop roster exposes this shop Rider active-order count');
+    eq(Number(shopRoster[0].max_active_orders),30,'shop roster exposes the configured Rider active-order capacity');
+    eq(Number(shopRoster[0].remaining_active_capacity),30,'shop roster exposes remaining capacity without other-shop queue details');
     eq(await count('select count(*)::int n from public.orders where id=$1',[id(31)]),0,'shop cannot see unassigned QueueGo orders before Rider acceptance');
     eq(await count('select count(*)::int n from public.order_items where order_id=$1',[id(31)]),0,'shop cannot see order items before Rider acceptance');
     eq(await count('select count(*)::int n from public.deliveries where order_id=$1',[id(31)]),0,'shop cannot see delivery details before Rider acceptance');
@@ -439,6 +444,10 @@ function fnSchema(source,schema,name){
     eq(assigned.assigned_count,2,'shop can atomically batch assign two of its own orders');
     eq(assigned.assignment_source,'merchant','assignment is marked merchant-managed');
     eq(assigned.gp_accounting,'per_order_snapshot','existing per-order GP snapshots remain authoritative');
+    const assignedRoster=(await db.query('select public.qg_shop_rider_memberships() result')).rows[0].result;
+    eq(Number(assignedRoster[0].active_order_count),2,'shop roster counts its own two active merchant assignments');
+    eq(Number(assignedRoster[0].max_active_orders),30,'shop roster keeps the configured active-order ceiling');
+    eq(Number(assignedRoster[0].remaining_active_capacity),28,'shop roster reports remaining capacity after assignment');
     eq(await countPrivileged("select count(*)::int n from public.qg_rider_order_offers where order_id=any($1::uuid[])",[[id(31),id(32)]]),0,
       'merchant assignment atomically clears outstanding central Rider offers for the assigned orders');
     eq(await countPrivileged("select count(*)::int n from public.qg_rider_order_offers where order_id=$1",[id(34)]),1,
@@ -721,6 +730,11 @@ function fnSchema(source,schema,name){
       /permission denied/,
       'anonymous assignment execution is denied'
     );
+    await rejects(
+      db.query('select public.qg_shop_rider_memberships()'),
+      /permission denied/,
+      'anonymous users cannot read merchant Rider capacity or roster data'
+    );
     // Seed the next synthetic batch as the fixture owner, never as anon.
     await db.exec('reset role');
 
@@ -756,6 +770,24 @@ function fnSchema(source,schema,name){
       [id(310),id(22),batchIds]
     )).rows[0].result;
     eq(batch.assigned_count,25,'existing Queue Rider accepts a configurable batch larger than twenty orders');
+    const batchRoster=(await db.query('select public.qg_shop_rider_memberships() result')).rows[0].result;
+    eq(batchRoster.length,1,'shop capacity roster remains limited to the current shop');
+    eq(Number(batchRoster[0].active_order_count),25,'shop roster counts all twenty-five active assignments for its own Rider');
+    eq(Number(batchRoster[0].max_active_orders),30,'shop roster reports the configured thirty-order capacity');
+    eq(Number(batchRoster[0].remaining_active_capacity),5,'shop roster reports five remaining slots after the batch');
+    await db.exec('reset role');
+    await db.query(
+      "insert into public.shop_rider_memberships(id,shop_id,rider_id,status) values($1,$2,$3,'pending')",
+      [id(903),id(11),id(22)]
+    );
+    await as(id(101));
+    const isolatedRoster=(await db.query('select public.qg_shop_rider_memberships() result')).rows[0].result;
+    const otherShopRider=isolatedRoster.find(m=>m.rider_id===id(22));
+    ok(Boolean(otherShopRider),'current shop can see only its own invitation for the existing Rider');
+    eq(Number(otherShopRider.active_order_count),0,'current shop roster does not reveal the Rider twenty-five active orders at another shop');
+    eq(Number(otherShopRider.remaining_active_capacity),30,'other-shop active work is not included in this shop capacity read model');
+    await db.exec('reset role');
+    await db.query('delete from public.shop_rider_memberships where id=$1',[id(903)]);
     await db.exec('reset role');
     const capacityIds=Array.from({length:6},(_,i)=>id(80+i));
     for(let i=0;i<capacityIds.length;i++){
