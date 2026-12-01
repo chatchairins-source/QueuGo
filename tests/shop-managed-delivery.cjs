@@ -168,6 +168,7 @@ function fnSchema(source,schema,name){
     const membershipEpochMigration=read('supabase/migrations/20261201005000_shop_rider_membership_epoch_rls.sql');
     const assignmentIdentityMigration=read('supabase/migrations/20261201012000_shop_rider_assignment_identity_immutable.sql');
     const centralOfferCleanupMigration=read('supabase/migrations/20261201050000_shop_managed_assignment_clears_central_offers.sql');
+    const riderCapacityMigration=read('supabase/migrations/20261201070000_shop_rider_capacity_read_rpc.sql');
     ok(migrationSource.includes('faec72ee314f12ef37a2c72005c44bc0') &&
        migrationSource.includes('cd73f6eec0a50bb8fd02fa2684ed685d') &&
        migrationSource.includes('034a0abb8a4743ae46325d1923022126'),
@@ -188,6 +189,7 @@ function fnSchema(source,schema,name){
        'assignment identity migration freezes shop, customer and Rider ownership after merchant assignment');
     await db.exec(assignmentIdentityMigration);
     await db.exec(centralOfferCleanupMigration);
+    await db.exec(riderCapacityMigration);
 
     await db.query("insert into public.users(id,auth_user_id,name,phone,role,status) values($1,$2,'Rider Three','0810000003','rider','active')",[id(6),id(106)]);
     await db.query("insert into public.rider_profiles(id,user_id,status,rider_name) values($1,$2,'active','Rider Three')",[id(23),id(6)]);
@@ -369,6 +371,11 @@ function fnSchema(source,schema,name){
       /active shop login required/,
       'customer cannot update a shop free-delivery policy'
     );
+    await rejects(
+      db.query('select public.qg_shop_rider_capacity($1)',[id(21)]),
+      /active shop login required/,
+      'customer cannot inspect a shop Rider capacity preview'
+    );
     await as(id(101));
     await rejects(
       db.query('update public.shop_profiles set merchant_free_delivery_enabled=false where id=$1',[id(11)]),
@@ -534,6 +541,11 @@ function fnSchema(source,schema,name){
     await as(id(101));
     const revoked=(await db.query('select public.qg_shop_revoke_rider($1) result',[id(21)])).rows[0].result;
     eq(revoked.status,'revoked','shop can revoke Rider access');
+    await rejects(
+      db.query('select public.qg_shop_rider_capacity($1)',[id(21)]),
+      /accepted shop Rider membership required/,
+      'revoked Rider capacity is no longer visible to the shop'
+    );
     await as(id(103));
     const revokedRoster=(await db.query('select public.qg_rider_shop_memberships() result')).rows[0].result;
     eq(revokedRoster[0].status,'revoked','Rider roster retains the revoked membership state');
@@ -708,6 +720,11 @@ function fnSchema(source,schema,name){
       /permission denied/,
       'anonymous assignment execution is denied'
     );
+    await rejects(
+      db.query('select public.qg_shop_rider_capacity($1)',[id(21)]),
+      /permission denied/,
+      'anonymous capacity inspection is denied'
+    );
     // Seed the next synthetic batch as the fixture owner, never as anon.
     await db.exec('reset role');
 
@@ -743,6 +760,31 @@ function fnSchema(source,schema,name){
       [id(310),id(22),batchIds]
     )).rows[0].result;
     eq(batch.assigned_count,25,'existing Queue Rider accepts a configurable batch larger than twenty orders');
+    const capacityPreview=(await db.query(
+      'select public.qg_shop_rider_capacity($1) result',[id(22)]
+    )).rows[0].result;
+    eq({
+      active_order_count:Number(capacityPreview.active_order_count),
+      max_active_orders:Number(capacityPreview.max_active_orders),
+      remaining_capacity:Number(capacityPreview.remaining_capacity),
+      has_active_other_work:capacityPreview.has_active_other_work,
+      max_batch_orders:Number(capacityPreview.max_batch_orders),
+      can_accept_more:capacityPreview.can_accept_more
+    },{
+      active_order_count:25,
+      max_active_orders:30,
+      remaining_capacity:5,
+      has_active_other_work:false,
+      max_batch_orders:30,
+      can_accept_more:true
+    },'owner-scoped capacity preview matches the authoritative active and transport limits');
+    await as(id(101));
+    await rejects(
+      db.query('select public.qg_shop_rider_capacity($1)',[id(22)]),
+      /accepted shop Rider membership required/,
+      'another shop cannot inspect a Rider capacity preview without its own accepted membership'
+    );
+    await as(id(102));
     await db.exec('reset role');
     const capacityIds=Array.from({length:6},(_,i)=>id(80+i));
     for(let i=0;i<capacityIds.length;i++){
@@ -781,6 +823,13 @@ function fnSchema(source,schema,name){
       "insert into public.deliveries(order_id,rider_id,status,delivery_fee) values($1,$2,'assigned',0)",
       [id(38),id(22)]
     );
+    await as(id(102));
+    const blockedCapacity=(await db.query(
+      'select public.qg_shop_rider_capacity($1) result',[id(22)]
+    )).rows[0].result;
+    eq(blockedCapacity.has_active_other_work,true,'central or other-shop active work blocks additional shop-managed assignments');
+    eq(Number(blockedCapacity.remaining_capacity),0,'other active work reports no assignable shop capacity');
+    eq(blockedCapacity.can_accept_more,false,'capacity preview mirrors the server other-work guard');
     await as(id(104));
     eq(await count('select count(*)::int n from public.orders'),26,'Rider RLS exposes 25 own merchant orders plus the existing central assignment');
     eq(await count('select count(*)::int n from public.deliveries where order_id=$1',[id(38)]),1,'central Rider delivery details remain visible through the parent-order policy');
