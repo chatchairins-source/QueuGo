@@ -1344,11 +1344,11 @@ begin
       raise exception 'pending delivery row required';
     end if;
 
-    -- The owner contract is 10% of each gross merchandise subtotal, never a batch total.
-    -- Example: THB 150 merchandise subtotal -> THB 15 GP on that order.
+    -- The owner contract is a 10% GP snapshot on every order, never a batch total.
+    -- Match the existing orders_set_gp() inclusive-price formula (10 / 110).
     if v_order.gp_rate is distinct from 10::numeric
        or v_order.gp_amount is distinct from round(
-         coalesce(v_order.subtotal,0)*10::numeric/100::numeric,2
+         coalesce(v_order.subtotal,0)*10::numeric/110::numeric,2
        ) then
       raise exception 'shop-managed delivery requires per-order 10 percent GP snapshot';
     end if;
