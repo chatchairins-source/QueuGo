@@ -77,6 +77,7 @@ function fnSchema(source,schema,name){
       "create index qg_rider_order_offers_rider_exp_idx on public.qg_rider_order_offers(rider_id,expires_at);",
       "alter table public.qg_rider_order_offers enable row level security;",
       "revoke all on public.qg_rider_order_offers from public,anon,authenticated;",
+      "grant select on public.qg_rider_order_offers to service_role;",
       "create table public.notifications(user_id uuid,title text,message text,type text,reference_id uuid);",
       "create table public.audit_logs(user_id uuid,action text,entity_type text,entity_id uuid,description text,metadata jsonb);",
       "create table public.qg_merchant_action_receipts(request_id uuid primary key,user_id uuid,kind text,payload jsonb,result jsonb,created_at timestamptz default now());",
