@@ -775,7 +775,7 @@ function fnSchema(source,schema,name){
       max_active_orders:30,
       remaining_capacity:5,
       has_active_other_work:false,
-      max_batch_orders:30,
+      max_batch_orders:500,
       can_accept_more:true
     },'owner-scoped capacity preview matches the authoritative active and transport limits');
     await as(id(101));
