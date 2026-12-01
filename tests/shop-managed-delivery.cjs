@@ -89,6 +89,7 @@ function fnSchema(source,schema,name){
       // Mirror the existing Production dispatch-offer table required by the new atomic cleanup trigger.
       "create table public.qg_rider_order_offers(order_id uuid primary key references public.orders(id) on delete cascade,rider_id uuid not null references public.rider_profiles(id) on delete cascade,offered_at timestamptz not null default now(),expires_at timestamptz not null,attempt integer not null default 1,constraint qg_rider_order_offers_expiry check(expires_at>offered_at));",
       "create index qg_rider_order_offers_rider_exp_idx on public.qg_rider_order_offers(rider_id,expires_at);",
+      "create table public.qg_rider_offer_history(id bigserial primary key,order_id uuid not null references public.orders(id) on delete cascade,rider_id uuid not null references public.rider_profiles(id) on delete cascade,offered_at timestamptz not null,resolved_at timestamptz not null,outcome text not null check(outcome in ('declined','expired','accepted')),attempt integer not null);",
       "alter table public.qg_rider_order_offers enable row level security;",
       "revoke all on public.qg_rider_order_offers from public,anon,authenticated;",
       "grant select on public.qg_rider_order_offers to service_role;",
@@ -197,6 +198,7 @@ function fnSchema(source,schema,name){
     const membershipEpochMigration=read('supabase/migrations/20261201005000_shop_rider_membership_epoch_rls.sql');
     const assignmentIdentityMigration=read('supabase/migrations/20261201012000_shop_rider_assignment_identity_immutable.sql');
     const centralOfferCleanupMigration=read('supabase/migrations/20261201050000_shop_managed_assignment_clears_central_offers.sql');
+    const centralOfferNotificationCleanupMigration=read('supabase/migrations/20261201110000_shop_managed_assignment_clears_stale_central_offer_notifications.sql');
     const rosterCapacityMigration=read('supabase/migrations/20261201053000_shop_rider_roster_capacity.sql');
     const fixedQueueGoGpMigration=read('supabase/migrations/20261201054500_queuego_delivery_fixed_ten_percent_gp.sql');
     const grossSubtotalGpMigration=read('supabase/migrations/20261201063553_queuego_delivery_gross_subtotal_gp.sql');
@@ -220,6 +222,13 @@ function fnSchema(source,schema,name){
        'assignment identity migration freezes shop, customer and Rider ownership after merchant assignment');
     await db.exec(assignmentIdentityMigration);
     await db.exec(centralOfferCleanupMigration);
+    ok(centralOfferNotificationCleanupMigration.includes('3de7063f8ad8a450bbe7574fdc2469f6') &&
+       centralOfferNotificationCleanupMigration.includes('b3ed195686c7d8e75920bab21441b986') &&
+       centralOfferNotificationCleanupMigration.includes('qg_rider_offer_history') &&
+       centralOfferNotificationCleanupMigration.includes('มีงานใหม่'),
+       'central-offer notification migration pins the live cleanup and dispatcher contracts');
+    const centralOfferNotificationCleanupForPglite=centralOfferNotificationCleanupMigration.replace(/do \$preflight\$[\s\S]*?\$preflight\$;/i,'');
+    await db.exec(centralOfferNotificationCleanupForPglite);
     await db.exec(rosterCapacityMigration);
     ok(fixedQueueGoGpMigration.includes('38a122f7703552847a46f47b8d525ac2') &&
        fixedQueueGoGpMigration.includes('a394bccf0b423d1840dd2b7f97616ba7') &&
@@ -627,6 +636,19 @@ function fnSchema(source,schema,name){
       "insert into public.qg_rider_order_offers(order_id,rider_id,offered_at,expires_at,attempt) values($1,$2,now(),now()+interval '30 seconds',1),($3,$4,now(),now()+interval '30 seconds',1),($5,$6,now(),now()+interval '30 seconds',1)",
       [id(31),id(22),id(32),id(22),id(34),id(22)]
     );
+    await db.query(
+      "insert into public.qg_rider_offer_history(order_id,rider_id,offered_at,resolved_at,outcome,attempt) values($1,$2,now()-interval '1 minute',now(),'expired',1),($3,$2,now()-interval '1 minute',now(),'declined',1)",
+      [id(31),id(21),id(32)]
+    );
+    await db.query(
+      "insert into public.notifications(user_id,title,message,type,reference_id) values"+
+      "($1,'มีงานใหม่','มีออเดอร์ใหม่ใกล้คุณ กรุณาตอบรับภายใน 30 วินาที','order',$2),"+
+      "($1,'มีงานใหม่','มีออเดอร์ใหม่ใกล้คุณ กรุณาตอบรับภายใน 30 วินาที','order',$3),"+
+      "($1,'มีงานใหม่','มีออเดอร์ใหม่ใกล้คุณ กรุณาตอบรับภายใน 30 วินาที','order',$4),"+
+      "($5,'มีงานใหม่','มีออเดอร์ใหม่ใกล้คุณ กรุณาตอบรับภายใน 30 วินาที','order',$2),"+
+      "($5,'มีงานใหม่','มีออเดอร์ใหม่ใกล้คุณ กรุณาตอบรับภายใน 30 วินาที','order',$3)",
+      [id(4),id(31),id(32),id(34),id(3)]
+    );
     await as(id(101));
     const assigned=(await db.query(
       'select public.qg_shop_assign_orders($1,$2,$3::uuid[],true) result',
@@ -643,6 +665,12 @@ function fnSchema(source,schema,name){
       'merchant assignment atomically clears outstanding central Rider offers for the assigned orders');
     eq(await countPrivileged("select count(*)::int n from public.qg_rider_order_offers where order_id=$1",[id(34)]),1,
       'merchant assignment leaves unrelated central Rider offers untouched');
+    eq(await countPrivileged("select count(*)::int n from public.notifications where user_id=$1 and reference_id=any($2::uuid[]) and type='order' and title='มีงานใหม่'",[id(4),[id(31),id(32)]]),0,
+      'merchant assignment removes live central-offer notifications for its assigned orders');
+    eq(await countPrivileged("select count(*)::int n from public.notifications where user_id=$1 and reference_id=any($2::uuid[]) and type='order' and title='มีงานใหม่'",[id(3),[id(31),id(32)]]),0,
+      'merchant assignment removes stale notifications for prior expired/declined central offers');
+    eq(await countPrivileged("select count(*)::int n from public.notifications where user_id=$1 and reference_id=$2 and type='order' and title='มีงานใหม่'",[id(4),id(34)]),1,
+      'merchant assignment preserves an unrelated central-offer notification');
     eq((await db.query("select current_setting('queuego.shop_managed_delivery',true) value")).rows[0].value,'','assignment RPC clears its trusted context before returning');
 
     const order31=(await db.query(
