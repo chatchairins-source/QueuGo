@@ -98,3 +98,11 @@ The isolated PGlite regression covers two active profiles for one owner with ide
 - Orders, order items, delivery details and central-offer notifications are filtered server-side under the existing RLS policies. Merchant assignment notifications and the Rider's own invitation notifications remain visible. Payments remain unavailable to the Rider.
 - Revocation blocks new merchant assignments but retains pre-revocation merchant assignments until completion. Once the membership is revoked, the existing central mode may resume; the central dispatcher still excludes a Rider with any active assigned work.
 - PGlite regression covers active central work/offer acceptance rejection, one accepted shop per Rider, central dispatch predicate exclusion, central order/item/delivery/notification denial, merchant assignment notification retention and central flow for a Rider without merchant membership.
+
+## Exclusive Rider offer-read hardening — 2026-12-02
+
+- The existing `rider_orders_offered_select` policy delegates live-offer visibility to `qg_has_live_rider_offer(uuid)`. The original helper checked only the live offer row and active Rider identity; it did not independently reject a Rider who had already accepted a merchant membership.
+- A new forward-only migration, `20261202065116_shop_managed_offer_rls_exclusive_guard.sql`, adds a fail-closed preflight against the exact existing helper and RLS-policy fingerprints, then updates the existing helper to return no central offer for any Rider profile belonging to a user with an accepted shop membership.
+- `CREATE OR REPLACE` preserves the helper owner and existing ACL: anon remains denied and authenticated retains the policy-helper execution grant. No new table, offer ledger, recruitment flow, dispatch path or financial ledger is introduced.
+- Isolated PGlite coverage seeds a late/live central offer after merchant acceptance and verifies that the helper and offered-order RLS hide it; after revocation, the same central offer path is visible again. This covers a stale/concurrent-offer defense in addition to the existing dispatch eligibility predicate.
+- The migration is a QueueGo-Testing candidate only. It has not been applied to Production. Hosted JWT E2E and exact-head CI remain required before any release promotion.
