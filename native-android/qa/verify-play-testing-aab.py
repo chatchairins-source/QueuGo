@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import shutil
 import sys
+import xml.etree.ElementTree as ET
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -22,6 +23,20 @@ def require(condition, message):
     if not condition:
         raise ValueError(message)
 
+
+
+
+def verify_manifest_metadata(xml: str, role: str, version_code: str, version_name: str) -> dict:
+    try:
+        manifest = ET.fromstring(xml)
+    except ET.ParseError as error:
+        raise ValueError("invalid Testing AAB manifest XML") from error
+    android = "{http://schemas.android.com/apk/res/android}"
+    require(manifest.tag == "manifest", "invalid Testing AAB manifest root")
+    require(manifest.get("package") == f"com.queuego.{role}", "Testing AAB applicationId mismatch")
+    require(manifest.get(android + "versionCode") == version_code, "Testing AAB versionCode mismatch")
+    require(manifest.get(android + "versionName") == version_name, "Testing AAB versionName mismatch")
+    return native.verify_bundle_runtime_manifest(xml, role)
 
 def verify(role: str, output: Path) -> None:
     require(role in ROLES, "Unknown role")
@@ -44,11 +59,8 @@ def verify(role: str, output: Path) -> None:
     cfg = native.run(java + ["dump", "config", f"--bundle={aab}"])
     require("PAGE_ALIGNMENT_16K" in cfg, "AAB 16 KB alignment required")
     pkg = f"com.queuego.{role}"
-    manifest = native.run(java + ["dump", "manifest", f"--bundle={aab}"])
-    runtime = native.verify_bundle_runtime_manifest(manifest, role)
-    for xpath, expected in (("/manifest/@package", pkg), ("/manifest/@android:versionCode", code), ("/manifest/@android:versionName", version)):
-        actual = native.run(java + ["dump", "manifest", f"--bundle={aab}", f"--xpath={xpath}"]).strip()
-        require(actual == expected, "AAB manifest identity mismatch")
+    manifest = native.run(java + ["dump", "manifest", f"--bundle={aab}", "--module=base"])
+    runtime = verify_manifest_metadata(manifest, role, code, version)
     verified = native.run(["jarsigner", "-J-Duser.language=en", "-J-Duser.country=US", "-verify", str(aab)])
     require("jar verified." in verified.lower() and "unsigned entries" not in verified.lower() and "jar is unsigned" not in verified.lower(), "AAB signature not fully verified")
     certificate = native.run(["keytool", "-J-Duser.language=en", "-J-Duser.country=US", "-printcert", "-jarfile", str(aab)])
