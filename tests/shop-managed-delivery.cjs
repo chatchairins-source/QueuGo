@@ -302,7 +302,7 @@ function fnSchema(source,schema,name){
        exclusiveModeMigration.includes('notifications_select_own') &&
        exclusiveModeMigration.includes('orders_rider_select'),
        'exclusive merchant Rider mode gates central dispatch, acceptance and RLS surfaces');
-    eq((exclusiveModeMigration.match(/qg_private.rider_work_allows\\(v_rider,p_order_id\\)/g)||[]).length,4,
+    eq((exclusiveModeMigration.match(/qg_private\.rider_work_allows\(v_rider,p_order_id\)/g)||[]).length,4,
        'all four Rider-facing SECURITY DEFINER action RPCs enforce the exclusive work predicate');
     const exclusiveModeForPglite=exclusiveModeMigration.replace(/do \$preflight\$[\s\S]*?\$preflight\$;/i,'');
     await db.exec(exclusiveModeForPglite);
@@ -871,11 +871,11 @@ function fnSchema(source,schema,name){
       'accepted merchant Rider cannot read central offer notifications');
     eq(await count("select count(*)::int n from public.notifications where reference_id=$1 and title='ร้านมอบหมายออเดอร์ให้คุณ'",[id(31)]),1,
       'merchant assignment notifications remain visible for the Rider own shop job');
-    await rejects(db.query("select public.qg_rider_mark_arrival($1,'shop',null,null)",[id(8003]),/order unavailable/,
+    await rejects(db.query("select public.qg_rider_mark_arrival($1,'shop',null,null)",[id(8003)]),/order unavailable/,
       'arrival RPC refuses a central order for a merchant-mode Rider');
-    await rejects(db.query("select public.qg_complete_with_photo($1,'evidence.jpg',null,null)",[id(8003]),/order unavailable/,
+    await rejects(db.query("select public.qg_complete_with_photo($1,'evidence.jpg',null,null)",[id(8003)]),/order unavailable/,
       'completion RPC refuses a central order for a merchant-mode Rider before proof writes');
-    await rejects(db.query("select public.qg_pickup_with_photo($1,'evidence.jpg',null,null)",[id(8003]),/order unavailable/,
+    await rejects(db.query("select public.qg_pickup_with_photo($1,'evidence.jpg',null,null)",[id(8003)]),/order unavailable/,
       'pickup RPC refuses a central order for a merchant-mode Rider before proof writes');
     await db.exec('reset role');
     const merchantWorkAllowed=(await db.query('select qg_private.rider_work_allows($1,$2) allowed',[id(21),id(31)])).rows[0].allowed;
