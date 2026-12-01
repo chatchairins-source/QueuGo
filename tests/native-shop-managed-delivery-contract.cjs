@@ -11,7 +11,7 @@ const canonicalGpSource = read('supabase/migrations/20261017113000_passenger_rid
 const fixedQueueGoGpMigration = read('supabase/migrations/20261201054500_queuego_delivery_fixed_ten_percent_gp.sql');
 const grossSubtotalGpMigration = read('supabase/migrations/20261201063553_queuego_delivery_gross_subtotal_gp.sql');
 const centralOfferCleanupMigration = read('supabase/migrations/20261201050000_shop_managed_assignment_clears_central_offers.sql');
-const riderCapacityMigration = read('supabase/migrations/20261201070000_shop_rider_capacity_read_rpc.sql');
+const riderCapacityMigration = read('supabase/migrations/20261201060530_shop_rider_capacity_read_rpc.sql');
 const currentShopSelectionMigration = read('supabase/migrations/20261201120000_shop_managed_delivery_current_shop_selection.sql');
 const backendDeliveryTest = read('tests/shop-managed-delivery.cjs');
 const foodDeliveryRuntimeTest = read('tests/food-delivery-flow-runtime.cjs');
@@ -47,7 +47,7 @@ const watchedPaths = [
   'supabase/migrations/20261201054500_queuego_delivery_fixed_ten_percent_gp.sql',
   'supabase/migrations/20261201063553_queuego_delivery_gross_subtotal_gp.sql',
   'supabase/migrations/20261201050000_shop_managed_assignment_clears_central_offers.sql',
-  'supabase/migrations/20261201070000_shop_rider_capacity_read_rpc.sql',
+  'supabase/migrations/20261201060530_shop_rider_capacity_read_rpc.sql',
   'supabase/migrations/20261201120000_shop_managed_delivery_current_shop_selection.sql',
   'tests/shop-managed-delivery.cjs',
   'tests/fixtures/rider-dispatch-schema.cjs',
@@ -130,7 +130,7 @@ assert(riderCapacityMigration.includes('create or replace function public.qg_sho
 assert(riderCapacityMigration.includes('revoke all on function public.qg_shop_rider_capacity(uuid) from public,anon,authenticated') &&
   riderCapacityMigration.includes('grant execute on function public.qg_shop_rider_capacity(uuid) to authenticated'),
   'capacity preview is authenticated-only and does not expose anonymous order workload');
-assert(backendDeliveryTest.includes("20261201070000_shop_rider_capacity_read_rpc.sql") &&
+assert(backendDeliveryTest.includes("20261201060530_shop_rider_capacity_read_rpc.sql") &&
   backendDeliveryTest.includes('owner-scoped capacity preview matches the authoritative active and transport limits') &&
   backendDeliveryTest.includes('another shop cannot inspect a Rider capacity preview') &&
   backendDeliveryTest.includes('central or other-shop active work blocks additional shop-managed assignments'),
