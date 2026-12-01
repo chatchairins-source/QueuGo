@@ -9,6 +9,7 @@ const membershipEpochMigration = read('supabase/migrations/20261201005000_shop_r
 const assignmentIdentityMigration = read('supabase/migrations/20261201012000_shop_rider_assignment_identity_immutable.sql');
 const canonicalGpSource = read('supabase/migrations/20261017113000_passenger_ride_production_enable.sql');
 const fixedQueueGoGpMigration = read('supabase/migrations/20261201054500_queuego_delivery_fixed_ten_percent_gp.sql');
+const grossSubtotalGpMigration = read('supabase/migrations/20261201062000_queuego_delivery_gross_subtotal_gp.sql');
 const centralOfferCleanupMigration = read('supabase/migrations/20261201050000_shop_managed_assignment_clears_central_offers.sql');
 const riderCapacityMigration = read('supabase/migrations/20261201070000_shop_rider_capacity_read_rpc.sql');
 const backendDeliveryTest = read('tests/shop-managed-delivery.cjs');
@@ -42,6 +43,7 @@ const watchedPaths = [
   'supabase/migrations/20261201012000_shop_rider_assignment_identity_immutable.sql',
   'supabase/migrations/20261017113000_passenger_ride_production_enable.sql',
   'supabase/migrations/20261201054500_queuego_delivery_fixed_ten_percent_gp.sql',
+  'supabase/migrations/20261201062000_queuego_delivery_gross_subtotal_gp.sql',
   'supabase/migrations/20261201050000_shop_managed_assignment_clears_central_offers.sql',
   'supabase/migrations/20261201070000_shop_rider_capacity_read_rpc.sql',
   'tests/shop-managed-delivery.cjs',
@@ -144,7 +146,9 @@ assert(legacyPayloadParser.includes('parts.size !in 3..4') &&
   legacyPayloadParser.includes('maxBatchOrders = maxBatchOrders'),
   'existing pending three-part idempotency fingerprints remain replayable at their original 500-order chunk size');
 
-assert(migration.includes('round(') && migration.includes('10::numeric/100::numeric'), 'shop assignment validates 10% of each gross merchandise subtotal');
+assert(grossSubtotalGpMigration.includes('round(') && grossSubtotalGpMigration.includes('10::numeric/100::numeric') &&
+  grossSubtotalGpMigration.includes('2e23f5c053df31907d00c29d477aead3'), 'forward-only assignment correction validates 10% of each gross merchandise subtotal');
+assert(migration.includes('10::numeric/110::numeric') && fixedQueueGoGpMigration.includes('100+v_rate'), 'already-applied migrations remain immutable; the gross-subtotal basis is a new forward migration');
 assert(canonicalGpSource.includes('CREATE OR REPLACE FUNCTION public.orders_set_gp()') &&
   canonicalGpSource.includes("new.fulfillment_vertical='ride'") &&
   canonicalGpSource.includes('public.effective_gp_rate_at') &&
@@ -157,13 +161,16 @@ assert(fixedQueueGoGpMigration.includes("new.sales_channel='QUEUEGO_DELIVERY'") 
   'new QueueGo Delivery orders receive fixed 10% per-order GP through the single canonical trigger');
 assert(backendDeliveryTest.includes("const productionGpSource=read('supabase/migrations/20261017113000_passenger_ride_production_enable.sql')") &&
   backendDeliveryTest.includes("const fixedQueueGoGpMigration=read('supabase/migrations/20261201054500_queuego_delivery_fixed_ten_percent_gp.sql')") &&
+  backendDeliveryTest.includes("const grossSubtotalGpMigration=read('supabase/migrations/20261201062000_queuego_delivery_gross_subtotal_gp.sql')") &&
+  backendDeliveryTest.includes('grossSubtotalGpForPglite') &&
   backendDeliveryTest.includes('fixed QueueGo Delivery GP keeps exactly one canonical trigger') &&
   backendDeliveryTest.includes('fixed QueueGo Delivery GP does not add a parallel trigger') &&
   backendDeliveryTest.includes('fixture disables the dynamic GP rate to prove QueueGo Delivery remains fixed at ten percent') &&
   backendDeliveryTest.includes('exactly one canonical orders_set_gp trigger owns per-order GP snapshots') &&
   backendDeliveryTest.includes('shop-managed delivery does not install a duplicate GP trigger'),
   'backend PGlite verifies the canonical GP trigger and rejects a duplicate delivery trigger');
-assert(foodDeliveryRuntimeTest.includes("20261017113000_passenger_ride_production_enable.sql") &&
+assert(foodDeliveryRuntimeTest.includes("20261201062000_queuego_delivery_gross_subtotal_gp.sql") &&
+  foodDeliveryRuntimeTest.includes("20261017113000_passenger_ride_production_enable.sql") &&
   foodDeliveryRuntimeTest.includes('orders_set_gp_trg') &&
   foodDeliveryRuntimeTest.includes('eq(placed.gp_amount,10)'),
   'ordinary checkout uses the canonical GP trigger and replays an individual 10% snapshot');
