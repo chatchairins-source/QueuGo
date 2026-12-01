@@ -13,6 +13,7 @@ const grossSubtotalGpMigration = read('supabase/migrations/20261201063553_queueg
 const centralOfferCleanupMigration = read('supabase/migrations/20261201050000_shop_managed_assignment_clears_central_offers.sql');
 const riderCapacityMigration = read('supabase/migrations/20261201060530_shop_rider_capacity_read_rpc.sql');
 const currentShopSelectionMigration = read('supabase/migrations/20261201144154_shop_managed_delivery_current_shop_selection.sql');
+const offeredOrderRlsMigration = read('supabase/migrations/20261202065116_shop_managed_offer_rls_exclusive_guard.sql');
 const backendDeliveryTest = read('tests/shop-managed-delivery.cjs');
 const foodDeliveryRuntimeTest = read('tests/food-delivery-flow-runtime.cjs');
 const merchant = read('native-android/merchant/src/main/java/com/queuego/merchant/MerchantShopDeliveryScreen.kt');
@@ -58,6 +59,7 @@ const watchedPaths = [
   'supabase/migrations/20261201104640_shop_managed_assignment_clears_stale_central_offer_notifications.sql',
   'supabase/migrations/20261201125907_shop_managed_legacy_api_retirement.sql',
   'supabase/migrations/20261201144154_shop_managed_delivery_current_shop_selection.sql',
+  'supabase/migrations/20261202065116_shop_managed_offer_rls_exclusive_guard.sql',
   'tests/shop-managed-delivery.cjs',
   'tests/fixtures/rider-dispatch-schema.cjs',
   'tests/food-delivery-flow-runtime.cjs',
@@ -99,12 +101,21 @@ assert(backendDeliveryTest.includes('currentShopSelectionMigration') &&
   backendDeliveryTest.includes('multi-profile') &&
   backendDeliveryTest.includes('newest non-archived pending profile'),
   'isolated PGlite regression covers an owner with multiple active shop profiles and all canonical shop RPCs');
+assert(offeredOrderRlsMigration.includes('create or replace function public.qg_has_live_rider_offer') &&
+  offeredOrderRlsMigration.includes('public.shop_rider_memberships') &&
+  offeredOrderRlsMigration.includes("m.status='accepted'"),
+  'the existing offered-order helper fails closed for accepted merchant Rider memberships');
+assert(backendDeliveryTest.includes('accepted merchant Rider cannot read a late central/public order through offered-order RLS') &&
+  backendDeliveryTest.includes('Rider can read a central offer again after merchant membership revocation'),
+  'PGlite verifies late-offer isolation and restores central offer visibility after revocation');
 
 const gpCurrentShopPath = "supabase/migrations/20261201144154_shop_managed_delivery_current_shop_selection.sql";
 assert.equal(shopManagedGpWorkflow.split(`      - '${gpCurrentShopPath}'`).length - 1, 1,
   'canonical GP workflow must watch the current-shop migration exactly once');
 assert(shopManagedGpWorkflow.includes("      - 'fix/queuego-clear-stale-central-offer-notifications-20261201'"),
   'canonical GP workflow must run for the current stale-central-offer successor PR base');
+assert(shopManagedGpWorkflow.includes("      - 'fix/merchant-rider-action-epoch-guard-20261202'"),
+  'canonical GP workflow must run for the exclusive Rider feature integration base');
 const shopDeliveryDocs = read('docs/SHOP-MANAGED-DELIVERY.md');
 assert(shopDeliveryDocs.includes('## Canonical current-shop resolution — 2026-12-02') &&
   shopDeliveryDocs.includes('QueueGo-Testing as ledger version `20261201144154`') &&
