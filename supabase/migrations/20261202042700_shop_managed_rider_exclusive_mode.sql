@@ -10,6 +10,28 @@ begin
      or to_regprocedure('public.qg_rider_shop_invitation_action(uuid,boolean)') is null then
     raise exception 'canonical Rider work and invitation functions are required';
   end if;
+  if to_regprocedure('qg_private.guard_rider_work_choice()') is not null
+     and pg_get_functiondef('qg_private.guard_rider_work_choice()'::regprocedure)
+       not ilike '%qg_private.rider_work_allows(new.rider_id,new.id)%' then
+    raise exception 'existing Rider assignment guard drifted; review before exclusive mode';
+  end if;
+  if (
+    select count(*) from pg_trigger
+    where tgrelid='public.orders'::regclass
+      and tgname='orders_rider_work_choice'
+      and not tgisinternal
+  ) > 1 then
+    raise exception 'duplicate Rider work-choice triggers exist';
+  end if;
+  if exists (
+    select 1 from pg_trigger
+    where tgrelid='public.orders'::regclass
+      and tgname='orders_rider_work_choice'
+      and not tgisinternal
+      and tgfoid is distinct from to_regprocedure('qg_private.guard_rider_work_choice()')
+  ) then
+    raise exception 'Rider work-choice trigger is attached to an unexpected function';
+  end if;
   if md5(pg_get_functiondef('qg_private.rider_work_allows(uuid,uuid)'::regprocedure))
        <> '7d59af358d4daf1de9f72f5beee40b10' then
     raise exception 'canonical Rider work predicate drifted; review central dispatch before exclusive mode';
@@ -281,6 +303,68 @@ $function$;
 
 revoke all on function public.qg_rider_shop_invitation_action(uuid,boolean) from public,anon;
 grant execute on function public.qg_rider_shop_invitation_action(uuid,boolean) to authenticated;
+
+-- The existing work-choice trigger must distinguish a trusted merchant RPC
+-- from central dispatch. In a BEFORE UPDATE trigger, a query of public.orders
+-- still sees OLD.delivery_assignment_source, so merchant authorization is
+-- checked against NEW and the accepted membership directly.
+create or replace function qg_private.guard_rider_work_choice()
+returns trigger
+language plpgsql
+security definer
+set search_path=''
+as $function$
+begin
+  if new.rider_id is not null and new.rider_id is distinct from old.rider_id then
+    if new.fulfillment_vertical is distinct from old.fulfillment_vertical then
+      raise exception 'service cannot change during assignment' using errcode='42501';
+    end if;
+
+    perform 1 from public.rider_profiles where id=new.rider_id for update;
+
+    if new.delivery_assignment_source='merchant' then
+      if current_setting('queuego.shop_managed_delivery',true) is distinct from 'rpc' then
+        raise exception 'merchant assignment requires the canonical shop assignment RPC' using errcode='42501';
+      end if;
+      if not exists(
+        select 1 from public.shop_rider_memberships m
+        where m.shop_id=new.shop_id
+          and m.rider_id=new.rider_id
+          and m.status='accepted'
+      ) then
+        raise exception 'accepted shop Rider membership required' using errcode='42501';
+      end if;
+    elsif not qg_private.rider_work_allows(new.rider_id,new.id) then
+      raise exception 'rider has not selected this service' using errcode='42501';
+    end if;
+
+    if new.route_bundle_id is not null
+       and not exists(
+         select 1 from qg_private.rider_dispatch_preferences
+         where rider_id=new.rider_id and bundle_enabled
+       ) then
+      raise exception 'rider has disabled bundled jobs' using errcode='42501';
+    end if;
+  end if;
+  return new;
+end
+$function$;
+revoke all on function qg_private.guard_rider_work_choice() from public,anon,authenticated;
+
+do $trigger$
+begin
+  if not exists(
+    select 1 from pg_trigger
+    where tgrelid='public.orders'::regclass
+      and tgname='orders_rider_work_choice'
+      and not tgisinternal
+  ) then
+    create trigger orders_rider_work_choice
+    before update of rider_id on public.orders
+    for each row execute function qg_private.guard_rider_work_choice();
+  end if;
+end
+$trigger$;
 
 -- Exclusive merchant mode is enforced at the order, detail and notification layers.
 -- Central Riders without an accepted merchant membership retain the original flow.
