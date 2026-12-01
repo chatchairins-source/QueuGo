@@ -144,7 +144,7 @@ assert(legacyPayloadParser.includes('parts.size !in 3..4') &&
   legacyPayloadParser.includes('maxBatchOrders = maxBatchOrders'),
   'existing pending three-part idempotency fingerprints remain replayable at their original 500-order chunk size');
 
-assert(migration.includes('round(') && migration.includes('10::numeric/110::numeric'), 'shop assignment validates the existing per-order 10% inclusive-price snapshot');
+assert(migration.includes('round(') && migration.includes('10::numeric/100::numeric'), 'shop assignment validates 10% of each gross merchandise subtotal');
 assert(canonicalGpSource.includes('CREATE OR REPLACE FUNCTION public.orders_set_gp()') &&
   canonicalGpSource.includes("new.fulfillment_vertical='ride'") &&
   canonicalGpSource.includes('public.effective_gp_rate_at') &&
@@ -165,7 +165,7 @@ assert(backendDeliveryTest.includes("const productionGpSource=read('supabase/mig
   'backend PGlite verifies the canonical GP trigger and rejects a duplicate delivery trigger');
 assert(foodDeliveryRuntimeTest.includes("20261017113000_passenger_ride_production_enable.sql") &&
   foodDeliveryRuntimeTest.includes('orders_set_gp_trg') &&
-  foodDeliveryRuntimeTest.includes('eq(placed.gp_amount,9.09)'),
+  foodDeliveryRuntimeTest.includes('eq(placed.gp_amount,10)'),
   'ordinary checkout uses the canonical GP trigger and replays an individual 10% snapshot');
 assert(centralOfferCleanupMigration.includes('delete from public.qg_rider_order_offers') &&
   centralOfferCleanupMigration.includes("new.delivery_assignment_source='merchant'") &&
@@ -198,8 +198,8 @@ assert(merchant.includes('merchantShopDeliveryBatches(requestId, orderIds, maxBa
 assert(merchant.includes('UUID.nameUUIDFromBytes'), 'each transport chunk must replay with a deterministic idempotency receipt');
 assert(merchant.includes('offset=$offset'), 'Native Merchant must paginate unassigned and assigned order reads');
 assert(!merchant.includes('selectedOrderIds.intersect(selectableIds).take(20)') && !merchant.includes('selectedOrderIds.size >= (state?.batchLimit'), 'Native Merchant must not impose a 20-order selection cap');
-assert(merchant.includes('gpAmount') && merchant.includes('subtotal * 10.0 / 110.0'), 'Merchant UI must display the existing per-order GP snapshot');
-assert(!merchant.includes('subtotal * 0.10'), 'do not recompute GP as 10% of subtotal');
+assert(merchant.includes('gpAmount') && merchant.includes('subtotal * 10.0 / 100.0'), 'Merchant UI validates 10% of the gross merchandise subtotal per order');
+assert(!merchant.includes('subtotal * 10.0 / 110.0'), 'do not apply the inclusive-price divisor to QueueGo Delivery GP');
 assert(merchant.includes('lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED)'), 'Merchant shop-delivery polling must pause when the app is backgrounded');
 assert(merchant.includes('shop.deliveryEnabled'), 'existing POS Delivery opt-in remains authoritative');
 assert(merchant.includes('paymentCanBeRepriced'), 'free delivery is limited to unsettled orders');
