@@ -70,6 +70,30 @@ class CollectorTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.collect()
 
+    def test_manifest_metadata_accepts_non_debuggable_testing_release(self):
+        xml = """<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+            package="com.queuego.customer" android:versionCode="99" android:versionName="1.2.3">
+            <uses-sdk android:targetSdkVersion="36"/>
+            <application android:debuggable="false"/>
+        </manifest>"""
+        result = gate.verify_manifest_metadata(xml, "customer", "99", "1.2.3")
+        self.assertTrue(result["aab_non_debuggable"])
+        self.assertEqual(result["aab_target_sdk"], 36)
+
+    def test_manifest_metadata_rejects_debuggable_or_wrong_identity(self):
+        base = """<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+            package="com.queuego.customer" android:versionCode="99" android:versionName="1.2.3">
+            <uses-sdk android:targetSdkVersion="36"/>
+            <application android:debuggable="true"/>
+        </manifest>"""
+        with self.assertRaises(ValueError):
+            gate.verify_manifest_metadata(base, "customer", "99", "1.2.3")
+        release = base.replace('android:debuggable="true"', 'android:debuggable="false"')
+        with self.assertRaises(ValueError):
+            gate.verify_manifest_metadata(release, "merchant", "99", "1.2.3")
+        with self.assertRaises(ValueError):
+            gate.verify_manifest_metadata(release, "customer", "98", "1.2.3")
+
 
 if __name__ == "__main__":
     unittest.main()
