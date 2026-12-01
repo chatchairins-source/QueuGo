@@ -822,6 +822,7 @@ function checkoutDeliveryQuoteFromResponse(raw,shopId,expectedSubtotal){
     customerDeliveryFee:Number(row.customer_delivery_fee),
     storeSubsidyAmount:Number(row.store_subsidy_amount),
     riderDeliveryPayout:Number(row.rider_delivery_payout),
+    totalAmount:Number(row.total_amount),
     freeDeliveryEnabled:row.free_delivery_enabled===true,
     freeDeliveryEligible:row.free_delivery_eligible===true,
     freeDeliveryApplied:row.free_delivery_applied===true,
@@ -830,7 +831,7 @@ function checkoutDeliveryQuoteFromResponse(raw,shopId,expectedSubtotal){
     maxSubsidyAmount:row.max_subsidy_amount==null?null:Number(row.max_subsidy_amount)
   };
   const money=[quote.subtotal,quote.baseDeliveryFee,quote.customerDeliveryFee,quote.storeSubsidyAmount,
-    quote.riderDeliveryPayout,quote.minimumOrderAmount];
+    quote.riderDeliveryPayout,quote.totalAmount,quote.minimumOrderAmount];
   if(!quote.shopId||money.some(value=>!Number.isFinite(value)||value<0)||
      (quote.maxSubsidyAmount!==null&&(!Number.isFinite(quote.maxSubsidyAmount)||quote.maxSubsidyAmount<0))){
     throw Error('ข้อมูลราคาและค่าจัดส่งจากระบบไม่ถูกต้อง');
@@ -839,9 +840,14 @@ function checkoutDeliveryQuoteFromResponse(raw,shopId,expectedSubtotal){
   if(quote.subtotal<=0||Math.abs(quote.subtotal-expectedSubtotal)>=0.02){
     throw Error('ราคาสินค้าเปลี่ยนแปลง กรุณากลับไปตรวจสอบตะกร้าก่อนสั่งซื้อ');
   }
-  if(quote.freeDeliveryApplied&&
-     (quote.customerDeliveryFee!==0||Math.abs(quote.storeSubsidyAmount-quote.riderDeliveryPayout)>=0.02)){
-    throw Error('เงื่อนไขเงินสนับสนุนค่าจัดส่งจากร้านค้าไม่ถูกต้อง');
+  const moneyMatches=(left,right)=>Math.abs(left-right)<0.02;
+  if(!moneyMatches(quote.totalAmount,quote.subtotal+quote.customerDeliveryFee)||
+     !moneyMatches(quote.baseDeliveryFee,quote.riderDeliveryPayout)||
+     !moneyMatches(quote.customerDeliveryFee+quote.storeSubsidyAmount,quote.baseDeliveryFee)||
+     quote.freeDeliveryApplied!==quote.freeDeliveryEligible||
+     (quote.freeDeliveryApplied&&(!quote.freeDeliveryEnabled||quote.customerDeliveryFee!==0))||
+     (!quote.freeDeliveryApplied&&quote.storeSubsidyAmount>=0.02)){
+    throw Error('ยอดรวม ค่าส่ง เงินสนับสนุน หรือเงื่อนไขส่งฟรีจากระบบไม่สอดคล้องกัน');
   }
   return quote;
 }
@@ -851,6 +857,7 @@ function checkoutDeliveryQuotesMatch(left,right){
   const sameOptionalMoney=(a,b)=>a==null||b==null?a==null&&b==null:sameMoney(a,b);
   return left.shopId===right.shopId&&
     sameMoney(left.subtotal,right.subtotal)&&
+    sameMoney(left.totalAmount,right.totalAmount)&&
     sameMoney(left.baseDeliveryFee,right.baseDeliveryFee)&&
     sameMoney(left.customerDeliveryFee,right.customerDeliveryFee)&&
     sameMoney(left.storeSubsidyAmount,right.storeSubsidyAmount)&&
