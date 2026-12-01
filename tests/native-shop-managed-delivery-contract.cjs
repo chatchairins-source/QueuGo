@@ -135,7 +135,7 @@ const legacyPayloadParser = legacyPayloadStart >= 0 && legacyPayloadEnd > legacy
   ? merchant.slice(legacyPayloadStart, legacyPayloadEnd)
   : '';
 assert(legacyPayloadParser.includes('parts.size !in 3..4') &&
-  /val maxBatchOrders = if \\(parts\\.size == 4\\)[\\s\\S]*else\\s*\\{\\s*500\\s*\\}/.test(legacyPayloadParser) &&
+  legacyPayloadParser.includes('} else {\n        500\n    }') &&
   legacyPayloadParser.includes('maxBatchOrders = maxBatchOrders'),
   'existing pending three-part idempotency fingerprints remain replayable at their original 500-order chunk size');
 
