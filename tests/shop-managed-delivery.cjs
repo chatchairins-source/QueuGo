@@ -229,6 +229,13 @@ function fnSchema(source,schema,name){
        'central-offer notification migration pins the live cleanup and dispatcher contracts');
     const centralOfferNotificationCleanupForPglite=centralOfferNotificationCleanupMigration.replace(/do \$preflight\$[\s\S]*?\$preflight\$;/i,'');
     await db.exec(centralOfferNotificationCleanupForPglite);
+    eq(await count(`select count(*)::int n from pg_trigger
+      where tgrelid='public.orders'::regclass
+        and tgname='orders_clear_central_offers_after_merchant_assignment'
+        and tgfoid='qg_private.clear_central_rider_offers_after_merchant_assignment()'::regprocedure
+        and not tgisinternal and tgenabled in ('O','A')
+        and (tgtype & 1)=1 and (tgtype & 16)=16 and (tgtype & 2)=0`),1,
+      'stale-notification cleanup remains attached to exactly one enabled AFTER UPDATE row trigger');
     await db.exec(rosterCapacityMigration);
     ok(fixedQueueGoGpMigration.includes('38a122f7703552847a46f47b8d525ac2') &&
        fixedQueueGoGpMigration.includes('a394bccf0b423d1840dd2b7f97616ba7') &&
