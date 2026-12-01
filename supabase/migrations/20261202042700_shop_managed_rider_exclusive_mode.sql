@@ -52,6 +52,16 @@ begin
        <> 'c3086ae5262d48d1cad70aba43b732b0' then
     raise exception 'canonical Rider invitation action drifted; review before adding exclusive mode';
   end if;
+  if md5(pg_get_functiondef('public.qg_complete_with_photo(uuid,text,double precision,double precision)'::regprocedure))
+       <> 'b4e855118a94b31122ff3b2d2248f922'
+     or md5(pg_get_functiondef('public.qg_pickup_with_photo(uuid,text,double precision,double precision)'::regprocedure))
+       <> '900297f80e5c7be238a12bca9bdf9bef'
+     or md5(pg_get_functiondef('public.qg_rider_mark_arrival(uuid,text,double precision,double precision)'::regprocedure))
+       <> '133db0a6e9e7e2ed827a7d2f8b60a254'
+     or md5(pg_get_functiondef('public.rider_order_action(uuid,text)'::regprocedure))
+       <> 'f9e4b083b3dda55ae56193ad84454abc' then
+    raise exception 'Rider action RPC definitions drifted; review API surface before exclusive mode';
+  end if;
   if coalesce(pg_get_functiondef(to_regprocedure('public.qg_dispatch_rider_offers()')),'')
        not ilike '%qg_private.rider_work_allows%'
      or coalesce(pg_get_functiondef(to_regprocedure('public.qg_get_my_rider_offer()')),'')
@@ -397,6 +407,435 @@ begin
   end if;
 end
 $trigger$;
+
+-- Rider-facing SECURITY DEFINER actions must enforce the same server-side mode.
+-- These guards run before idempotent status returns and before proof/arrival writes.
+CREATE OR REPLACE FUNCTION public.qg_complete_with_photo(p_order_id uuid, p_photo_path text, p_lat double precision DEFAULT NULL::double precision, p_lng double precision DEFAULT NULL::double precision)
+ RETURNS text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+  v_rider uuid;
+  v_order public.orders%rowtype;
+BEGIN
+  SELECT r.id INTO v_rider
+  FROM public.rider_profiles r
+  JOIN public.users u ON u.id=r.user_id
+  WHERE u.auth_user_id=auth.uid()
+    AND u.role='rider'
+    AND u.status='active';
+
+  IF v_rider IS NULL THEN
+    RAISE EXCEPTION 'active rider required';
+  END IF;
+
+  SELECT * INTO v_order
+  FROM public.orders
+  WHERE id=p_order_id AND rider_id=v_rider
+  FOR UPDATE;
+
+  IF FOUND AND NOT qg_private.rider_work_allows(v_rider,p_order_id) THEN
+    RAISE EXCEPTION 'order unavailable';
+  END IF;
+
+  IF FOUND AND v_order.status='completed' THEN
+    RETURN 'completed';
+  END IF;
+
+  IF NOT FOUND OR v_order.status<>'in_progress' THEN
+    RAISE EXCEPTION 'order is not ready to complete';
+  END IF;
+
+  IF p_photo_path IS NULL
+     OR p_photo_path !~ ('^'||auth.uid()::text||'/[a-zA-Z0-9_-]+[.](jpg|jpeg|png|webp)$')
+     OR NOT EXISTS(
+       SELECT 1 FROM storage.objects
+       WHERE bucket_id='qg-evidence' AND name=p_photo_path
+     )
+  THEN
+    RAISE EXCEPTION 'valid delivery photo required';
+  END IF;
+
+  IF (p_lat IS NULL)<>(p_lng IS NULL)
+     OR (p_lat IS NOT NULL AND (abs(p_lat)>90 OR abs(p_lng)>180))
+  THEN
+    RAISE EXCEPTION 'invalid GPS';
+  END IF;
+
+  INSERT INTO public.qg_delivery_proofs(
+    order_id,rider_id,gps_lat,gps_lng,photo_path,extra_photo_path,otp_verified,verified_at
+  )
+  VALUES(p_order_id,v_rider,p_lat,p_lng,p_photo_path,NULL,false,now())
+  ON CONFLICT(order_id) DO UPDATE
+    SET rider_id=excluded.rider_id,
+        gps_lat=excluded.gps_lat,
+        gps_lng=excluded.gps_lng,
+        photo_path=excluded.photo_path,
+        extra_photo_path=NULL,
+        otp_verified=false,
+        verified_at=now()
+    WHERE public.qg_delivery_proofs.rider_id=excluded.rider_id;
+
+  RETURN public.rider_order_action(p_order_id,'complete');
+END
+$function$
+
+
+CREATE OR REPLACE FUNCTION public.qg_pickup_with_photo(p_order_id uuid, p_photo_path text, p_lat double precision DEFAULT NULL::double precision, p_lng double precision DEFAULT NULL::double precision)
+ RETURNS text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+  v_rider uuid;
+  v_order public.orders%rowtype;
+  v_status text;
+BEGIN
+  SELECT r.id INTO v_rider
+  FROM public.rider_profiles r
+  JOIN public.users u ON u.id=r.user_id
+  WHERE u.auth_user_id=auth.uid()
+    AND u.role='rider'
+    AND u.status='active';
+
+  IF v_rider IS NULL THEN
+    RAISE EXCEPTION 'active rider required';
+  END IF;
+
+  SELECT * INTO v_order
+  FROM public.orders
+  WHERE id=p_order_id AND rider_id=v_rider
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'order unavailable';
+  END IF;
+  IF NOT qg_private.rider_work_allows(v_rider,p_order_id) THEN
+    RAISE EXCEPTION 'order unavailable';
+  END IF;
+
+  IF v_order.status IN ('picked_up','in_progress') THEN
+    RETURN v_order.status;
+  END IF;
+
+  IF v_order.status<>'ready' THEN
+    RAISE EXCEPTION 'order is not ready for pickup';
+  END IF;
+
+  IF p_photo_path IS NULL
+     OR p_photo_path !~ ('^'||auth.uid()::text||'/[a-zA-Z0-9_-]+[.](jpg|jpeg|png|webp)$')
+     OR NOT EXISTS(
+       SELECT 1 FROM storage.objects
+       WHERE bucket_id='qg-evidence' AND name=p_photo_path
+     )
+  THEN
+    RAISE EXCEPTION 'valid pickup photo required';
+  END IF;
+
+  IF (p_lat IS NULL)<>(p_lng IS NULL)
+     OR (p_lat IS NOT NULL AND (abs(p_lat)>90 OR abs(p_lng)>180))
+  THEN
+    RAISE EXCEPTION 'invalid GPS';
+  END IF;
+
+  INSERT INTO public.qg_pickup_proofs(order_id,rider_id,gps_lat,gps_lng,photo_path)
+  VALUES(p_order_id,v_rider,p_lat,p_lng,p_photo_path)
+  ON CONFLICT(order_id) DO UPDATE
+    SET rider_id=excluded.rider_id,
+        gps_lat=excluded.gps_lat,
+        gps_lng=excluded.gps_lng,
+        photo_path=excluded.photo_path,
+        created_at=now()
+    WHERE public.qg_pickup_proofs.rider_id=excluded.rider_id;
+
+  v_status:=public.rider_order_action(p_order_id,'pickup_cash');
+  IF v_status='picked_up' THEN
+    v_status:=public.rider_order_action(p_order_id,'deliver');
+  END IF;
+
+  RETURN v_status;
+END
+$function$
+
+
+CREATE OR REPLACE FUNCTION public.qg_rider_mark_arrival(p_order_id uuid, p_target text, p_lat double precision DEFAULT NULL::double precision, p_lng double precision DEFAULT NULL::double precision)
+ RETURNS text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_rider uuid;
+  v_user uuid;
+  v_order public.orders%rowtype;
+  v_target text := lower(trim(coalesce(p_target,'')));
+  v_first boolean := false;
+begin
+  select r.id,r.user_id into v_rider,v_user
+  from public.rider_profiles r
+  join public.users u on u.id=r.user_id
+  where u.auth_user_id=(select auth.uid())
+    and u.role='rider'
+    and u.status='active';
+
+  if v_rider is null then
+    raise exception 'active rider login required';
+  end if;
+
+  select * into v_order
+  from public.orders
+  where id=p_order_id and rider_id=v_rider
+  for update;
+
+  if not found then
+    raise exception 'order unavailable';
+  end if;
+  if not qg_private.rider_work_allows(v_rider,p_order_id) then
+    raise exception 'order unavailable';
+  end if;
+
+  if (p_lat is null) <> (p_lng is null)
+     or (p_lat is not null and (abs(p_lat)>90 or abs(p_lng)>180))
+  then
+    raise exception 'invalid GPS';
+  end if;
+
+  if v_target='shop' then
+    if v_order.status not in ('rider_assigned','assigned','preparing','ready') then
+      raise exception 'order is not at pickup stage';
+    end if;
+
+    v_first := v_order.rider_arrived_shop_at is null;
+    if v_first then
+      perform set_config('queuego.v22_transition','rpc',true);
+      update public.orders
+      set rider_arrived_shop_at=now(), updated_at=now()
+      where id=p_order_id;
+
+      insert into public.audit_logs(user_id,action,entity_type,entity_id,description,metadata)
+      values(
+        v_user,'rider_arrived_shop','order',p_order_id,'rider marked arrival at pickup',
+        jsonb_build_object(
+          'rider_id',v_rider,'shop_id',v_order.shop_id,'customer_id',v_order.customer_id,
+          'order_status',v_order.status,'gps_lat',p_lat,'gps_lng',p_lng
+        )
+      );
+
+      insert into public.notifications(user_id,title,message,type,reference_id)
+      select sp.user_id,'ไรเดอร์ถึงร้านแล้ว',
+             'ไรเดอร์มาถึงร้านเพื่อรับออเดอร์ '||coalesce(v_order.order_number,p_order_id::text),
+             'order',p_order_id
+      from public.shop_profiles sp
+      where sp.id=v_order.shop_id;
+    end if;
+    return 'shop';
+  end if;
+
+  if v_target='customer' then
+    if v_order.status<>'in_progress' then
+      raise exception 'order is not at delivery stage';
+    end if;
+
+    v_first := v_order.rider_arrived_customer_at is null;
+    if v_first then
+      perform set_config('queuego.v22_transition','rpc',true);
+      update public.orders
+      set rider_arrived_customer_at=now(), updated_at=now()
+      where id=p_order_id;
+
+      insert into public.audit_logs(user_id,action,entity_type,entity_id,description,metadata)
+      values(
+        v_user,'rider_arrived_customer','order',p_order_id,'rider marked arrival at delivery point',
+        jsonb_build_object(
+          'rider_id',v_rider,'shop_id',v_order.shop_id,'customer_id',v_order.customer_id,
+          'order_status',v_order.status,'gps_lat',p_lat,'gps_lng',p_lng
+        )
+      );
+
+      if v_order.customer_id is not null then
+        insert into public.notifications(user_id,title,message,type,reference_id)
+        values(
+          v_order.customer_id,'Rider ถึงจุดส่งแล้ว',
+          'Rider มาถึงจุดส่งของออเดอร์ '||coalesce(v_order.order_number,p_order_id::text),
+          'order',p_order_id
+        );
+      end if;
+    end if;
+    return 'customer';
+  end if;
+
+  raise exception 'unsupported arrival target';
+end
+$function$
+
+
+CREATE OR REPLACE FUNCTION public.rider_order_action(p_order_id uuid, p_action text)
+ RETURNS text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+  v_rider uuid;
+  v_user uuid;
+  v_order public.orders%rowtype;
+  v_next text;
+  v_clean_note text;
+  v_action text:=lower(trim(coalesce(p_action,'')));
+BEGIN
+  SELECT r.id,r.user_id INTO v_rider,v_user
+  FROM public.rider_profiles r
+  JOIN public.users u ON u.id=r.user_id
+  WHERE u.auth_user_id=auth.uid()
+    AND u.role='rider'
+    AND u.status='active';
+
+  IF v_rider IS NULL THEN RAISE EXCEPTION 'active rider login required'; END IF;
+
+  SELECT * INTO v_order
+  FROM public.orders
+  WHERE id=p_order_id AND rider_id=v_rider
+  FOR UPDATE;
+
+  IF NOT FOUND THEN RAISE EXCEPTION 'order unavailable'; END IF;
+  IF NOT qg_private.rider_work_allows(v_rider,p_order_id) THEN RAISE EXCEPTION 'order unavailable'; END IF;
+
+  IF v_action='arrive_shop' THEN
+    IF v_order.rider_arrived_shop_at IS NOT NULL THEN RETURN v_order.status; END IF;
+    IF v_order.status NOT IN ('rider_assigned','assigned','preparing','ready') THEN
+      RAISE EXCEPTION 'order is not at pickup stage';
+    END IF;
+
+    PERFORM set_config('queuego.v22_transition','rpc',true);
+    UPDATE public.orders
+    SET rider_arrived_shop_at=now(),updated_at=now()
+    WHERE id=p_order_id;
+
+    INSERT INTO public.audit_logs(user_id,action,entity_type,entity_id,description,metadata)
+    VALUES(v_user,'rider_arrived_shop','order',p_order_id,'rider arrived at pickup',
+      jsonb_build_object('rider_id',v_rider,'shop_id',v_order.shop_id,'customer_id',v_order.customer_id,'order_status',v_order.status));
+
+    INSERT INTO public.notifications(user_id,title,message,type,reference_id)
+    SELECT sp.user_id,'ไรเดอร์ถึงร้านแล้ว','ไรเดอร์มาถึงร้านเพื่อรับออเดอร์ '||coalesce(v_order.order_number,p_order_id::text),'order',p_order_id
+    FROM public.shop_profiles sp
+    WHERE sp.id=v_order.shop_id;
+
+    RETURN v_order.status;
+  END IF;
+
+  -- Old cached clients may still send "arrive"; collapse it into the real completion action.
+  IF v_action='arrive' THEN v_action:='complete'; END IF;
+
+  IF v_order.status='completed' THEN RETURN 'completed'; END IF;
+
+  -- Repeat-safe responses for retried one-tap actions.
+  IF v_action='pickup_cash' AND v_order.status IN ('picked_up','in_progress') THEN
+    RETURN v_order.status;
+  ELSIF v_action='deliver' AND v_order.status='in_progress' THEN
+    RETURN 'in_progress';
+  END IF;
+
+  IF v_action='pickup_cash' AND v_order.status='ready' THEN
+  IF NOT EXISTS (SELECT 1 FROM public.qg_pickup_proofs p JOIN storage.objects s ON s.bucket_id='qg-evidence' AND s.name=p.photo_path WHERE p.order_id=p_order_id AND p.rider_id=v_rider) THEN
+    RAISE EXCEPTION 'verified pickup photo required';
+  END IF;
+    v_next:='picked_up';
+
+    INSERT INTO public.rider_cash_advances(order_id,rider_id,shop_id,amount)
+    VALUES(p_order_id,v_rider,v_order.shop_id,v_order.subtotal)
+    ON CONFLICT (order_id) DO NOTHING;
+
+    INSERT INTO public.merchant_cash_receipts(order_id,shop_id,amount,confirmed_by)
+    VALUES(p_order_id,v_order.shop_id,v_order.subtotal,v_user)
+    ON CONFLICT (order_id) DO NOTHING;
+
+    UPDATE public.deliveries
+    SET status='picked_up',picked_up_at=coalesce(picked_up_at,now()),updated_at=now()
+    WHERE order_id=p_order_id;
+
+  ELSIF v_action='deliver' AND v_order.status='picked_up' THEN
+    IF NOT EXISTS(SELECT 1 FROM public.rider_cash_advances WHERE order_id=p_order_id) THEN
+      RAISE EXCEPTION 'cash advance not recorded';
+    END IF;
+    v_next:='in_progress';
+
+  ELSIF v_action='complete' AND v_order.status='in_progress' THEN
+  IF NOT EXISTS (SELECT 1 FROM public.qg_delivery_proofs p JOIN storage.objects s ON s.bucket_id='qg-evidence' AND s.name=p.photo_path WHERE p.order_id=p_order_id AND p.rider_id=v_rider) THEN
+    RAISE EXCEPTION 'verified delivery photo required';
+  END IF;
+    IF NOT EXISTS(SELECT 1 FROM public.rider_cash_advances WHERE order_id=p_order_id) THEN
+      RAISE EXCEPTION 'cash advance not recorded';
+    END IF;
+    v_next:='completed';
+
+    UPDATE public.deliveries
+    SET status='delivered',delivered_at=coalesce(delivered_at,now()),updated_at=now()
+    WHERE order_id=p_order_id;
+  ELSE
+    RAISE EXCEPTION 'order status changed; refresh';
+  END IF;
+
+  v_clean_note:=regexp_replace(
+    coalesce(v_order.note,''),
+    E'^(__QT_ORDER_STATUS__=[^\\n]*\\n?)+',
+    '',
+    'g'
+  );
+
+  PERFORM set_config('queuego.v22_transition','rpc',true);
+
+  UPDATE public.orders
+  SET status=v_next,
+      note='__QT_ORDER_STATUS__='||v_next||E'\n'||v_clean_note,
+      updated_at=now(),
+      picked_up_at=CASE WHEN v_next='picked_up' THEN coalesce(picked_up_at,now()) ELSE picked_up_at END,
+      delivering_at=CASE WHEN v_next='in_progress' THEN coalesce(delivering_at,now()) ELSE delivering_at END,
+      completed_at=CASE WHEN v_next='completed' THEN coalesce(completed_at,now()) ELSE completed_at END
+  WHERE id=p_order_id;
+
+  IF v_next='completed' THEN
+    UPDATE public.payments
+    SET status='paid',paid_at=coalesce(paid_at,now()),updated_at=now()
+    WHERE order_id=p_order_id
+      AND payment_method='cash'
+      AND status='pending';
+  END IF;
+
+  INSERT INTO public.audit_logs(user_id,action,entity_type,entity_id,description,metadata)
+  VALUES(v_user,'rider_order_action','order',p_order_id,v_action,
+    jsonb_build_object(
+      'from',v_order.status,
+      'to',v_next,
+      'cash_paid_to_shop',v_action='pickup_cash',
+      'cash_collected',v_next='completed',
+      'source','order_action',
+      'customer_id',v_order.customer_id,
+      'shop_id',v_order.shop_id,
+      'rider_id',v_rider
+    ));
+
+  IF v_order.customer_id IS NOT NULL THEN
+    INSERT INTO public.notifications(user_id,title,message,type,reference_id)
+    VALUES(
+      v_order.customer_id,
+      'อัปเดตออเดอร์',
+      CASE v_action
+        WHEN 'pickup_cash' THEN 'ไรเดอร์ชำระเงินสดให้ร้านและรับสินค้าแล้ว'
+        WHEN 'deliver' THEN 'ไรเดอร์กำลังนำสินค้าไปส่ง'
+        ELSE 'จัดส่งสำเร็จ'
+      END,
+      'order',
+      p_order_id
+    );
+  END IF;
+
+  RETURN v_next;
+END
+$function$
+
 
 -- Exclusive merchant mode is enforced at the order, detail and notification layers.
 -- Central Riders without an accepted merchant membership retain the original flow.
