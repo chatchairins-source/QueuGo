@@ -8,6 +8,8 @@ on:
       - work/native-customer-store-delivery-quote-20261201
       - work/native-merchant-customer-checkout-integration-20261201
     paths:
+      - 'native-android/customer/**'
+      - 'tests/native-three-app-stability.cjs'
       - 'native-android/merchant/**'
       - 'native-android/rider/**'
       - 'supabase/migrations/20261130112200_shop_managed_delivery_memberships.sql'
@@ -34,6 +36,8 @@ on:
       - fix/queuego-delivery-checkout-integrated-20261201
       - work-native-shop-managed-delivery-fixed-gp-stack-20261201
     paths:
+      - 'native-android/customer/**'
+      - 'tests/native-three-app-stability.cjs'
       - 'native-android/merchant/**'
       - 'native-android/rider/**'
       - 'supabase/migrations/20261130112200_shop_managed_delivery_memberships.sql'
