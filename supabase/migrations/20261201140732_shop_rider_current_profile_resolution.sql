@@ -294,6 +294,8 @@ declare
   v_rider_payout numeric;
   v_new_total numeric;
   v_subsidy numeric;
+  v_store_funded boolean:=false;
+  v_funded_count integer:=0;
   v_note text;
   v_batch_limit integer;
   v_active_limit integer;
@@ -445,11 +447,20 @@ begin
     v_rider_payout:=v_order.rider_delivery_payout;
     v_subsidy:=0;
     v_new_total:=coalesce(v_order.total_amount,0);
+    v_store_funded:=coalesce(v_order.merchant_delivery_funded,false);
 
-    if p_store_funded_free_delivery then
-      if v_order.merchant_delivery_funded then
-        raise exception 'store-funded free delivery is already recorded';
+    if v_store_funded then
+      if coalesce(v_order.delivery_fee,0)<>0
+         or coalesce(v_order.rider_delivery_payout,0)<=0
+         or v_order.merchant_delivery_subsidy_amount is distinct from v_order.rider_delivery_payout
+         or coalesce(v_order.total_amount,0) is distinct from coalesce(v_order.subtotal,0) then
+        raise exception 'pre-funded delivery snapshot is invalid';
       end if;
+      v_rider_payout:=v_order.rider_delivery_payout;
+      v_subsidy:=v_order.merchant_delivery_subsidy_amount;
+      v_new_fee:=0;
+      v_new_total:=coalesce(v_order.total_amount,0);
+    elsif p_store_funded_free_delivery then
       if lower(coalesce(v_order.payment_status,'')) not in
          ('','unpaid','pending','created','awaiting_payment') then
         raise exception 'free delivery must be applied before payment is settled';
@@ -461,12 +472,15 @@ begin
       ) then
         raise exception 'free delivery requires a pending payment row';
       end if;
-
       v_rider_payout:=greatest(coalesce(v_order.rider_delivery_payout,v_original_fee),0);
       v_subsidy:=v_rider_payout;
       v_new_fee:=0;
       v_new_total:=greatest(v_new_total-v_original_fee,0);
+      v_store_funded:=true;
+    else
+      v_store_funded:=false;
     end if;
+    if v_store_funded then v_funded_count:=v_funded_count+1; end if;
 
     v_note:='__QT_ORDER_STATUS__=rider_assigned'||E'\n'||
       regexp_replace(
@@ -482,16 +496,16 @@ begin
         delivery_assignment_source='merchant',
         rider_assigned_at=now(),
         merchant_accepted_at=coalesce(merchant_accepted_at,now()),
-        rider_delivery_payout=case when p_store_funded_free_delivery then v_rider_payout else rider_delivery_payout end,
+        rider_delivery_payout=case when v_store_funded then v_rider_payout else rider_delivery_payout end,
         delivery_fee=v_new_fee,
         total_amount=v_new_total,
-        merchant_delivery_funded=p_store_funded_free_delivery,
+        merchant_delivery_funded=v_store_funded,
         merchant_delivery_subsidy_amount=v_subsidy,
         note=v_note,
         updated_at=now()
     where id=v_order.id;
 
-    if p_store_funded_free_delivery then
+    if p_store_funded_free_delivery and not coalesce(v_order.merchant_delivery_funded,false) then
       update public.payments
       set amount=v_new_total,updated_at=now()
       where order_id=v_order.id
@@ -518,9 +532,9 @@ begin
         'shop_id',v_shop_id,
         'rider_id',p_rider_id,
         'assignment_source','merchant',
-        'store_funded_free_delivery',p_store_funded_free_delivery,
+        'store_funded_free_delivery',v_store_funded,
         'customer_delivery_fee',v_new_fee,
-        'rider_delivery_payout',case when p_store_funded_free_delivery then v_rider_payout else coalesce(v_order.rider_delivery_payout,v_order.delivery_fee) end,
+        'rider_delivery_payout',case when v_store_funded then v_rider_payout else coalesce(v_order.rider_delivery_payout,v_order.delivery_fee) end,
         'merchant_delivery_subsidy_amount',v_subsidy,
         'gp_rate',v_order.gp_rate,
         'gp_amount',v_order.gp_amount
@@ -554,7 +568,9 @@ begin
     'order_ids',to_jsonb(v_order_ids),
     'assigned_count',v_seen,
     'assignment_source','merchant',
-    'store_funded_free_delivery',p_store_funded_free_delivery,
+    'store_funded_free_delivery',v_funded_count=v_seen,
+    'store_funded_order_count',v_funded_count,
+    'store_funded_free_delivery_requested',p_store_funded_free_delivery,
     'gp_accounting','per_order_snapshot',
     'replayed',false
   );
