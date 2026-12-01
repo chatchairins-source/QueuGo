@@ -132,6 +132,12 @@ begin
 end
 $preflight$;
 
+-- A Rider may have only one accepted merchant shop at a time. Pending and
+-- revoked invitations remain unrestricted and can be used to switch shops.
+create unique index if not exists shop_rider_memberships_one_accepted_per_rider
+  on public.shop_rider_memberships(rider_id)
+  where status='accepted';
+
 -- This predicate is already used by central dispatch, targeted offer reads,
 -- delivery-pool reads, route-bundle candidates and the Rider assignment guard.
 -- A merchant assignment is allowed only for the matching accepted shop.
