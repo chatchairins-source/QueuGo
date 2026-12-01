@@ -79,8 +79,11 @@ ok(
   !customerApp.includes('LaunchedEffect(cart) { cartStore.save(cart) }'),
   'Customer local cart/location restore, guest merge and cart persistence must stay off Main'
 );
-const customerCreate = customerApp.match(/create = \{([\\s\\S]*?)\\n\\s*\\},\\s*\\n\\s*send = \{/);
-const customerCreateBody = customerCreate?.[1] ?? '';
+const customerCreateStart = customerApp.indexOf('create = {');
+const customerCreateEnd = customerApp.indexOf('send = {', customerCreateStart);
+const customerCreateBody = customerCreateStart >= 0 && customerCreateEnd > customerCreateStart
+  ? customerApp.slice(customerCreateStart, customerCreateEnd)
+  : '';
 const quoteIoStart = customerCreateBody.indexOf('val freshQuote = withContext(Dispatchers.IO) {');
 const quoteCall = customerCreateBody.indexOf('api.quoteCashOrder(', quoteIoStart);
 const journalIoStart = customerCreateBody.indexOf('withContext(Dispatchers.IO) {', quoteCall);
