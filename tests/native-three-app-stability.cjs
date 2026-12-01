@@ -80,12 +80,18 @@ ok(
   'Customer local cart/location restore, guest merge and cart persistence must stay off Main'
 );
 const customerCreate = customerApp.match(/create = \{([\\s\\S]*?)\\n\\s*\\},\\s*\\n\\s*send = \{/);
+const customerCreateBody = customerCreate?.[1] ?? '';
+const quoteIoStart = customerCreateBody.indexOf('val freshQuote = withContext(Dispatchers.IO) {');
+const quoteCall = customerCreateBody.indexOf('api.quoteCashOrder(', quoteIoStart);
+const journalIoStart = customerCreateBody.indexOf('withContext(Dispatchers.IO) {', quoteCall);
+const journalCall = customerCreateBody.indexOf('cartStore.pending(', journalIoStart);
+const checkoutBodyCall = customerCreateBody.indexOf('api.checkoutBody(', journalCall);
 ok(
   customerApp.includes('pendingCheckoutRecord = withContext(Dispatchers.IO)') &&
   customerApp.includes('withContext(Dispatchers.IO) { cartStore.save(submittedCart) }') &&
-  customerCreate &&
-  /val freshQuote = withContext\\(Dispatchers\\.IO\\)\\s*\\{\\s*api\\.quoteCashOrder\\(/.test(customerCreate[1]) &&
-  /withContext\\(Dispatchers\\.IO\\)\\s*\\{\\s*cartStore\\.pending\\(\\s*api\\.checkoutBody\\(/.test(customerCreate[1]) &&
+  quoteIoStart >= 0 && quoteCall > quoteIoStart &&
+  journalIoStart > quoteCall && journalCall > journalIoStart &&
+  checkoutBodyCall > journalCall &&
   !customerApp.includes('mutableStateOf(runCatching { checkoutJournal.read() }.getOrNull())'),
   'Customer checkout quote refresh, JSON snapshot creation and journal persistence must stay off Main'
 );
