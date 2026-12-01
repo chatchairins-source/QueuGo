@@ -1,11 +1,12 @@
 name: QueueGo Internal App Sharing AAB Candidates
 
-# Debug AABs for Internal App Sharing only. Never claim certified Play releases.
+# Debug AABs for isolated QueueGo-Testing Internal App Sharing only. Never claim certified Play releases.
 on:
   workflow_dispatch:
   push:
     branches:
       - work-native-reconcile-main-20261114
+      - work/play-testing-merchant-managed-20261202
     paths:
       - '.github/workflows/internal-app-sharing-aabs.yml'
       - 'native-android/**'
@@ -21,7 +22,7 @@ concurrency:
 
 jobs:
   build-internal-sharing-aab:
-    if: github.ref == 'refs/heads/work-native-reconcile-main-20261114'
+    if: github.ref == 'refs/heads/work-native-reconcile-main-20261114' || github.ref == 'refs/heads/work/play-testing-merchant-managed-20261202'
     strategy:
       fail-fast: false
       matrix:
@@ -30,7 +31,9 @@ jobs:
     timeout-minutes: 120
     env:
       QG_ROLE: ${{ matrix.role }}
-      QG_FIREBASE_CONFIG_B64: ${{ secrets.QG_FIREBASE_GOOGLE_SERVICES_JSON_B64 }}
+      QG_DEBUG_BACKEND_URL: https://ddauuodnxnclabevwmgu.supabase.co
+      QG_DEBUG_BACKEND_PUBLISHABLE_KEY: ${{ secrets.QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY }}
+      QG_FIREBASE_CONFIG_B64: ${{ secrets.QG_PLAY_TESTING_FIREBASE_GOOGLE_SERVICES_JSON_B64 }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -40,9 +43,13 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$GITHUB_REF" = 'refs/heads/work-native-reconcile-main-20261114'
+          case "$GITHUB_REF" in
+            refs/heads/work-native-reconcile-main-20261114|refs/heads/work/play-testing-merchant-managed-20261202) ;;
+            *) echo "::error::Untrusted Internal App Sharing source"; exit 1 ;;
+          esac
+          test "$QG_DEBUG_BACKEND_URL" = 'https://ddauuodnxnclabevwmgu.supabase.co'
           case "$QG_ROLE" in customer|merchant|rider) ;; *) exit 1 ;; esac
-          echo "::notice::Internal App Sharing candidate only, NOT a certified Play release"
+          echo "::notice::QueueGo-Testing Debug AAB candidate only, NOT a certified Play release"
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
@@ -56,7 +63,7 @@ jobs:
           set -euo pipefail
           { yes || true; } | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
             "platforms;android-36" "build-tools;36.0.0" >/dev/null
-      - name: Validate exact three-role Firebase clients without exposing secrets
+      - name: Validate dedicated Testing backend and Firebase clients without exposing secrets
         shell: bash
         run: |
           set -euo pipefail
@@ -64,9 +71,14 @@ jobs:
           python3 - <<'PY'
           import base64, json, os
           from pathlib import Path
+          key = os.environ.get("QG_DEBUG_BACKEND_PUBLISHABLE_KEY", "")
+          if not key.startswith("sb_publishable_") or any(ch.isspace() for ch in key):
+              raise SystemExit("::error::Missing dedicated Testing publishable key")
+          if key == "sb_publishable_Vn2Il4jp-iBtzNsGRNY8Lg_Tpvk2Vre":
+              raise SystemExit("::error::Production key is forbidden in Testing AABs")
           raw = os.environ.get("QG_FIREBASE_CONFIG_B64", "")
           if not raw:
-              raise SystemExit("::error::Missing QG_FIREBASE_GOOGLE_SERVICES_JSON_B64")
+              raise SystemExit("::error::Missing QG_PLAY_TESTING_FIREBASE_GOOGLE_SERVICES_JSON_B64")
           cfg = base64.b64decode(raw, validate=True)
           data = json.loads(cfg)
           clients = data.get("client") or []
@@ -79,7 +91,7 @@ jobs:
           dest = Path("native-android") / os.environ["QG_ROLE"] / "google-services.json"
           dest.write_bytes(cfg)
           dest.chmod(0o600)
-          print("One validated Firebase client per role; no secret contents logged")
+          print("Dedicated Testing backend and Firebase clients validated; no secret contents logged")
           PY
       - name: Recover exactly source-tested Rider offline assets
         if: matrix.role == 'rider'
@@ -112,6 +124,10 @@ jobs:
           aab="native-android/$QG_ROLE/build/outputs/bundle/debug/$QG_ROLE-debug.aab"
           test -s "$aab"
           java -jar "$tool" validate --bundle="$aab"
+          package="$(java -jar "$tool" dump manifest --bundle="$aab" --xpath='/manifest/@package')"
+          debuggable="$(java -jar "$tool" dump manifest --bundle="$aab" --xpath='/manifest/@android:debuggable')"
+          test "$package" = "com.queuego.$QG_ROLE"
+          test "$debuggable" = "true"
           python3 - "$aab" "$QG_ROLE" "$GITHUB_SHA" <<'PY'
           import hashlib, json, sys, zipfile
           from pathlib import Path
@@ -124,16 +140,20 @@ jobs:
               sha = hashlib.file_digest(stream, "sha256").hexdigest()
           output = Path("internal-sharing-aab")
           output.mkdir(exist_ok=True)
-          name = f"QueueGo-{role}-InternalSharing-{source[:8]}.aab"
+          name = f"QueueGo-{role}-Testing-InternalSharing-{source[:8]}.aab"
           target = output / name
           aab.replace(target)
           (output / "SHA256SUMS.txt").write_text(f"{sha}  {name}\n")
           (output / "SOURCE.json").write_text(json.dumps({
               "role": role, "source_sha": source, "sha256": sha,
               "distribution": "Google Play Internal App Sharing ONLY",
+              "backend_scope": "QueueGo-Testing",
+              "backend_url": "https://ddauuodnxnclabevwmgu.supabase.co",
+              "firebase_scope": "dedicated-testing",
+              "debug_signing": True,
               "certified_release": False, "production_approved": False,
               "not_for_play_internal_testing_track": True,
-              "warning": "Debug AAB, not an upload-key-certified Release AAB. Do not use for live orders."
+              "warning": "Testing-backend Debug AAB, not an upload-key-certified Release AAB. Do not use for live orders."
           }, indent=2) + "\n")
           print(f"INTERNAL_SHARING_AAB_CREATED role={role} bytes={target.stat().st_size} sha256={sha}")
           PY
@@ -142,7 +162,7 @@ jobs:
         if: matrix.role == 'rider'
         run: |
           python3 native-android/qa/stage-play-rider-assets.py --verify-bundle \
-            "internal-sharing-aab/QueueGo-rider-InternalSharing-${GITHUB_SHA:0:8}.aab"
+            "internal-sharing-aab/QueueGo-rider-Testing-InternalSharing-${GITHUB_SHA:0:8}.aab"
       - name: Retain real AAB and provenance
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
