@@ -26,6 +26,18 @@ CI_PATHS = {
     "rider_offline": ".github/workflows/rider-offline-routing.yml",
 }
 CI_BRANCHES = gate.BRANCHES | {"work-native-play-testing-ci-20261128"}
+CI_REQUIRED_JOBS = {
+    "rc": {"test"},
+    "native": {
+        "native-pilot",
+        "rpc-catalog-regression",
+        "customer Kotlin/JVM + Debug APK",
+        "merchant Kotlin/JVM + Debug APK",
+        "rider Kotlin/JVM + Debug APK",
+    },
+    "customer_runtime": {f"picker-runtime ({api})" for api in (26, 30, 33, 35)},
+    "rider_offline": {"offline-routing"},
+}
 
 
 def require(condition, message):
@@ -70,6 +82,23 @@ def check_ci_run(run: dict, source: str, run_id: str, path: str) -> None:
             "Required exact-source CI run has not passed")
 
 
+def check_ci_jobs(jobs: list, kind: str) -> None:
+    required = CI_REQUIRED_JOBS.get(kind)
+    require(required is not None, "Unknown required CI workflow")
+    require(isinstance(jobs, list), "GitHub Actions job list is unavailable")
+    by_name = {}
+    for job in jobs:
+        name = job.get("name") if isinstance(job, dict) else None
+        if name in required:
+            require(name not in by_name, "Duplicate required CI job: " + name)
+            by_name[name] = job
+    for name in required:
+        job = by_name.get(name)
+        require(job is not None and job.get("status") == "completed" and
+                job.get("conclusion") == "success",
+                "Required exact-source CI job has not passed: " + kind + "/" + name)
+
+
 def verify_ci(source: str, env: dict) -> dict:
     result = {}
     for kind, path in CI_PATHS.items():
@@ -77,6 +106,10 @@ def verify_ci(source: str, env: dict) -> dict:
         require(bool(re.fullmatch(r"[1-9][0-9]*", run_id)), "Missing required CI run ID: " + kind)
         run = gate.read_json(gate.command(["gh", "api", f"repos/{gate.REPO}/actions/runs/{run_id}"]).encode())
         check_ci_run(run, source, run_id, path)
+        jobs_data = gate.read_json(
+            gate.command(["gh", "api", f"repos/{gate.REPO}/actions/runs/{run_id}/jobs?per_page=100"]).encode()
+        )
+        check_ci_jobs(jobs_data.get("jobs"), kind)
         result[kind] = run_id
         if kind in ("customer_runtime", "rider_offline"):
             artifact_data = gate.read_json(gate.command(["gh", "api", f"repos/{gate.REPO}/actions/runs/{run_id}/artifacts?per_page=100"]).encode())
