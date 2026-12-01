@@ -67,7 +67,7 @@ The existing `queuego_place_cash_order_core` uses the same private policy helper
 
 This does not create a second checkout, order, delivery or settlement path. The canonical GP trigger remains the sole authority at 10% of each QueueGo Delivery order's gross merchandise subtotal; POS/other channels retain their existing effective-rate behavior, and central Rider dispatch remains in place. No settlement/ledger entry is created.
 
-The Customer Native/Web checkout UI still needs a separate client change to call the authoritative quote RPC and display the customer fee/subsidy before confirmation. Until that client presentation and a hosted isolated Customer → Merchant → Rider E2E pass, do not claim the customer-facing free-delivery experience is fully delivered or publicly advertise it. This migration has been applied only to QueueGo-Testing ledger version `20261201072714`; Production remains untouched.
+The Customer Native checkout UI is integrated: it calls the authenticated quote RPC for the active shop/cart/location, displays the authoritative fee and store subsidy/minimum/cap outcome, keys the quote to shop/cart/location, and fetches it again immediately before journaling the idempotent order request. If the quote changes, it blocks submission and refreshes instead of silently charging a stale fee. The Customer Web checkout still needs the equivalent client integration. Until the Web presentation and a hosted isolated Customer → Merchant → Rider E2E pass, do not claim the customer-facing free-delivery experience is fully delivered or publicly advertise it. This migration has been applied only to QueueGo-Testing ledger version `20261201072714`; Production remains untouched.
 
 
 ## Checkout-funded assignment guard correction — 2026-12-01
