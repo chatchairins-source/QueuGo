@@ -253,9 +253,9 @@ function fnSchema(source,schema,name){
     await db.exec(checkoutIntegrationForPglite);
     // Match the hosted grant: RLS restricts rows, while authenticated still needs table SELECT.
     await db.exec('reset role');
-    await db.exec('grant select on public.order_items to authenticated');
-    const orderItemsSelectGrant=(await db.query("select has_table_privilege('authenticated','public.order_items','SELECT') granted")).rows[0].granted;
-    ok(orderItemsSelectGrant===true,'authenticated has the same order_items table grant as Hosted Testing');
+    await db.exec('grant select on public.order_items to authenticated,service_role');
+    const orderItemsSelectGrant=(await db.query("select has_table_privilege('authenticated','public.order_items','SELECT') authenticated_grant,has_table_privilege('service_role','public.order_items','SELECT') service_role_grant")).rows[0];
+    ok(orderItemsSelectGrant.authenticated_grant===true && orderItemsSelectGrant.service_role_grant===true,'authenticated and service_role have the same order_items table grants as Hosted Testing');
     const quoteCounts=async()=>({
       orders:await countPrivileged('select count(*)::int n from public.orders'),
       payments:await countPrivileged('select count(*)::int n from public.payments'),
