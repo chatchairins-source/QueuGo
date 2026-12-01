@@ -129,7 +129,14 @@ assert(merchant.includes('chunked(maxBatchOrders)') &&
   merchant.includes('payload.maxBatchOrders') &&
   merchant.includes('maxBatchOrders = selectedCapacity?.maxBatchOrders'),
   'Native batch chunking follows the server-configured transport limit and persists it for exact retries');
-assert(merchant.includes('parts.size == 3') && merchant.includes('maxBatchOrders = 500'),
+const legacyPayloadStart = merchant.indexOf('internal fun merchantShopDeliveryRequestPayload(');
+const legacyPayloadEnd = merchant.indexOf('\ninternal class MerchantShopDeliveryApi', legacyPayloadStart);
+const legacyPayloadParser = legacyPayloadStart >= 0 && legacyPayloadEnd > legacyPayloadStart
+  ? merchant.slice(legacyPayloadStart, legacyPayloadEnd)
+  : '';
+assert(legacyPayloadParser.includes('parts.size !in 3..4') &&
+  /val maxBatchOrders = if \\(parts\\.size == 4\\)[\\s\\S]*else\\s*\\{\\s*500\\s*\\}/.test(legacyPayloadParser) &&
+  legacyPayloadParser.includes('maxBatchOrders = maxBatchOrders'),
   'existing pending three-part idempotency fingerprints remain replayable at their original 500-order chunk size');
 
 assert(migration.includes('round(') && migration.includes('10::numeric/110::numeric'), 'shop assignment validates the existing per-order 10% inclusive-price snapshot');
