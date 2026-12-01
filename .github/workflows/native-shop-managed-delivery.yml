@@ -23,6 +23,8 @@ on:
       - 'tests/food-delivery-flow-runtime.cjs'
       - 'tests/native-shop-managed-delivery-contract.cjs'
       - '.github/workflows/native-shop-managed-delivery.yml'
+      - '.github/workflows/rider-offline-routing.yml'
+      - '.github/workflows/native-customer-p0.yml'
   pull_request:
     branches:
       - fix/shop-managed-clear-central-offers-20261201
@@ -47,6 +49,8 @@ on:
       - 'tests/food-delivery-flow-runtime.cjs'
       - 'tests/native-shop-managed-delivery-contract.cjs'
       - '.github/workflows/native-shop-managed-delivery.yml'
+      - '.github/workflows/rider-offline-routing.yml'
+      - '.github/workflows/native-customer-p0.yml'
 permissions:
   contents: read
 concurrency:
