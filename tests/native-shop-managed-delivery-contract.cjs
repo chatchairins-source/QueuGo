@@ -57,7 +57,7 @@ assert(riderReviewWorkflow.includes('QG_MAP_SERVICE_BASE_URL: https://queuego-ma
 assert(riderReviewWorkflow.includes('config.get("project_info", {}).get("project_id") != "queuego-testing"'), 'Native Debug AABs must reject a non-Testing Firebase project');
 assert(riderReviewWorkflow.includes('Retain actual Debug Test AAB binaries separately'), 'validated feature-branch Debug AAB binaries must be retained for QA');
 assert(riderReviewWorkflow.includes('queuego-debug-test-aabs-not-for-play-upload-'), 'retained AAB artifact must be explicitly Debug-only');
-assert(riderReviewWorkflow.includes('NOT FOR PLAY UPLOAD') && riderReviewWorkflow.includes('if-no-files-found: error'), 'AAB artifact must be labeled and fail closed when a bundle is missing');
+assert(riderReviewWorkflow.includes('queuego-debug-test-aabs-not-for-play-upload-') && riderReviewWorkflow.includes('Do NOT upload these files to Google Play') && riderReviewWorkflow.includes('if-no-files-found: error'), 'AAB artifact must be labeled and fail closed when a bundle is missing');
 assert(riderReviewWorkflow.includes('Remove decoded Testing Firebase configuration') && riderReviewWorkflow.includes('if: always()'), 'temporary Testing Firebase configuration must be removed even after a failed job');
 
 assert(migration.includes('create table if not exists public.shop_rider_memberships'), 'one canonical shop/Rider membership table must exist');
