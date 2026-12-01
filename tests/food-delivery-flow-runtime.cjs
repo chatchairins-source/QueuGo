@@ -40,6 +40,7 @@ await db.exec("drop trigger if exists orders_set_gp_trg on public.orders; create
 const fixedQueueGoGpMigration=read('supabase/migrations/20261201054500_queuego_delivery_fixed_ten_percent_gp.sql');
 const fixedQueueGoGpForPglite=fixedQueueGoGpMigration.replace(/do \$preflight\$[\s\S]*?\$preflight\$;/i,'');
 await db.exec(fixedQueueGoGpForPglite);
+await db.exec(fn('supabase/migrations/20261201063000_queuego_delivery_gross_subtotal_gp.sql','orders_set_gp'));
 eq(Number((await db.query('select public.effective_gp_rate_at(null,now()) rate')).rows[0].rate),0);
 
 await db.exec(read('supabase/migrations/20261014234500_rider_continuous_dispatch_phase1.sql'));
@@ -61,12 +62,12 @@ const state=async()=>(await db.query('select status from orders where id=$1',[id
 await actor(160);
 const placed=(await db.query('select queuego_place_cash_order($1,$2,$3::jsonb,15.002,103,$4,100,30,$5) r',[id(80),id(50),JSON.stringify([{product_id:id(90),qty:1}]),'Isolated customer address','No spicy'])).rows[0].r;
 eq(placed.id,id(80));eq(await state(),'searching_rider');
-eq(placed.gp_amount,9.09);
+eq(placed.gp_amount,10);
 const gpSnapshot=(await db.query('select gp_rate::float8 gp_rate,gp_amount::float8 gp_amount from orders where id=$1',[id(80)])).rows[0];
-eq(gpSnapshot,{gp_rate:10,gp_amount:9.09});
+eq(gpSnapshot,{gp_rate:10,gp_amount:10});
 const replay=(await db.query('select queuego_place_cash_order($1,$2,$3::jsonb,15.002,103,$4,100,30,$5) r',[id(80),id(50),JSON.stringify([{product_id:id(90),qty:1}]),'Isolated customer address','No spicy'])).rows[0].r;
 eq(replay.replayed,true);
-eq(replay.gp_amount,9.09);
+eq(replay.gp_amount,10);
 for(const table of ['orders','payments','deliveries'])eq((await db.query('select count(*)::int n from '+table+(table==='orders'?' where id=$1':' where order_id=$1'),[id(80)])).rows[0].n,1);
 await rejects(db.query("select qg_merchant_action_once($1,'order',$2::jsonb)",[id(195),JSON.stringify({p_order_id:id(80),p_action:'ready'})]),/active shop/);
 await actor(151);
