@@ -11,6 +11,7 @@ on:
       - 'fix/shop-managed-roster-capacity-20261201'
       - 'fix/queuego-delivery-fixed-ten-percent-gp-20261201'
       - 'fix/queuego-delivery-checkout-integrated-20261201'
+      - 'fix/queuego-retire-legacy-shop-delivery-api-on-checkout-20261201'
     paths:
       - 'tests/shop-managed-delivery.cjs'
       - 'tests/shop-managed-legacy-retirement.cjs'
