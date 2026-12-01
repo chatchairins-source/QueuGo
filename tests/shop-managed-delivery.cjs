@@ -1108,12 +1108,12 @@ function fnSchema(source,schema,name){
     await as(id(101));
     await db.query('select public.qg_shop_update_delivery_settings($1,$2,$3)',[true,100,20]);
     await as(id(110));
-    const cappedQuote=(await db.query(
+    const checkoutCappedQuote=(await db.query(
       'select public.queuego_quote_cash_order($1,$2::jsonb,$3,$4) result',
       [id(11),JSON.stringify([{product_id:id(601),qty:1}]),15.01,103.01]
     )).rows[0].result;
-    eq(Number(cappedQuote.customer_delivery_fee),30,'insufficient cap quotes normal fee');
-    eq(cappedQuote.free_delivery_will_apply,false,'insufficient cap will not be applied');
+    eq(Number(checkoutCappedQuote.customer_delivery_fee),30,'insufficient cap quotes normal fee');
+    eq(checkoutCappedQuote.free_delivery_will_apply,false,'insufficient cap will not be applied');
     await rejects(
       db.query('select public.queuego_place_cash_order($1,$2,$3::jsonb,$4,$5,$6,$7,$8,$9)',
         [id(7778),id(11),JSON.stringify([{product_id:id(601),qty:1}]),15.01,103.01,'Synthetic stale quote address',100,0,'Stale quote test']),
