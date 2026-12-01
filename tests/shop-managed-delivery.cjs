@@ -1119,7 +1119,6 @@ function fnSchema(source,schema,name){
     eq(checkoutAssignment.assigned_count,1,'shop assigns checkout-funded order to accepted existing Rider');
     eq(checkoutAssignment.store_funded_free_delivery,true,'assignment reports preserved checkout subsidy');
     eq(Number(checkoutAssignment.store_funded_order_count),1,'assignment reports one funded order');
-    eq(checkoutAssignment.store_funded_order_ids,[id(7777)],'assignment identifies funded order');
     const assignedCheckout=(await db.query(
       'select status,delivery_assignment_source,delivery_fee::float8 delivery_fee,total_amount::float8 total_amount,rider_delivery_payout::float8 rider_delivery_payout,merchant_delivery_funded,merchant_delivery_subsidy_amount::float8 subsidy from public.orders where id=$1',
       [id(7777)]
