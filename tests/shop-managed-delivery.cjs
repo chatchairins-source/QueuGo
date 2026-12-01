@@ -841,7 +841,7 @@ function fnSchema(source,schema,name){
     eq((await db.query('select amount::float8 from public.payments where order_id=$1',[id(31)])).rows[0].amount,100,'only pending payment amount is repriced');
     eq((await db.query('select delivery_fee::float8 from public.deliveries where order_id=$1',[id(31)])).rows[0].delivery_fee,0,'delivery record matches customer zero-fee snapshot');
     eq(await countPrivileged("select count(*)::int n from public.audit_logs where action='merchant_rider_assign_order'"),2,'one audit entry is written per order');
-    eq(await countPrivileged("select count(*)::int n from public.notifications where user_id=$1 and type='order'",[id(3)]),2,'Rider gets one assignment notification per order');
+    eq(await countPrivileged("select count(*)::int n from public.notifications where user_id=$1 and type='order' and title='ร้านมอบหมายออเดอร์ให้คุณ'",[id(3)]),2,'Rider gets one assignment notification per order');
 
     const replay=(await db.query(
       'select public.qg_shop_assign_orders($1,$2,$3::uuid[],true) result',
