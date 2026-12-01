@@ -280,7 +280,7 @@ function fnSchema(source,schema,name){
        'funded-assignment guard pins the live source and permits only immutable checkout-funded snapshots');
     const fundedAssignmentGuardForPglite=fundedAssignmentGuardMigration.replace(/do \$preflight\$[\s\S]*?\$preflight\$;/i,'');
     await db.exec(fundedAssignmentGuardForPglite);
-    ok((currentShopSelectionMigration.match(/order by sp\\.created_at desc,sp\\.id desc/g)||[]).length===7,
+    ok((currentShopSelectionMigration.match(/order by sp\.created_at desc,sp\.id desc/g)||[]).length===7,
       'all seven shop-managed RPCs resolve the newest active shop with a deterministic UUID tie-break');
     await db.exec(currentShopSelectionMigration);
     const cashGuardAcl=(await db.query(`
