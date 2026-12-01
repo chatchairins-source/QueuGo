@@ -950,8 +950,10 @@ function fnSchema(source,schema,name){
        [id(21)]
      );
      await as(id(103));
+     await db.exec('reset role');
      eq((await db.query('select qg_private.rider_work_allows($1,$2) allowed',[id(21),id(31)])).rows[0].allowed,false,
        'dispatch eligibility still honors the Rider changing its selected service');
+     await as(id(103));
      eq((await db.query("select public.qg_rider_mark_arrival($1,'shop',null,null) result",[id(31)])).rows[0].result,'shop',
        'an already assigned order remains actionable after the Rider changes service preferences');
      await db.exec('reset role');
