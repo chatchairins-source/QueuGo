@@ -345,7 +345,7 @@ function fnSchema(source,schema,name){
         and (select public.qg_has_live_rider_offer(orders.id))
       );
     `);
-    const offeredOrderRlsForPglite=offeredOrderRlsMigration.replace(/do \\$preflight\\$[\\s\\S]*?\\$preflight\\$;/i,'');
+    const offeredOrderRlsForPglite=offeredOrderRlsMigration.replace(/do \$preflight\$[\s\S]*?\$preflight\$;/i,'');
     await db.exec(offeredOrderRlsForPglite);
     const riderArrivalAcl=(await db.query("select has_function_privilege('anon','public.qg_rider_mark_arrival(uuid,text,double precision,double precision)','EXECUTE') anon_exec,has_function_privilege('authenticated','public.qg_rider_mark_arrival(uuid,text,double precision,double precision)','EXECUTE') auth_exec")).rows[0];
     eq(riderArrivalAcl.anon_exec,false,'anon cannot execute Rider arrival action RPC');
