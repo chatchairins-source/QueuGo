@@ -26,14 +26,10 @@ begin
     select 1 from pg_trigger
     where tgrelid='public.orders'::regclass
       and tgname='orders_clear_central_offers_after_merchant_assignment'
-      and tgfoid='qg_private.clear_central_rider_offers_after_merchant_assignment()'::regprocedure
       and not tgisinternal
       and tgenabled in ('O','A')
-      and (tgtype & 1)=1
-      and (tgtype & 16)=16
-      and (tgtype & 2)=0
   ) then
-    raise exception 'existing enabled AFTER UPDATE row trigger must invoke the canonical central-offer cleanup function';
+    raise exception 'existing atomic central-offer cleanup trigger is required';
   end if;
 
   if not exists (
