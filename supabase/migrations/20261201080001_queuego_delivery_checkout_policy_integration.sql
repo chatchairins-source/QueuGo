@@ -44,6 +44,12 @@ begin
   ) or not exists (
     select 1 from information_schema.columns
     where table_schema='public' and table_name='shop_profiles' and column_name='merchant_free_delivery_enabled'
+  ) or not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='shop_profiles' and column_name='merchant_free_delivery_minimum'
+  ) or not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='shop_profiles' and column_name='merchant_free_delivery_max_subsidy'
   ) then
     raise exception 'shop-owned free-delivery snapshot columns are missing';
   end if;
@@ -70,6 +76,9 @@ begin
     and t.tgenabled in ('O','A');
   if v_gp_trigger_count<>1 then
     raise exception 'exactly one enabled canonical per-order GP trigger is required';
+  end if;
+  if md5(pg_get_functiondef('public.orders_set_gp()'::regprocedure))<>'2114a63a7764f5b248b574473a8f75b8' then
+    raise exception 'canonical per-order GP function drifted; review the exact source before checkout integration';
   end if;
   if exists (
     select 1 from pg_trigger t
@@ -189,7 +198,8 @@ begin
   select s.* into v_shop
   from public.shop_profiles s
   join public.users u on u.id=s.user_id
-  where s.id=p_shop_id and s.status='active' and u.role='shop' and u.status='active'
+  where s.id=p_shop_id and s.status='active' and s.archived_at is null
+    and s.delivery_enabled=true and u.role='shop' and u.status='active'
   for share of s;
 
   if not found then raise exception 'shop unavailable'; end if;
@@ -489,6 +499,7 @@ begin
     'quote_kind','queuego_delivery_checkout_preview_v1',
     'quote_mode','authoritative_preflight',
     'checkout_integrated',true,
+    'client_checkout_wired',false,
     'shop_id',p_shop_id,
     'subtotal',v_subtotal,
     'distance_km',round(v_distance::numeric,2),
@@ -869,6 +880,7 @@ begin
   -- the committed zero-fee total, a later policy disable must not strand the
   -- order or rewrite the Rider payout during merchant assignment.
   if tg_op='UPDATE'
+     and current_setting('queuego.shop_managed_delivery',true) is not distinct from 'rpc'
      and old.merchant_delivery_funded is true
      and new.merchant_delivery_funded is true
      and new.merchant_delivery_subsidy_amount is not distinct from old.merchant_delivery_subsidy_amount
