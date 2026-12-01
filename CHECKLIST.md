@@ -1792,3 +1792,47 @@ Do not treat every open PR as active work. Before touching any older PR, compare
 - DOPA GIS-01 official resource endpoints remain unreachable from this execution environment; DNS/download access failed again on the exact official resource URL. Village import remains BLOCKED on exact official payload bytes + SHA-256 + validated counts. Mirrors/metadata are not accepted as substitutes.
 - Hosted exact-head RC has not yet been created for the latest successor commit; do not claim source CI PASS until GitHub reports an exact-head run.
 - NEXT: run/obtain exact-head RC for the latest successor, review Production advisors specific to the new Places/service-area surfaces, verify public search/route RPC permissions and representative runtime calls, then continue OSM/verified POI ingestion while DOPA official payload access remains blocked.
+
+
+## 2026-12-01 — QueueGo Worker 2 Backend — merchant-managed delivery + GP basis correction
+
+### Source-of-truth startup
+- Re-read `WORKFLOW.md` and the current `CHECKLIST.md` before continuing.
+- Main remains `f1f58c067a01b39e1f0788dc705eb822c5d1b334`; no Main update.
+- Backend PR #1558 code head at verification: `35a3f9b1897d67f8fe42328a1e3f0629de570691`.
+- Native successor PR #1559 head at verification: `3c42750b3d621543fed702dfc31073772d4c24c5`, based on #1558.
+
+### Owner-approved delivery and GP contract
+- Reuse the existing Laundry shop-managed membership/invitation and Queue Rider registration/app.
+- Merchant invites an existing Rider account; Rider accepts; server-side assignment enforces shop isolation; revoke blocks new assignments while preserving already-accepted work.
+- Batch assignment remains server-capacity-controlled (pilot example 20 orders); no new recruitment or delivery app.
+- Store-funded free delivery is a per-order subsidy snapshot; Rider payout remains unchanged.
+- Owner accounting basis is explicit: QueueGo Delivery GP = 10% of each gross merchandise subtotal, per order. Owner example from #1453: THB 150 -> THB 15; 20 orders produce 20 independent GP snapshots, not a deferred batch aggregate.
+- POS/other channels retain the existing effective-rate inclusive-price behavior; Passenger Ride and DINE_IN/TAKEAWAY remain zero; historical snapshots remain immutable.
+
+### Backend implementation and isolated Testing evidence
+- PR #1558 contains the forward-only migration `20261201063553_queuego_delivery_gross_subtotal_gp.sql`; previously applied migrations `20261130112200` and `20261201054500` were restored byte-for-byte and not rewritten.
+- Applied only to QueueGo-Testing project `ddauuodnxnclabevwmgu`, ledger version `20261201063553`.
+- Preflight pinned prior Testing definitions: `orders_set_gp=538990e8fe0d10cd5b4cd087fe47548f`, `qg_shop_assign_orders=2e23f5c053df31907d00c29d477aead3`, `effective_gp_rate_at=a394bccf0b423d1840dd2b7f97616ba7`.
+- Post-apply definitions: `orders_set_gp=2114a63a7764f5b248b574473a8f75b8`, `qg_shop_assign_orders=a5729388564a186e9784d7e21df444f8`; `effective_gp_rate_at` unchanged.
+- SECURITY DEFINER, fixed `search_path=public, pg_temp`, ACLs preserved; exactly one enabled canonical `orders_set_gp_trg`, zero delivery-only duplicate triggers.
+- Transaction-local temporary-table probe: THB 100 -> GP 10; THB 150 -> GP 15; THB 200 -> GP 20; subtotal update 150 -> 300 -> GP 30. Transaction rolled back; no real order/payment row changed.
+- Hosted membership/order fixtures were not altered by this GP probe.
+
+### CI and Native integration
+- Backend exact-head GitHub Actions [#46591799195](https://github.com/chatchairins-source/QueuGo/actions/runs/46591799195) passed: Shop-managed Delivery 191/191 and Food Delivery Runtime 48/48, zero failures, on code head `35a3f9b`.
+- Native successor PR #1559 head `3c42750b`: Native Merchant-managed Delivery workflow [#46591815216](https://github.com/chatchairins-source/QueuGo/actions/runs/46591815216) is queued/pending at this checkpoint; Rider offline routing [#46591815883](https://github.com/chatchairins-source/QueuGo/actions/runs/46591815883) and isolated authenticated Debug pack [#46591814978](https://github.com/chatchairins-source/QueuGo/actions/runs/46591814978) are running.
+- Production authenticated capture is skipped for this feature branch. The Debug pack polls for a successful exact-source offline Rider APK before packaging Customer/Merchant/Rider AABs.
+- A previous Native source-contract run failed on a duplicate fixture UUID `9002`; the current branch uses `9902`. Do not claim the current Native exact-head suite has passed until its new run completes.
+
+### Production and release gates
+- #1072 remains merged.
+- #1268 Rider Dispatch P0 and #1444 Migration Reconciliation remain OPEN and are still Production gates.
+- Signed Release AAB remains uncertified; Debug AAB packaging is separate and not Play-upload evidence.
+- No Production migration/write, Main merge, force push, real settlement, payment mutation or public launch.
+
+### NEXT
+1. Wait for Native exact-head PGlite/Kotlin CI, Rider offline routing and the isolated Debug AAB pack; inspect failures before rerunning only the affected job.
+2. Verify all three Debug AAB artifact digests and source HEAD; do not call them Signed Release AABs.
+3. Re-run Hosted membership/assignment E2E only with isolated synthetic fixtures and rollback; Customer Checkout subsidy integration remains outstanding.
+4. Keep #1268 and #1444 open until their Production-safe evidence is complete; do not merge or launch based on CI alone.
