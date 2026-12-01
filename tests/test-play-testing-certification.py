@@ -89,6 +89,19 @@ class IntakeTests(unittest.TestCase):
             cert.check_ci_run(run, self.fixture.source, "123", cert.CI_PATHS["rc"])
 
 
+    def test_required_ci_jobs_must_all_complete_successfully(self):
+        for kind, names in cert.CI_REQUIRED_JOBS.items():
+            jobs = [{"name": name, "status": "completed", "conclusion": "success"} for name in names]
+            cert.check_ci_jobs(jobs, kind)
+            jobs[0]["conclusion"] = "skipped"
+            with self.subTest(kind=kind), self.assertRaises(ValueError):
+                cert.check_ci_jobs(jobs, kind)
+
+    def test_missing_required_ci_job_is_rejected(self):
+        jobs = [{"name": "rpc-catalog-regression", "status": "completed", "conclusion": "success"}]
+        with self.assertRaises(ValueError):
+            cert.check_ci_jobs(jobs, "native")
+
     def test_merchant_managed_testing_branch_is_trusted_for_ci(self):
         self.assertIn("work/play-testing-merchant-managed-20261202", cert.CI_BRANCHES)
         self.assertIn("work/play-testing-merchant-managed-20261202", cert.gate.BRANCHES)
