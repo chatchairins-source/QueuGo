@@ -14,7 +14,7 @@ on:
       - 'tests/food-delivery-flow-runtime.cjs'
       - '.github/workflows/shop-managed-gp-canonical-trigger.yml'
       - 'supabase/migrations/*shop_managed*'
-      - 'supabase/migrations/20261201063000_queuego_delivery_gross_subtotal_gp.sql'
+      - 'supabase/migrations/20261201063553_queuego_delivery_gross_subtotal_gp.sql'
 permissions:
   contents: read
 concurrency:
