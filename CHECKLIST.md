@@ -1842,3 +1842,17 @@ Do not treat every open PR as active work. Before touching any older PR, compare
 2. Verify all three Debug AAB artifact digests and source HEAD; do not call them Signed Release AABs.
 3. Re-run Hosted membership/assignment E2E only with isolated synthetic fixtures and rollback; Customer Checkout subsidy integration remains outstanding.
 4. Keep #1268 and #1444 open until their Production-safe evidence is complete; do not merge or launch based on CI alone.
+
+
+## 2026-12-01 QueueGo Worker 2 — exact-head notification predicate hardening
+
+- Re-read `WORKFLOW.md` and this checklist; fetched current `main` and the active Backend successor chain. Main remains `f1f58c067a01b39e1f0788dc705eb822c5d1b334`. Backend order is #1566 → #1577 → #1582; latest #1582 head before this test-only commit was `2e86278dff71f83b555d627e8b0d6dbeeddad1cc`.
+- Added three same-order non-central notification fixtures to `tests/shop-managed-delivery.cjs`: a shop status notice, a different message sharing the central title, and a system notification sharing the exact central message. The regression asserts all three survive while the exact central Rider offer notification is removed. This protects all three match dimensions (type, title, message) and the order/recipient scope.
+- Existing #1582 exact-head PR CI `46636566377` and Push CI `46636558630` were successful before this additional test. New exact-head CI is required for the updated commit; no pass is claimed until GitHub reports it.
+- Read-only QueueGo-Testing readback: ACTIVE_HEALTHY, 70 migrations through `20261201104640`, cleanup function hash `31ff244eb08610f797019cdffedd527e`, dispatcher hash `b3ed195686c7d8e75920bab21441b986`, exactly one enabled cleanup trigger. The one membership row is `revoked`; active merchant assignments are 0. No new fixture or database write was made in this run.
+- Read-only Production readback: 392 migrations through `20261111111354`; shop membership table, assignment RPC and notification cleanup function are absent. Production remains untouched.
+- Native integration PR #1573 exact head `74d44a13f8f759df26db7d576bc3eba1b3288c3f` has successful Native Merchant/Rider, Customer API 26/30/33/35, Rider offline routing, Buriram map runtime and isolated Debug pack workflows. Debug artifact ZIP SHA-256 `6ba274ba98c52f7d7f16874e66e9efcb9abaf76a55511e00c6b61c2db51953bf`; it is not a Signed Release AAB. Play-pack runtime artifact SHA-256 `bcbeb830370dc3ccd389957dcff766091bd21bd254ff8ce44b318da76c92ffdf`.
+- Supabase security linter still reports project-wide warnings (including 4 anon-executable public catalog/promotion SECURITY DEFINER functions, 35 authenticated SECURITY DEFINER functions and leaked-password protection disabled). The new shop invite/accept/revoke/assignment RPCs are not anon-executable; the internal notification cleanup trigger function is not executable by anon/authenticated/service_role.
+- #1072 remains merged; #1268 and #1444 remain open. No Production writes, settlement, Main merge, force push or public launch.
+- **Status:** IN PROGRESS — regression source committed; exact-head CI pending.
+- **NEXT:** verify exact-head #1582 CI for this commit, then continue Hosted Testing with isolated synthetic identities and rollback. Keep Native #1573 and Signed Release AAB certification as separate QA workstreams; keep #1268/#1444 as Production gates.
