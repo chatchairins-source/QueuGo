@@ -39,6 +39,11 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci --no-audit --no-fund
+      - name: Verify isolated Play Testing gate, evidence intake and AAB collector
+        run: |
+          python3 tests/test-native-play-testing-gate.py
+          python3 tests/test-play-testing-certification.py
+          python3 tests/test-play-testing-aab.py
       - name: Verify RC WebKit runner and browser gates
         run: node tests/rc-webkit-runner-contract.cjs
       - run: npm test
