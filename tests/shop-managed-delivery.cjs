@@ -1246,10 +1246,10 @@ function fnSchema(source,schema,name){
     eq(Number(blockedCapacity.remaining_capacity),0,'other active work reports no assignable shop capacity');
     eq(blockedCapacity.can_accept_more,false,'capacity preview mirrors the server other-work guard');
     await as(id(104));
-    eq(await count('select count(*)::int n from public.orders'),26,'Rider RLS exposes 25 own merchant orders plus the existing central assignment');
-    eq(await count('select count(*)::int n from public.deliveries where order_id=$1',[id(38)]),1,'central Rider delivery details remain visible through the parent-order policy');
+    eq(await count('select count(*)::int n from public.orders'),25,'merchant-mode Rider RLS exposes only the 25 orders assigned by the accepted shop');
+    eq(await count('select count(*)::int n from public.deliveries where order_id=$1',[id(38)]),0,'merchant-mode Rider cannot read central delivery details');
     eq(await count('select count(*)::int n from public.orders where id=$1',[id(37)]),0,'Rider cannot read a merchant order from a shop where the membership is revoked');
-    eq(await count('select count(*)::int n from public.orders where id=$1',[id(38)]),1,'existing central Rider assignments remain visible without merchant membership');
+    eq(await count('select count(*)::int n from public.orders where id=$1',[id(38)]),0,'central assignment is hidden while the Rider has an accepted merchant membership');
 
     await as(id(102));
     const riderThreeInvite=(await db.query('select public.qg_shop_invite_rider($1) result',['0810000003'])).rows[0].result;
