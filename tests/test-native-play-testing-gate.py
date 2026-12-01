@@ -27,7 +27,7 @@ class TestingGateTests(unittest.TestCase):
             "QG_ENABLE_PLAY_TESTING_VARIANT": "1",
             "QG_PLAY_TESTING_BACKEND_URL": gate.BACKEND,
             "QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY": "sb_publishable_test_fixture_only",
-            "QG_MAP_SERVICE_BASE_URL": "https://map-testing.example.invalid",
+            "QG_MAP_SERVICE_BASE_URL": "https://queuego-map-testing.onrender.com",
             "QG_ANDROID_SIGNING_CERT_SHA256": "a" * 64,
             "QG_NATIVE_VERSION_NAME": "1.0.0",
         }
@@ -97,6 +97,19 @@ class TestingGateTests(unittest.TestCase):
         self.env["QG_PLAY_TESTING_BACKEND_URL"] = "https://pkypiqhlrmzocysgeqew.supabase.co"
         with self.assertRaises(ValueError):
             self.validate()
+
+    def test_dedicated_testing_map_origin_and_api_path_allowed(self):
+        gate.check_https_origin("https://queuego-map-testing.onrender.com")
+        gate.check_https_origin("https://queuego-map-testing.onrender.com/map-api")
+
+    def test_untrusted_public_map_origin_rejected(self):
+        for origin in (
+            "https://map-testing.example.invalid",
+            "https://queuego-map-testing.onrender.com.attacker.invalid",
+            "https://queuego-map-buriram.onrender.com",
+        ):
+            with self.subTest(origin=origin), self.assertRaises(ValueError):
+                gate.check_https_origin(origin)
 
     def test_production_map_rejected(self):
         self.env["QG_MAP_SERVICE_BASE_URL"] = "https://queuego-map-buriram.onrender.com"
