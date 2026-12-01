@@ -10,6 +10,7 @@ on:
     paths:
       - 'native-android/customer/**'
       - 'tests/native-three-app-stability.cjs'
+      - 'tests/native-android-source.cjs'
       - 'native-android/merchant/**'
       - 'native-android/rider/**'
       - 'supabase/migrations/20261130112200_shop_managed_delivery_memberships.sql'
@@ -38,6 +39,7 @@ on:
     paths:
       - 'native-android/customer/**'
       - 'tests/native-three-app-stability.cjs'
+      - 'tests/native-android-source.cjs'
       - 'native-android/merchant/**'
       - 'native-android/rider/**'
       - 'supabase/migrations/20261130112200_shop_managed_delivery_memberships.sql'
