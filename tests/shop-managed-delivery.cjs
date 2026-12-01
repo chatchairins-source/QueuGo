@@ -1310,10 +1310,14 @@ function fnSchema(source,schema,name){
     eq(invite.rider_id,id(25),'invitation reuses existing Queue Rider profile');
     await as(id(113));
     eq((await db.query('select public.qg_rider_shop_invitation_action($1,true) result',[invite.membership_id])).rows[0].result.status,'accepted','existing Rider accepts latest shop invitation');
+    await db.exec('reset role');
+    await db.query("insert into public.shop_rider_memberships(id,shop_id,rider_id,status) values($1,$2,$3,'pending')",
+      [id(904),id(11),id(25)]);
     await as(id(101));
     const roster=(await db.query('select public.qg_shop_rider_memberships() result')).rows[0].result;
-    eq(roster.length,1,'roster RPC returns only latest shop membership');
+    eq(roster.length,1,'roster RPC returns only latest shop membership even when older shop has another invitation');
     eq(roster[0].rider_id,id(25),'roster RPC returns latest shop Rider');
+    eq(roster[0].status,'accepted','roster RPC does not substitute the older shop pending invitation');
     const capacity=(await db.query('select public.qg_shop_rider_capacity($1) result',[id(25)])).rows[0].result;
     eq(capacity.shop_id,id(14),'capacity RPC resolves same latest shop');
     eq(capacity.active_order_count,0,'new latest-shop Rider starts with empty queue');
@@ -1348,8 +1352,6 @@ function fnSchema(source,schema,name){
     await db.exec('reset role');
     eq((await db.query('select status,rider_id from public.orders where id=$1',[id(9101)])).rows[0],
       {status:'searching_rider',rider_id:null},'cross-profile assignment rejection leaves older order untouched');
-    await db.query("insert into public.shop_rider_memberships(id,shop_id,rider_id,status) values($1,$2,$3,'pending')",
-      [id(904),id(11),id(25)]);
     await as(id(101));
     eq((await db.query('select public.qg_shop_revoke_rider($1) result',[id(25)])).rows[0].result.status,'revoked',
       'latest-shop revoke targets its own accepted Rider membership');
