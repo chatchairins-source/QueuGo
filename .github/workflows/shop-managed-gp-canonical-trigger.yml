@@ -9,12 +9,16 @@ on:
       - 'fix/shop-managed-gp-use-canonical-trigger-20261201'
       - 'fix/shop-managed-clear-central-offers-20261201'
       - 'fix/shop-managed-roster-capacity-20261201'
+      - 'fix/queuego-delivery-fixed-ten-percent-gp-20261201'
     paths:
       - 'tests/shop-managed-delivery.cjs'
       - 'tests/food-delivery-flow-runtime.cjs'
+      - 'docs/SHOP-MANAGED-DELIVERY.md'
       - '.github/workflows/shop-managed-gp-canonical-trigger.yml'
       - 'supabase/migrations/*shop_managed*'
       - 'supabase/migrations/20261201063553_queuego_delivery_gross_subtotal_gp.sql'
+      - 'supabase/migrations/20261201080000_queuego_delivery_checkout_quote_preview.sql'
+      - 'supabase/migrations/20261201090000_queuego_delivery_checkout_integration.sql'
 permissions:
   contents: read
 concurrency:
