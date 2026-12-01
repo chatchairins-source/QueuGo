@@ -62,7 +62,7 @@ const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('ass
       if(path.startsWith('shop_profiles?'))return [{id:'20000000-0000-4000-8000-000000000001',shop_name:'Shop',latitude:13,longitude:100}];
       if(path.startsWith('products?'))return menuFixture;
       if(path.startsWith('orders?'))return [];
-      if(path==='rpc/queuego_quote_cash_order')return {...currentQuote};
+      if(path==='rpc/queuego_quote_cash_order'){if(window.quoteGate)await window.quoteGate;return {...currentQuote};}
       if(path==='rpc/queuego_place_cash_order'){
         if(orderMode==='lost'){orderMode='success';throw Error('lost after commit')}
         return {id:opts.body.p_order_id,order_number:'QT-20261202-0001',status:'searching_rider'};
@@ -192,6 +192,29 @@ const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('ass
     w.testPrice=price;w.testQty=qty;
     eq(run('cart={shopId:"shop",items:[{id:"product",price:testPrice,qty:testQty}]};cartTotal()'),total);
   }
+  run(`cart={shopId:'20000000-0000-4000-8000-000000000001',items:[{id:'product',name:'Food',price:125,qty:1}]};
+    currentPos={lat:13,lng:100,address:'Initial address'};
+    window.menuFixture=[{id:'product',name:'Food',price:125,delivery_price:125,available:true,delivery_available:true}];
+    window.currentQuote={quote_kind:'queuego_delivery_checkout_quote_v1',quote_mode:'checkout_authoritative',
+      checkout_integrated:true,shop_id:'20000000-0000-4000-8000-000000000001',subtotal:125,
+      base_delivery_fee:30,customer_delivery_fee:30,store_subsidy_amount:0,rider_delivery_payout:30,
+      total_amount:155,free_delivery_enabled:false,free_delivery_eligible:false,free_delivery_applied:false,
+      free_delivery_reason:'policy_disabled',minimum_order_amount:0,max_subsidy_amount:null};
+    window.orderMode='success';window.quoteGate=null;`);
+  await run('V.checkout()');
+  const addressField=w.document.getElementById('delivery-address');
+  addressField.value='Address confirmed by customer';
+  run('window.quoteGate=new Promise(resolve=>window.releaseQuote=resolve)');
+  const addressSubmit=run('placeOrder()');
+  await Promise.resolve();await Promise.resolve();
+  ok(addressField.disabled,'delivery address is locked while final authoritative quote is revalidated');
+  addressField.value='Late edit during in-flight submission';
+  run('window.releaseQuote()');
+  await addressSubmit;
+  const addressOrder=run("calls.filter(c=>c.path==='rpc/queuego_place_cash_order').at(-1)");
+  eq(addressOrder.opts.body.p_delivery_address,'Address confirmed by customer');
+  ok(!addressField.isConnected||!addressField.disabled,'delivery address control is restored after submission when still mounted');
+
   d.window.close();
-  console.log(JSON.stringify({checks,failures:0,scope:'Customer Web authoritative quote, store-funded subsidy display, quote invalidation/freshness, route refresh, preview-only rejection and idempotent cash-checkout recovery; no Production mutation or financial settlement'}));
+  console.log(JSON.stringify({checks,failures:0,scope:'Customer Web authoritative quote, store-funded subsidy display, quote invalidation/freshness, route refresh, preview-only rejection, idempotent cash-checkout recovery and delivery-address freeze during final quote validation; no Production mutation or financial settlement'}));
 })().catch(error=>{console.error(error);process.exit(1)});
