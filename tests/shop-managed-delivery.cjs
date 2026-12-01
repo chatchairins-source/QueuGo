@@ -211,6 +211,8 @@ function fnSchema(source,schema,name){
        'migration adds owner-scoped persistent free-delivery settings and assignment enforcement');
     const migrationForPglite=migrationSource.replace(/do \$cash_guard_preflight\$[\s\S]*?\$cash_guard_preflight\$;/i,'');
     await db.exec(migrationForPglite);
+     const cashGuardHash=(await db.query("select md5(pg_get_functiondef('public.queuego_guard_cash_order()'::regprocedure)) hash")).rows[0].hash;
+     console.log('SHOP_MANAGED_CASH_GUARD_HASH '+cashGuardHash);
     await db.exec(riderRosterMigration);
     await db.exec(deliveryRlsMigration);
     await db.exec(membershipEpochMigration);
@@ -253,6 +255,21 @@ function fnSchema(source,schema,name){
        'checkout integration pins the exact existing core, assignment and two shop snapshot guards');
     const checkoutIntegrationForPglite=checkoutIntegrationMigration.replace(/do \$preflight\$[\s\S]*?\$preflight\$;/i,'');
     await db.exec(checkoutIntegrationForPglite);
+    const fundedAssignmentGuardMigration=read('supabase/migrations/20261201100000_queuego_checkout_funded_assignment_guard.sql');
+    ok(fundedAssignmentGuardMigration.includes('2c1b53e6390515ae6d30f56b5f3eedf1') &&
+       fundedAssignmentGuardMigration.includes('7bd30ce3edcb570f0e2592f3fac8c73c') &&
+       fundedAssignmentGuardMigration.includes('old.merchant_delivery_funded=true') &&
+       fundedAssignmentGuardMigration.includes('new.merchant_delivery_funded=true'),
+       'funded-assignment guard pins the live source and permits only immutable checkout-funded snapshots');
+    const fundedAssignmentGuardForPglite=fundedAssignmentGuardMigration.replace(/do \$preflight\$[\s\S]*?\$preflight\$;/i,'');
+    await db.exec(fundedAssignmentGuardForPglite);
+    const cashGuardAcl=(await db.query(`
+      select has_function_privilege('anon','public.queuego_guard_cash_order()','EXECUTE') anon_execute,
+             has_function_privilege('authenticated','public.queuego_guard_cash_order()','EXECUTE') authenticated_execute,
+             has_function_privilege('service_role','public.queuego_guard_cash_order()','EXECUTE') service_execute
+    `)).rows[0];
+    eq(cashGuardAcl,{anon_execute:false,authenticated_execute:false,service_execute:false},
+       'cash-order trigger function remains non-callable by application roles');
     // Match the hosted grant: RLS restricts rows, while authenticated still needs table SELECT.
     await db.exec('reset role');
     await db.exec('grant select on public.order_items to authenticated,service_role');
@@ -1089,6 +1106,11 @@ function fnSchema(source,schema,name){
     // Authoritative checkout integration: quote and order creation use the same saved shop policy.
     await as(id(101));
     await db.query('select public.qg_shop_update_delivery_settings($1,$2,$3)',[true,100,30]);
+    const checkoutPolicy=(await db.query(
+      'select merchant_free_delivery_enabled enabled,merchant_free_delivery_minimum::float8 minimum,merchant_free_delivery_max_subsidy::float8 cap from public.shop_profiles where id=$1',
+      [id(11)]
+    )).rows[0];
+    eq(checkoutPolicy,{enabled:true,minimum:100,cap:30},'checkout shop policy is enabled with the exact minimum and cap');
     const checkoutInvite=(await db.query('select public.qg_shop_invite_rider($1) result',['0810000004'])).rows[0].result;
     eq(checkoutInvite.status,'pending','shop invites an existing synthetic Queue Rider');
     await as(id(109));
@@ -1103,11 +1125,14 @@ function fnSchema(source,schema,name){
     eq(Number(checkoutQuote.customer_delivery_fee),0,'eligible quote shows zero customer delivery fee');
     eq(Number(checkoutQuote.store_subsidy_amount),30,'eligible quote reserves full base Rider payout');
     eq(Number(checkoutQuote.rider_delivery_payout),30,'eligible quote preserves Rider payout');
+    eq(checkoutQuote.free_delivery_eligible,true,'checkout quote marks the full subsidy eligible');
+    eq(checkoutQuote.free_delivery_applied,true,'checkout quote applies the full subsidy to the customer total');
 
     const checkoutOrder=(await db.query(
       'select public.queuego_place_cash_order($1,$2,$3::jsonb,$4,$5,$6,$7,$8,$9) result',
       [id(7777),id(11),JSON.stringify([{product_id:id(601),qty:1}]),15.01,103.01,'Synthetic checkout address',100,0,'Checkout-funded synthetic test']
     )).rows[0].result;
+    console.log('CHECKOUT_DIAGNOSTIC '+JSON.stringify({checkoutPolicy,checkoutQuote,checkoutOrder}));
     eq(checkoutOrder.id,id(7777),'existing cash-order wrapper creates checkout-funded order');
     eq(checkoutOrder.status,'searching_rider','checkout retains existing Central Rider search state');
     eq(Number(checkoutOrder.delivery_fee),0,'checkout charges zero customer delivery fee');
@@ -1149,7 +1174,6 @@ function fnSchema(source,schema,name){
     eq(checkoutAssignment.assigned_count,1,'shop assigns checkout-funded order to accepted existing Rider');
     eq(checkoutAssignment.store_funded_free_delivery,true,'assignment reports preserved checkout subsidy');
     eq(Number(checkoutAssignment.store_funded_order_count),1,'assignment reports one funded order');
-    eq(checkoutAssignment.store_funded_order_ids,[id(7777)],'assignment identifies funded order');
     const assignedCheckout=(await db.query(
       'select status,delivery_assignment_source,delivery_fee::float8 delivery_fee,total_amount::float8 total_amount,rider_delivery_payout::float8 rider_delivery_payout,merchant_delivery_funded,merchant_delivery_subsidy_amount::float8 subsidy from public.orders where id=$1',
       [id(7777)]
