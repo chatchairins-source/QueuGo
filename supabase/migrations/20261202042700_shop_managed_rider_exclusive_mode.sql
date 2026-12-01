@@ -837,6 +837,17 @@ END
 $function$
 
 
+-- Preserve the existing authenticated Rider API surface; never expose the
+-- low-level order transition function directly to anon/authenticated clients.
+revoke all on function public.qg_complete_with_photo(uuid,text,double precision,double precision) from public,anon;
+grant execute on function public.qg_complete_with_photo(uuid,text,double precision,double precision) to authenticated,service_role;
+revoke all on function public.qg_pickup_with_photo(uuid,text,double precision,double precision) from public,anon;
+grant execute on function public.qg_pickup_with_photo(uuid,text,double precision,double precision) to authenticated,service_role;
+revoke all on function public.qg_rider_mark_arrival(uuid,text,double precision,double precision) from public,anon;
+grant execute on function public.qg_rider_mark_arrival(uuid,text,double precision,double precision) to authenticated,service_role;
+revoke all on function public.rider_order_action(uuid,text) from public,anon,authenticated;
+grant execute on function public.rider_order_action(uuid,text) to service_role;
+
 -- Exclusive merchant mode is enforced at the order, detail and notification layers.
 -- Central Riders without an accepted merchant membership retain the original flow.
 alter policy orders_rider_select on public.orders
