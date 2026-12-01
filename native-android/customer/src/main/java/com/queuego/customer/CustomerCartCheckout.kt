@@ -348,31 +348,35 @@ internal fun CustomerCheckoutScreen(
                             Text("คำนวณค่าส่งอีกครั้ง")
                         }
                     }
-                    deliveryQuote?.freeDeliveryApplied == true -> {
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            "ร้านสนับสนุนค่าส่ง ฿" + "%.2f".format(deliveryQuote.storeSubsidyAmount) +
-                                " · คุณจ่ายค่าจัดส่ง ฿0",
-                            color = Color(0xFF16834A),
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                    deliveryQuote?.freeDeliveryReason == "minimum_order_not_met" -> {
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            "ส่งฟรีเมื่อสั่งสินค้าครบ ฿" + "%.2f".format(deliveryQuote.minimumOrderAmount),
-                            color = QgMuted,
-                            fontSize = 11.sp
-                        )
-                    }
-                    deliveryQuote?.freeDeliveryReason == "subsidy_cap_below_base_fee" -> {
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            "ค่าส่งเกินวงเงินสนับสนุนที่ร้านกำหนด จึงคิดค่าส่งตามปกติ",
-                            color = QgMuted,
-                            fontSize = 11.sp
-                        )
+                    deliveryQuote != null -> {
+                        when {
+                            deliveryQuote.freeDeliveryApplied -> {
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    "ร้านสนับสนุนค่าส่ง ฿" + "%.2f".format(deliveryQuote.storeSubsidyAmount) +
+                                        " · คุณจ่ายค่าจัดส่ง ฿0",
+                                    color = Color(0xFF16834A),
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                            deliveryQuote.freeDeliveryReason == "minimum_order_not_met" -> {
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    "ส่งฟรีเมื่อสั่งสินค้าครบ ฿" + "%.2f".format(deliveryQuote.minimumOrderAmount),
+                                    color = QgMuted,
+                                    fontSize = 11.sp
+                                )
+                            }
+                            deliveryQuote.freeDeliveryReason == "subsidy_cap_below_base_fee" -> {
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    "ค่าส่งเกินวงเงินสนับสนุนที่ร้านกำหนด จึงคิดค่าส่งตามปกติ",
+                                    color = QgMuted,
+                                    fontSize = 11.sp
+                                )
+                            }
+                        }
                     }
                 }
             }
