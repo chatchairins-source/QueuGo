@@ -472,6 +472,8 @@ const testingBuildWorkflow=fs.readFileSync('.github/workflows/native-play-testin
 assert.ok(testingBuildWorkflow.includes('workflow_dispatch:')&&!testingBuildWorkflow.includes('schedule:'),'Testing signed build must be explicitly dispatched');
 assert.ok(testingBuildWorkflow.indexOf('verify-play-testing-release-gate.py')<testingBuildWorkflow.indexOf('bundlePlayTesting'),'Testing certification must precede packaging');
 assert.ok(testingBuildWorkflow.includes('max-parallel: 3')&&testingBuildWorkflow.includes('fail-fast: false'),'Independent role delivery must remain parallel');
+assert.ok(testingBuildWorkflow.includes('QG_PLAY_TESTING_BACKEND_URL')&&!testingBuildWorkflow.includes('pkypiqhlrmzocysgeqew.supabase.co'),'Signed Testing build must use the dedicated Testing backend and never the Production project');
+
 assert.ok(testingCertWorkflow.includes('refs/heads/work/play-testing-merchant-managed-20261202'),'Testing certification must trust the dedicated merchant-managed test branch');
 assert.ok(testingBuildWorkflow.includes('refs/heads/work/play-testing-merchant-managed-20261202'),'Testing signed build must trust the dedicated merchant-managed test branch');
 const testingGateSource = fs.readFileSync('native-android/qa/verify-play-testing-release-gate.py','utf8');
