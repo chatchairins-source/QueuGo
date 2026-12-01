@@ -313,6 +313,40 @@ function fnSchema(source,schema,name){
         'existing assigned-order actions do not re-evaluate dispatch service preferences');
     const exclusiveModeForPglite=exclusiveModeMigration.replace(/do \$preflight\$[\s\S]*?\$preflight\$;/i,'');
     await db.exec(exclusiveModeForPglite);
+    const offeredOrderRlsMigration=read('supabase/migrations/20261202065116_shop_managed_offer_rls_exclusive_guard.sql');
+    ok(offeredOrderRlsMigration.includes('public.qg_has_live_rider_offer') &&
+       offeredOrderRlsMigration.includes('public.shop_rider_memberships') &&
+       offeredOrderRlsMigration.includes("m.status='accepted'"),
+       'canonical live-offer helper excludes accepted merchant Rider memberships');
+    await db.exec(`
+      create function public.qg_has_live_rider_offer(p_order_id uuid)
+      returns boolean
+      language sql stable security definer
+      set search_path=public,pg_temp
+      as $function$
+        select exists(
+          select 1
+          from public.qg_rider_order_offers f
+          join public.rider_profiles r on r.id=f.rider_id
+          join public.users u on u.id=r.user_id
+          where f.order_id=p_order_id and f.expires_at>now()
+            and u.auth_user_id=auth.uid() and u.role='rider'
+            and u.status='active' and r.status='active'
+        )
+      $function$;
+      revoke all on function public.qg_has_live_rider_offer(uuid) from public,anon;
+      grant execute on function public.qg_has_live_rider_offer(uuid) to authenticated;
+      create policy rider_orders_offered_select on public.orders
+      for select to authenticated using (
+        get_my_role()='rider'
+        and ((order_type='shopping') or (order_type='service' and fulfillment_vertical='ride'))
+        and status='searching_rider'
+        and rider_id is null
+        and (select public.qg_has_live_rider_offer(orders.id))
+      );
+    `);
+    const offeredOrderRlsForPglite=offeredOrderRlsMigration.replace(/do \\$preflight\\$[\\s\\S]*?\\$preflight\\$;/i,'');
+    await db.exec(offeredOrderRlsForPglite);
     const riderArrivalAcl=(await db.query("select has_function_privilege('anon','public.qg_rider_mark_arrival(uuid,text,double precision,double precision)','EXECUTE') anon_exec,has_function_privilege('authenticated','public.qg_rider_mark_arrival(uuid,text,double precision,double precision)','EXECUTE') auth_exec")).rows[0];
     eq(riderArrivalAcl.anon_exec,false,'anon cannot execute Rider arrival action RPC');
     eq(riderArrivalAcl.auth_exec,true,'authenticated Rider retains the existing arrival RPC');
@@ -609,6 +643,27 @@ function fnSchema(source,schema,name){
     await as(id(103));
     const accepted=(await db.query('select public.qg_rider_shop_invitation_action($1,true) result',[invited.membership_id])).rows[0].result;
     eq(accepted.status,'accepted','Rider accepts invitation from the existing QueueGo account');
+
+    // Simulate a late/stale central offer appearing after merchant acceptance.
+    // The existing offer helper and orders RLS must still hide the public job.
+    await db.exec('reset role');
+    await db.query(
+      "insert into public.orders(id,order_number,shop_id,customer_id,order_type,fulfillment_vertical,status,payment_status,sales_channel,subtotal,total_amount,delivery_fee,delivery_assignment_source) values($1,'QT-SM-LATE-CENTRAL-OFFER',$2,$3,'shopping','food','searching_rider','unpaid','QUEUEGO_DELIVERY',100,130,30,'central')",
+      [id(8003),id(12),id(5)]
+    );
+    await db.query(
+      "insert into public.qg_rider_order_offers(order_id,rider_id,offered_at,expires_at,attempt) values($1,$2,now(),now()+interval '30 minutes',1)",
+      [id(8003),id(21)]
+    );
+    await as(id(103));
+    eq((await db.query('select public.qg_has_live_rider_offer($1) allowed',[id(8003)])).rows[0].allowed,false,
+      'accepted merchant Rider has no visible live central offer even if a late offer row exists');
+    eq(await count('select count(*)::int n from public.orders where id=$1',[id(8003)]),0,
+      'accepted merchant Rider cannot read a late central/public order through offered-order RLS');
+    await db.exec('reset role');
+    await db.query('delete from public.qg_rider_order_offers where order_id=$1',[id(8003)]);
+    await db.query('delete from public.orders where id=$1',[id(8003)]);
+
     const acceptedRoster=(await db.query('select public.qg_rider_shop_memberships() result')).rows[0].result;
     eq(acceptedRoster.length,1,'Rider roster RPC returns only the authenticated Rider membership');
     eq(acceptedRoster[0].shop_id,id(11),'Rider roster RPC returns the associated shop id');
@@ -967,6 +1022,26 @@ function fnSchema(source,schema,name){
      await as(id(101));
     const revoked=(await db.query('select public.qg_shop_revoke_rider($1) result',[id(21)])).rows[0].result;
     eq(revoked.status,'revoked','shop can revoke Rider access');
+
+    // Revocation restores the existing central offer visibility path.
+    await db.exec('reset role');
+    await db.query(
+      "insert into public.orders(id,order_number,shop_id,customer_id,order_type,fulfillment_vertical,status,payment_status,sales_channel,subtotal,total_amount,delivery_fee,delivery_assignment_source) values($1,'QT-SM-CENTRAL-RESTORED',$2,$3,'shopping','food','searching_rider','unpaid','QUEUEGO_DELIVERY',100,130,30,'central')",
+      [id(8004),id(12),id(5)]
+    );
+    await db.query(
+      "insert into public.qg_rider_order_offers(order_id,rider_id,offered_at,expires_at,attempt) values($1,$2,now(),now()+interval '30 minutes',1)",
+      [id(8004),id(21)]
+    );
+    await as(id(103));
+    eq((await db.query('select public.qg_has_live_rider_offer($1) allowed',[id(8004)])).rows[0].allowed,true,
+      'central live-offer visibility is restored after merchant membership revocation');
+    eq(await count('select count(*)::int n from public.orders where id=$1',[id(8004)]),1,
+      'Rider can read a central offer again after merchant membership revocation');
+    await db.exec('reset role');
+    await db.query('delete from public.qg_rider_order_offers where order_id=$1',[id(8004)]);
+    await db.query('delete from public.orders where id=$1',[id(8004)]);
+
     await rejects(
       db.query('select public.qg_shop_rider_capacity($1)',[id(21)]),
       /accepted shop Rider membership required/,
