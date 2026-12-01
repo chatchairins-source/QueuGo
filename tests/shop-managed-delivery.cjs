@@ -173,7 +173,7 @@ function fnSchema(source,schema,name){
     const rosterCapacityMigration=read('supabase/migrations/20261201053000_shop_rider_roster_capacity.sql');
     const riderCapacityMigration=read('supabase/migrations/20261201070000_shop_rider_capacity_read_rpc.sql');
     const fixedQueueGoGpMigration=read('supabase/migrations/20261201054500_queuego_delivery_fixed_ten_percent_gp.sql');
-    const grossSubtotalGpMigration=read('supabase/migrations/20261201063000_queuego_delivery_gross_subtotal_gp.sql');
+    const grossSubtotalGpMigration=read('supabase/migrations/20261201063553_queuego_delivery_gross_subtotal_gp.sql');
     ok(migrationSource.includes('faec72ee314f12ef37a2c72005c44bc0') &&
        migrationSource.includes('cd73f6eec0a50bb8fd02fa2684ed685d') &&
        migrationSource.includes('034a0abb8a4743ae46325d1923022126'),
