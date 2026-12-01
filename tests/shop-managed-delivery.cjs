@@ -37,7 +37,13 @@ function fnSchema(source,schema,name){
   let checks=0;
   const eq=(a,b,message)=>{assert.deepEqual(a,b,message);checks++};
   const ok=(v,message)=>{assert.ok(v,message);checks++};
-  const rejects=async(p,pattern,message)=>{await assert.rejects(p,pattern,message);checks++};
+  const rejects=async(p,pattern,message)=>{
+    let error=null;
+    try { await p; } catch (caught) { error=caught; }
+    assert.ok(error,message+': expected rejection');
+    if(pattern) assert.match(String(error.message||error),pattern,message+': '+String(error.message||error));
+    checks++;
+  };
   const as=async authId=>{
     await db.exec('reset role');
     await db.query("select set_config('test.uid',$1,false)",[authId||'']);
