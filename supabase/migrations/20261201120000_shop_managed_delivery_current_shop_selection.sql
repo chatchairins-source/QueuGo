@@ -124,6 +124,7 @@ as $function$
 declare
   v_user uuid;
   v_shop_id uuid;
+  v_active_limit integer;
 begin
   select u.id,sp.id into v_user,v_shop_id
   from public.users u
@@ -134,7 +135,14 @@ begin
   order by sp.created_at desc,sp.id desc
   limit 1;
 
-  if v_user is null then raise exception 'active shop login required'; end if;
+  if v_user is null then
+    raise exception 'active shop login required';
+  end if;
+
+  v_active_limit:=greatest(
+    1,
+    coalesce(public.queuego_rule_numeric('merchant_rider.max_active_orders',500,now()),500)::integer
+  );
 
   return coalesce((
     select jsonb_agg(
@@ -147,16 +155,32 @@ begin
         'invited_at',m.created_at,
         'accepted_at',m.accepted_at,
         'revoked_at',m.revoked_at,
-        'updated_at',m.updated_at
+        'updated_at',m.updated_at,
+        'active_order_count',coalesce(active.active_order_count,0),
+        'max_active_orders',v_active_limit,
+        'remaining_active_capacity',greatest(v_active_limit-coalesce(active.active_order_count,0),0)
       ) order by m.updated_at desc,m.id
     )
     from public.shop_rider_memberships m
     join public.rider_profiles rp on rp.id=m.rider_id
     join public.users u on u.id=rp.user_id
+    left join lateral (
+      select count(*)::integer as active_order_count
+      from public.orders o
+      where o.rider_id=m.rider_id
+        and o.shop_id=m.shop_id
+        and o.delivery_assignment_source='merchant'
+        and o.status in ('rider_assigned','preparing','ready','assigned','picked_up','in_progress')
+    ) active on true
     where m.shop_id=v_shop_id
   ),'[]'::jsonb);
 end
 $function$;
+
+revoke all on function public.qg_shop_rider_memberships() from public,anon;
+grant execute on function public.qg_shop_rider_memberships() to authenticated;
+comment on function public.qg_shop_rider_memberships() is
+  'Returns the authenticated shop own Rider roster with counts of that shop active merchant assignments and configured capacity; does not expose other-shop or central queue counts.';
 
 create or replace function public.qg_shop_revoke_rider(p_rider_id uuid)
 returns jsonb
