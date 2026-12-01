@@ -173,6 +173,7 @@ function fnSchema(source,schema,name){
     const rosterCapacityMigration=read('supabase/migrations/20261201053000_shop_rider_roster_capacity.sql');
     const riderCapacityMigration=read('supabase/migrations/20261201070000_shop_rider_capacity_read_rpc.sql');
     const fixedQueueGoGpMigration=read('supabase/migrations/20261201054500_queuego_delivery_fixed_ten_percent_gp.sql');
+    const grossSubtotalGpMigration=read('supabase/migrations/20261201062000_queuego_delivery_gross_subtotal_gp.sql');
     ok(migrationSource.includes('faec72ee314f12ef37a2c72005c44bc0') &&
        migrationSource.includes('cd73f6eec0a50bb8fd02fa2684ed685d') &&
        migrationSource.includes('034a0abb8a4743ae46325d1923022126'),
@@ -201,6 +202,12 @@ function fnSchema(source,schema,name){
        'fixed 10% migration pins the exact canonical GP source and QueueGo Delivery channel');
     const fixedQueueGoGpForPglite=fixedQueueGoGpMigration.replace(/do \$preflight\$[\s\S]*?\$preflight\$;/i,'');
     await db.exec(fixedQueueGoGpForPglite);
+    ok(grossSubtotalGpMigration.includes('538990e8fe0d10cd5b4cd087fe47548f') &&
+       grossSubtotalGpMigration.includes('2e23f5c053df31907d00c29d477aead3') &&
+       grossSubtotalGpMigration.includes('10::numeric/100::numeric'),
+       'forward-only gross-subtotal migration pins both canonical functions and validates 10% per order');
+    const grossSubtotalGpForPglite=grossSubtotalGpMigration.replace(/do \$preflight\$[\s\S]*?\$preflight\$;/i,'');
+    await db.exec(grossSubtotalGpForPglite);
     eq(await count("select count(*)::int n from pg_trigger where tgrelid='public.orders'::regclass and not tgisinternal and tgfoid='public.orders_set_gp()'::regprocedure"),1,
       'fixed QueueGo Delivery GP keeps exactly one canonical trigger');
     eq(await count("select count(*)::int n from pg_trigger where tgrelid='public.orders'::regclass and not tgisinternal and tgname='qg_queuego_delivery_gp_snapshot'"),0,
