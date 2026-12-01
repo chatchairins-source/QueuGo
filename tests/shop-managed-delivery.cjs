@@ -302,6 +302,9 @@ function fnSchema(source,schema,name){
        exclusiveModeMigration.includes('complete central or other-shop Rider work') &&
        exclusiveModeMigration.includes('notifications_select_own') &&
        exclusiveModeMigration.includes('orders_rider_select') &&
+       exclusiveModeMigration.includes("if to_regprocedure('qg_private.guard_rider_work_choice()') is not null then") &&
+       exclusiveModeMigration.includes("pg_get_functiondef(to_regprocedure('qg_private.guard_rider_work_choice()'))") &&
+       !exclusiveModeMigration.includes("pg_get_functiondef('qg_private.guard_rider_work_choice()'::regprocedure)") &&
        !exclusiveModeMigration.includes('delete from public.notifications n'),
        'exclusive merchant Rider mode gates central dispatch and RLS while retaining notification history');
      eq((exclusiveModeMigration.match(/qg_private\.rider_assigned_order_access\(v_rider,p_order_id\)/g)||[]).length,4,
