@@ -137,7 +137,7 @@ function fnSchema(source,schema,name){
        ordersSetGp.includes('public.effective_gp_rate_at') &&
        ordersSetGp.includes('old.gp_amount/old.subtotal'),
        'the canonical Production orders_set_gp trigger preserves ride exclusion and historical GP proportions');
-    await db.exec("create or replace function public.effective_gp_rate_at(p_shop_profile_id uuid,p_at timestamptz default now()) returns numeric language sql stable security definer set search_path to 'public','pg_temp' as $qg$ select 10::numeric $qg$;");
+    await db.exec("create or replace function public.effective_gp_rate_at(p_shop_profile_id uuid,p_at timestamptz default now()) returns numeric language sql stable security definer set search_path to 'public','pg_temp' as $qg$ select 0::numeric $qg$;");
     await db.exec(ordersSetGp);
     await db.exec("drop trigger if exists orders_set_gp_trg on public.orders; create trigger orders_set_gp_trg before insert or update on public.orders for each row execute function public.orders_set_gp();");
     await db.exec("revoke all on function public.orders_set_gp() from public,anon,authenticated; grant execute on function public.orders_set_gp() to service_role;");
@@ -171,6 +171,8 @@ function fnSchema(source,schema,name){
     const assignmentIdentityMigration=read('supabase/migrations/20261201012000_shop_rider_assignment_identity_immutable.sql');
     const centralOfferCleanupMigration=read('supabase/migrations/20261201050000_shop_managed_assignment_clears_central_offers.sql');
     const rosterCapacityMigration=read('supabase/migrations/20261201053000_shop_rider_roster_capacity.sql');
+    const fixedQueueGoGpMigration=read('supabase/migrations/20261201054500_queuego_delivery_fixed_ten_percent_gp.sql');
+    const grossSubtotalGpMigration=read('supabase/migrations/20261201063553_queuego_delivery_gross_subtotal_gp.sql');
     ok(migrationSource.includes('faec72ee314f12ef37a2c72005c44bc0') &&
        migrationSource.includes('cd73f6eec0a50bb8fd02fa2684ed685d') &&
        migrationSource.includes('034a0abb8a4743ae46325d1923022126'),
@@ -192,6 +194,25 @@ function fnSchema(source,schema,name){
     await db.exec(assignmentIdentityMigration);
     await db.exec(centralOfferCleanupMigration);
     await db.exec(rosterCapacityMigration);
+    ok(fixedQueueGoGpMigration.includes('38a122f7703552847a46f47b8d525ac2') &&
+       fixedQueueGoGpMigration.includes('a394bccf0b423d1840dd2b7f97616ba7') &&
+       fixedQueueGoGpMigration.includes("new.sales_channel='QUEUEGO_DELIVERY'"),
+       'fixed 10% migration pins the exact canonical GP source and QueueGo Delivery channel');
+    const fixedQueueGoGpForPglite=fixedQueueGoGpMigration.replace(/do \$preflight\$[\s\S]*?\$preflight\$;/i,'');
+    await db.exec(fixedQueueGoGpForPglite);
+    ok(grossSubtotalGpMigration.includes('538990e8fe0d10cd5b4cd087fe47548f') &&
+       grossSubtotalGpMigration.includes('2e23f5c053df31907d00c29d477aead3') &&
+       grossSubtotalGpMigration.includes('a394bccf0b423d1840dd2b7f97616ba7') &&
+       grossSubtotalGpMigration.includes('10::numeric/100::numeric'),
+       'forward-only gross-subtotal migration pins both canonical functions and validates 10% per order');
+    const grossSubtotalGpForPglite=grossSubtotalGpMigration.replace(/do \$preflight\$[\s\S]*?\$preflight\$;/i,'');
+    await db.exec(grossSubtotalGpForPglite);
+    eq(await count("select count(*)::int n from pg_trigger where tgrelid='public.orders'::regclass and not tgisinternal and tgfoid='public.orders_set_gp()'::regprocedure"),1,
+      'fixed QueueGo Delivery GP keeps exactly one canonical trigger');
+    eq(await count("select count(*)::int n from pg_trigger where tgrelid='public.orders'::regclass and not tgisinternal and tgname='qg_queuego_delivery_gp_snapshot'"),0,
+      'fixed QueueGo Delivery GP does not add a parallel trigger');
+    eq(Number((await db.query('select public.effective_gp_rate_at($1,now()) rate',[id(11)])).rows[0].rate),0,
+      'fixture disables the dynamic GP rate to prove QueueGo Delivery remains fixed at ten percent');
 
     await db.query("insert into public.users(id,auth_user_id,name,phone,role,status) values($1,$2,'Rider Three','0810000003','rider','active')",[id(6),id(106)]);
     await db.query("insert into public.rider_profiles(id,user_id,status,rider_name) values($1,$2,'active','Rider Three')",[id(23),id(6)]);
@@ -211,10 +232,9 @@ function fnSchema(source,schema,name){
     ];
     for(const o of orderRows){
       await db.query(
-        "insert into public.orders(id,order_number,shop_id,customer_id,order_type,fulfillment_vertical,status,payment_status,subtotal,total_amount,delivery_fee,pickup_address,pickup_latitude,pickup_longitude,delivery_address,delivery_latitude,delivery_longitude) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,15,103,$13,$14,103)",
-        [id(o[0]),o[1],id(o[2]),id(o[3]),o[4],o[5],o[6],o[7],o[8],o[9],o[10],o[11],o[12],o[13]]
+        "insert into public.orders(id,order_number,shop_id,customer_id,order_type,fulfillment_vertical,status,payment_status,sales_channel,subtotal,total_amount,delivery_fee,pickup_address,pickup_latitude,pickup_longitude,delivery_address,delivery_latitude,delivery_longitude) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,15,103,$14,$15,103)",
+        [id(o[0]),o[1],id(o[2]),id(o[3]),o[4],o[5],o[6],o[7],o[0]===35?'POS':'QUEUEGO_DELIVERY',o[8],o[9],o[10],o[11],o[12],o[13]]
       );
-      await db.query('update public.orders set sales_channel=$2 where id=$1',[id(o[0]),o[0]===35?'POS':'QUEUEGO_DELIVERY']);
     }
     for(const o of orderRows){
       const paymentStatus=o[0]===36?'paid':'pending';
@@ -230,10 +250,9 @@ function fnSchema(source,schema,name){
     for(let index=0;index<batchOrderIds.length;index++){
       const orderId=batchOrderIds[index];
       await db.query(
-        "insert into public.orders(id,order_number,shop_id,customer_id,order_type,fulfillment_vertical,status,payment_status,subtotal,total_amount,delivery_fee,pickup_address,pickup_latitude,pickup_longitude,delivery_address,delivery_latitude,delivery_longitude) values($1,$2,$3,$4,'shopping','food','searching_rider','unpaid',100,110,10,'Shop One',15,103,'Batch Customer',15,103)",
+        "insert into public.orders(id,order_number,shop_id,customer_id,order_type,fulfillment_vertical,status,payment_status,sales_channel,subtotal,total_amount,delivery_fee,pickup_address,pickup_latitude,pickup_longitude,delivery_address,delivery_latitude,delivery_longitude) values($1,$2,$3,$4,'shopping','food','searching_rider','unpaid','QUEUEGO_DELIVERY',100,110,10,'Shop One',15,103,'Batch Customer',15,103)",
         [orderId,'QT-SM-BATCH-'+String(index+1).padStart(2,'0'),id(11),id(5)]
       );
-      await db.query("update public.orders set sales_channel='QUEUEGO_DELIVERY' where id=$1",[orderId]);
       await db.query("insert into public.payments(order_id,status,amount,payment_method) values($1,'pending',110,'cash')",[orderId]);
       await db.query("insert into public.deliveries(order_id,rider_id,status,delivery_fee) values($1,null,'pending',10)",[orderId]);
       await db.query("insert into public.queuego_cash_order_locks(order_id) values($1)",[orderId]);
@@ -257,7 +276,6 @@ function fnSchema(source,schema,name){
     )).rows[0];
     eq(legacyGpRescaled,{gp_rate:15,gp_amount:26.08},
       'canonical orders_set_gp preserves the historical per-order GP proportion when subtotal changes');
-    await db.query("update public.orders set sales_channel='QUEUEGO_DELIVERY' where id=$1",[id(9001)]);
     await db.query("insert into public.payments(order_id,status,amount,payment_method) values($1,'pending',130,'cash')",[id(9001)]);
     await db.query("insert into public.deliveries(order_id,rider_id,status,delivery_fee) values($1,null,'pending',30)",[id(9001)]);
     await db.query("insert into public.queuego_cash_order_locks(order_id) values($1)",[id(9001)]);
@@ -269,7 +287,12 @@ function fnSchema(source,schema,name){
       [[id(31),id(32)]]
     )).rows;
     eq(gpBefore.map(x=>x.gp_rate),[10,10],'existing orders snapshot the configured 10% GP independently');
-    eq(gpBefore.map(x=>x.gp_amount),[9.09,18.18],'GP is recorded per order, not as a deferred batch aggregate');
+    eq(gpBefore.map(x=>x.gp_amount),[10,20],'GP is 10% of each gross merchandise subtotal, not a deferred batch aggregate');
+    const ownerExampleGp=(await db.query(
+      "insert into public.orders(id,order_type,fulfillment_vertical,sales_channel,subtotal) values($1,'shopping','food','QUEUEGO_DELIVERY',150) returning gp_rate::float8 gp_rate,gp_amount::float8 gp_amount",
+      [id(9902)]
+    )).rows[0];
+    eq(ownerExampleGp,{gp_rate:10,gp_amount:15},'owner example: THB 150 merchandise subtotal produces THB 15 GP on that order');
     const posGp=(await db.query('select gp_rate::float8 gp_rate,gp_amount::float8 gp_amount from public.orders where id=$1',[id(35)])).rows[0];
     eq(posGp,{gp_rate:0,gp_amount:0},'canonical orders_set_gp keeps DINE_IN/POS GP at zero without changing storefront pricing');
 
@@ -467,7 +490,7 @@ function fnSchema(source,schema,name){
     eq(order31.merchant_delivery_funded,true,'store-funded free delivery is snapshotted');
     eq(order31.subsidy,30,'subsidy is recorded on this order only');
     eq(order31.gp_rate,10,'per-order GP rate is unchanged');
-    eq(order31.gp_amount,9.09,'per-order GP amount is unchanged');
+    eq(order31.gp_amount,10,'per-order GP is 10% of the THB 100 gross merchandise subtotal');
 
     const order32=(await db.query(
       'select delivery_fee::float8 delivery_fee,total_amount::float8 total_amount,rider_delivery_payout::float8 rider_delivery_payout,merchant_delivery_subsidy_amount::float8 subsidy,gp_amount::float8 gp_amount from public.orders where id=$1',
@@ -477,7 +500,7 @@ function fnSchema(source,schema,name){
     eq(order32.total_amount,200,'second customer total is reduced by its own fee');
     eq(order32.rider_delivery_payout,20,'second Rider payout remains per order');
     eq(order32.subsidy,20,'second subsidy is not merged into an aggregate');
-    eq(order32.gp_amount,18.18,'second GP snapshot remains independent');
+    eq(order32.gp_amount,20,'second GP is 10% of the THB 200 gross merchandise subtotal');
 
     eq((await db.query('select amount::float8 from public.payments where order_id=$1',[id(31)])).rows[0].amount,100,'only pending payment amount is repriced');
     eq((await db.query('select delivery_fee::float8 from public.deliveries where order_id=$1',[id(31)])).rows[0].delivery_fee,0,'delivery record matches customer zero-fee snapshot');
@@ -498,7 +521,7 @@ function fnSchema(source,schema,name){
     )).rows[0].result;
     eq(largeBatch.assigned_count,25,'shop can assign a 25-order batch without a 20-order business cap');
     eq(await count(
-      "select count(*)::int n from public.orders where id=any($1::uuid[]) and rider_id=$2 and delivery_assignment_source='merchant' and gp_rate=10 and gp_amount=9.09",
+      "select count(*)::int n from public.orders where id=any($1::uuid[]) and rider_id=$2 and delivery_assignment_source='merchant' and gp_rate=10 and gp_amount=10",
       [batchOrderIds,id(21)]
     ),25,'large batch preserves each order independent 10% GP snapshot');
 
