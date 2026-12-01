@@ -137,7 +137,7 @@ function fnSchema(source,schema,name){
        ordersSetGp.includes('public.effective_gp_rate_at') &&
        ordersSetGp.includes('old.gp_amount/old.subtotal'),
        'the canonical Production orders_set_gp trigger preserves ride exclusion and historical GP proportions');
-    await db.exec("create or replace function public.effective_gp_rate_at(p_shop_profile_id uuid,p_at timestamptz default now()) returns numeric language sql stable security definer set search_path to 'public','pg_temp' as $qg$ select 10::numeric $qg$;");
+    await db.exec("create or replace function public.effective_gp_rate_at(p_shop_profile_id uuid,p_at timestamptz default now()) returns numeric language sql stable security definer set search_path to 'public','pg_temp' as $qg$ select 0::numeric $qg$;");
     await db.exec(ordersSetGp);
     await db.exec("drop trigger if exists orders_set_gp_trg on public.orders; create trigger orders_set_gp_trg before insert or update on public.orders for each row execute function public.orders_set_gp();");
     await db.exec("revoke all on function public.orders_set_gp() from public,anon,authenticated; grant execute on function public.orders_set_gp() to service_role;");
@@ -171,6 +171,7 @@ function fnSchema(source,schema,name){
     const assignmentIdentityMigration=read('supabase/migrations/20261201012000_shop_rider_assignment_identity_immutable.sql');
     const centralOfferCleanupMigration=read('supabase/migrations/20261201050000_shop_managed_assignment_clears_central_offers.sql');
     const rosterCapacityMigration=read('supabase/migrations/20261201053000_shop_rider_roster_capacity.sql');
+    const fixedQueueGoGpMigration=read('supabase/migrations/20261201054500_queuego_delivery_fixed_ten_percent_gp.sql');
     ok(migrationSource.includes('faec72ee314f12ef37a2c72005c44bc0') &&
        migrationSource.includes('cd73f6eec0a50bb8fd02fa2684ed685d') &&
        migrationSource.includes('034a0abb8a4743ae46325d1923022126'),
@@ -192,6 +193,18 @@ function fnSchema(source,schema,name){
     await db.exec(assignmentIdentityMigration);
     await db.exec(centralOfferCleanupMigration);
     await db.exec(rosterCapacityMigration);
+    ok(fixedQueueGoGpMigration.includes('38a122f7703552847a46f47b8d525ac2') &&
+       fixedQueueGoGpMigration.includes('a394bccf0b423d1840dd2b7f97616ba7') &&
+       fixedQueueGoGpMigration.includes("new.sales_channel='QUEUEGO_DELIVERY'"),
+       'fixed 10% migration pins the exact canonical GP source and QueueGo Delivery channel');
+    const fixedQueueGoGpForPglite=fixedQueueGoGpMigration.replace(/do \$preflight\$[\s\S]*?\$preflight\$;/i,'');
+    await db.exec(fixedQueueGoGpForPglite);
+    eq(await count("select count(*)::int n from pg_trigger where tgrelid='public.orders'::regclass and not tgisinternal and tgfoid='public.orders_set_gp()'::regprocedure"),1,
+      'fixed QueueGo Delivery GP keeps exactly one canonical trigger');
+    eq(await count("select count(*)::int n from pg_trigger where tgrelid='public.orders'::regclass and not tgisinternal and tgname='qg_queuego_delivery_gp_snapshot'"),0,
+      'fixed QueueGo Delivery GP does not add a parallel trigger');
+    eq(Number((await db.query('select public.effective_gp_rate_at($1,now()) rate',[id(11)])).rows[0].rate),0,
+      'fixture disables the dynamic GP rate to prove QueueGo Delivery remains fixed at ten percent');
 
     await db.query("insert into public.users(id,auth_user_id,name,phone,role,status) values($1,$2,'Rider Three','0810000003','rider','active')",[id(6),id(106)]);
     await db.query("insert into public.rider_profiles(id,user_id,status,rider_name) values($1,$2,'active','Rider Three')",[id(23),id(6)]);
