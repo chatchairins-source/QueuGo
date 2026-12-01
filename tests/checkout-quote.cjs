@@ -6,7 +6,7 @@ const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('ass
   const d=new JSDOM(fs.readFileSync(path.resolve(__dirname,'../index.html'),'utf8'),{
     url:'https://queuego.test/#login',runScripts:'outside-only'
   });
-  const w=d.window,ctx=w.getInternalVMContext();
+  const w=d.window,ctx=d.getInternalVMContext();
   w.fetch=async()=>({ok:true,json:async()=>[]});
   w.AbortSignal=AbortSignal;
   w.setTimeout=()=>0;
