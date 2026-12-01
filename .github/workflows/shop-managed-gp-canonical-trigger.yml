@@ -13,6 +13,7 @@ on:
       - 'fix/queuego-delivery-checkout-integrated-20261201'
       - 'fix/queuego-retire-legacy-shop-delivery-api-on-checkout-20261201'
       - 'fix/queuego-clear-stale-central-offer-notifications-20261201'
+      - 'fix/merchant-rider-action-epoch-guard-20261202'
       - 'work/native-merchant-customer-checkout-integration-20261201'
     paths:
       - 'tests/shop-managed-delivery.cjs'
