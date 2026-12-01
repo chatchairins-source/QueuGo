@@ -56,6 +56,18 @@ function fnSchema(source,schema,name){
       throw error;
     }
   };
+  const rowPrivileged=async(sql,params=[])=>{
+    await db.exec('begin');
+    try {
+      await db.exec('set local role service_role');
+      const row=(await db.query(sql,params)).rows[0];
+      await db.exec('commit');
+      return row;
+    } catch(error) {
+      await db.exec('rollback');
+      throw error;
+    }
+  };
 
   try{
     const bootstrap=[
@@ -1047,17 +1059,17 @@ function fnSchema(source,schema,name){
     eq(checkoutOrder.merchant_delivery_funded,true,'checkout snapshots store funding');
     eq(Number(checkoutOrder.store_subsidy_amount),30,'checkout snapshots per-order subsidy');
     eq(Number(checkoutOrder.rider_delivery_payout),30,'checkout preserves original Rider payout');
-    const checkoutSnapshot=(await db.query(
+    const checkoutSnapshot=await rowPrivileged(
       'select delivery_fee::float8 delivery_fee,total_amount::float8 total_amount,rider_delivery_payout::float8 rider_delivery_payout,merchant_delivery_funded,merchant_delivery_subsidy_amount::float8 subsidy,gp_rate::float8 gp_rate,gp_amount::float8 gp_amount from public.orders where id=$1',
       [id(7777)]
-    )).rows[0];
+    );
     eq(checkoutSnapshot,{delivery_fee:0,total_amount:100,rider_delivery_payout:30,merchant_delivery_funded:true,subsidy:30,gp_rate:10,gp_amount:10},
       'checkout persists customer fee, store subsidy, Rider payout and GP snapshots together');
-    eq((await db.query('select status,amount::float8 amount from public.payments where order_id=$1',[id(7777)])).rows[0],
+    eq(await rowPrivileged('select status,amount::float8 amount from public.payments where order_id=$1',[id(7777)]),
       {status:'pending',amount:100},'pending cash payment uses post-subsidy customer total');
-    eq((await db.query('select status,delivery_fee::float8 delivery_fee from public.deliveries where order_id=$1',[id(7777)])).rows[0],
+    eq(await rowPrivileged('select status,delivery_fee::float8 delivery_fee from public.deliveries where order_id=$1',[id(7777)]),
       {status:'pending',delivery_fee:0},'delivery row stores customer fee while order preserves Rider payout');
-    eq(await count('select count(*)::int n from public.order_items where order_id=$1',[id(7777)]),1,
+    eq(await countPrivileged('select count(*)::int n from public.order_items where order_id=$1',[id(7777)]),1,
       'existing checkout creates exactly one order item');
 
     const checkoutReplay=(await db.query(
