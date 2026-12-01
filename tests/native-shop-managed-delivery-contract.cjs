@@ -61,7 +61,7 @@ for (const path of watchedPaths) {
   assert.equal(pathCount(pullRequestBlock, path), 1, `Native CI pull_request filter must include ${path} exactly once`);
 }
 
-const currentShopOrderCount=(currentShopSelectionMigration.match(/order by sp\\.created_at desc,sp\\.id desc/g)||[]).length;
+const currentShopOrderCount=(currentShopSelectionMigration.match(/order by sp\.created_at desc,sp\.id desc/g)||[]).length;
 assert.equal(currentShopOrderCount,7,'all seven shop RPCs use newest active shop plus UUID descending tie-break');
 assert(merchantApi.includes('&archived_at=is.null&order=created_at.desc,id.desc&limit=1'),
   'Native Merchant loader uses the same deterministic newest-shop ordering as backend RPCs');
