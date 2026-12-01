@@ -124,10 +124,21 @@ jobs:
           aab="native-android/$QG_ROLE/build/outputs/bundle/debug/$QG_ROLE-debug.aab"
           test -s "$aab"
           java -jar "$tool" validate --bundle="$aab"
-          package="$(java -jar "$tool" dump manifest --bundle="$aab" --xpath='/manifest/@package')"
-          debuggable="$(java -jar "$tool" dump manifest --bundle="$aab" --xpath='/manifest/@android:debuggable')"
-          test "$package" = "com.queuego.$QG_ROLE"
-          test "$debuggable" = "true"
+          manifest="$RUNNER_TEMP/queuego-aab-manifest.xml"
+          java -jar "$tool" dump manifest --bundle="$aab" --module=base > "$manifest"
+          python3 - "$manifest" "$QG_ROLE" <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+          root = ET.parse(sys.argv[1]).getroot()
+          android = "{http://schemas.android.com/apk/res/android}"
+          role = sys.argv[2]
+          apps = root.findall("application")
+          if root.tag != "manifest" or root.get("package") != "com.queuego." + role:
+              raise SystemExit("::error::AAB applicationId mismatch")
+          if len(apps) != 1 or apps[0].get(android + "debuggable") not in ("true", "1"):
+              raise SystemExit("::error::Internal App Sharing candidate must be a debuggable Testing AAB")
+          print("AAB package and debug-only manifest verified")
+          PY
           python3 - "$aab" "$QG_ROLE" "$GITHUB_SHA" <<'PY'
           import hashlib, json, sys, zipfile
           from pathlib import Path
