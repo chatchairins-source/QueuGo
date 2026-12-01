@@ -78,6 +78,15 @@ const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('ass
   eq(run('window.__checkoutQuote().quote.customerDeliveryFee'),0);
   eq(run('window.__checkoutQuote().quote.storeSubsidyAmount'),30);
   eq(run('window.__checkoutQuote().quote.freeDeliveryApplied'),true);
+  let badTotalRejected=false;
+  try{run(`checkoutDeliveryQuoteFromResponse({...window.currentQuote,total_amount:126},'20000000-0000-4000-8000-000000000001',125)`)}catch(_){badTotalRejected=true}
+  ok(badTotalRejected,'Customer Web must reject a server quote whose total_amount does not equal subtotal plus customer delivery fee');
+  let partialSubsidyRejected=false;
+  try{run(`checkoutDeliveryQuoteFromResponse({...window.currentQuote,customer_delivery_fee:29,store_subsidy_amount:1,free_delivery_enabled:false,free_delivery_eligible:false,free_delivery_applied:false,free_delivery_reason:'policy_disabled',total_amount:154},'20000000-0000-4000-8000-000000000001',125)`)}catch(_){partialSubsidyRejected=true}
+  ok(partialSubsidyRejected,'Customer Web must reject partial store subsidy when the backend policy only permits full-fee subsidy');
+  let mismatchedEligibilityRejected=false;
+  try{run(`checkoutDeliveryQuoteFromResponse({...window.currentQuote,free_delivery_eligible:false},'20000000-0000-4000-8000-000000000001',125)`)}catch(_){mismatchedEligibilityRejected=true}
+  ok(mismatchedEligibilityRejected,'Customer Web must reject inconsistent eligible/applied flags');
   run("S.set({userId:'different-customer',authUserId:'different-auth',accessToken:'fixture'})");
   eq(run('window.__checkoutQuote()'),null);
   run("S.set({userId:'customer',authUserId:'auth',accessToken:'fixture'})");
