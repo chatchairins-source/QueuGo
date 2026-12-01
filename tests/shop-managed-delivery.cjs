@@ -347,6 +347,9 @@ function fnSchema(source,schema,name){
     `);
     const offeredOrderRlsForPglite=offeredOrderRlsMigration.replace(/do \$preflight\$[\s\S]*?\$preflight\$;/i,'');
     await db.exec(offeredOrderRlsForPglite);
+    const offeredHelperAcl=(await db.query("select has_function_privilege('anon','public.qg_has_live_rider_offer(uuid)','EXECUTE') anon_exec,has_function_privilege('authenticated','public.qg_has_live_rider_offer(uuid)','EXECUTE') auth_exec")).rows[0];
+    eq(offeredHelperAcl,{anon_exec:false,auth_exec:true},
+      'exclusive-offer hardening preserves anon denial and authenticated policy-helper execution');
     const riderArrivalAcl=(await db.query("select has_function_privilege('anon','public.qg_rider_mark_arrival(uuid,text,double precision,double precision)','EXECUTE') anon_exec,has_function_privilege('authenticated','public.qg_rider_mark_arrival(uuid,text,double precision,double precision)','EXECUTE') auth_exec")).rows[0];
     eq(riderArrivalAcl.anon_exec,false,'anon cannot execute Rider arrival action RPC');
     eq(riderArrivalAcl.auth_exec,true,'authenticated Rider retains the existing arrival RPC');
