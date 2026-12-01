@@ -409,6 +409,13 @@ function fnSchema(source,schema,name){
     );
     eq(await count('select count(*)::int n from public.orders where id=$1 and rider_id is not null',[id(31)]),0,'cross-shop rejection leaves the order unchanged');
 
+    // A live central offer must be retired atomically when the shop takes ownership.
+    // The unrelated second-shop central offer must remain untouched.
+    await db.exec('reset role');
+    await db.query(
+      "insert into public.qg_rider_order_offers(order_id,rider_id,offered_at,expires_at,attempt) values($1,$2,now(),now()+interval '30 seconds',1),($3,$4,now(),now()+interval '30 seconds',1),($5,$6,now(),now()+interval '30 seconds',1)",
+      [id(31),id(22),id(32),id(22),id(34),id(22)]
+    );
     await as(id(101));
     const assigned=(await db.query(
       'select public.qg_shop_assign_orders($1,$2,$3::uuid[],true) result',
@@ -417,6 +424,10 @@ function fnSchema(source,schema,name){
     eq(assigned.assigned_count,2,'shop can atomically batch assign two of its own orders');
     eq(assigned.assignment_source,'merchant','assignment is marked merchant-managed');
     eq(assigned.gp_accounting,'per_order_snapshot','existing per-order GP snapshots remain authoritative');
+    eq(await countPrivileged("select count(*)::int n from public.qg_rider_order_offers where order_id=any($1::uuid[])",[[id(31),id(32)]]),0,
+      'merchant assignment atomically clears outstanding central Rider offers for the assigned orders');
+    eq(await countPrivileged("select count(*)::int n from public.qg_rider_order_offers where order_id=$1",[id(34)]),1,
+      'merchant assignment leaves unrelated central Rider offers untouched');
     eq((await db.query("select current_setting('queuego.shop_managed_delivery',true) value")).rows[0].value,'','assignment RPC clears its trusted context before returning');
 
     const order31=(await db.query(
