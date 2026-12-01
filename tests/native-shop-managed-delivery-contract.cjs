@@ -128,6 +128,7 @@ assert(shopScopeGuardCalls.length >= 6 &&
   merchant.includes('merchantShopDeliveryScopeMatches') &&
   merchant.includes('settings.textOrNull("shop_id")') &&
   merchant.includes('scopeReady = false') &&
+  merchant.includes('MerchantShopDeliveryScopeMismatchException') &&
   merchant.includes('if (busy || !scopeReady) return'),
   'Native Merchant fails closed when selected shop and backend RPC current-shop scope differ, including every mutation path');
 assert(merchant.includes('"qg_shop_update_delivery_settings"'), 'Native Merchant saves the persistent free-delivery policy');
