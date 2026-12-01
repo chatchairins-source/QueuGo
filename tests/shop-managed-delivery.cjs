@@ -172,7 +172,7 @@ function fnSchema(source,schema,name){
     const centralOfferCleanupMigration=read('supabase/migrations/20261201050000_shop_managed_assignment_clears_central_offers.sql');
     const rosterCapacityMigration=read('supabase/migrations/20261201053000_shop_rider_roster_capacity.sql');
     const fixedQueueGoGpMigration=read('supabase/migrations/20261201054500_queuego_delivery_fixed_ten_percent_gp.sql');
-    const grossSubtotalGpMigration=read('supabase/migrations/20261201062000_queuego_delivery_gross_subtotal_gp.sql');
+    const grossSubtotalGpMigration=read('supabase/migrations/20261201063000_queuego_delivery_gross_subtotal_gp.sql');
     ok(migrationSource.includes('faec72ee314f12ef37a2c72005c44bc0') &&
        migrationSource.includes('cd73f6eec0a50bb8fd02fa2684ed685d') &&
        migrationSource.includes('034a0abb8a4743ae46325d1923022126'),
@@ -202,6 +202,7 @@ function fnSchema(source,schema,name){
     await db.exec(fixedQueueGoGpForPglite);
     ok(grossSubtotalGpMigration.includes('538990e8fe0d10cd5b4cd087fe47548f') &&
        grossSubtotalGpMigration.includes('2e23f5c053df31907d00c29d477aead3') &&
+       grossSubtotalGpMigration.includes('a394bccf0b423d1840dd2b7f97616ba7') &&
        grossSubtotalGpMigration.includes('10::numeric/100::numeric'),
        'forward-only gross-subtotal migration pins both canonical functions and validates 10% per order');
     const grossSubtotalGpForPglite=grossSubtotalGpMigration.replace(/do \$preflight\$[\s\S]*?\$preflight\$;/i,'');
