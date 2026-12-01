@@ -18,7 +18,8 @@ permissions:
 
 concurrency:
   group: qg-internal-sharing-aab-${{ github.sha }}
-  cancel-in-progress: false
+  # Keep only the newest exact-source Testing candidate; older queued builds are superseded.
+  cancel-in-progress: true
 
 jobs:
   build-internal-sharing-aab:
