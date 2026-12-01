@@ -1380,9 +1380,9 @@ function fnSchema(source,schema,name){
       'select public.qg_shop_revoke_rider($1) result',[id(121)]
     )).rows[0].result;
     eq(multiProfileRevoked.status,'revoked','revoke RPC revokes membership on the same newest active shop');
-    const revokedRoster=(await db.query('select public.qg_shop_rider_memberships() result')).rows[0].result;
-    eq(revokedRoster.length,1,'newest shop roster retains its revoked membership audit row');
-    eq(revokedRoster[0].status,'revoked','newest shop roster reports the revoked membership');
+    const multiProfileRevokedRoster=(await db.query('select public.qg_shop_rider_memberships() result')).rows[0].result;
+    eq(multiProfileRevokedRoster.length,1,'newest shop roster retains its revoked membership audit row');
+    eq(multiProfileRevokedRoster[0].status,'revoked','newest shop roster reports the revoked membership');
     await rejects(
       db.query('select public.qg_shop_rider_capacity($1)',[id(121)]),
       /accepted shop Rider membership required/,
