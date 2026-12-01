@@ -63,13 +63,15 @@ for (const path of watchedPaths) {
   assert.equal(pathCount(pullRequestBlock, path), 1, `Native CI pull_request filter must include ${path} exactly once`);
 }
 
-const currentShopOrderCount=(currentShopSelectionMigration.match(/order by sp\.created_at desc,sp\.id desc/g)||[]).length;
-assert.equal(currentShopOrderCount,7,'all seven shop RPCs use newest active shop plus UUID descending tie-break');
+const currentShopResolverCount=(currentShopSelectionMigration.match(/join lateral \(\s+select \*\s+from public\.shop_profiles sp\s+where sp\.user_id=u\.id/g)||[]).length;
+assert.equal(currentShopResolverCount,7,'all seven shop RPCs resolve the newest non-archived profile before requiring active status');
+assert.equal((currentShopSelectionMigration.match(/order by sp\.created_at desc,sp\.id desc/g)||[]).length,14,
+  'all seven shop RPCs use the same deterministic creation-time and UUID descending order');
 assert(merchantApi.includes('&archived_at=is.null&order=created_at.desc,id.desc&limit=1'),
   'Native Merchant loader uses the same deterministic newest-shop ordering as backend RPCs');
 assert(backendDeliveryTest.includes('currentShopSelectionMigration') &&
   backendDeliveryTest.includes('multi-profile') &&
-  backendDeliveryTest.includes('newest active shop'),
+  backendDeliveryTest.includes('newest non-archived pending profile'),
   'isolated PGlite regression covers an owner with multiple active shop profiles and all canonical shop RPCs');
 
 assert(riderReviewWorkflow.includes('QG_DEBUG_BACKEND_URL: https://ddauuodnxnclabevwmgu.supabase.co'), 'Native Debug AABs must use the isolated QueueGo-Testing Supabase origin');
