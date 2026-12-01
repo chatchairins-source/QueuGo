@@ -10,6 +10,7 @@ on:
       - 'fix/shop-managed-clear-central-offers-20261201'
       - 'fix/shop-managed-roster-capacity-20261201'
       - 'fix/queuego-delivery-fixed-ten-percent-gp-20261201'
+      - 'work/native-merchant-customer-checkout-integration-20261201'
       - 'fix/queuego-delivery-checkout-integrated-20261201'
       - 'fix/queuego-retire-legacy-shop-delivery-api-on-checkout-20261201'
     paths:
