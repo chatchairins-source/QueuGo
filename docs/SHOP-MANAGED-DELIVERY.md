@@ -55,3 +55,21 @@ Migration `20261201005000_shop_rider_membership_epoch_rls.sql` adds the per-orde
 ## Rider-owned shop roster
 
 The Queue Rider profile reads shop display names and all of the authenticated Rider's own membership states through `qg_rider_shop_memberships()`. The RPC returns only shop id/name, membership status, and the acceptance/revocation timestamps needed to retain labels for already-assigned work. It does not grant Riders broader `shop_profiles` SELECT access or direct membership writes. The existing membership RLS and order RLS remain authoritative.
+
+
+## Customer checkout store-funded delivery integration — 2026-12-01
+
+Migrations `20261201080000_queuego_delivery_checkout_quote_preview.sql` and `20261201090000_queuego_delivery_checkout_integration.sql` connect the saved shop-owned policy to the existing QueueGo Delivery cash-checkout path.
+
+The authenticated `queuego_quote_cash_order(uuid,jsonb,double precision,double precision)` recomputes subtotal from currently available delivery products, validates the existing service-area route, and returns the authoritative customer delivery fee, full per-order store subsidy, preserved Rider payout, minimum and subsidy-cap eligibility. A cap below the full base Rider fee is ineligible; partial discounts are not implied. Its response is now `quote_mode=checkout_authoritative` and `checkout_integrated=true`.
+
+The existing `queuego_place_cash_order_core` uses the same private policy helper and recomputes every value server-side. It creates the normal order/payment/delivery records through the existing cash-checkout path, applies zero customer delivery fee only when the saved shop policy qualifies, snapshots the full base fee as the per-order store subsidy, and preserves Rider payout. It accepts either the legacy base-fee or the authoritative customer-fee input only after recomputing the policy. Pending-payment idempotency/replay is preserved. The existing shop assignment RPC also enforces the same minimum/cap for assignment-time subsidy and preserves checkout-funded snapshots.
+
+This does not create a second checkout, order, delivery or settlement path. The canonical GP trigger remains the sole authority at 10% of each QueueGo Delivery order's gross merchandise subtotal; POS/other channels retain their existing effective-rate behavior, and central Rider dispatch remains in place. No settlement/ledger entry is created.
+
+The Customer Native/Web checkout UI still needs a separate client change to call the authoritative quote RPC and display the customer fee/subsidy before confirmation. Until that client presentation and a hosted isolated Customer → Merchant → Rider E2E pass, do not claim the customer-facing free-delivery experience is fully delivered or publicly advertise it. This migration has been applied only to QueueGo-Testing ledger version `20261201072714`; Production remains untouched.
+
+
+## Checkout-funded assignment guard correction — 2026-12-01
+
+The first hosted/PGlite checkout integration exposed a real transition gap: the canonical `qg_shop_assign_orders` already preserved a subsidy snapshot created at checkout, but the existing `queuego_guard_cash_order()` still required the old order to be unfunded. The follow-up migration `20261201103238_queuego_checkout_funded_assignment_guard.sql` pins the exact live guard, assignment and snapshot-guard hashes, then replaces only that existing trigger function. It allows the accepted shop Rider transition only when the pre-funded order, zero customer fee, unchanged total, pending payment amount, store subsidy and Rider payout all remain identical. It adds no trigger, does not reapply the subsidy, and keeps the trigger function non-callable by anon/authenticated/service_role. The regression now executes the follow-up guard before testing checkout-funded assignment after the shop disables the promotion.
