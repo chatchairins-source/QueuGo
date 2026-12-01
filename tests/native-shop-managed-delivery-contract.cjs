@@ -18,6 +18,7 @@ const riderLaundryUi = read('native-android/rider/src/main/java/com/queuego/ride
 const riderApp = read('native-android/rider/src/main/java/com/queuego/rider/QueueGoRiderApp.kt');
 const riderProfile = read('native-android/rider/src/main/java/com/queuego/rider/RiderProfileScreen.kt');
 const nativeWorkflow = read('.github/workflows/native-shop-managed-delivery.yml');
+const riderReviewWorkflow = read('.github/workflows/rider-android-authenticated-review.yml');
 
 const eventBlock = event => {
   const marker = `  ${event}:`;
@@ -49,6 +50,15 @@ for (const path of watchedPaths) {
   assert.equal(pathCount(pushBlock, path), 1, `Native CI push filter must include ${path} exactly once`);
   assert.equal(pathCount(pullRequestBlock, path), 1, `Native CI pull_request filter must include ${path} exactly once`);
 }
+
+assert(riderReviewWorkflow.includes('QG_DEBUG_BACKEND_URL: https://ddauuodnxnclabevwmgu.supabase.co'), 'Native Debug AABs must use the isolated QueueGo-Testing Supabase origin');
+assert(riderReviewWorkflow.includes('QG_DEBUG_BACKEND_PUBLISHABLE_KEY: ${{ secrets.QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY }}'), 'Native Debug AABs must use the dedicated Testing publishable key');
+assert(riderReviewWorkflow.includes('QG_MAP_SERVICE_BASE_URL: https://queuego-map-testing.onrender.com'), 'Native Debug AABs must use the dedicated Testing map service');
+assert(riderReviewWorkflow.includes('config.get("project_info", {}).get("project_id") != "queuego-testing"'), 'Native Debug AABs must reject a non-Testing Firebase project');
+assert(riderReviewWorkflow.includes('Retain actual Debug Test AAB binaries separately'), 'validated feature-branch Debug AAB binaries must be retained for QA');
+assert(riderReviewWorkflow.includes('queuego-debug-test-aabs-not-for-play-upload-'), 'retained AAB artifact must be explicitly Debug-only');
+assert(riderReviewWorkflow.includes('NOT FOR PLAY UPLOAD') && riderReviewWorkflow.includes('if-no-files-found: error'), 'AAB artifact must be labeled and fail closed when a bundle is missing');
+assert(riderReviewWorkflow.includes('Remove decoded Testing Firebase configuration') && riderReviewWorkflow.includes('if: always()'), 'temporary Testing Firebase configuration must be removed even after a failed job');
 
 assert(migration.includes('create table if not exists public.shop_rider_memberships'), 'one canonical shop/Rider membership table must exist');
 assert(riderRosterMigration.includes('create or replace function public.qg_rider_shop_memberships'), 'Rider shop labels and membership states use a dedicated read-only scoped RPC');
