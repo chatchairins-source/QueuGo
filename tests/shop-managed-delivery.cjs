@@ -306,6 +306,12 @@ function fnSchema(source,schema,name){
        'all four Rider-facing SECURITY DEFINER action RPCs enforce the exclusive work predicate');
     const exclusiveModeForPglite=exclusiveModeMigration.replace(/do \$preflight\$[\s\S]*?\$preflight\$;/i,'');
     await db.exec(exclusiveModeForPglite);
+    const riderArrivalAcl=(await db.query("select has_function_privilege('anon','public.qg_rider_mark_arrival(uuid,text,double precision,double precision)','EXECUTE') anon_exec,has_function_privilege('authenticated','public.qg_rider_mark_arrival(uuid,text,double precision,double precision)','EXECUTE') auth_exec")).rows[0];
+    eq(riderArrivalAcl.anon_exec,false,'anon cannot execute Rider arrival action RPC');
+    eq(riderArrivalAcl.auth_exec,true,'authenticated Rider retains the existing arrival RPC');
+    const lowLevelActionAcl=(await db.query("select has_function_privilege('authenticated','public.rider_order_action(uuid,text)','EXECUTE') auth_exec,has_function_privilege('service_role','public.rider_order_action(uuid,text)','EXECUTE') service_exec")).rows[0];
+    eq(lowLevelActionAcl.auth_exec,false,'authenticated clients cannot execute the low-level order transition RPC directly');
+    eq(lowLevelActionAcl.service_exec,true,'service role retains the low-level transition RPC used by guarded wrappers');
     const cashGuardAcl=(await db.query(`
       select has_function_privilege('anon','public.queuego_guard_cash_order()','EXECUTE') anon_execute,
              has_function_privilege('authenticated','public.queuego_guard_cash_order()','EXECUTE') authenticated_execute,
