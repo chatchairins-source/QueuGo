@@ -39,7 +39,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: customer-p0-${{ github.ref }}
+  group: customer-p0-${{ github.event.pull_request.head.ref || github.ref }}
   cancel-in-progress: true
 jobs:
   picker-runtime:
