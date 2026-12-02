@@ -228,6 +228,35 @@ def main():
                 else "promotions" if label == "โปรโมชั่น" else "profile")
         capture_primary_tab(screens, label, f"{i:02d}-" + name, label)
     recovery = recover_merchant_session(screens)
+
+    # Exercise the existing Merchant -> "ไรเดอร์ของร้าน" route on the authenticated
+    # native app. This is a read-only visual/runtime check: do not send invitations,
+    # revoke a Rider, change subsidy policy, or assign orders during QA capture.
+    shop_menu = scroll_to_label("ไรเดอร์ของร้าน")
+    tap_label(shop_menu, "ไรเดอร์ของร้าน")
+    ns = wait(
+        lambda xs: any(has_label(n, "จัดส่งโดยร้านค้า") for n in xs)
+        and any(has_label(n, "เชิญไรเดอร์ที่มีบัญชีอยู่แล้ว") for n in xs),
+        90
+    )
+    assert ns, "Merchant shop-managed delivery screen did not render"
+    visible = {label for n in ns if rect(n) for label in labels(n)}
+    schema_errors = [
+        label for label in visible
+        if "Could not find the function" in label or "PGRST202" in label
+    ]
+    assert not schema_errors, "Merchant shop-delivery RPC is missing from the Testing API schema cache"
+    screens.append({
+        "screen": "shop_delivery",
+        "account": "merchant-test",
+        "read_only": True,
+        **shot("07-shop-delivery")
+    })
+    run(["shell", "input", "keyevent", "4"])
+    assert wait(lambda xs: any(has_label(n, "หน้าหลัก") for n in xs), 45), (
+        "Merchant did not return to Home after shop-managed delivery review"
+    )
+
     pos_reviews = {"phone": capture_pos(screens, "phone-")}
     if os.environ.get("QG_MERCHANT_VISUAL_PARITY")=="1":
         run(["shell","wm","size","1600x2560"])
