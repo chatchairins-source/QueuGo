@@ -23,7 +23,7 @@ assert "QG_MAP_SERVICE_BASE_URL: https://queuego-map-testing.onrender.com" in PL
 # shared backend contract changes; otherwise the AAB pack can wait forever
 # for an offline-tested APK from a different HEAD.
 OFFLINE_WORKFLOW = Path(".github/workflows/rider-offline-routing.yml").read_text()
-OFFLINE_PUSH = OFFLINE_WORKFLOW.split("  push:", 1)[1].split("\\npermissions:", 1)[0]
+OFFLINE_PUSH = OFFLINE_WORKFLOW.split("  push:", 1)[1].split("\npermissions:", 1)[0]
 assert "      - work/play-testing-merchant-managed-20261202" in OFFLINE_PUSH
 assert "      - '.github/workflows/rider-offline-routing.yml'" in OFFLINE_PUSH
 assert "      - '.github/workflows/rider-android-authenticated-review.yml'" in OFFLINE_PUSH
