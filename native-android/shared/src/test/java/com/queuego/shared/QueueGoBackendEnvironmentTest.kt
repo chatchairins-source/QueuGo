@@ -15,12 +15,19 @@ class QueueGoBackendEnvironmentTest {
         return "eyJhbGciOiJIUzI1NiJ9.$payload.test-signature"
     }
 
-    @Test fun ordinaryDebugAndReleaseKeepProduction() {
-        for (debug in listOf(false, true)) {
-            val result = queueGoBackendConfiguration(debug, null, null)
-            assertEquals(QUEUEGO_PRODUCTION_BACKEND, result.baseUrl)
-            assertEquals(QUEUEGO_PRODUCTION_PUBLISHABLE_KEY, result.publishableKey)
-            assertEquals("wss://pkypiqhlrmzocysgeqew.supabase.co", result.websocketOrigin)
+    @Test fun releaseWithoutOverridesUsesProduction() {
+        val result = queueGoBackendConfiguration(false, null, null)
+        assertEquals(QUEUEGO_PRODUCTION_BACKEND, result.baseUrl)
+        assertEquals(QUEUEGO_PRODUCTION_PUBLISHABLE_KEY, result.publishableKey)
+        assertEquals("wss://pkypiqhlrmzocysgeqew.supabase.co", result.websocketOrigin)
+    }
+
+    @Test fun debugWithoutOverridesUsesFailClosedDeviceLoopback() {
+        for ((url, key) in listOf(null to null, "" to "", " " to " ")) {
+            val result = queueGoBackendConfiguration(true, url, key)
+            assertEquals(QUEUEGO_DEBUG_FALLBACK_BACKEND, result.baseUrl)
+            assertEquals(QUEUEGO_DEBUG_FALLBACK_PUBLISHABLE_KEY, result.publishableKey)
+            assertEquals("ws://127.0.0.1:54321", result.websocketOrigin)
         }
     }
 
@@ -92,6 +99,9 @@ class QueueGoBackendEnvironmentTest {
             false, null, null, false, QUEUEGO_PLAY_TESTING_BACKEND, publicKey
         )
         assertEquals(QUEUEGO_PRODUCTION_BACKEND, release.baseUrl)
+        val debug = queueGoBackendConfigurationForBuild(true, null, null, false, null, null)
+        assertEquals(QUEUEGO_DEBUG_FALLBACK_BACKEND, debug.baseUrl)
+        assertEquals(QUEUEGO_DEBUG_FALLBACK_PUBLISHABLE_KEY, debug.publishableKey)
         val testing = queueGoBackendConfigurationForBuild(
             false, QUEUEGO_PRODUCTION_BACKEND, QUEUEGO_PRODUCTION_PUBLISHABLE_KEY,
             true, QUEUEGO_PLAY_TESTING_BACKEND, publicKey
