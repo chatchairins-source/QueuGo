@@ -7,9 +7,14 @@ on:
       - main
       - 'work-main-**'
       - 'work-web-**'
+      # Dedicated isolated Play Testing branch: keep RC tests exact-source.
+      - 'work/play-testing-merchant-managed-20261202'
   pull_request:
     branches:
       - main
+      - 'work/native-merchant-customer-checkout-integration-20261201'
+      # Stacked security follow-up: run exact-head RC tests against the Play Testing base.
+      - 'work/play-testing-merchant-managed-20261202'
   schedule:
     - cron: '0 * * * *'
   workflow_dispatch:
@@ -36,6 +41,12 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci --no-audit --no-fund
+      - name: Verify isolated Play Testing gate, evidence intake and AAB collector
+        run: |
+          python3 tests/test-native-play-testing-gate.py
+          python3 tests/test-play-testing-certification.py
+          python3 tests/test-play-testing-aab.py
+          python3 -m unittest discover -s native-android/qa -p 'test_rider_offline_candidate_gate.py'
       - name: Verify RC WebKit runner and browser gates
         run: node tests/rc-webkit-runner-contract.cjs
       - run: npm test

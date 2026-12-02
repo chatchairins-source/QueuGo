@@ -195,12 +195,15 @@ class CustomerLocationP0RuntimeTest {
                 }
                 compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "แผนที่พร้อมใช้งาน"))
                     .performScrollTo()
-                assertRenderedRoadDetail(index)
+                // Preserve the user-visible MapView frame before the independent
+                // MapLibre snapshot assertion. If the GL snapshot path fails, the
+                // artifact still shows whether the on-screen basemap actually rendered.
                 val directory = File(compose.activity.filesDir, "p0-evidence").apply { mkdirs() }
                 requireNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()) { "Android screenshot was unavailable" }.let { bitmap ->
                     File(directory, "picker-$index.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
                     bitmap.recycle()
                 }
+                assertRenderedRoadDetail(index)
             }
             compose.onNodeWithText("บันทึกที่อยู่นี้").performScrollTo().performClick()
             compose.runOnIdle {

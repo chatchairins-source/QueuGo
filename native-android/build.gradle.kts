@@ -25,6 +25,14 @@ val releaseKeyPassword = providers.environmentVariable("QG_ANDROID_KEY_PASSWORD"
 val signingAvailable = listOf(releaseKeystore, releaseStorePassword, releaseKeyAlias, releaseKeyPassword)
     .all { !it.isNullOrBlank() }
 
+// Non-production packaging requires a separate, exact-source trusted
+// Testing certification artifact. It never satisfies the Production gate.
+val playTestingEnabled = providers.environmentVariable("QG_ENABLE_PLAY_TESTING_VARIANT").orNull == "1"
+val verifyNativePlayTestingGate = tasks.register<Exec>("verifyNativePlayTestingGate") {
+    workingDir(rootProject.projectDir.parentFile)
+    commandLine("python3", rootProject.file("qa/verify-play-testing-release-gate.py").absolutePath)
+}
+
 val verifyNativeReleaseGate = tasks.register<Exec>("verifyNativeReleaseGate") {
     workingDir(rootProject.projectDir.parentFile)
     commandLine("python3", rootProject.file("qa/verify-native-release-gate.py").absolutePath)
@@ -64,11 +72,22 @@ subprojects {
                 isDebuggable = false
                 signingConfig = nativeReleaseSigning
             }
+            if (playTestingEnabled) {
+                buildTypes.create("playTesting") {
+                    initWith(buildTypes.getByName("release"))
+                    matchingFallbacks += listOf("release")
+                    isDebuggable = false
+                    signingConfig = nativeReleaseSigning
+                }
+            }
         }
         tasks.configureEach {
             // Guard direct internal release tasks too, not just assemble/bundle entry points.
             if (name.contains("Release")) {
                 dependsOn(verifyNativeReleaseGate)
+            }
+            if (name.contains("PlayTesting")) {
+                dependsOn(verifyNativePlayTestingGate)
             }
         }
     }
