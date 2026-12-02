@@ -4,11 +4,14 @@ on:
   pull_request:
     paths:
       - '.github/workflows/rider-android-authenticated-review.yml'
+      - '.github/workflows/native-backend-environment.yml'
       - 'native-android/qa/fetch-rider-offline-candidate.py'
       - 'native-android/qa/rider_offline_candidate_gate.py'
       - 'native-android/qa/test_rider_offline_candidate_gate.py'
+      - 'native-android/qa/test_play_testing_native_pilot_guard.py'
       - 'native-android/rider-navigation-map/**'
       - 'native-android/rider-maplibre-osm/**'
+      - 'native-android/shared/**'
       - 'native-android/rider/**'
       - 'native-android/merchant/**'
       - 'supabase/migrations/20261201144154_shop_managed_delivery_current_shop_selection.sql'
@@ -29,7 +32,16 @@ on:
       - work/native-customer-store-delivery-quote-20261201
       - work/native-merchant-customer-checkout-integration-20261201
       - work/play-testing-merchant-managed-20261202
+      - fix/play-testing-shared-backend-qa-triggers-20261203
+      - 'work/play-testing-**'
+      - 'fix/play-testing-**'
+      - 'fix/ci-play-testing-**'
+      - 'work-native-play-testing-**'
     paths:
+      - '.github/workflows/native-backend-environment.yml'
+      - '.github/workflows/rider-android-authenticated-review.yml'
+      - 'native-android/shared/**'
+      - 'native-android/qa/test_play_testing_capture_guard.py'
       - 'native-android/rider/**'
       - 'native-android/merchant/**'
       - 'supabase/migrations/20261201144154_shop_managed_delivery_current_shop_selection.sql'
@@ -40,9 +52,6 @@ on:
       - 'native-android/qa/test_rider_offline_candidate_gate.py'
       - 'native-android/qa/run-rider-fused-gps.py'
       - '.github/workflows/rider-offline-routing.yml'
-      - '.github/workflows/rider-android-authenticated-review.yml'
-      - 'native-android/shared/**'
-      - 'native-android/qa/test_play_testing_capture_guard.py'
 permissions:
   contents: read
   actions: read
