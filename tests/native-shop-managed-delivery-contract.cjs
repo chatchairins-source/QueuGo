@@ -29,6 +29,7 @@ const riderProfile = read('native-android/rider/src/main/java/com/queuego/rider/
 const nativeWorkflow = read('.github/workflows/native-shop-managed-delivery.yml');
 const customerWorkflow = read('.github/workflows/native-customer-p0.yml');
 const riderReviewWorkflow = read('.github/workflows/rider-android-authenticated-review.yml');
+const backendEnvironment = read('native-android/shared/src/main/java/com/queuego/shared/QueueGoBackendEnvironment.kt');
 const shopManagedGpWorkflow = read('.github/workflows/shop-managed-gp-canonical-trigger.yml');
 
 const eventBlock = event => {
@@ -167,6 +168,18 @@ assert(riderReviewWorkflow.includes('QG_DEBUG_BACKEND_PUBLISHABLE_KEY: ${{ secre
 assert(riderReviewWorkflow.includes('QG_MAP_SERVICE_BASE_URL: https://queuego-map-testing.onrender.com'), 'Native Debug AABs must use the dedicated Testing map service');
 assert(riderReviewWorkflow.includes('config.get("project_info", {}).get("project_id") != "queuego-testing"'), 'Native Debug AABs must reject a non-Testing Firebase project');
 assert(riderReviewWorkflow.includes('Retain actual Debug Test AAB binaries separately'), 'validated feature-branch Debug AAB binaries must be retained for QA');
+
+assert(riderReviewWorkflow.includes("vars.QG_ALLOW_PRODUCTION_AUTH_REVIEW == 'true'") &&
+  riderReviewWorkflow.includes('Require explicit opt-in for Production authenticated capture'),
+  'Production authenticated capture is disabled unless an explicit repository variable opt-in is enabled');
+assert(riderReviewWorkflow.includes('Reject Production authenticated capture on isolated Native/Play Testing refs') &&
+  riderReviewWorkflow.includes("github.ref_name != 'fix/native-shop-rider-invite-country-code-landline-20261202'"),
+  'manual dispatch and isolated feature PRs cannot invoke Production authenticated capture');
+assert(riderReviewWorkflow.includes("contains(join(github.event.head_commit.modified, ','), 'native-android/')"),
+  'CI-only push changes must not start a Play pack without a new exact-source Rider candidate');
+assert(backendEnvironment.includes('if (url.isEmpty() && key.isEmpty()) return production'),
+  'debug backend defaults to Production without explicit isolated inputs, so Production capture must remain opt-in');
+
 assert(riderReviewWorkflow.includes('queuego-debug-test-aabs-not-for-play-upload-'), 'retained AAB artifact must be explicitly Debug-only');
 assert(riderReviewWorkflow.includes("github.event.pull_request.head.ref == 'work-native-shop-managed-delivery-fixed-gp-stack-20261201'") &&
   riderReviewWorkflow.includes("github.event.pull_request.head.ref != 'work-native-shop-managed-delivery-fixed-gp-stack-20261201'"),
