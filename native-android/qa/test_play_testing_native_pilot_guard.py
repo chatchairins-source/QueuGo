@@ -29,11 +29,11 @@ class PlayTestingNativePilotGuardTests(unittest.TestCase):
         self.assertIn("Capture native launch, map and voice service lifecycle on Android", native_pilot)
 
     def test_play_testing_qa_branches_never_run_production_authenticated_capture(self):
-        skip_header = AUTH_WORKFLOW.split("  skip-production-review:\\n", 1)[1].split(
-            "\\n    runs-on:", 1
+        skip_header = AUTH_WORKFLOW.split("  skip-production-review:\n", 1)[1].split(
+            "\n    runs-on:", 1
         )[0]
-        capture_header = AUTH_WORKFLOW.split("  capture:\\n", 1)[1].split(
-            "\\n    runs-on:", 1
+        capture_header = AUTH_WORKFLOW.split("  capture:\n", 1)[1].split(
+            "\n    runs-on:", 1
         )[0]
         for branch in QA_BRANCHES:
             self.assertIn(f"github.event.pull_request.head.ref == '{branch}'", skip_header)
