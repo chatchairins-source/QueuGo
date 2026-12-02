@@ -1,5 +1,7 @@
 """Authenticated Merchant visual QA must prove tab content, not just bottom nav."""
 import importlib.util
+import json
+import tempfile
 import os
 from pathlib import Path
 import sys
@@ -156,6 +158,28 @@ class MerchantPrimaryTabVisualGateTest(unittest.TestCase):
                 review.capture_primary_tab(screens, "โปรโมชั่น", "tablet-promotions", "tablet-promotions")
         screenshot.assert_not_called()
         self.assertEqual(screens, [])
+
+
+    def test_login_failure_diagnostics_suppress_credential_screenshot(self):
+        observed = [
+            {"text": "เข้าสู่ระบบ", "bounds": "[0,0][300,40]"},
+            {"text": "synthetic-login-id", "class": "android.widget.EditText", "bounds": "[0,50][300,100]"},
+            {"text": "synthetic-password", "class": "android.widget.EditText", "bounds": "[0,110][300,160]"},
+            {"text": "HTTP 400", "bounds": "[0,170][300,200]"},
+        ]
+        with tempfile.TemporaryDirectory() as directory, \\
+             patch.object(review, "OUT", Path(directory)), \\
+             patch.object(review, "nodes", return_value=observed), \\
+             patch.object(review, "shot") as screenshot:
+            review.save_home_failure_diagnostics()
+            payload = json.loads((Path(directory) / "failure-home-readiness.json").read_text())
+        screenshot.assert_not_called()
+        self.assertTrue(payload["screenshot_suppressed_for_login"])
+        self.assertEqual(payload["login_error_http_status"], 400)
+        serialized = json.dumps(payload)
+        self.assertNotIn("synthetic-login-id", serialized)
+        self.assertNotIn("synthetic-password", serialized)
+
 
 
 if __name__ == "__main__":
