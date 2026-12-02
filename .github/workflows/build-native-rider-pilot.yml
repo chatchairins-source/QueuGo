@@ -19,6 +19,7 @@ on:
       - 'fix-rider-**'
       - 'test-rider-**'
       - 'work/native-merchant-customer-checkout-integration-20261201'
+      - 'work/play-testing-merchant-managed-20261202'
   push:
     branches:
       - main
@@ -195,7 +196,16 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  play-testing-isolation-contract:
+    if: github.base_ref == 'work/play-testing-merchant-managed-20261202' || github.ref_name == 'work/play-testing-merchant-managed-20261202'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Verify Production-bound native pilot is excluded from Play Testing
+        run: python3 -m unittest discover -s native-android/qa -p 'test_play_testing_native_pilot_guard.py' -v
+
   native-pilot:
+    if: github.base_ref != 'work/play-testing-merchant-managed-20261202' && github.ref_name != 'work/play-testing-merchant-managed-20261202' && github.head_ref != 'work/play-testing-merchant-managed-20261202'
     permissions:
       contents: read
       actions: read
