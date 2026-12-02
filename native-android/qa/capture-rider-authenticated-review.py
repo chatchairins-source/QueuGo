@@ -406,7 +406,28 @@ def main():
         label for label in visible_profile_labels
         if "Could not find the function" in label or "PGRST202" in label
     ]
-    assert not schema_errors, "Rider shop invitation RPC is missing from the Testing API schema cache"
+    if schema_errors:
+        # Preserve only the PostgREST error code and a parsed function name.
+        # Do not write full UI text, credentials, account data or API responses.
+        safe_errors = []
+        for label in schema_errors:
+            match = re.search(
+                r"(?:function|procedure)\s+([A-Za-z0-9_.]+)",
+                label,
+                re.IGNORECASE
+            )
+            safe_errors.append({
+                "code": "PGRST202" if "PGRST202" in label else "FUNCTION_LOOKUP_ERROR",
+                "function": match.group(1) if match else "unparsed"
+            })
+        (OUT / "shop-delivery-schema-errors.json").write_text(
+            json.dumps(safe_errors, ensure_ascii=True) + "\n"
+        )
+        shot("12-profile-shop-delivery-schema-error")
+        raise AssertionError(
+            "Rider shop invitation schema lookup failed: " +
+            ", ".join(f"{item['code']}:{item['function']}" for item in safe_errors)
+        )
     screens.append({"screen":"profile_shop_delivery", **shot("12-profile-shop-delivery")})
     # Capture the Web-backed general work toggle separately from the collapsed
     # native-only tools so authenticated review covers the current Rider surface.
