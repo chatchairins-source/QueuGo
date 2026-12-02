@@ -15,6 +15,7 @@ on:
       - fix/debug-backend-fail-closed-20261202
       - fix/native-debug-backend-fail-closed-20261202
       - fix/play-testing-debug-backend-fail-closed-20261203
+      - fix/play-testing-shared-backend-qa-triggers-20261203
 
 permissions:
   contents: read
