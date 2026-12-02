@@ -56,11 +56,19 @@ def check_testing_password_grant(
         return "invalid_response"
     except HTTPError as error:
         try:
-            payload = json.loads(error.read().decode("utf-8", "replace"))
+            raw_body = error.read()
+        finally:
+            error.close()
+        try:
+            payload = json.loads(raw_body.decode("utf-8", "replace"))
         except (ValueError, OSError):
             payload = {}
-        error_code = payload.get("error_code") or payload.get("code")
-        description = str(payload.get("error_description", "")).lower()
+        error_code = payload.get("error_code") or payload.get("code") or payload.get("error")
+        description = str(
+            payload.get("error_description") or payload.get("message") or ""
+        ).lower()
+        if error_code == "phone_provider_disabled":
+            return "phone_provider_disabled"
         if error_code in {"invalid_credentials", "invalid_grant"} or (
             error.code == 400 and "invalid login credentials" in description
         ):
