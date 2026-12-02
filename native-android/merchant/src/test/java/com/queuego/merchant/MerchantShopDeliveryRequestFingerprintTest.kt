@@ -29,6 +29,15 @@ class MerchantShopDeliveryRequestFingerprintTest {
     }
 
     @Test
+    fun normalizesRegionalThaiLandlineAndMobilePrefixes() {
+        assertEquals("031234567", normalizeShopRiderInvitePhone("+66 3 123 4567"))
+        assertEquals("041234567", normalizeShopRiderInvitePhone("0066 4 123 4567"))
+        assertEquals("051234567", normalizeShopRiderInvitePhone("+66 5 123 4567"))
+        assertEquals("071234567", normalizeShopRiderInvitePhone("0066 7 123 4567"))
+        assertEquals("0912345678", normalizeShopRiderInvitePhone("+66 9 1234 5678"))
+    }
+
+    @Test
     fun rejectsMissingOrOutOfRangeRiderPhoneDigits() {
         assertTrue(runCatching { normalizeShopRiderInvitePhone("") }.isFailure)
         assertTrue(runCatching { normalizeShopRiderInvitePhone("081-234") }.isFailure)
