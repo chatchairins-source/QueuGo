@@ -7,12 +7,14 @@ on:
       - main
       - 'work-main-**'
       - 'work-web-**'
-      # Dedicated isolated Play Testing branch: keep RC tests exact-source.
+      # Dedicated isolated Play Testing branches: keep RC tests exact-source.
       - 'work/play-testing-merchant-managed-20261202'
+      - 'fix/play-testing-firebase-project-pin-20261202'
   pull_request:
     branches:
       - main
       - 'work/native-merchant-customer-checkout-integration-20261201'
+      - 'work/play-testing-merchant-managed-20261202'
   schedule:
     - cron: '0 * * * *'
   workflow_dispatch:
