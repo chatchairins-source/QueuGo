@@ -128,6 +128,7 @@ assert(backendDeliveryTest.includes('accepted merchant Rider cannot read a late 
   backendDeliveryTest.includes('Rider can read a central offer again after merchant membership revocation'),
   'PGlite verifies late-offer isolation and restores central offer visibility after revocation');
 assert(multiShopMembershipMigration.includes('drop index if exists public.shop_rider_memberships_one_accepted_per_rider') &&
+  multiShopMembershipMigration.includes('UNIQUE (shop_id, rider_id)') &&
   multiShopMembershipMigration.includes('complete central Rider work before accepting merchant invitation') &&
   multiShopMembershipMigration.includes('qg_private.rider_assigned_order_access') &&
   !multiShopMembershipMigration.includes('Rider already has an accepted merchant shop membership'),
