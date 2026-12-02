@@ -48,6 +48,7 @@ concurrency:
 env:
   QG_ENABLE_PLAY_TESTING_VARIANT: '1'
   QG_PLAY_TESTING_BACKEND_URL: https://ddauuodnxnclabevwmgu.supabase.co
+  QG_PLAY_TESTING_FIREBASE_PROJECT_ID: ${{ secrets.QG_PLAY_TESTING_FIREBASE_PROJECT_ID }}
   QG_PLAY_TESTING_CERTIFICATION_RUN_ID: ${{ inputs.certification_run_id }}
   QG_REQUIRED_OFFLINE_RUN_ID: ${{ inputs.rider_offline_run_id }}
   QG_MAP_SERVICE_BASE_URL: ${{ inputs.map_service_base_url }}
@@ -99,6 +100,7 @@ jobs:
         shell: bash
         env:
           QG_TEST_FIREBASE_B64: ${{ secrets.QG_PLAY_TESTING_FIREBASE_GOOGLE_SERVICES_JSON_B64 }}
+          QG_EXPECTED_FIREBASE_PROJECT_ID: ${{ secrets.QG_PLAY_TESTING_FIREBASE_PROJECT_ID }}
           QG_EXISTING_KEYSTORE_B64: ${{ secrets.QG_ANDROID_KEYSTORE_B64 }}
         run: |
           set -euo pipefail
@@ -107,8 +109,8 @@ jobs:
           import base64, json, os
           from pathlib import Path
 
-          for name in ("QG_TEST_FIREBASE_B64", "QG_EXISTING_KEYSTORE_B64",
-                       "QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY",
+          for name in ("QG_TEST_FIREBASE_B64", "QG_EXPECTED_FIREBASE_PROJECT_ID",
+                       "QG_EXISTING_KEYSTORE_B64", "QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY",
                        "QG_ANDROID_STORE_PASSWORD", "QG_ANDROID_KEY_ALIAS",
                        "QG_ANDROID_KEY_PASSWORD"):
               if not os.environ.get(name):
@@ -119,8 +121,11 @@ jobs:
               config = json.loads(firebase)
           except Exception:
               raise SystemExit("::error::Invalid dedicated Testing Firebase or upload keystore")
-          if not config.get("project_info", {}).get("project_id") or not keystore:
-              raise SystemExit("::error::Incomplete Firebase or existing upload key configuration")
+          expected_project = os.environ["QG_EXPECTED_FIREBASE_PROJECT_ID"].strip()
+          if not expected_project or config.get("project_info", {}).get("project_id") != expected_project:
+              raise SystemExit("::error::Firebase project is not the pinned QueueGo-Testing project")
+          if not keystore:
+              raise SystemExit("::error::Incomplete existing upload key configuration")
           for role in ("customer", "merchant", "rider"):
               package = "com.queuego." + role
               clients = [x for x in config.get("client", [])

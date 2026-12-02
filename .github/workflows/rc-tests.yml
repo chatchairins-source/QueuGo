@@ -1,5 +1,7 @@
 name: QueueGo RC Tests
 
+# Default-branch PR/push routing for this stack is enabled by PR #1606.
+
 on:
   push:
     branches:
@@ -7,13 +9,13 @@ on:
       - main
       - 'work-main-**'
       - 'work-web-**'
-      # Dedicated isolated Play Testing branch: keep RC tests exact-source.
+      # Dedicated isolated Play Testing branches: keep RC tests exact-source.
       - 'work/play-testing-merchant-managed-20261202'
+      - 'fix/play-testing-firebase-project-pin-20261202'
   pull_request:
     branches:
       - main
       - 'work/native-merchant-customer-checkout-integration-20261201'
-      # Stacked security follow-up: run exact-head RC tests against the Play Testing base.
       - 'work/play-testing-merchant-managed-20261202'
   schedule:
     - cron: '0 * * * *'

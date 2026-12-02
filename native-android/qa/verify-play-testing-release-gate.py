@@ -128,7 +128,10 @@ def validate_evidence(root: Path, source: str, run_id: str, env: dict,
     configs = manifest.get("firebase")
     require(isinstance(configs, dict), "Missing dedicated Firebase evidence")
     firebase_project = configs.get("project_id")
-    require(isinstance(firebase_project, str) and bool(firebase_project), "Missing test Firebase project")
+    expected_firebase_project = env.get("QG_PLAY_TESTING_FIREBASE_PROJECT_ID", "").strip()
+    require(isinstance(firebase_project, str) and bool(firebase_project) and
+            bool(expected_firebase_project) and firebase_project == expected_firebase_project,
+            "Firebase project is not the pinned dedicated QueueGo-Testing project")
     config_hashes = configs.get("config_sha256")
     require(isinstance(config_hashes, dict) and set(config_hashes) == set(ROLES),
             "Three Firebase config digests are required")

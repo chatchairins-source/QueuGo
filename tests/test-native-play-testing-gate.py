@@ -30,6 +30,7 @@ class TestingGateTests(unittest.TestCase):
             "QG_MAP_SERVICE_BASE_URL": "https://queuego-map-testing.onrender.com",
             "QG_ANDROID_SIGNING_CERT_SHA256": "a" * 64,
             "QG_NATIVE_VERSION_NAME": "1.0.0",
+            "QG_PLAY_TESTING_FIREBASE_PROJECT_ID": "synthetic-unit-test",
         }
         configs, apps, reports = {}, {}, {}
         for role in gate.ROLES:
@@ -118,6 +119,16 @@ class TestingGateTests(unittest.TestCase):
 
     def test_missing_firebase_rejected(self):
         (self.firebase / "customer/google-services.json").unlink()
+        with self.assertRaises(ValueError):
+            self.validate()
+
+    def test_missing_firebase_project_pin_rejected(self):
+        self.env.pop("QG_PLAY_TESTING_FIREBASE_PROJECT_ID")
+        with self.assertRaises(ValueError):
+            self.validate()
+
+    def test_mismatched_firebase_project_pin_rejected(self):
+        self.env["QG_PLAY_TESTING_FIREBASE_PROJECT_ID"] = "not-the-testing-project"
         with self.assertRaises(ValueError):
             self.validate()
 
