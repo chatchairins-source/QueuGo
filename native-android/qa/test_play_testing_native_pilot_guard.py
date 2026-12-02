@@ -47,8 +47,15 @@ class PlayTestingNativePilotGuardTests(unittest.TestCase):
         capture_header = AUTH_WORKFLOW.split("  capture:\n", 1)[1].split(
             "\n    runs-on:", 1
         )[0]
-        self.assertIn("cancel-in-progress: true", cancel_header)
+        cancel_concurrency = cancel_header.split("\n    runs-on:", 1)[0]
+        capture_concurrency = capture_header.split("\n    runs-on:", 1)[0]
+        self.assertIn("group: queuego-authenticated-review-accounts", cancel_concurrency)
+        self.assertIn("cancel-in-progress: true", cancel_concurrency)
+        self.assertIn("group: queuego-authenticated-review-accounts", capture_concurrency)
+        self.assertIn("cancel-in-progress: false", capture_concurrency)
         self.assertIn("vars.QG_ALLOW_PRODUCTION_AUTH_REVIEW == 'true'", capture_header)
+        self.assertIn("needs.credential-check.outputs.ready == 'true'", capture_header)
+        self.assertIn("needs.skip-production-review.result == 'skipped'", capture_header)
         self.assertIn("needs.cancel-unsafe-capture.result == 'skipped'", capture_header)
         self.assertIn("Reject Production authenticated capture on isolated Native/Play Testing/security refs", AUTH_WORKFLOW)
         for branch in QA_BRANCHES:
@@ -105,7 +112,10 @@ class PlayTestingNativePilotGuardTests(unittest.TestCase):
             self.assertIn(head, capture_header)
             self.assertIn(base, capture_header)
             self.assertIn(ref, capture_header)
-            self.assertIn(prefix, runtime_guard)
+            self.assertIn(f"{prefix}*:*", runtime_guard)
+            self.assertIn(f"*:{prefix}*", runtime_guard)
+            self.assertIn("QG_REVIEW_SOURCE_REF", runtime_guard)
+            self.assertIn("QG_REVIEW_BASE_REF", runtime_guard)
             self.assertIn(f"startsWith(github.base_ref, '{prefix}')", native_header)
             self.assertIn(f"startsWith(github.ref_name, '{prefix}')", native_header)
             self.assertIn(f"startsWith(github.head_ref, '{prefix}')", native_header)
