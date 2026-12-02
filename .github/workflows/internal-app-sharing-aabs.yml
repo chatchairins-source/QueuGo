@@ -9,6 +9,7 @@ on:
       - work/play-testing-merchant-managed-20261202
     paths:
       - '.github/workflows/internal-app-sharing-aabs.yml'
+      - '.github/workflows/rider-offline-routing.yml'
       - 'native-android/**'
       - 'ops/play/**'
 
