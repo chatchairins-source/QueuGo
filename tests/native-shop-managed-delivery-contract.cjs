@@ -26,6 +26,7 @@ const riderProfile = read('native-android/rider/src/main/java/com/queuego/rider/
 const nativeWorkflow = read('.github/workflows/native-shop-managed-delivery.yml');
 const customerWorkflow = read('.github/workflows/native-customer-p0.yml');
 const riderReviewWorkflow = read('.github/workflows/rider-android-authenticated-review.yml');
+const backendEnvironment = read('native-android/shared/src/main/java/com/queuego/shared/QueueGoBackendEnvironment.kt');
 const shopManagedGpWorkflow = read('.github/workflows/shop-managed-gp-canonical-trigger.yml');
 
 const eventBlock = event => {
@@ -127,6 +128,28 @@ assert(riderReviewWorkflow.includes('queuego-debug-test-aabs-not-for-play-upload
 assert(riderReviewWorkflow.includes("github.event.pull_request.head.ref == 'work-native-shop-managed-delivery-fixed-gp-stack-20261201'") &&
   riderReviewWorkflow.includes("github.event.pull_request.head.ref != 'work-native-shop-managed-delivery-fixed-gp-stack-20261201'"),
   'fixed-GP feature PRs skip Production authenticated capture');
+
+const isolatedReviewBranches = [
+  'work/native-customer-store-delivery-quote-20261201',
+  'work/native-merchant-customer-checkout-integration-20261201',
+  'work/play-testing-merchant-managed-20261202',
+  'fix/play-testing-firebase-project-pin-20261202'
+];
+for (const branch of isolatedReviewBranches) {
+  assert(riderReviewWorkflow.includes(`github.event.pull_request.head.ref == '${branch}'`),
+    `PR ${branch} must activate the Production-skip guard`);
+  assert(riderReviewWorkflow.includes(`github.event.pull_request.head.ref != '${branch}'`),
+    `PR ${branch} must be excluded from Production authenticated capture`);
+  assert(riderReviewWorkflow.includes(`github.ref_name != '${branch}'`),
+    `manual dispatch on ${branch} must not run Production authenticated capture`);
+}
+assert(riderReviewWorkflow.includes('Reject Production authenticated capture on isolated Native/Play Testing refs'),
+  'Production capture must fail closed before Firebase or emulator setup on isolated refs');
+assert(riderReviewWorkflow.includes("if: github.event_name != 'push' || github.ref_name != 'work/native-merchant-customer-checkout-integration-20261201'"),
+  'a CI-only push to the Native integration base must not start a new Play pack without a new Rider candidate');
+assert(backendEnvironment.includes('if (url.isEmpty() && key.isEmpty()) return production'),
+  'Debug builds without explicit isolated backend inputs fall back to Production; isolated refs must never invoke Production capture');
+
 assert(riderReviewWorkflow.includes('queuego-debug-test-aabs-not-for-play-upload-') && riderReviewWorkflow.includes('Do NOT upload these files to Google Play') && riderReviewWorkflow.includes('if-no-files-found: error'), 'AAB artifact must be labeled and fail closed when a bundle is missing');
 assert(riderReviewWorkflow.includes('Remove decoded Testing Firebase configuration') && riderReviewWorkflow.includes('if: always()'), 'temporary Testing Firebase configuration must be removed even after a failed job');
 
