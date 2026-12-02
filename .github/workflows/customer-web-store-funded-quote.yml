@@ -9,21 +9,8 @@ on:
       - 'tests/checkout-quote.cjs'
       - 'docs/SHOP-MANAGED-DELIVERY.md'
       - '.github/workflows/customer-web-store-funded-quote.yml'
-  push:
-    branches:
-      - fix/customer-web-store-funded-quote-20261203
-    paths:
-      - 'index.html'
-      - 'tests/checkout-quote.cjs'
-      - 'docs/SHOP-MANAGED-DELIVERY.md'
-      - '.github/workflows/customer-web-store-funded-quote.yml'
-
 permissions:
   contents: read
-
-concurrency:
-  group: customer-web-store-funded-quote
-  cancel-in-progress: true
 
 jobs:
   checkout-quote:
