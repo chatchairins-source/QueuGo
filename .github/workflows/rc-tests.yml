@@ -21,6 +21,10 @@ on:
       - 'work/native-merchant-customer-checkout-integration-20261201'
       # Stacked security follow-up: run exact-head RC tests against the Play Testing base.
       - 'work/play-testing-merchant-managed-20261202'
+      - 'work/play-testing-**'
+      - 'fix/play-testing-**'
+      - 'fix/ci-play-testing-**'
+      - 'work-native-play-testing-**'
       - 'fix/play-testing-shared-backend-qa-triggers-20261203'
   schedule:
     - cron: '0 * * * *'
