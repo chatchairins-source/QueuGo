@@ -363,7 +363,7 @@ def save_home_failure_diagnostics():
     http_statuses=[
         int(match.group(1))
         for label in visible
-        for match in [re.fullmatch(r"HTTP\\s+([1-5]\\d\\d)", label)]
+        for match in [re.fullmatch(r"HTTP\s+([1-5]\d\d)", label)]
         if match
     ]
     screenshot=None
