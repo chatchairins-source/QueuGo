@@ -245,7 +245,28 @@ def main():
         label for label in visible
         if "Could not find the function" in label or "PGRST202" in label
     ]
-    assert not schema_errors, "Merchant shop-delivery RPC is missing from the Testing API schema cache"
+    if schema_errors:
+        # Preserve only the PostgREST error code and a parsed function name.
+        # Do not write full UI text, credentials, account data or API responses.
+        safe_errors = []
+        for label in schema_errors:
+            match = re.search(
+                r"(?:function|procedure)\\s+[\"']?([A-Za-z0-9_.]+)",
+                label,
+                re.IGNORECASE
+            )
+            safe_errors.append({
+                "code": "PGRST202" if "PGRST202" in label else "FUNCTION_LOOKUP_ERROR",
+                "function": match.group(1) if match else "unparsed"
+            })
+        (OUT / "shop-delivery-schema-errors.json").write_text(
+            json.dumps(safe_errors, ensure_ascii=True) + "\\n"
+        )
+        shot("07-shop-delivery-schema-error")
+        raise AssertionError(
+            "Merchant shop-delivery schema lookup failed: " +
+            ", ".join(f"{item['code']}:{item['function']}" for item in safe_errors)
+        )
     screens.append({
         "screen": "shop_delivery",
         "account": "merchant-test",
