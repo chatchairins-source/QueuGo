@@ -6,12 +6,14 @@ import org.json.JSONObject
 
 internal const val QUEUEGO_PRODUCTION_BACKEND = "https://pkypiqhlrmzocysgeqew.supabase.co"
 internal const val QUEUEGO_PRODUCTION_PUBLISHABLE_KEY = "sb_publishable_Vn2Il4jp-iBtzNsGRNY8Lg_Tpvk2Vre"
+internal const val QUEUEGO_DEBUG_FALLBACK_BACKEND = "http://127.0.0.1:54321"
+internal const val QUEUEGO_DEBUG_FALLBACK_PUBLISHABLE_KEY = "sb_publishable_debug_backend_unconfigured"
 
 internal data class QueueGoBackendConfiguration(val baseUrl: String, val publishableKey: String) {
     val websocketOrigin: String get() = baseUrl.replaceFirst("https://", "wss://").replaceFirst("http://", "ws://")
 }
 
-/** Release always uses Production; debug overrides must be a complete, isolated pair. */
+/** Release uses Production; unconfigured Debug builds are pinned to emulator-local Supabase. */
 internal fun queueGoBackendConfiguration(
     debug: Boolean,
     overrideUrl: String?,
@@ -21,7 +23,10 @@ internal fun queueGoBackendConfiguration(
     if (!debug) return production
     val url = overrideUrl.orEmpty().trim()
     val key = overrideKey.orEmpty().trim()
-    if (url.isEmpty() && key.isEmpty()) return production
+    if (url.isEmpty() && key.isEmpty()) {
+        // Never let a Debug APK silently inherit Production when CI omits its isolated backend; keep this endpoint emulator-local.
+        return QueueGoBackendConfiguration(QUEUEGO_DEBUG_FALLBACK_BACKEND, QUEUEGO_DEBUG_FALLBACK_PUBLISHABLE_KEY)
+    }
     require(url.isNotEmpty() && key.isNotEmpty()) { "Debug backend URL and public key must be supplied together" }
     val uri = runCatching { URI(url) }.getOrNull()
     require(uri != null && uri.host != null && uri.userInfo == null && uri.query == null &&
