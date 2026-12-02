@@ -21,6 +21,7 @@ for prefix in TESTING_PREFIXES:
     assert base in SKIP_PRODUCTION, f"Production skip missing for PR base prefix {prefix}"
     assert ref in SKIP_PRODUCTION, f"Production skip missing for dispatch ref prefix {prefix}"
     assert head in CAPTURE and base in CAPTURE and ref in CAPTURE, f"Capture defense-in-depth missing for {prefix}"
+    assert " == false" in CAPTURE and "&& !(" not in CAPTURE, "Capture exclusion must remain YAML-safe without negation tags"
     assert f"      - '{prefix}**'" in PUSH, f"Authenticated review push trigger missing for {prefix}"
 
 assert "QG_DEBUG_BACKEND_URL: https://ddauuodnxnclabevwmgu.supabase.co" in PLAY_PACK
