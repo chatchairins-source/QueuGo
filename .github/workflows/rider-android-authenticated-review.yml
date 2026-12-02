@@ -346,6 +346,7 @@ jobs:
             artifacts/merchant-authenticated-review/*.png
             artifacts/merchant-authenticated-review/metadata.json
             artifacts/merchant-authenticated-review/hierarchy-status.json
+            artifacts/merchant-authenticated-review/shop-delivery-schema-errors.json
             artifacts/merchant-authenticated-review/background-fcm.txt
             artifacts/merchant-authenticated-review/background-fcm.json
             artifacts/merchant-authenticated-review/background-fcm-logcat.txt
