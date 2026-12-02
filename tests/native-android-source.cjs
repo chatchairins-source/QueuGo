@@ -232,7 +232,7 @@ ok(
   read('customer/src/main/java/com/queuego/customer/CustomerLocationPicker.kt').includes('QgPlaceSearchPanel(') &&
   source.includes('"location" -> CustomerLocationPickerScreen(\n                    location = location,\n                    address = address,\n                    busy = busy,\n                    searchPlaces = { query -> api.searchPlaces(query) },') &&
   source.includes('"checkout" -> CustomerCheckoutScreen(\n                    pendingCheckout = pendingCheckoutRecord,\n                    cart = cart,') &&
-  source.includes('note = note,\n                    busy = busy,\n                    resolveAddress = { latitude, longitude -> api.reverseGeocode(latitude, longitude) }'),
+  source.includes('resolveAddress = { latitude, longitude -> api.reverseGeocode(latitude, longitude) },'),
   'Customer checkout matches Web controls while full location picker retains QueueGo Places search'
 );
 // Keep Native Ride aligned with the merged Web Production #737 layout. These

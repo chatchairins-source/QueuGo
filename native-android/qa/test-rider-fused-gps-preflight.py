@@ -1,23 +1,76 @@
-"""Unit contract for real Fused GPS CI emulator master-location preflight."""
+"""Unit contract for real Fused GPS CI emulator setup and Location preflight."""
 import ast
 from pathlib import Path
-from types import SimpleNamespace
+import re
 import subprocess
+import tempfile
+from types import SimpleNamespace
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = (ROOT / "native-android/qa/run-rider-fused-gps.py").read_text()
 
-def extracted_preflight(adb):
+
+def extracted_function(name, namespace):
     tree = ast.parse(SOURCE)
-    matches = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "ensure_emulator_location_enabled"]
-    assert len(matches) == 1, "one mandatory master-location preflight"
+    matches = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == name]
+    assert len(matches) == 1, f"expected exactly one {name} function"
     isolated = ast.Module(body=matches, type_ignores=[])
-    ns = {"adb": adb, "subprocess": subprocess, "time": SimpleNamespace(sleep=lambda _: None)}
-    exec(compile(isolated, "<preflight>", "exec"), ns)
-    return ns["ensure_emulator_location_enabled"]
+    exec(compile(isolated, "<fused-gps-helper>", "exec"), namespace)
+    return namespace[name]
+
+
+def extracted_preflight(adb):
+    return extracted_function(
+        "ensure_emulator_location_enabled",
+        {"adb": adb, "subprocess": subprocess, "time": SimpleNamespace(sleep=lambda _: None)}
+    )
+
+
+def extracted_plan():
+    return extracted_function("fused_emulator_plan", {"re": re})
+
+
+def extracted_wait_boot():
+    return extracted_function(
+        "wait_boot",
+        {
+            "time": SimpleNamespace(monotonic=lambda: 0, sleep=lambda _: None),
+            "subprocess": subprocess,
+            "Path": Path,
+            "ADB_TARGET": ["adb", "-s", "emulator-5556"],
+        }
+    )
+
 
 class FusedGpsMasterLocationPreflight(unittest.TestCase):
+    def test_regional_scenarios_use_distinct_avds_and_adb_ports(self):
+        plan = extracted_plan()("46702670385")
+        self.assertEqual([item[0] for item in plan], ["bangkok", "buriram"])
+        self.assertEqual([item[4] for item in plan], [5556, 5558])
+        self.assertEqual(len({item[3] for item in plan}), 2)
+        self.assertEqual(len({item[4] for item in plan}), 2)
+        self.assertTrue(all(port % 2 == 0 for *_, port in plan))
+        self.assertTrue(all(re.fullmatch(r"[A-Za-z0-9_]+", item[3]) for item in plan))
+
+    def test_regional_avd_names_are_scoped_to_the_run(self):
+        plan = extracted_plan()
+        first = plan("run/one")
+        second = plan("run/two")
+        self.assertNotEqual(first[0][3], second[0][3])
+        self.assertNotIn("/", first[0][3])
+
+    def test_emulator_exit_reports_the_captured_log_tail(self):
+        wait_boot = extracted_wait_boot()
+        with tempfile.TemporaryDirectory() as directory:
+            log_path = Path(directory) / "emulator.log"
+            log_path.write_text("emulator startup\nFATAL same AVD is already running\n")
+            proc = SimpleNamespace(poll=lambda: 2, returncode=2)
+            with self.assertRaisesRegex(
+                RuntimeError, r"(?s)exit=2.*FATAL same AVD is already running"
+            ):
+                wait_boot(proc, log_path)
+
     def test_enables_and_verifies_location(self):
         calls = []
         def fake_adb(*args, **kwargs):
@@ -86,11 +139,12 @@ class FusedGpsMasterLocationPreflight(unittest.TestCase):
         with self.assertRaises(subprocess.CalledProcessError):
             extracted_preflight(fake_adb)()
         self.assertEqual(sum(x[-1] == "is-location-enabled" for x in calls), 1)
+
     def test_real_fused_failure_requires_retained_platform_evidence(self):
         self.assertIn("capture_fused_failure_evidence(label)", SOURCE)
         self.assertIn('"location-provider": ["shell", "dumpsys", "location"]', SOURCE)
         self.assertIn('"fused-logcat": ["logcat", "-d", "-t", "300", "-s"', SOURCE)
-        self.assertIn("raise AssertionError(\"Real Fused GPS test failed:", SOURCE)
+        self.assertIn('raise AssertionError("Real Fused GPS test failed:', SOURCE)
         self.assertIn('"allowDebugStoreInjection", "false"', SOURCE)
 
     def test_rejected_fused_subscription_stops_navigation_service(self):
@@ -140,8 +194,12 @@ class FusedGpsMasterLocationPreflight(unittest.TestCase):
         self.assertIn("ensure_emulator_location_enabled()\n                run_case(label, longitude, latitude)", SOURCE)
         self.assertIn('"allowDebugStoreInjection", "false"', SOURCE)
         self.assertIn('"allowIncompleteTiles", "false"', SOURCE)
-        self.assertIn('("bangkok", 100.5018, 13.7563)', SOURCE)
-        self.assertIn('("buriram", 103.1029, 14.9930)', SOURCE)
+        self.assertIn('("bangkok", 100.5018, 13.7563,', SOURCE)
+        self.assertIn('("buriram", 103.1029, 14.9930,', SOURCE)
+        self.assertIn('ADB_TARGET[:] = [ADB, "-s", f"emulator-{port}"]', SOURCE)
+        self.assertIn('"-avd", name, "-port", str(port)', SOURCE)
+        self.assertIn('"fresh_wiped_emulator_per_region": True', SOURCE)
+
 
 if __name__ == "__main__":
     unittest.main()

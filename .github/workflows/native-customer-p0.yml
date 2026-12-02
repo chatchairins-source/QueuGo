@@ -1,7 +1,7 @@
 name: Customer P0 Android runtime matrix
 on:
   push:
-    branches: [work-native-credit-live-enablement-20261016, work-native-customer-longdo-location-runtime-fix-20261016, fix-rider-invalid-step-metrics-20261106]
+    branches: [work-native-credit-live-enablement-20261016, work-native-customer-longdo-location-runtime-fix-20261016, fix-rider-invalid-step-metrics-20261106, work/native-customer-store-delivery-quote-20261201, work/native-merchant-customer-checkout-integration-20261201]
     paths:
       - 'native-android/customer/**'
       - 'native-android/shared/**'
@@ -12,6 +12,13 @@ on:
       - 'tests/native-customer-map-ready.cjs'
       - '.github/workflows/native-customer-p0.yml'
       - '.github/workflows/build-native-rider-pilot.yml'
+      - '.github/workflows/rider-offline-routing.yml'
+      - '.github/workflows/native-shop-managed-delivery.yml'
+      - 'supabase/migrations/20261201054500_queuego_delivery_fixed_ten_percent_gp.sql'
+      - 'supabase/migrations/20261201063553_queuego_delivery_gross_subtotal_gp.sql'
+      - 'supabase/migrations/20261201080000_queuego_delivery_checkout_quote_preview.sql'
+      - 'supabase/migrations/20261201090000_queuego_delivery_checkout_integration.sql'
+      - 'supabase/migrations/20261201103238_queuego_checkout_funded_assignment_guard.sql'
   pull_request:
     paths:
       - 'native-android/customer/**'
@@ -21,6 +28,13 @@ on:
       - 'native-android/qa/test_gradle_maven_recovery.py'
       - 'tests/native-customer-p0-maven-recovery.cjs'
       - '.github/workflows/native-customer-p0.yml'
+      - '.github/workflows/rider-offline-routing.yml'
+      - '.github/workflows/native-shop-managed-delivery.yml'
+      - 'supabase/migrations/20261201054500_queuego_delivery_fixed_ten_percent_gp.sql'
+      - 'supabase/migrations/20261201063553_queuego_delivery_gross_subtotal_gp.sql'
+      - 'supabase/migrations/20261201080000_queuego_delivery_checkout_quote_preview.sql'
+      - 'supabase/migrations/20261201090000_queuego_delivery_checkout_integration.sql'
+      - 'supabase/migrations/20261201103238_queuego_checkout_funded_assignment_guard.sql'
   workflow_dispatch:
 permissions:
   contents: read

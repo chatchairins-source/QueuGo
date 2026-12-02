@@ -9,6 +9,8 @@ on:
       - 'native-android/rider-maplibre-osm/**'
       - 'native-android/rider/**'
       - 'native-android/merchant/**'
+      - 'supabase/migrations/20261201144154_shop_managed_delivery_current_shop_selection.sql'
+      - 'tests/shop-managed-delivery.cjs'
       - 'native-android/qa/run-rider-offline-routing.py'
       - 'native-android/qa/gradle_maven_recovery.py'
       - 'native-android/qa/test_gradle_maven_recovery.py'
@@ -19,6 +21,19 @@ on:
       - 'native-android/build.gradle.kts'
       - 'native-android/settings.gradle.kts'
       - 'ops/maps/**'
+      - '.github/workflows/rider-offline-routing.yml'
+  push:
+    branches:
+      - work/native-customer-store-delivery-quote-20261201
+      - work/native-merchant-customer-checkout-integration-20261201
+    paths:
+      - 'native-android/rider/**'
+      - 'native-android/merchant/**'
+      - 'supabase/migrations/20261201144154_shop_managed_delivery_current_shop_selection.sql'
+      - 'tests/shop-managed-delivery.cjs'
+      - 'ops/maps/**'
+      - 'native-android/qa/run-rider-offline-routing.py'
+      - 'native-android/qa/run-rider-fused-gps.py'
       - '.github/workflows/rider-offline-routing.yml'
 permissions:
   contents: read
