@@ -1746,6 +1746,7 @@ function fnSchema(source,schema,name){
       'multiple shop membership never grants Rider access to payment rows');
     eq(await count('select count(*)::int n from public.orders where id=$1',[id(9903)]),0,
       'the same Rider cannot read another Rider assignment within an accepted shop');
+    await db.exec('reset role');
 
     const pendingShopCreatedAt='2026-12-03T00:00:00Z';
     await db.query(
