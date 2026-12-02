@@ -98,7 +98,7 @@ The isolated PGlite regression covers two active profiles for one owner with ide
 - The assignment RPC and capacity preview remain server-authoritative and shop-scoped. They reject a new batch when the Rider has active work outside the currently selected shop queue, preventing mixed active batches while allowing multiple accepted memberships. Batch assignment, GP snapshots and subsidy remain per order.
 - Orders, order items and delivery details are filtered server-side by the matching shop/Rider membership epoch. Central orders and another shop's orders are hidden unless the Rider has the matching membership; payment rows remain unavailable to Riders. Merchant-assignment and invitation notifications remain visible, while central-offer notifications are hidden whenever any accepted membership exists.
 - Revocation blocks new assignments for that shop but retains pre-revocation work until completion. Revoking one shop does not restore central dispatch while another accepted shop membership remains; central mode resumes only after the last accepted membership is revoked and active work is clear.
-- PGlite regression covers two accepted shops for one existing Rider, matching-shop assigned-order visibility, cross-shop order isolation, central-offer suppression, central-work acceptance rejection, per-shop revocation and the existing 25-order batch/GP/idempotency tests.
+- PGlite regression covers two accepted shops for one existing Rider, a real second-shop batch assignment and matching order/item/delivery RLS, another Rider's order denial, payment-row denial, central-offer suppression, central-work acceptance rejection, per-shop revocation and the existing 25-order batch/GP/idempotency tests.
 
 ## Exclusive Rider offer-read hardening — 2026-12-02
 
