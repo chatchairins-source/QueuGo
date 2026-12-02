@@ -356,10 +356,27 @@ def save_home_failure_diagnostics():
         for label in visible
         if "PGRST202" in label or "Could not find the function" in label
     })
+    login_visible="เข้าสู่ระบบ" in visible or "กรุณาเข้าสู่ระบบ" in visible
+    login_inputs_visible=any(
+        n.get("class")=="android.widget.EditText" and rect(n) for n in observed
+    )
+    http_statuses=[
+        int(match.group(1))
+        for label in visible
+        for match in [re.fullmatch(r"HTTP\s+([1-5]\d\d)", label)]
+        if match
+    ]
+    screenshot=None
+    # A failed login screen can contain the account identifier and must never
+    # be uploaded as a diagnostic image. Keep only the allowlisted status JSON.
+    if not login_visible and not login_inputs_visible:
+        screenshot=shot("failure-home-not-ready")
     payload={
         "node_count":len(observed),
         "safe_visible_labels":sorted(visible & safe_labels),
-        "login_visible":"เข้าสู่ระบบ" in visible or "กรุณาเข้าสู่ระบบ" in visible,
+        "login_visible":login_visible,
+        "login_error_http_status":http_statuses[0] if http_statuses else None,
+        "screenshot_suppressed_for_login":login_visible or login_inputs_visible,
         "bottom_tabs_visible":sorted(visible_texts & {"หน้าแรก","ข้อความ","รายได้","โปรไฟล์"}),
         "home_content_marker_visible":(
             "พร้อมรับงาน" in visible_descriptions
@@ -368,7 +385,7 @@ def save_home_failure_diagnostics():
             or any(t.startswith("รับงาน · ") for t in visible_texts)
         ),
         "schema_error_codes":schema_codes,
-        "screenshot":shot("failure-home-not-ready")
+        "screenshot":screenshot
     }
     (OUT/"failure-home-readiness.json").write_text(
         json.dumps(payload,ensure_ascii=False,indent=2)+"\n"
