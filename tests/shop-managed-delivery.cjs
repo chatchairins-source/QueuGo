@@ -1000,7 +1000,8 @@ function fnSchema(source,schema,name){
     eq(await count('select count(*)::int n from public.shop_rider_memberships'),1,'second Rider can read only its own membership');
 
     await as(id(102));
-    eq(await count('select count(*)::int n from public.shop_rider_memberships'),1,'second shop cannot read first shop membership');
+    eq(await count('select count(*)::int n from public.shop_rider_memberships'),2,'second shop sees only its two own Rider membership rows');
+    eq(await count('select count(*)::int n from public.shop_rider_memberships where shop_id=$1',[id(11)]),0,'second shop cannot read the first shop membership row');
     eq(await count('select count(*)::int n from public.orders'),1,'second shop sees only its own order');
 
     await as(id(101));
