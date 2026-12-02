@@ -362,6 +362,8 @@ function fnSchema(source,schema,name){
     await db.exec(multiShopMembershipForPglite);
     eq(await count("select count(*)::int n from pg_indexes where schemaname='public' and indexname='shop_rider_memberships_one_accepted_per_rider'"),0,
        'the single-accepted-shop index is removed by the forward-only multi-shop migration');
+    eq(await count("select count(*)::int n from pg_indexes where schemaname='public' and indexname='shop_rider_memberships_one_open_invite_idx'"),1,
+       'the per-shop pending/accepted invitation uniqueness guard remains');
     const riderArrivalAcl=(await db.query("select has_function_privilege('anon','public.qg_rider_mark_arrival(uuid,text,double precision,double precision)','EXECUTE') anon_exec,has_function_privilege('authenticated','public.qg_rider_mark_arrival(uuid,text,double precision,double precision)','EXECUTE') auth_exec")).rows[0];
     eq(riderArrivalAcl.anon_exec,false,'anon cannot execute Rider arrival action RPC');
     eq(riderArrivalAcl.auth_exec,true,'authenticated Rider retains the existing arrival RPC');
@@ -1697,6 +1699,70 @@ function fnSchema(source,schema,name){
       /active shop login required/,
       'invitation cannot silently target an older active profile than the Native Merchant loader selected'
     );
+
+    await db.exec('reset role');
+    await db.query(
+      "insert into public.users(id,auth_user_id,name,phone,role,status) values($1,$2,'Multi-shop Rider','0810000125','rider','active')",
+      [id(125),id(1125)]
+    );
+    await db.query(
+      "insert into public.rider_profiles(id,user_id,status,rider_name) values($1,$2,'active','Multi-shop Rider')",
+      [id(126),id(125)]
+    );
+    await as(id(101));
+    const multiShopOneInvite=(await db.query('select public.qg_shop_invite_rider($1) result',['0810000125'])).rows[0].result;
+    await as(id(1125));
+    const multiShopOneAccepted=(await db.query(
+      'select public.qg_rider_shop_invitation_action($1,true) result',[multiShopOneInvite.membership_id]
+    )).rows[0].result;
+    eq(multiShopOneAccepted.status,'accepted','new existing-app Rider accepts the first shop invitation');
+    await as(id(102));
+    const multiShopTwoInvite=(await db.query('select public.qg_shop_invite_rider($1) result',['0810000125'])).rows[0].result;
+    await as(id(1125));
+    const multiShopTwoAccepted=(await db.query(
+      'select public.qg_rider_shop_invitation_action($1,true) result',[multiShopTwoInvite.membership_id]
+    )).rows[0].result;
+    eq(multiShopTwoAccepted.status,'accepted','same existing Queue Rider accepts a second shop invitation');
+    const twoShopRoster=(await db.query('select public.qg_rider_shop_memberships() result')).rows[0].result;
+    eq(twoShopRoster.map(row=>row.shop_id).sort(),[id(11),id(12)].sort(),
+      'existing Queue Rider account retains both accepted shop memberships');
+
+    await db.exec('reset role');
+    await db.query(
+      "insert into public.orders(id,order_number,shop_id,customer_id,order_type,fulfillment_vertical,status,payment_status,sales_channel,subtotal,total_amount,delivery_fee,rider_delivery_payout,pickup_address,delivery_address) values($1,'QT-SM-MULTI-SHOP-RLS',$2,$3,'shopping','food','searching_rider','unpaid','QUEUEGO_DELIVERY',100,130,30,30,'Shop Two','Multi-shop Customer')",
+      [id(9905),id(12),id(5)]
+    );
+    await db.query(
+      "insert into public.order_items(order_id,product_id,item_type,item_name,description,quantity,unit_price,total_price) values($1,$2,'product','Other Shop Food','Multi-shop RLS fixture',1,100,100)",
+      [id(9905),id(604)]
+    );
+    await db.query(
+      "insert into public.payments(order_id,status,amount,payment_method) values($1,'pending',130,'cash')",
+      [id(9905)]
+    );
+    await db.query(
+      "insert into public.deliveries(order_id,rider_id,status,delivery_fee) values($1,null,'pending',30)",
+      [id(9905)]
+    );
+    await db.query("insert into public.queuego_cash_order_locks(order_id) values($1)",[id(9905)]);
+    await as(id(102));
+    const multiShopSecondAssignment=(await db.query(
+      'select public.qg_shop_assign_orders($1,$2,$3::uuid[],false) result',
+      [id(9906),id(126),[id(9905)]]
+    )).rows[0].result;
+    eq(multiShopSecondAssignment.assigned_count,1,
+      'second shop can assign its order to the same Rider who has both accepted memberships');
+    await as(id(1125));
+    eq(await count('select count(*)::int n from public.orders where id=$1',[id(9905)]),1,
+      'a Rider with two accepted shops can read the matching second-shop assignment');
+    eq(await count('select count(*)::int n from public.order_items where order_id=$1',[id(9905)]),1,
+      'matching second-shop order items remain visible to the assigned Rider');
+    eq(await count('select count(*)::int n from public.deliveries where order_id=$1',[id(9905)]),1,
+      'matching second-shop delivery details remain visible to the assigned Rider');
+    eq(await count('select count(*)::int n from public.payments where order_id=$1',[id(9905)]),0,
+      'multiple shop membership never grants Rider access to payment rows');
+    eq(await count('select count(*)::int n from public.orders where id=$1',[id(31)]),0,
+      'the same Rider cannot read another Rider assignment from the first shop');
 
     console.log(JSON.stringify({
       checks,
