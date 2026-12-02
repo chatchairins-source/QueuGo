@@ -46,7 +46,7 @@ function boot(options={}){
   w.dbCalls=[];
   w.quoteCalls=[];
   w.placeCalls=[];
-  run("routeVersion=100;token=async()=>'fixture';S.set({userId:'"+CUSTOMER+"',authUserId:'auth-customer',accessToken:'fixture'});currentPos={lat:13,lng:100,address:'Address'};cart={shopId:'"+SHOP+"',items:[{id:'"+PRODUCT+"',name:'Food',price:100,qty:1}],note:'No spicy'};initLocationPicker=(id,lat,lng,change)=>{window.locationChange=change;if(lat)void change(lat,lng);return {map:{resize(){},invalidateSize(){}},destroy(){}}};qtReverseGeocodeCustomer=async()=>'Automatic road';go=()=>{};toast=()=>{};");
+  run("routeVersion=100;token=async()=>'fixture';S.set({userId:'"+CUSTOMER+"',authUserId:'auth-customer',accessToken:'fixture'});currentPos={lat:13,lng:100,address:'Address'};cart={shopId:'"+SHOP+"',items:[{id:'"+PRODUCT+"',name:'Food',price:100,qty:1}],note:'No spicy'};initLocationPicker=(id,lat,lng,change)=>{window.locationChange=change;if(lat)void change(lat,lng);return {map:{resize(){},invalidateSize(){}},destroy(){}}};qtReverseGeocodeCustomer=async()=>'Automatic road';");
   run(`db=async(path,opts={})=>{
     window.dbCalls.push({path,opts});
     if(path.startsWith('shop_profiles?'))return [{id:'${SHOP}',shop_name:'Shop',latitude:13,longitude:100}];
