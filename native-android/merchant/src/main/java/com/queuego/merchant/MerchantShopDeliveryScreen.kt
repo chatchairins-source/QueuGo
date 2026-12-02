@@ -159,11 +159,17 @@ internal fun normalizeShopRiderInvitePhone(phone: String): String {
             character.digitToIntOrNull()?.let { digit -> append(('0'.code + digit).toChar()) }
         }
     }
-    val normalized = if (rawDigits.length == 11 && rawDigits.startsWith("66")) {
-        "0" + rawDigits.drop(2)
-    } else {
-        rawDigits
+    val countryNationalDigits = when {
+        rawDigits.startsWith("0066") -> rawDigits.drop(4)
+        rawDigits.startsWith("66") -> rawDigits.drop(2)
+        else -> null
     }
+    // Thailand mobile (+66 8x/9x) has nine national digits; landline (+66 2/area code)
+    // has eight. Normalize both to the local leading-zero form before the RPC.
+    val normalized = countryNationalDigits
+        ?.takeIf { it.length in 8..9 }
+        ?.let { "0$it" }
+        ?: rawDigits
     require(normalized.length in 9..10) {
         "กรุณากรอกเบอร์โทรของบัญชี Queue Rider ให้ครบ"
     }
