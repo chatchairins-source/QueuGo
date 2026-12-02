@@ -8,6 +8,7 @@ on:
       - work/native-customer-store-delivery-quote-20261201
       - work/native-merchant-customer-checkout-integration-20261201
       - fix/native-thai-rider-invite-phone-validation-20261202
+      - fix/merchant-rider-exclusive-rls-rebased-20261202
       - fix/play-testing-merchant-multishop-source-sync-20261203
     paths:
       - 'native-android/customer/**'
@@ -87,7 +88,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: native-shop-managed-delivery-canonical
+  group: native-shop-managed-delivery-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: false
 jobs:
   source-contract:
