@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - fix/merchant-rider-action-epoch-guard-20261202
+      - work/native-merchant-customer-checkout-integration-20261201
       - fix/merchant-rider-offer-rls-exclusive-20261202
       - fix/merchant-rider-offer-rls-exclusive-ci-20261202
       - fix/native-thai-rider-invite-phone-validation-20261202
