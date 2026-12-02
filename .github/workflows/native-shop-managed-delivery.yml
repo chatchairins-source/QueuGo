@@ -8,12 +8,14 @@ on:
       - work/native-customer-store-delivery-quote-20261201
       - work/native-merchant-customer-checkout-integration-20261201
       - fix/native-thai-rider-invite-phone-validation-20261202
+      - fix/native-debug-backend-fail-closed-integration-20261202
     paths:
       - 'native-android/customer/**'
       - 'tests/native-three-app-stability.cjs'
       - 'tests/native-android-source.cjs'
       - 'native-android/merchant/**'
       - 'native-android/rider/**'
+      - 'native-android/shared/**'
       - 'supabase/migrations/20261130112200_shop_managed_delivery_memberships.sql'
       - 'supabase/migrations/20261130172314_shop_rider_membership_roster_rpc.sql'
       - 'supabase/migrations/20261130172400_shop_managed_delivery_detail_rls.sql'
@@ -112,4 +114,4 @@ jobs:
       - name: Install Android SDK
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" >/dev/null
       - name: Compile Merchant and Rider and run JVM tests
-        run: gradle -p native-android :merchant:compileDebugKotlin :merchant:testDebugUnitTest :rider:compileDebugKotlin :rider:testDebugUnitTest --no-daemon --stacktrace
+        run: gradle -p native-android :shared:testDebugUnitTest :merchant:compileDebugKotlin :merchant:testDebugUnitTest :rider:compileDebugKotlin :rider:testDebugUnitTest --no-daemon --stacktrace
