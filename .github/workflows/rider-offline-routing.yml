@@ -45,6 +45,10 @@ jobs:
   offline-routing:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    env:
+      QG_DEBUG_BACKEND_URL: https://ddauuodnxnclabevwmgu.supabase.co
+      QG_DEBUG_BACKEND_PUBLISHABLE_KEY: ${{ secrets.QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY }}
+      QG_MAP_SERVICE_BASE_URL: https://queuego-map-testing.onrender.com
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -56,6 +60,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
         with:
           gradle-version: '9.6.0'
+      - name: Require isolated QueueGo-Testing backend for authenticated Rider candidate
+        run: |
+          set -euo pipefail
+          test "$QG_DEBUG_BACKEND_URL" = "https://ddauuodnxnclabevwmgu.supabase.co"
+          test "$QG_MAP_SERVICE_BASE_URL" = "https://queuego-map-testing.onrender.com"
+          case "$QG_DEBUG_BACKEND_PUBLISHABLE_KEY" in sb_publishable_*) ;; *) echo "::error::Missing QueueGo-Testing publishable key; refusing Production fallback"; exit 1 ;; esac
+          echo "QUEUEGO_RIDER_CANDIDATE_BACKEND_ISOLATION=PASS"
       - name: Restore immutable audited MapLibre inputs
         id: maplibre_inputs
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
