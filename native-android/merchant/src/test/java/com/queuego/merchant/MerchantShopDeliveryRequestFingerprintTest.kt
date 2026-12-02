@@ -14,6 +14,9 @@ class MerchantShopDeliveryRequestFingerprintTest {
         assertEquals("0812345678", normalizeShopRiderInvitePhone("+66 81 234 5678"))
         assertEquals("0812345678", normalizeShopRiderInvitePhone("๐๘๑-๒๓๔-๕๖๗๘"))
         assertEquals("021234567", normalizeShopRiderInvitePhone("02-123-4567"))
+        assertEquals("021234567", normalizeShopRiderInvitePhone("+66 2 123 4567"))
+        assertEquals("021234567", normalizeShopRiderInvitePhone("0066 2 123 4567"))
+        assertEquals("021234567", normalizeShopRiderInvitePhone("+๖๖ ๒ ๑๒๓ ๔๕๖๗"))
     }
 
     @Test
@@ -29,6 +32,8 @@ class MerchantShopDeliveryRequestFingerprintTest {
         assertTrue(isValidShopRiderInvitePhoneInput("๐๘๑-๒๓๔-๕๖๗๘"))
         assertTrue(isValidShopRiderInvitePhoneInput("+66 81 234 5678"))
         assertTrue(isValidShopRiderInvitePhoneInput("+๖๖ ๘๑ ๒๓๔ ๕๖๗๘"))
+        assertTrue(isValidShopRiderInvitePhoneInput("+66 2 123 4567"))
+        assertTrue(isValidShopRiderInvitePhoneInput("0066 2 123 4567"))
     }
 
     @Test
