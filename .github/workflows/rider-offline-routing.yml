@@ -29,6 +29,10 @@ on:
       - work/native-customer-store-delivery-quote-20261201
       - work/native-merchant-customer-checkout-integration-20261201
       - work/play-testing-merchant-managed-20261202
+      - 'work/play-testing-**'
+      - 'fix/play-testing-**'
+      - 'fix/ci-play-testing-**'
+      - 'work-native-play-testing-**'
     paths:
       - 'native-android/rider/**'
       - 'native-android/merchant/**'
