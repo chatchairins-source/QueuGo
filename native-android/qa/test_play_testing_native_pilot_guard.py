@@ -4,6 +4,18 @@ import unittest
 WORKFLOW = Path(".github/workflows/build-native-rider-pilot.yml").read_text()
 AUTH_WORKFLOW = Path(".github/workflows/rider-android-authenticated-review.yml").read_text()
 QA_BRANCHES = [
+    "work/native-customer-store-delivery-quote-20261201",
+    "work/native-merchant-customer-checkout-integration-20261201",
+    "work/play-testing-merchant-managed-20261202",
+    "fix/play-testing-firebase-project-pin-20261202",
+    "fix/merchant-rider-exclusive-rls-rebased-20261202",
+    "fix/native-shop-rider-invite-country-code-landline-20261202",
+    "fix/native-shop-rider-invite-country-code-landline-v2-20261202",
+    "fix/qa-auth-review-shop-delivery-capture-20261202",
+    "fix/qa-suppress-login-failure-screenshots-20261202",
+    "fix/native-debug-backend-fail-closed-20261202",
+    "fix/native-debug-backend-fail-closed-integration-20261202",
+    "fix/play-testing-no-production-auth-capture-guard-20261202",
     "fix/play-testing-shared-backend-qa-triggers-20261203",
     "fix/play-testing-qa-ci-retry-20261203",
     "fix/play-testing-qa-ci-retry-ready-20261203",
@@ -32,11 +44,19 @@ class PlayTestingNativePilotGuardTests(unittest.TestCase):
         skip_header = AUTH_WORKFLOW.split("  skip-production-review:\n", 1)[1].split(
             "\n    runs-on:", 1
         )[0]
+        cancel_header = AUTH_WORKFLOW.split("  cancel-unsafe-capture:\n", 1)[1].split(
+            "\n    runs-on:", 1
+        )[0]
         capture_header = AUTH_WORKFLOW.split("  capture:\n", 1)[1].split(
             "\n    runs-on:", 1
         )[0]
+        self.assertIn("cancel-in-progress: true", cancel_header)
+        self.assertIn("vars.QG_ALLOW_PRODUCTION_AUTH_REVIEW == 'true'", capture_header)
+        self.assertIn("needs.cancel-unsafe-capture.result == 'skipped'", capture_header)
+        self.assertIn("Reject Production authenticated capture on isolated Native/Play Testing/security refs", AUTH_WORKFLOW)
         for branch in QA_BRANCHES:
             self.assertIn(f"github.event.pull_request.head.ref == '{branch}'", skip_header)
+            self.assertIn(f"github.event.pull_request.head.ref == '{branch}'", cancel_header)
             self.assertIn(f"github.event.pull_request.head.ref != '{branch}'", capture_header)
             self.assertIn(f"github.ref_name != '{branch}'", capture_header)
 
