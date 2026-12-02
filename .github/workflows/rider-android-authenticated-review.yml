@@ -58,6 +58,7 @@ jobs:
           QG_MERCHANT_REVIEW_PASSWORD: ${{ secrets.QG_MERCHANT_REVIEW_PASSWORD }}
           QG_CUSTOMER_REVIEW_PHONE: ${{ secrets.QG_CUSTOMER_REVIEW_PHONE }}
           QG_CUSTOMER_REVIEW_PASSWORD: ${{ secrets.QG_CUSTOMER_REVIEW_PASSWORD }}
+          QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY: ${{ secrets.QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY }}
           REVIEW_COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
           REVIEW_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           REVIEW_REPOSITORY: ${{ github.repository }}
@@ -94,7 +95,11 @@ jobs:
               except urllib.error.HTTPError as error:
                   raise RuntimeError(f"Authenticated GitHub commit metadata lookup failed: HTTP {error.code}") from None
           merchant_only = "[merchant-visual-review]" in commit_message
-          ready = roles["merchant" if merchant_only else "rider"]["ready"]
+          backend_key = os.environ.get("QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY", "")
+          backend_ready = (backend_key.startswith("sb_publishable_") and
+                           24 <= len(backend_key) <= 4096 and not any(ch.isspace() for ch in backend_key))
+          print("isolated_testing_backend=" + ("present" if backend_ready else "missing_or_invalid"))
+          ready = roles["merchant" if merchant_only else "rider"]["ready"] and backend_ready
           with open(os.environ["GITHUB_OUTPUT"], "a") as output:
               output.write("ready=" + str(ready).lower() + "\n")
               output.write("merchant_only=" + str(merchant_only).lower() + "\n")
@@ -103,6 +108,7 @@ jobs:
           report = {"status": "ready" if ready else "skipped",
               "scope": "credential presence only; not authenticated visual acceptance",
               "roles": roles, "capture_requested": capture_requested,
+              "backend": {"environment": "QueueGo-Testing", "isolated": backend_ready},
               "screenshots": "pending" if ready and capture_requested else "not_run"}
           target = Path("artifacts/rider-authenticated-review/status.json")
           target.parent.mkdir(parents=True, exist_ok=True)
@@ -131,6 +137,10 @@ jobs:
     if: always() && needs.credential-check.outputs.ready == 'true' && needs.skip-production-review.result == 'skipped' && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || github.event_name == 'workflow_dispatch' || github.ref_name == 'work-native-rider-auth-review-20261024' || github.ref_name == 'work-rider-diagnostics-visual-gate-20261102' || (github.ref_name == 'work-native-web-parity-20261026' && contains(github.event.head_commit.message, '[authenticated-review]')) || ((github.ref_name == 'work-native-pos-tax-foundation-20261029' || github.ref_name == 'work-native-rider-nav-unified-offline-20261030' || github.ref_name == 'fix-rider-invalid-step-metrics-20261106') && contains(github.event.head_commit.message, '[merchant-visual-review]'))) && github.event.pull_request.head.ref != 'work-native-shop-managed-delivery-canonical-v4-20261201' && github.event.pull_request.head.ref != 'fix/shop-delivery-customer-identity-guard-20261201' && github.event.pull_request.head.ref != 'work-native-shop-managed-delivery-current-backend-v5-20261201' && github.event.pull_request.head.ref != 'work-native-shop-managed-delivery-stack-v6-20261201' && github.event.pull_request.head.ref != 'work-native-shop-rider-capacity-ui-20261201' && github.event.pull_request.head.ref != 'work-native-shop-managed-delivery-fixed-gp-stack-20261201' && github.event.pull_request.head.ref != 'work/native-merchant-customer-checkout-integration-20261201' && github.event.pull_request.head.ref != 'work/native-merchant-customer-checkout-integration-20261201'
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      QG_DEBUG_BACKEND_URL: https://ddauuodnxnclabevwmgu.supabase.co
+      QG_DEBUG_BACKEND_PUBLISHABLE_KEY: ${{ secrets.QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY }}
+      QG_MAP_SERVICE_BASE_URL: https://queuego-map-testing.onrender.com
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -150,6 +160,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
         with:
           gradle-version: '9.6.0'
+      - name: Require isolated QueueGo-Testing backend before authenticated APK builds
+        run: |
+          set -euo pipefail
+          test "$QG_DEBUG_BACKEND_URL" = "https://ddauuodnxnclabevwmgu.supabase.co"
+          test "$QG_MAP_SERVICE_BASE_URL" = "https://queuego-map-testing.onrender.com"
+          case "$QG_DEBUG_BACKEND_PUBLISHABLE_KEY" in sb_publishable_*) ;; *) echo "::error::Missing QueueGo-Testing publishable key; refusing Production fallback"; exit 1 ;; esac
+          echo "QUEUEGO_AUTHENTICATED_BACKEND_ISOLATION=PASS"
       - name: Prepare native Firebase configs
         env:
           QG_FIREBASE_GOOGLE_SERVICES_JSON_B64: ${{ secrets.QG_FIREBASE_GOOGLE_SERVICES_JSON_B64 }}
