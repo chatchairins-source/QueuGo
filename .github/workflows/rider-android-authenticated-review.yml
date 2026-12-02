@@ -1,4 +1,5 @@
 name: QueueGo Rider Android Authenticated Review
+# Shared backend resolver changes require an exact-source Rider offline APK before authenticated capture.
 
 on:
   workflow_dispatch:
