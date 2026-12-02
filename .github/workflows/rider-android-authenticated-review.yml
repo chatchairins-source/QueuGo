@@ -123,9 +123,7 @@ jobs:
       - name: Keep shop-managed feature QA isolated from Production
         run: echo "Native shop-managed delivery uses source-contract and isolated CI; Production authenticated FCM capture is intentionally skipped."
 
-  # This job uses the same account-lock concurrency group as the legacy capture.
-  # On this feature PR, the incoming cancel-in-progress run cancels any older
-  # Production-configured capture before the isolated QA branch is used.
+  # The feature branch is kept out of legacy Production-configured capture.
   cancel-unsafe-capture:
     if: github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'work/native-customer-store-delivery-quote-20261201' || github.event.pull_request.head.ref == 'work/native-merchant-customer-checkout-integration-20261201' || github.event.pull_request.head.ref == 'work/play-testing-merchant-managed-20261202' || github.event.pull_request.head.ref == 'fix/play-testing-firebase-project-pin-20261202' || github.event.pull_request.head.ref == 'fix/merchant-rider-exclusive-rls-rebased-20261202' || github.event.pull_request.head.ref == 'fix/native-shop-rider-invite-country-code-landline-20261202' || github.event.pull_request.head.ref == 'fix/qa-auth-review-shop-delivery-capture-20261202' || github.event.pull_request.head.ref == 'fix/qa-suppress-login-failure-screenshots-20261202')
     concurrency:
@@ -133,7 +131,7 @@ jobs:
       cancel-in-progress: true
     runs-on: ubuntu-latest
     steps:
-      - name: Stop legacy Production-configured capture for this feature branch
+      - name: Stop legacy Production-configured capture for the feature branch
         run: echo "Authenticated capture is deferred to isolated QueueGo-Testing QA."
 
   capture:
