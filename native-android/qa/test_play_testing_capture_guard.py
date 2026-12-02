@@ -45,4 +45,14 @@ assert "QG_REVIEW_BASE_REF" in CAPTURE
 assert "QG_DEBUG_BACKEND_URL: https://ddauuodnxnclabevwmgu.supabase.co" in PLAY_PACK
 assert "QG_MAP_SERVICE_BASE_URL: https://queuego-map-testing.onrender.com" in PLAY_PACK
 assert "queuego-debug-test-aabs-not-for-play-upload-" in PLAY_PACK
+
+# Rebuild the exact-source Rider APK whenever the Play QA guard or shared
+# backend contract changes; otherwise the AAB pack can reuse no stale APK.
+OFFLINE_WORKFLOW = Path(".github/workflows/rider-offline-routing.yml").read_text()
+OFFLINE_PUSH = OFFLINE_WORKFLOW.split("  push:", 1)[1].split("\\npermissions:", 1)[0]
+assert "      - work/play-testing-merchant-managed-20261202" in OFFLINE_PUSH
+assert "      - '.github/workflows/rider-offline-routing.yml'" in OFFLINE_PUSH
+assert "      - '.github/workflows/rider-android-authenticated-review.yml'" in OFFLINE_PUSH
+assert "      - 'native-android/shared/**'" in OFFLINE_PUSH
+assert "      - 'native-android/qa/test_play_testing_capture_guard.py'" in OFFLINE_PUSH
 print("QUEUEGO_PLAY_TESTING_PRODUCTION_CAPTURE_GUARD_PASS")
