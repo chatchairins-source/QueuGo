@@ -50,7 +50,12 @@ jobs:
       ready: ${{ steps.check.outputs.ready }}
       merchant_only: ${{ steps.check.outputs.merchant_only }}
     steps:
-      - name: Check review secrets without printing their values
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Test sanitized QueueGo-Testing password-grant preflight
+        run: python3 native-android/qa/test_review_auth_preflight.py
+      - name: Check review secrets and verify QueueGo-Testing authentication without exposing tokens
         id: check
         env:
           QG_RIDER_REVIEW_PHONE: ${{ secrets.QG_RIDER_REVIEW_PHONE }}
@@ -66,8 +71,11 @@ jobs:
           REVIEW_GITHUB_API_TOKEN: ${{ github.token }}
         run: |
           python3 - <<'PY'
-          import json, os, urllib.request, urllib.error
+          import json, os, sys, urllib.request, urllib.error
           from pathlib import Path
+          sys.path.insert(0, "native-android/qa")
+          from review_auth_preflight import check_testing_password_grant
+
           roles = {}
           for role in ("RIDER", "MERCHANT", "CUSTOMER"):
               names = [f"QG_{role}_REVIEW_PHONE", f"QG_{role}_REVIEW_PASSWORD"]
@@ -76,6 +84,7 @@ jobs:
               print(role + "_review_credentials=" + ("present" if not missing else "missing"))
               if missing:
                   print(role + "_missing_secret_names=" + ",".join(missing))
+
           commit_message = os.environ.get("REVIEW_COMMIT_MESSAGE", "")
           if not commit_message and os.environ.get("REVIEW_PR_HEAD_SHA"):
               repo = os.environ.get("REVIEW_REPOSITORY", "")
@@ -95,26 +104,52 @@ jobs:
                       commit_message = json.loads(response.read()).get("commit", {}).get("message", "")
               except urllib.error.HTTPError as error:
                   raise RuntimeError(f"Authenticated GitHub commit metadata lookup failed: HTTP {error.code}") from None
+
           merchant_only = "[merchant-visual-review]" in commit_message
           backend_key = os.environ.get("QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY", "")
           backend_ready = (backend_key.startswith("sb_publishable_") and
                            24 <= len(backend_key) <= 4096 and not any(ch.isspace() for ch in backend_key))
           print("isolated_testing_backend=" + ("present" if backend_ready else "missing_or_invalid"))
-          ready = roles["merchant" if merchant_only else "rider"]["ready"] and backend_ready
+
+          for role in ("RIDER", "MERCHANT"):
+              entry = roles[role.lower()]
+              if entry["missing_secret_names"]:
+                  auth_status = "missing_credentials"
+              elif not backend_ready:
+                  auth_status = "missing_testing_key"
+              else:
+                  auth_status = check_testing_password_grant(
+                      backend_key,
+                      os.environ.get(f"QG_{role}_REVIEW_PHONE", ""),
+                      os.environ.get(f"QG_{role}_REVIEW_PASSWORD", ""),
+                  )
+              entry["auth_status"] = auth_status
+              entry["ready"] = auth_status == "valid"
+              print(role + "_testing_auth=" + auth_status)
+
+          roles["customer"]["auth_status"] = "not_checked_by_this_workflow"
+          required_roles = ["merchant"] if merchant_only else ["rider", "merchant"]
+          ready = backend_ready and all(roles[role]["ready"] for role in required_roles)
           with open(os.environ["GITHUB_OUTPUT"], "a") as output:
               output.write("ready=" + str(ready).lower() + "\n")
               output.write("merchant_only=" + str(merchant_only).lower() + "\n")
           capture_requested = (os.environ.get("GITHUB_EVENT_NAME") in ("workflow_dispatch", "pull_request")
               or os.environ.get("GITHUB_REF_NAME") in ("work-native-rider-auth-review-20261024", "work-rider-diagnostics-visual-gate-20261102") or merchant_only)
-          report = {"status": "ready" if ready else "skipped",
-              "scope": "credential presence only; not authenticated visual acceptance",
-              "roles": roles, "capture_requested": capture_requested,
+          report = {
+              "status": "ready" if ready else "blocked",
+              "scope": "QueueGo-Testing password-grant preflight; tokens discarded; no application data writes",
+              "roles": roles,
+              "required_roles": required_roles,
+              "capture_requested": capture_requested,
               "backend": {"environment": "QueueGo-Testing", "isolated": backend_ready},
-              "screenshots": "pending" if ready and capture_requested else "not_run"}
+              "auth_validation": "passed" if ready else "blocked",
+              "screenshots": "pending" if ready and capture_requested else "not_run",
+          }
           target = Path("artifacts/rider-authenticated-review/status.json")
           target.parent.mkdir(parents=True, exist_ok=True)
           target.write_text(json.dumps(report, indent=2) + "\n")
           PY
+
       - name: Save review readiness
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -398,7 +433,7 @@ jobs:
 
   play-pack-runtime:
     concurrency:
-      group: queuego-play-pack-${{ github.event.pull_request.head.ref || github.ref }}
+      group: queuego-play-pack-${{ github.ref }}
       cancel-in-progress: true
     # No review-account login, Production writes, signing secrets or Play upload.
     # Debug AABs prove packaging separately from certified release acceptance.
