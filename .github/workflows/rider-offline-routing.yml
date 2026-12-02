@@ -9,6 +9,7 @@ on:
       - 'native-android/rider-maplibre-osm/**'
       - 'native-android/rider/**'
       - 'native-android/merchant/**'
+      - 'native-android/shared/**'
       - 'supabase/migrations/20261201144154_shop_managed_delivery_current_shop_selection.sql'
       - 'tests/shop-managed-delivery.cjs'
       - 'native-android/qa/run-rider-offline-routing.py'
@@ -48,6 +49,7 @@ jobs:
     env:
       QG_DEBUG_BACKEND_URL: https://ddauuodnxnclabevwmgu.supabase.co
       QG_DEBUG_BACKEND_PUBLISHABLE_KEY: ${{ secrets.QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY }}
+      QG_REQUIRE_ISOLATED_BACKEND: '1'
       QG_MAP_SERVICE_BASE_URL: https://queuego-map-testing.onrender.com
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
