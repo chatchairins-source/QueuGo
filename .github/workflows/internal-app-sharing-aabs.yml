@@ -36,6 +36,7 @@ jobs:
       QG_MAP_SERVICE_BASE_URL: https://queuego-map-testing.onrender.com
       QG_DEBUG_BACKEND_PUBLISHABLE_KEY: ${{ secrets.QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY }}
       QG_FIREBASE_CONFIG_B64: ${{ secrets.QG_PLAY_TESTING_FIREBASE_GOOGLE_SERVICES_JSON_B64 }}
+      QG_EXPECTED_FIREBASE_PROJECT_ID: ${{ secrets.QG_PLAY_TESTING_FIREBASE_PROJECT_ID }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -84,6 +85,10 @@ jobs:
               raise SystemExit("::error::Missing QG_PLAY_TESTING_FIREBASE_GOOGLE_SERVICES_JSON_B64")
           cfg = base64.b64decode(raw, validate=True)
           data = json.loads(cfg)
+          expected_project = os.environ.get("QG_EXPECTED_FIREBASE_PROJECT_ID", "").strip()
+          actual_project = data.get("project_info", {}).get("project_id")
+          if not expected_project or actual_project != expected_project:
+              raise SystemExit("::error::Firebase project is not the pinned QueueGo-Testing project")
           clients = data.get("client") or []
           for pkg in ("com.queuego.customer", "com.queuego.merchant", "com.queuego.rider"):
               matches = [c for c in clients if c.get("client_info", {}).get("android_client_info", {}).get("package_name") == pkg]
