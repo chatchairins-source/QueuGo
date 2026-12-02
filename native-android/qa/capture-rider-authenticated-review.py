@@ -389,6 +389,22 @@ def main():
         tap_label(nodes(),"วันนี้")
 
     capture_rider_tab("โปรไฟล์", "07-profile", "profile")
+    # The existing Queue Rider Profile must expose shop-managed invitations.
+    # Fail the authenticated review if the Testing API schema cache hides its RPC.
+    shop_delivery_profile = wait(
+        lambda xs: any(has_label(n, "ไรเดอร์ประจำร้าน") for n in xs),
+        45
+    )
+    assert shop_delivery_profile, "Rider shop-managed delivery section did not render"
+    visible_profile_labels = {
+        label for n in shop_delivery_profile if rect(n) for label in labels(n)
+    }
+    schema_errors = [
+        label for label in visible_profile_labels
+        if "Could not find the function" in label or "PGRST202" in label
+    ]
+    assert not schema_errors, "Rider shop invitation RPC is missing from the Testing API schema cache"
+    screens.append({"screen":"profile_shop_delivery", **shot("12-profile-shop-delivery")})
     # Capture the Web-backed general work toggle separately from the collapsed
     # native-only tools so authenticated review covers the current Rider surface.
     laundry_profile=scroll_to_text("รับงานฝากซัก")
