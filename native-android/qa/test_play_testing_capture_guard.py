@@ -49,7 +49,7 @@ assert "queuego-debug-test-aabs-not-for-play-upload-" in PLAY_PACK
 # Rebuild the exact-source Rider APK whenever the Play QA guard or shared
 # backend contract changes; otherwise the AAB pack can reuse no stale APK.
 OFFLINE_WORKFLOW = Path(".github/workflows/rider-offline-routing.yml").read_text()
-OFFLINE_PUSH = OFFLINE_WORKFLOW.split("  push:", 1)[1].split("\\npermissions:", 1)[0]
+OFFLINE_PUSH = OFFLINE_WORKFLOW.split("  push:", 1)[1].split("\npermissions:", 1)[0]
 assert "      - work/play-testing-merchant-managed-20261202" in OFFLINE_PUSH
 assert "      - '.github/workflows/rider-offline-routing.yml'" in OFFLINE_PUSH
 assert "      - '.github/workflows/rider-android-authenticated-review.yml'" in OFFLINE_PUSH
