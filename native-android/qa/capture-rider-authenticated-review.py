@@ -371,7 +371,7 @@ def save_home_failure_diagnostics():
         "screenshot":shot("failure-home-not-ready")
     }
     (OUT/"failure-home-readiness.json").write_text(
-        json.dumps(payload,ensure_ascii=False,indent=2)+"\\n"
+        json.dumps(payload,ensure_ascii=False,indent=2)+"\n"
     )
 
 def input_credential(value):
