@@ -298,12 +298,19 @@ function fnSchema(source,schema,name){
     await db.exec(currentShopSelectionMigration);
     const exclusiveModeMigration=read('supabase/migrations/20261202042700_shop_managed_rider_exclusive_mode.sql');
     ok(exclusiveModeMigration.includes('qg_private.rider_work_allows') &&
+       exclusiveModeMigration.includes('qg_private.rider_assigned_order_access') &&
        exclusiveModeMigration.includes('complete central or other-shop Rider work') &&
        exclusiveModeMigration.includes('notifications_select_own') &&
-       exclusiveModeMigration.includes('orders_rider_select'),
-       'exclusive merchant Rider mode gates central dispatch, acceptance and RLS surfaces');
-    eq((exclusiveModeMigration.match(/qg_private\.rider_work_allows\(v_rider,p_order_id\)/g)||[]).length,4,
-       'all four Rider-facing SECURITY DEFINER action RPCs enforce the exclusive work predicate');
+       exclusiveModeMigration.includes('orders_rider_select') &&
+       exclusiveModeMigration.includes("if to_regprocedure('qg_private.guard_rider_work_choice()') is not null then") &&
+       exclusiveModeMigration.includes("pg_get_functiondef(to_regprocedure('qg_private.guard_rider_work_choice()'))") &&
+       !exclusiveModeMigration.includes("pg_get_functiondef('qg_private.guard_rider_work_choice()'::regprocedure)") &&
+       !exclusiveModeMigration.includes('delete from public.notifications n'),
+       'exclusive merchant Rider mode gates central dispatch and RLS while retaining notification history');
+     eq((exclusiveModeMigration.match(/qg_private\.rider_assigned_order_access\(v_rider,p_order_id\)/g)||[]).length,4,
+        'all four Rider-facing SECURITY DEFINER action RPCs use the RLS-aligned assigned-order predicate');
+     eq((exclusiveModeMigration.match(/qg_private\.rider_work_allows\(v_rider,p_order_id\)/g)||[]).length,0,
+        'existing assigned-order actions do not re-evaluate dispatch service preferences');
     const exclusiveModeForPglite=exclusiveModeMigration.replace(/do \$preflight\$[\s\S]*?\$preflight\$;/i,'');
     await db.exec(exclusiveModeForPglite);
     const riderArrivalAcl=(await db.query("select has_function_privilege('anon','public.qg_rider_mark_arrival(uuid,text,double precision,double precision)','EXECUTE') anon_exec,has_function_privilege('authenticated','public.qg_rider_mark_arrival(uuid,text,double precision,double precision)','EXECUTE') auth_exec")).rows[0];
@@ -607,8 +614,10 @@ function fnSchema(source,schema,name){
     eq(acceptedRoster[0].shop_id,id(11),'Rider roster RPC returns the associated shop id');
     eq(acceptedRoster[0].shop_name,'Shop One','Rider roster RPC returns the shop display name without shop_profiles table access');
     eq(acceptedRoster[0].status,'accepted','Rider roster RPC returns the accepted membership state');
-    eq(await countPrivileged("select count(*)::int n from public.notifications where user_id=$1 and reference_id=$2 and title='มีงานใหม่'",[id(3),id(8002)]),0,
-      'acceptance removes the exact stale central-offer notification for the Rider');
+    eq(await countPrivileged("select count(*)::int n from public.notifications where user_id=$1 and reference_id=$2 and title='มีงานใหม่'",[id(3),id(8002)]),1,
+      'acceptance retains the exact stale central-offer notification for audit/history');
+    eq(await count("select count(*)::int n from public.notifications where user_id=$1 and reference_id=$2 and title='มีงานใหม่'",[id(3),id(8002)]),0,
+      'accepted merchant Rider cannot read the retained central-offer notification through RLS');
     await as(id(103));
     eq(await count("select count(*)::int n from public.notifications where title='ร้านค้าเชิญคุณร่วมจัดส่ง QueueGo'"),1,
       'merchant-mode notification policy preserves the Rider invitation notification');
@@ -835,7 +844,7 @@ function fnSchema(source,schema,name){
     eq((await db.query('select amount::float8 from public.payments where order_id=$1',[id(31)])).rows[0].amount,100,'only pending payment amount is repriced');
     eq((await db.query('select delivery_fee::float8 from public.deliveries where order_id=$1',[id(31)])).rows[0].delivery_fee,0,'delivery record matches customer zero-fee snapshot');
     eq(await countPrivileged("select count(*)::int n from public.audit_logs where action='merchant_rider_assign_order'"),2,'one audit entry is written per order');
-    eq(await countPrivileged("select count(*)::int n from public.notifications where user_id=$1 and type='order'",[id(3)]),2,'Rider gets one assignment notification per order');
+    eq(await countPrivileged("select count(*)::int n from public.notifications where user_id=$1 and type='order' and title='ร้านมอบหมายออเดอร์ให้คุณ'",[id(3)]),2,'Rider gets one assignment notification per order');
 
     const replay=(await db.query(
       'select public.qg_shop_assign_orders($1,$2,$3::uuid[],true) result',
@@ -843,7 +852,7 @@ function fnSchema(source,schema,name){
     )).rows[0].result;
     eq(replay.replayed,true,'same request id and normalized payload is idempotent');
     eq(await countPrivileged("select count(*)::int n from public.audit_logs where action='merchant_rider_assign_order'"),2,'retry does not duplicate per-order audit');
-    eq(await countPrivileged("select count(*)::int n from public.notifications where user_id=$1 and type='order'",[id(3)]),2,'retry does not duplicate notifications');
+    eq(await countPrivileged("select count(*)::int n from public.notifications where user_id=$1 and type='order' and title='ร้านมอบหมายออเดอร์ให้คุณ'",[id(3)]),2,'retry does not duplicate notifications');
 
     const largeBatch=(await db.query(
       'select public.qg_shop_assign_orders($1,$2,$3::uuid[],false) result',
@@ -940,7 +949,22 @@ function fnSchema(source,schema,name){
     ok(transitionSource.includes("current_setting('queuego.v22_transition',true) is distinct from 'rpc'"),
       'existing cash-order transition guard still requires the trusted RPC context');
 
-    await as(id(101));
+     // Dispatch preferences gate new work, not an already accepted assignment.
+     await db.exec('reset role');
+     await db.query(
+       "insert into qg_private.rider_dispatch_preferences(rider_id,services) values($1,array['grocery']) on conflict(rider_id) do update set services=excluded.services",
+       [id(21)]
+     );
+     await as(id(103));
+     await db.exec('reset role');
+     eq((await db.query('select qg_private.rider_work_allows($1,$2) allowed',[id(21),id(31)])).rows[0].allowed,false,
+       'dispatch eligibility still honors the Rider changing its selected service');
+     await as(id(103));
+     eq((await db.query("select public.qg_rider_mark_arrival($1,'shop',null,null) result",[id(31)])).rows[0].result,'shop',
+       'an already assigned order remains actionable after the Rider changes service preferences');
+     await db.exec('reset role');
+     await db.query('delete from qg_private.rider_dispatch_preferences where rider_id=$1',[id(21)]);
+     await as(id(101));
     const revoked=(await db.query('select public.qg_shop_revoke_rider($1) result',[id(21)])).rows[0].result;
     eq(revoked.status,'revoked','shop can revoke Rider access');
     await rejects(
@@ -953,6 +977,8 @@ function fnSchema(source,schema,name){
     eq(revokedRoster[0].status,'revoked','Rider roster retains the revoked membership state');
     ok(Boolean(revokedRoster[0].last_revoked_at),'Rider roster preserves the revocation boundary for existing assigned work');
     eq(revoked.existing_assignments_retained,true,'already assigned work remains visible for safe completion');
+     eq((await db.query("select public.qg_rider_mark_arrival($1,'shop',null,null) result",[id(31)])).rows[0].result,'shop',
+       'pre-revocation merchant work remains actionable after membership revocation');
     eq(await count('select count(*)::int n from public.order_items where order_id=$1',[id(31)]),1,'Rider retains item details for its pre-revocation assigned order');
     eq(await count('select count(*)::int n from public.payments where order_id=$1',[id(31)]),0,'Rider cannot read customer payment details for its assigned order');
     await db.exec('reset role');
@@ -1002,6 +1028,13 @@ function fnSchema(source,schema,name){
     await db.query('select public.qg_rider_shop_invitation_action($1,true)',[reinvited.membership_id]);
     await as(id(103));
     eq(await count('select count(*)::int n from public.orders where id=$1',[id(9002)]),0,'a stale assignment from the revoked membership epoch remains hidden after re-acceptance even with a future assignment timestamp');
+     await rejects(
+       db.query("select public.qg_rider_mark_arrival($1,'shop',null,null)",[id(9002)]),
+       /order unavailable/,
+       'Rider action RPC rejects a revoked-gap assignment after re-acceptance'
+     );
+     eq((await db.query("select public.qg_rider_mark_arrival($1,'shop',null,null) result",[id(31)])).rows[0].result,'shop',
+       'pre-revocation assignment remains actionable after re-acceptance');
     eq(await count('select count(*)::int n from public.orders where id=$1',[id(31)]),1,'pre-revocation assignments remain visible after re-acceptance');
     eq(await count('select count(*)::int n from public.order_items where order_id=$1',[id(9002)]),0,'revoked-gap item details remain hidden after re-acceptance');
     eq(await count('select count(*)::int n from public.deliveries where order_id=$1',[id(9002)]),0,'revoked-gap delivery details remain hidden after re-acceptance');

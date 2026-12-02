@@ -10,10 +10,13 @@ begin
      or to_regprocedure('public.qg_rider_shop_invitation_action(uuid,boolean)') is null then
     raise exception 'canonical Rider work and invitation functions are required';
   end if;
-  if to_regprocedure('qg_private.guard_rider_work_choice()') is not null
-     and pg_get_functiondef('qg_private.guard_rider_work_choice()'::regprocedure)
-       not ilike '%qg_private.rider_work_allows(new.rider_id,new.id)%' then
-    raise exception 'existing Rider assignment guard drifted; review before exclusive mode';
+  if to_regprocedure('qg_private.guard_rider_work_choice()') is not null then
+    if coalesce(
+      pg_get_functiondef(to_regprocedure('qg_private.guard_rider_work_choice()')),
+      ''
+    ) not ilike '%qg_private.rider_work_allows(new.rider_id,new.id)%' then
+      raise exception 'existing Rider assignment guard drifted; review before exclusive mode';
+    end if;
   end if;
   if (
     select count(*) from pg_trigger
@@ -197,6 +200,63 @@ as $function$
 $function$;
 revoke all on function qg_private.rider_work_allows(uuid,uuid) from public,anon,authenticated;
 
+-- Dispatch eligibility is not the same as permission to finish work already assigned.
+-- This mirrors the Rider order RLS membership-epoch/revocation rules, without
+-- re-evaluating mutable service preferences for an existing assignment.
+create or replace function qg_private.rider_assigned_order_access(p_rider uuid,p_order uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path=''
+as $function$
+  select exists(
+    select 1
+    from public.orders o
+    where o.id=p_order
+      and o.rider_id=p_rider
+      and (
+        (
+          o.delivery_assignment_source='merchant'
+          and exists(
+            select 1
+            from public.shop_rider_memberships m
+            where m.shop_id=o.shop_id
+              and m.rider_id=p_rider
+              and (
+                (
+                  m.status='accepted'
+                  and o.merchant_rider_membership_accepted_at is not null
+                  and o.merchant_rider_membership_accepted_at=m.accepted_at
+                )
+                or (
+                  m.last_revoked_at is not null
+                  and o.rider_assigned_at is not null
+                  and o.rider_assigned_at<=m.last_revoked_at
+                )
+              )
+          )
+          and not exists(
+            select 1
+            from public.shop_rider_memberships other
+            where other.rider_id=p_rider
+              and other.status='accepted'
+              and other.shop_id is distinct from o.shop_id
+          )
+        )
+        or (
+          o.delivery_assignment_source is distinct from 'merchant'
+          and not exists(
+            select 1
+            from public.shop_rider_memberships active
+            where active.rider_id=p_rider and active.status='accepted'
+          )
+        )
+      )
+  );
+$function$;
+revoke all on function qg_private.rider_assigned_order_access(uuid,uuid) from public,anon,authenticated;
+
 -- Lock the existing Rider profile before membership checks. This uses the same
 -- Rider-profile -> membership lock order as batch assignment and central dispatch.
 -- It prevents accepting a shop while a central/other-shop assignment or live offer
@@ -292,18 +352,9 @@ begin
   where id=v_membership.id
   returning * into v_membership;
 
-  if p_accept then
-    -- Remove only the exact central-dispatch offer notification. Invitation and
-    -- merchant-assignment notifications are intentionally preserved.
-    delete from public.notifications n
-    using public.qg_rider_offer_history h
-    where n.user_id=v_user
-      and n.reference_id=h.order_id
-      and h.rider_id=v_rider_id
-      and n.type='order'
-      and n.title='มีงานใหม่'
-      and n.message='มีออเดอร์ใหม่ใกล้คุณ กรุณาตอบรับภายใน 30 วินาที';
-  end if;
+  -- Retain stale central-offer notifications for audit/history. The
+  -- notifications_select_own policy below hides only this exact central-offer
+  -- notification from an accepted merchant Rider without deleting the row.
 
   select sp.user_id,sp.shop_name into v_shop_user,v_shop_name
   from public.shop_profiles sp where sp.id=v_membership.shop_id;
@@ -436,7 +487,7 @@ BEGIN
   WHERE id=p_order_id AND rider_id=v_rider
   FOR UPDATE;
 
-  IF FOUND AND NOT qg_private.rider_work_allows(v_rider,p_order_id) THEN
+  IF FOUND AND NOT qg_private.rider_assigned_order_access(v_rider,p_order_id) THEN
     RAISE EXCEPTION 'order unavailable';
   END IF;
 
@@ -513,7 +564,7 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'order unavailable';
   END IF;
-  IF NOT qg_private.rider_work_allows(v_rider,p_order_id) THEN
+  IF NOT qg_private.rider_assigned_order_access(v_rider,p_order_id) THEN
     RAISE EXCEPTION 'order unavailable';
   END IF;
 
@@ -593,7 +644,7 @@ begin
   if not found then
     raise exception 'order unavailable';
   end if;
-  if not qg_private.rider_work_allows(v_rider,p_order_id) then
+  if not qg_private.rider_assigned_order_access(v_rider,p_order_id) then
     raise exception 'order unavailable';
   end if;
 
@@ -701,7 +752,7 @@ BEGIN
   FOR UPDATE;
 
   IF NOT FOUND THEN RAISE EXCEPTION 'order unavailable'; END IF;
-  IF NOT qg_private.rider_work_allows(v_rider,p_order_id) THEN RAISE EXCEPTION 'order unavailable'; END IF;
+  IF NOT qg_private.rider_assigned_order_access(v_rider,p_order_id) THEN RAISE EXCEPTION 'order unavailable'; END IF;
 
   IF v_action='arrive_shop' THEN
     IF v_order.rider_arrived_shop_at IS NOT NULL THEN RETURN v_order.status; END IF;
