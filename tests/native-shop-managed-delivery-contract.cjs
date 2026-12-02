@@ -137,7 +137,9 @@ const isolatedReviewBranches = [
   'fix/merchant-rider-exclusive-rls-rebased-20261202',
   'fix/native-shop-rider-invite-country-code-landline-20261202',
   'fix/qa-auth-review-shop-delivery-capture-20261202',
-  'fix/qa-suppress-login-failure-screenshots-20261202'
+  'fix/qa-suppress-login-failure-screenshots-20261202',
+  'fix/native-debug-backend-fail-closed-20261202',
+  'fix/native-debug-backend-fail-closed-integration-20261202'
 ];
 for (const branch of isolatedReviewBranches) {
   assert(riderReviewWorkflow.includes(`github.event.pull_request.head.ref == '${branch}'`),
@@ -146,6 +148,21 @@ for (const branch of isolatedReviewBranches) {
     `PR ${branch} must be excluded from Production authenticated capture`);
   assert(riderReviewWorkflow.includes(`github.ref_name != '${branch}'`),
     `manual dispatch on ${branch} must not run Production authenticated capture`);
+}
+const securityCaptureCancelStart = riderReviewWorkflow.indexOf('  cancel-unsafe-capture:');
+const securityCaptureCancelEnd = riderReviewWorkflow.indexOf('  capture:', securityCaptureCancelStart);
+const securityCaptureCancelBlock = riderReviewWorkflow.slice(securityCaptureCancelStart, securityCaptureCancelEnd);
+const sourceRefGuardStart = riderReviewWorkflow.indexOf('          case "$QG_REVIEW_SOURCE_REF" in');
+const sourceRefGuardEnd = riderReviewWorkflow.indexOf('          esac', sourceRefGuardStart);
+const sourceRefGuard = riderReviewWorkflow.slice(sourceRefGuardStart, sourceRefGuardEnd);
+for (const branch of [
+  'fix/native-debug-backend-fail-closed-20261202',
+  'fix/native-debug-backend-fail-closed-integration-20261202'
+]) {
+  assert(securityCaptureCancelBlock.includes(`github.event.pull_request.head.ref == '${branch}'`),
+    `unsafe Production capture must be cancelled for ${branch}`);
+  assert(sourceRefGuard.includes(branch),
+    `runtime Production-capture guard must reject ${branch}`);
 }
 assert(riderReviewWorkflow.includes("vars.QG_ALLOW_PRODUCTION_AUTH_REVIEW == 'true'") &&
   riderReviewWorkflow.includes('Require explicit opt-in for Production authenticated capture'),
