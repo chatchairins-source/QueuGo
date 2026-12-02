@@ -218,11 +218,11 @@ jobs:
 
   native-pilot:
     if: >-
-      !(
+      (
         startsWith(github.base_ref, 'work/play-testing-') || startsWith(github.base_ref, 'fix/play-testing-') || startsWith(github.base_ref, 'fix/ci-play-testing-') || startsWith(github.base_ref, 'work-native-play-testing-') ||
         startsWith(github.ref_name, 'work/play-testing-') || startsWith(github.ref_name, 'fix/play-testing-') || startsWith(github.ref_name, 'fix/ci-play-testing-') || startsWith(github.ref_name, 'work-native-play-testing-') ||
         startsWith(github.head_ref, 'work/play-testing-') || startsWith(github.head_ref, 'fix/play-testing-') || startsWith(github.head_ref, 'fix/ci-play-testing-') || startsWith(github.head_ref, 'work-native-play-testing-')
-      )
+      ) == false
     permissions:
       contents: read
       actions: read
