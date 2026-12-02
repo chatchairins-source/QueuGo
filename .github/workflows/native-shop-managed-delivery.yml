@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - fix/merchant-rider-action-epoch-guard-20261202
+      - fix/merchant-rider-offer-rls-exclusive-20261202
+      - fix/merchant-rider-offer-rls-exclusive-ci-20261202
       - work-native-shop-managed-delivery-stack-v6-20261201
       - work-native-shop-rider-capacity-ui-20261201
       - work-native-shop-managed-delivery-fixed-gp-stack-20261201
