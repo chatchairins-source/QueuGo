@@ -145,13 +145,29 @@ def save_home_failure_diagnostics():
         for label in visible
         if "PGRST202" in label or "Could not find the function" in label
     })
+    login_visible="เข้าสู่ระบบ" in visible
+    login_inputs_visible=any(
+        n.get("class")=="android.widget.EditText" and rect(n) for n in observed
+    )
+    http_statuses=[
+        int(match.group(1))
+        for label in visible
+        for match in [re.fullmatch(r"HTTP\\s+([1-5]\\d\\d)", label)]
+        if match
+    ]
+    screenshot=None
+    # Never upload a failed login screenshot: it can expose the entered phone.
+    if not login_visible and not login_inputs_visible:
+        screenshot=shot("failure-home-not-ready")
     payload={
         "node_count":len(observed),
         "safe_visible_labels":sorted(visible & safe_labels),
-        "login_visible":"เข้าสู่ระบบ" in visible,
+        "login_visible":login_visible,
+        "login_error_http_status":http_statuses[0] if http_statuses else None,
+        "screenshot_suppressed_for_login":login_visible or login_inputs_visible,
         "primary_tabs_visible":sorted(visible & {"หน้าหลัก","คำสั่งซื้อ","สินค้า","โปรโมชั่น","บัญชี"}),
         "schema_error_codes":schema_codes,
-        "screenshot":shot("failure-home-not-ready")
+        "screenshot":screenshot
     }
     (OUT/"failure-home-readiness.json").write_text(
         json.dumps(payload,ensure_ascii=False,indent=2)+"\n"
