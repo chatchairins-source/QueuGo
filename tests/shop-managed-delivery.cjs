@@ -658,6 +658,8 @@ function fnSchema(source,schema,name){
       "insert into public.qg_rider_order_offers(order_id,rider_id,offered_at,expires_at,attempt) values($1,$2,now(),now()+interval '30 minutes',1)",
       [id(8003),id(21)]
     );
+    eq(await countPrivileged('select count(*)::int n from public.qg_rider_order_offers where order_id=$1 and rider_id=$2',[id(8003),id(21)]),1,
+      'synthetic late central offer row exists before testing merchant-mode RLS');
     await as(id(103));
     eq((await db.query('select public.qg_has_live_rider_offer($1) allowed',[id(8003)])).rows[0].allowed,false,
       'accepted merchant Rider has no visible live central offer even if a late offer row exists');
@@ -1037,6 +1039,8 @@ function fnSchema(source,schema,name){
       "insert into public.qg_rider_order_offers(order_id,rider_id,offered_at,expires_at,attempt) values($1,$2,now(),now()+interval '30 minutes',1)",
       [id(8004),id(21)]
     );
+    eq(await countPrivileged('select count(*)::int n from public.qg_rider_order_offers where order_id=$1 and rider_id=$2',[id(8004),id(21)]),1,
+      'synthetic central offer row exists before testing post-revocation visibility');
     await as(id(103));
     eq((await db.query('select public.qg_has_live_rider_offer($1) allowed',[id(8004)])).rows[0].allowed,true,
       'central live-offer visibility is restored after merchant membership revocation');
