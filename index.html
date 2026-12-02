@@ -827,10 +827,18 @@ async function placeOrder(){
     pending=readPendingCheckout();
     if(!pending){
       if(!cart.items.length)return toast('ตะกร้าว่าง');
-      const quote=window.__checkoutQuote?.(),loc=quote?.location,address=($('delivery-address')?.value||'').trim();
-      if(!quote||quote.shopId!==cart.shopId||!Number.isFinite(quote.deliveryFee)||!Number.isFinite(quote.subtotal)||!loc||!qgIsValidCoordinate(loc.lat,loc.lng,true)||!address)throw Error('กรุณาตรวจตะกร้า ปักหมุด และระบุที่อยู่จัดส่ง');
+      const displayedQuote=window.__checkoutQuote?.(),loc=displayedQuote?.location,address=($('delivery-address')?.value||'').trim();
+      if(!displayedQuote||!displayedQuote.key||displayedQuote.shopId!==cart.shopId||!Number.isFinite(displayedQuote.deliveryFee)||!Number.isFinite(displayedQuote.subtotal)||!loc||!qgIsValidCoordinate(loc.lat,loc.lng,true)||!address)throw Error('กรุณารอระบบตรวจสอบค่าจัดส่งจากร้านก่อนยืนยัน');
+      const displayedKey=displayedQuote.key;
       const old=await activeOrder();if(!sameActor())return;if(old){toast('มีออเดอร์ที่กำลังดำเนินการอยู่');return go('order/'+old.id)}
-      pending={cart:JSON.stringify(cart),body:{p_order_id:uuid(),p_shop_id:quote.shopId,p_items:cart.items.map(i=>({product_id:i.id,qty:i.qty})),p_delivery_lat:Number(loc.lat),p_delivery_lng:Number(loc.lng),p_delivery_address:address,p_expected_subtotal:quote.subtotal,p_expected_delivery_fee:quote.deliveryFee,p_note:cart.note?.trim()||null}};
+      const latestQuote=await window.__refreshCheckoutQuote?.();if(!sameActor())return;
+      if(!latestQuote)throw Error('ไม่สามารถตรวจสอบค่าจัดส่งล่าสุดได้ กรุณาลองอีกครั้ง');
+      if(latestQuote.key!==displayedKey){toast('ตะกร้าหรือตำแหน่งจัดส่งเปลี่ยนไป กรุณาตรวจสอบยอดใหม่');return}
+      const changed=['subtotal','deliveryFee','baseDeliveryFee','storeSubsidyAmount','riderDeliveryPayout','totalAmount'].some(key=>Number(latestQuote[key])!==Number(displayedQuote[key]))||latestQuote.freeDeliveryApplied!==displayedQuote.freeDeliveryApplied||latestQuote.freeDeliveryReason!==displayedQuote.freeDeliveryReason;
+      if(changed){toast('ยอดสินค้า ค่าจัดส่ง หรือสิทธิ์ส่งฟรีเปลี่ยนแปลง ระบบอัปเดตยอดใหม่แล้ว กรุณาตรวจสอบก่อนยืนยันอีกครั้ง');return}
+      const finalAddress=($('delivery-address')?.value||'').trim();
+      if(!finalAddress)throw Error('กรุณาระบุที่อยู่จัดส่ง');
+      pending={cart:JSON.stringify(cart),body:{p_order_id:uuid(),p_shop_id:latestQuote.shopId,p_items:cart.items.map(i=>({product_id:i.id,qty:i.qty})),p_delivery_lat:Number(latestQuote.location.lat),p_delivery_lng:Number(latestQuote.location.lng),p_delivery_address:finalAddress,p_expected_subtotal:latestQuote.subtotal,p_expected_delivery_fee:latestQuote.deliveryFee,p_note:cart.note?.trim()||null}};
       localStorage.setItem(requestKey,JSON.stringify(pending));
     }
     const accessToken=await token();if(!sameActor())return;
@@ -845,7 +853,13 @@ async function placeOrder(){
     toast(serviceAreaError||(e.status||!readPendingCheckout()?'ยังสั่งไม่ได้ กรุณาตรวจตะกร้า ราคา และตำแหน่งแล้วลองอีกครั้ง':'ยังยืนยันผลไม่ได้ กรุณาตรวจผลคำขอเดิมอีกครั้ง ระบบจะใช้รายการเดิมเพื่อป้องกันออเดอร์ซ้ำ'));
     return;
   }finally{
-    if(!confirmed){checkoutBusy=false;if(button&&sameActor()&&button.isConnected){button.disabled=false;button.textContent=readPendingCheckout()?'ตรวจผลคำสั่งซื้อเดิม':'ยืนยันสั่งซื้อ'}}
+    if(!confirmed){
+      checkoutBusy=false;
+      if(button&&sameActor()&&button.isConnected){
+        button.textContent=readPendingCheckout()?'ตรวจผลคำสั่งซื้อเดิม':'ยืนยันสั่งซื้อ';
+        window.__checkoutUpdateSubmit?.();
+      }
+    }
   }
   try{
     localStorage.removeItem(requestKey);
@@ -1368,21 +1382,122 @@ V.cart=()=>{
   `<div class="sum"><div class="sr"><span>ค่าอาหาร</span><span>${baht(cartTotal())}</span></div><div class="tot"><span>รวม</span><span>${baht(cartTotal())}</span></div></div>
 <div class="qg-customer-action-dock"><button class="prim" onclick="go('checkout')">ไปชำระเงิน</button></div>`:'<p class="empty">ตะกร้าว่าง</p>'),'cart');
 };
-function renderCheckout(body,subtotal,fee,disabled=false){layout(`<div class="pt"><button class="back" onclick="history.back()">${ico('back')}</button><h1>ยืนยันคำสั่งซื้อ</h1></div>${body}<div class="sum"><div class="sr"><span>ค่าสินค้า</span><span>${baht(subtotal)}</span></div><div class="sr"><span>ค่าจัดส่ง</span><span id="checkout-delivery-fee">${fee===null?'เลือกตำแหน่งจัดส่ง':baht(fee)}</span></div><div class="tot"><span>ยอดรวม</span><span id="checkout-total">${baht(subtotal+(fee||0))}</span></div></div><div class="qg-customer-action-dock"><button class="prim" id="place-order-btn" onclick="placeOrder()" ${disabled?'disabled':''}>ยืนยันสั่งซื้อ</button></div>`,'cart')}
+function renderCheckout(body,subtotal,fee,disabled=false){
+  layout('<div class="pt"><button class="back" onclick="history.back()">'+ico('back')+'</button><h1>ยืนยันคำสั่งซื้อ</h1></div>'+body+'<div class="sum"><div class="sr"><span>ค่าสินค้า</span><span id="checkout-subtotal">'+baht(subtotal)+'</span></div><div class="sr"><span>ค่าจัดส่ง</span><span id="checkout-delivery-fee">'+(fee===null?'กำลังตรวจสอบ':baht(fee))+'</span></div><div class="sr"><span>สิทธิ์ส่งฟรีจากร้าน</span><span id="checkout-delivery-policy">กำลังตรวจสอบ...</span></div><div class="tot"><span>ยอดรวม</span><span id="checkout-total">'+baht(subtotal+(fee||0))+'</span></div></div><div class="qg-customer-action-dock"><button class="prim" id="place-order-btn" onclick="placeOrder()" '+(disabled?'disabled':'')+'>ยืนยันสั่งซื้อ</button></div>','cart');
+}
 V.checkout=async(_,ticket=routeVersion)=>{
+  window.__checkoutQuote=()=>null;
+  window.__refreshCheckoutQuote=async()=>null;
+  window.__checkoutUpdateSubmit=()=>{};
+  window.qgCheckoutAddressChanged=()=>{};
   const pending=readPendingCheckout();
-  if(pending){const p=pending.body;renderCheckout(`<div class="card" role="status"><b>ตรวจผลคำสั่งซื้อเดิม</b><p>คำขอนี้ยังไม่ได้รับผลยืนยัน กดตรวจผลอีกครั้งเพื่อดำเนินการด้วยรายการและที่อยู่เดิม ระบบจะไม่สร้างออเดอร์ซ้ำ</p><p>${esc(p.p_delivery_address)}</p>${p.p_note?`<p>หมายเหตุ: ${esc(p.p_note)}</p>`:''}</div>`,Number(p.p_expected_subtotal),Number(p.p_expected_delivery_fee));$('place-order-btn').textContent='ตรวจผลคำสั่งซื้อเดิม';return}
-  if(!cart.items.length)return go('cart');const actor=S.get()?.userId,shopId=cart.shopId;
-  const [s,menu]=await Promise.all([loadShopProfile(shopId),loadMenu(shopId)]);if(ticket!==routeVersion||S.get()?.userId!==actor||cart.shopId!==shopId)return;
+  if(pending){
+    const p=pending.body;
+    renderCheckout('<div class="card" role="status"><b>ตรวจผลคำสั่งซื้อเดิม</b><p>คำขอนี้ยังไม่ได้รับผลยืนยัน กดตรวจผลอีกครั้งเพื่อดำเนินการด้วยรายการและที่อยู่เดิม ระบบจะไม่สร้างออเดอร์ซ้ำ</p><p>'+esc(p.p_delivery_address)+'</p>'+(p.p_note?'<p>หมายเหตุ: '+esc(p.p_note)+'</p>':'')+'</div>',Number(p.p_expected_subtotal),Number(p.p_expected_delivery_fee));
+    const policy=$('checkout-delivery-policy'),status=$('checkout-quote-status'),button=$('place-order-btn');
+    if(policy)policy.textContent='คงยอดเดิมจากคำขอที่บันทึกไว้';
+    if(status)status.textContent='ใช้รายการและค่าจัดส่งเดิมเพื่อป้องกันออเดอร์ซ้ำ';
+    if(button)button.textContent='ตรวจผลคำสั่งซื้อเดิม';
+    return;
+  }
+  if(!cart.items.length)return go('cart');
+  const actorSession=S.get(),actor=actorSession?.userId,shopId=cart.shopId;
+  const [s,menu]=await Promise.all([loadShopProfile(shopId),loadMenu(shopId)]);
+  if(ticket!==routeVersion||S.get()?.userId!==actor||cart.shopId!==shopId)return;
   if(!s)throw Error('ไม่พบข้อมูลร้านค้า');if(!Array.isArray(menu))throw Error('ยังโหลดรายการสินค้าไม่ได้');
   const catalog=new Map(menu.map(p=>[String(p.id),p])),unavailable=[];let changed=false;
   for(const item of cart.items){const product=catalog.get(String(item.id)),price=Number(product?.delivery_price??product?.price);if(!product||product.available===false||product.delivery_available===false||!Number.isFinite(price)||price<0){unavailable.push(item.name);continue}if(item.price!==price){item.price=price;changed=true}}
   if(changed)saveCart();
-  renderCheckout(`<div class="card" style="margin-top:0"><b>${esc(s.shop_name||'ร้านค้า')}</b><p class="sm">ชำระเงินสด • ระบบเดลิเวอรี่ QueueGo</p>${changed?'<p role="status">ราคาสินค้ามีการเปลี่ยนแปลง ยอดด้านล่างเป็นราคาล่าสุด กรุณาตรวจสอบก่อนยืนยัน</p>':''}${unavailable.length?`<p role="alert">รายการที่ยังสั่งไม่ได้: ${unavailable.map(esc).join(', ')}</p><button class="lk" onclick="go('cart')">กลับไปแก้ตะกร้า</button>`:''}<div id="checkout-pin-map" class="mapbox" style="height:clamp(200px,28dvh,300px);margin-top:10px"></div><button style="margin-top:10px;padding:7px 11px;width:auto;border:1px solid #d1d5db;border-radius:9px;background:transparent;color:inherit;font-size:12px;font-weight:600" onclick="checkoutPicker&&checkoutPicker.locate()">ใช้ตำแหน่ง GPS ปัจจุบัน</button><div class="dist">Lat: <span id="co-lat">--</span> · Lng: <span id="co-lng">--</span></div><label for="delivery-address">ที่อยู่จัดส่ง</label><textarea class="ta" id="delivery-address" placeholder="ที่อยู่/จุดสังเกตสำหรับจัดส่ง">${esc(qgCompactCustomerAddress(currentPos?.address||''))}</textarea><label for="checkout-note">หมายเหตุสำหรับร้าน</label><textarea class="ta" id="checkout-note" maxlength="500" placeholder="รายละเอียดเพิ่มเติมสำหรับร้าน (ถ้ามี)" oninput="setCheckoutNote(this.value)">${esc(cart.note||'')}</textarea></div>`,cartTotal(),null,unavailable.length>0);
+  renderCheckout('<div class="card" style="margin-top:0"><b>'+esc(s.shop_name||'ร้านค้า')+'</b><p class="sm">ชำระเงินสด • ระบบเดลิเวอรี่ QueueGo</p><p class="sm" id="checkout-quote-status" role="status">กำลังตรวจสอบค่าจัดส่งและสิทธิ์ส่งฟรีจากร้าน...</p>'+(changed?'<p role="status">ราคาสินค้ามีการเปลี่ยนแปลง ยอดด้านล่างเป็นราคาล่าสุด กรุณาตรวจสอบก่อนยืนยัน</p>':'')+(unavailable.length?'<p role="alert">รายการที่ยังสั่งไม่ได้: '+unavailable.map(esc).join(', ')+'</p><button class="lk" onclick="go(\'cart\')">กลับไปแก้ตะกร้า</button>':'')+'<div id="checkout-pin-map" class="mapbox" style="height:clamp(200px,28dvh,300px);margin-top:10px"></div><button style="margin-top:10px;padding:7px 11px;width:auto;border:1px solid #d1d5db;border-radius:9px;background:transparent;color:inherit;font-size:12px;font-weight:600" onclick="checkoutPicker&&checkoutPicker.locate()">ใช้ตำแหน่ง GPS ปัจจุบัน</button><div class="dist">Lat: <span id="co-lat">--</span> · Lng: <span id="co-lng">--</span></div><label for="delivery-address">ที่อยู่จัดส่ง</label><textarea class="ta" id="delivery-address" placeholder="ที่อยู่/จุดสังเกตสำหรับจัดส่ง" oninput="qgCheckoutAddressChanged()">'+esc(qgCompactCustomerAddress(currentPos?.address||''))+'</textarea><label for="checkout-note">หมายเหตุสำหรับร้าน</label><textarea class="ta" id="checkout-note" maxlength="500" placeholder="รายละเอียดเพิ่มเติมสำหรับร้าน (ถ้ามี)" oninput="setCheckoutNote(this.value)">'+esc(cart.note||'')+'</textarea></div>',cartTotal(),null,true);
   let picked=currentPos&&qgIsValidCoordinate(currentPos.lat,currentPos.lng,true)?{lat:currentPos.lat,lng:currentPos.lng}:null,locationVersion=0,lastAutoAddress=null;
-  const showTotal=loc=>{if(!loc)return;const fee=deliveryFeeFor(s,loc);$('checkout-delivery-fee').textContent=baht(fee);$('checkout-total').textContent=baht(cartTotal()+fee)};showTotal(picked);
-  checkoutPicker=initLocationPicker('checkout-pin-map',picked?.lat,picked?.lng,async(lat,lng)=>{picked={lat,lng};showTotal(picked);currentPos={...currentPos,lat,lng};$('co-lat').textContent=lat.toFixed(6);$('co-lng').textContent=lng.toFixed(6);const version=++locationVersion,field=$('delivery-address'),previous=field.value;if(previous&&previous!==lastAutoAddress)return;const t=await qtReverseGeocodeCustomer(lat,lng);if(t&&version===locationVersion&&field.isConnected&&field.value===previous){field.value=qgCompactCustomerAddress(t);lastAutoAddress=field.value;currentPos.address=field.value}});
-  window.__checkoutQuote=()=>!unavailable.length&&picked?{shopId,location:picked,subtotal:cartTotal(),deliveryFee:deliveryFeeFor(s,picked)}:null;
+  let quoteRequestId=0,quoteInFlight=null,currentQuote=null;
+  const quoteItems=()=>cart.items.map(i=>({product_id:String(i.id),qty:Number(i.qty)}));
+  const quoteKeyFor=loc=>JSON.stringify({userId:actorSession?.userId||'',authUserId:actorSession?.authUserId||'',shopId,items:quoteItems(),lat:Number(loc.lat),lng:Number(loc.lng)});
+  const updateSubmitButton=()=>{
+    const button=$('place-order-btn');if(!button||ticket!==routeVersion)return;
+    const pendingNow=readPendingCheckout(),quoteReady=!!currentQuote&&!!picked&&currentQuote.key===quoteKeyFor(picked);
+    button.disabled=checkoutBusy?true:pendingNow?false:unavailable.length>0||!quoteReady||!($('delivery-address')?.value||'').trim();
+  };
+  const setQuotePending=()=>{
+    const fee=$('checkout-delivery-fee'),total=$('checkout-total'),policy=$('checkout-delivery-policy'),status=$('checkout-quote-status');
+    if(fee)fee.textContent='กำลังคำนวณ...';
+    if(total)total.textContent='กำลังคำนวณ...';
+    if(policy)policy.textContent='กำลังตรวจสอบสิทธิ์จากร้าน...';
+    if(status)status.textContent='กำลังตรวจสอบราคาสินค้า ระยะทาง และโปรโมชันจากร้าน';
+    updateSubmitButton();
+  };
+  const setQuoteUnavailable=message=>{
+    currentQuote=null;
+    const fee=$('checkout-delivery-fee'),total=$('checkout-total'),policy=$('checkout-delivery-policy'),status=$('checkout-quote-status');
+    if(fee)fee.textContent='—';
+    if(total)total.textContent='—';
+    if(policy)policy.textContent='ยังไม่มีราคาที่ยืนยัน';
+    if(status)status.textContent=message;
+    updateSubmitButton();
+  };
+  const reasonLabel=q=>{
+    if(q.freeDeliveryApplied)return 'ร้านออกค่าส่ง '+baht(q.storeSubsidyAmount)+' · Rider ได้รับ '+baht(q.riderDeliveryPayout);
+    if(q.freeDeliveryEnabled&&q.freeDeliveryReason==='minimum_order_not_met')return 'ส่งฟรีเมื่อครบ '+baht(q.minimumOrderAmount)+' · ขาดอีก '+baht(Math.max(0,q.minimumOrderAmount-q.subtotal));
+    if(q.freeDeliveryEnabled&&q.freeDeliveryReason==='subsidy_cap_below_base_fee')return 'วงเงินส่งฟรีของร้านต่ำกว่าค่าจัดส่ง';
+    return 'ไม่มีโปรโมชันส่งฟรีจากร้าน · Rider ได้รับ '+baht(q.riderDeliveryPayout);
+  };
+  const updateQuoteUi=q=>{
+    if(ticket!==routeVersion)return;
+    const subtotal=$('checkout-subtotal'),fee=$('checkout-delivery-fee'),total=$('checkout-total'),policy=$('checkout-delivery-policy'),status=$('checkout-quote-status');
+    if(subtotal)subtotal.textContent=baht(q.subtotal);
+    if(fee)fee.textContent=baht(q.deliveryFee);
+    if(total)total.textContent=baht(q.totalAmount);
+    if(policy)policy.textContent=reasonLabel(q);
+    if(status)status.textContent='ยืนยันค่าจัดส่งและสิทธิ์ส่งฟรีจากระบบแล้ว';
+    updateSubmitButton();
+  };
+  const refreshQuote=async(loc=picked)=>{
+    if(!loc||!qgIsValidCoordinate(loc.lat,loc.lng,true)){setQuoteUnavailable('เลือกตำแหน่งจัดส่งเพื่อคำนวณค่าจัดส่ง');return null}
+    if(unavailable.length){setQuoteUnavailable('แก้ไขรายการสินค้าที่สั่งไม่ได้ก่อน');return null}
+    if(!actorSession){setQuoteUnavailable('เข้าสู่ระบบก่อนตรวจสอบค่าจัดส่ง');return null}
+    const key=quoteKeyFor(loc);
+    if(quoteInFlight?.key===key)return quoteInFlight.promise;
+    const requestId=++quoteRequestId;
+    currentQuote=null;
+    setQuotePending();
+    const isCurrent=()=>requestId===quoteRequestId&&ticket===routeVersion&&S.get()?.userId===actorSession.userId&&S.get()?.authUserId===actorSession.authUserId&&cart.shopId===shopId&&quoteKeyFor(loc)===key;
+    const promise=(async()=>{
+      try{
+        const accessToken=await token();
+        if(!isCurrent())return null;
+        const response=await db('rpc/queuego_quote_cash_order',{method:'POST',token:accessToken,body:{p_shop_id:shopId,p_items:quoteItems(),p_delivery_lat:Number(loc.lat),p_delivery_lng:Number(loc.lng)}});
+        if(!isCurrent())return null;
+        if(!response||String(response.shop_id||'').toLowerCase()!==String(shopId).toLowerCase()||response.quote_mode!=='checkout_authoritative'||response.checkout_integrated!==true)throw Error('เซิร์ฟเวอร์ยังไม่ยืนยันราคา Checkout');
+        const n=k=>Number(response[k]);
+        const q={key,shopId,location:{lat:Number(loc.lat),lng:Number(loc.lng)},subtotal:n('subtotal'),deliveryFee:n('customer_delivery_fee'),baseDeliveryFee:n('base_delivery_fee'),storeSubsidyAmount:n('store_subsidy_amount'),riderDeliveryPayout:n('rider_delivery_payout'),totalAmount:n('total_amount'),freeDeliveryEnabled:response.free_delivery_enabled===true,freeDeliveryEligible:response.free_delivery_eligible===true,freeDeliveryApplied:response.free_delivery_applied===true,freeDeliveryReason:response.free_delivery_reason||null,minimumOrderAmount:n('minimum_order_amount'),maxSubsidyAmount:response.max_subsidy_amount==null?null:Number(response.max_subsidy_amount)};
+        if(![q.subtotal,q.deliveryFee,q.baseDeliveryFee,q.storeSubsidyAmount,q.riderDeliveryPayout,q.totalAmount,q.minimumOrderAmount].every(v=>Number.isFinite(v)&&v>=0)||q.maxSubsidyAmount!==null&&(!Number.isFinite(q.maxSubsidyAmount)||q.maxSubsidyAmount<0)||Math.abs(q.totalAmount-q.subtotal-q.deliveryFee)>0.011||response.delivery_fee!=null&&Math.abs(Number(response.delivery_fee)-q.deliveryFee)>0.011)throw Error('รูปแบบราคาที่เซิร์ฟเวอร์ส่งกลับไม่ถูกต้อง');
+        if(q.freeDeliveryApplied&&(q.deliveryFee!==0||Math.abs(q.storeSubsidyAmount-q.baseDeliveryFee)>0.011||Math.abs(q.riderDeliveryPayout-q.baseDeliveryFee)>0.011))throw Error('ข้อมูลส่งฟรีจากร้านไม่สอดคล้องกับค่าจัดส่ง');
+        currentQuote=q;
+        updateQuoteUi(q);
+        return q;
+      }catch(error){
+        if(isCurrent())setQuoteUnavailable(qgServiceAreaMessage(error)||'ยังตรวจสอบค่าจัดส่งไม่ได้ กรุณาลองเลือกตำแหน่งอีกครั้ง');
+        return null;
+      }
+    })();
+    quoteInFlight={key,promise};
+    try{return await promise;}finally{if(quoteInFlight?.promise===promise)quoteInFlight=null;}
+  };
+  const currentQuoteView=()=>currentQuote&&picked&&ticket===routeVersion&&currentQuote.key===quoteKeyFor(picked)?currentQuote:null;
+  window.__checkoutQuote=currentQuoteView;
+  window.__refreshCheckoutQuote=()=>refreshQuote(picked);
+  window.__checkoutUpdateSubmit=updateSubmitButton;
+  window.qgCheckoutAddressChanged=updateSubmitButton;
+  checkoutPicker=initLocationPicker('checkout-pin-map',picked?.lat,picked?.lng,async(lat,lng)=>{
+    picked={lat,lng};currentPos={...currentPos,lat,lng};
+    $('co-lat').textContent=lat.toFixed(6);$('co-lng').textContent=lng.toFixed(6);
+    void refreshQuote(picked);
+    const version=++locationVersion,field=$('delivery-address'),previous=field.value;
+    if(previous&&previous!==lastAutoAddress)return;
+    const t=await qtReverseGeocodeCustomer(lat,lng);
+    if(t&&version===locationVersion&&field.isConnected&&field.value===previous){field.value=qgCompactCustomerAddress(t);lastAutoAddress=field.value;currentPos.address=field.value;updateSubmitButton()}
+  });
+  if(picked)await refreshQuote(picked);else setQuoteUnavailable('เลือกตำแหน่งจัดส่งเพื่อคำนวณค่าจัดส่ง');
   const picker=checkoutPicker;setTimeout(()=>{if(checkoutPicker===picker)picker.map?.resize()},80);
 };
 const MARKET_TRIP_STATUS={
