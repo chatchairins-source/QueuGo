@@ -17,6 +17,10 @@ on:
       - fix/play-testing-debug-backend-fail-closed-20261203
       - fix/play-testing-shared-backend-qa-triggers-20261203
       - work/play-testing-merchant-managed-20261202
+      - 'work/play-testing-**'
+      - 'fix/play-testing-**'
+      - 'fix/ci-play-testing-**'
+      - 'work-native-play-testing-**'
 
 permissions:
   contents: read
