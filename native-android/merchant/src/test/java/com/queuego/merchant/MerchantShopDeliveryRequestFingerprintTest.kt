@@ -17,7 +17,8 @@ class MerchantShopDeliveryRequestFingerprintTest {
         assertEquals("021234567", normalizeShopRiderInvitePhone("+66 2 123 4567"))
         assertEquals("021234567", normalizeShopRiderInvitePhone("0066 2 123 4567"))
         assertEquals("021234567", normalizeShopRiderInvitePhone("+๖๖ ๒ ๑๒๓ ๔๕๖๗"))
-        assertEquals("0812345678", normalizeShopRiderInvitePhone("+66 6 1234 5678"))
+        assertEquals("0612345678", normalizeShopRiderInvitePhone("+66 6 1234 5678"))
+        assertEquals("0612345678", normalizeShopRiderInvitePhone("0066 6 1234 5678"))
         assertEquals("0812345678", normalizeShopRiderInvitePhone("0066 81 234 5678"))
     }
 
@@ -120,6 +121,7 @@ class MerchantShopDeliveryRequestFingerprintTest {
         assertNull(merchantShopDeliveryRequestPayload("rider-1|order-b,order-a|yes"))
         assertNull(merchantShopDeliveryRequestPayload("rider-1|order-b,order-a,false"))
     }
+
     @Test
     fun largeBatchUsesStableIndependentReceiptIdsAcrossRetries() {
         val parentRequestId = "7a5e9a8e-6f30-4c70-95d1-0c2b7f7b7d11"
@@ -135,6 +137,7 @@ class MerchantShopDeliveryRequestFingerprintTest {
         assertEquals(firstAttempt, retry)
         assertNotEquals(firstAttempt[0].requestId, firstAttempt[1].requestId)
     }
+
     @Test
     fun configuredTransportLimitIsPersistedAndReplayedExactly() {
         val requestId = "8a5e9a8e-6f30-4c70-95d1-0c2b7f7b7d11"
@@ -202,5 +205,4 @@ class MerchantShopDeliveryRequestFingerprintTest {
         assertFalse(blocked.canAcceptMore)
         assertFalse(blocked.canAccept(1))
     }
-
 }
