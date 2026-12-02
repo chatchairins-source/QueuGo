@@ -167,10 +167,12 @@ class MerchantPrimaryTabVisualGateTest(unittest.TestCase):
             {"text": "synthetic-password", "class": "android.widget.EditText", "bounds": "[0,110][300,160]"},
             {"text": "HTTP 400", "bounds": "[0,170][300,200]"},
         ]
-        with tempfile.TemporaryDirectory() as directory, \\
-             patch.object(review, "OUT", Path(directory)), \\
-             patch.object(review, "nodes", return_value=observed), \\
-             patch.object(review, "shot") as screenshot:
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch.object(review, "OUT", Path(directory)),
+            patch.object(review, "nodes", return_value=observed),
+            patch.object(review, "shot") as screenshot,
+        ):
             review.save_home_failure_diagnostics()
             payload = json.loads((Path(directory) / "failure-home-readiness.json").read_text())
         screenshot.assert_not_called()
