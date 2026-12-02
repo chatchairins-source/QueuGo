@@ -624,8 +624,8 @@ function fnSchema(source,schema,name){
     await as(id(103));
     await rejects(
       db.query('select public.qg_rider_shop_invitation_action($1,true)',[invited.membership_id]),
-      /complete central or other-shop Rider work/,
-      'Rider cannot enter merchant mode while a central or other-shop assignment is active'
+      /complete central Rider work/,
+      'Rider cannot accept a shop invitation while a central assignment is active'
     );
     await db.exec('reset role');
     await db.query('delete from public.orders where id=$1',[id(8001)]);
