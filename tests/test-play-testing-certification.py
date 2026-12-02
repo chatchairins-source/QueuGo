@@ -118,7 +118,7 @@ class IntakeTests(unittest.TestCase):
         for workflow in workflows:
             source = workflow.read_text()
             with self.subTest(workflow=workflow.name):
-                self.assertIn("${{ vars.QG_PLAY_TESTING_FIREBASE_PROJECT_ID }}", source)
+                self.assertIn("${{ vars.QG_PLAY_TESTING_FIREBASE_PROJECT_ID || 'queuego-testing' }}", source)
                 self.assertNotIn("${{ secrets.QG_PLAY_TESTING_FIREBASE_PROJECT_ID }}", source)
 
 
