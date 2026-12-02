@@ -23,6 +23,9 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
@@ -78,7 +81,9 @@ class CustomerLocationP0RuntimeTest {
         compose.setContent {
             com.queuego.shared.QgLocationPickerMap(
                 initialPoint = null, recenterPoint = target.value, recenterToken = token.value,
-                modifier = Modifier.fillMaxSize().testTag("camera-owner-map"),
+                // Match the real Customer picker map viewport (~34% of screen), not a full-screen MapView.
+                // API26 SwiftShader can exhaust native renderer allocations on a 1080x1920 test surface.
+                modifier = Modifier.fillMaxWidth().height(300.dp).testTag("camera-owner-map"),
                 onPointSelected = { selections.incrementAndGet() },
                 onReady = { ready.set(it); if (!it) invalidations.incrementAndGet() })
         }
