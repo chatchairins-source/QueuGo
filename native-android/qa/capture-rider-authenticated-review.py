@@ -337,6 +337,43 @@ def home_ready(ns):
     )
     return tabs.issubset(texts) and content_ready
 
+def save_home_failure_diagnostics():
+    # Keep the failed authenticated state observable without persisting raw UI
+    # text, account details, credentials or backend response bodies.
+    observed=nodes()
+    visible_texts={n.get("text","").strip() for n in observed if rect(n)}
+    visible_descriptions={n.get("content-desc","").strip() for n in observed if rect(n)}
+    visible=visible_texts | visible_descriptions
+    safe_labels={
+        "หน้าแรก","ข้อความ","รายได้","โปรไฟล์","เข้าสู่ระบบ",
+        "กรุณาเข้าสู่ระบบ","กำลังโหลด","กำลังเตรียมข้อมูล",
+        "เกิดข้อผิดพลาด","ลองอีกครั้ง","บัญชียังไม่พร้อมรับงาน",
+        "พร้อมรับงาน","การ์ดไรเดอร์ กดหรือลากเพื่อเปิดและย่อ",
+        "ไรเดอร์ประจำร้าน","ยังไม่มีคำเชิญจากร้านค้า"
+    }
+    schema_codes=sorted({
+        "PGRST202" if "PGRST202" in label else "FUNCTION_LOOKUP_ERROR"
+        for label in visible
+        if "PGRST202" in label or "Could not find the function" in label
+    })
+    payload={
+        "node_count":len(observed),
+        "safe_visible_labels":sorted(visible & safe_labels),
+        "login_visible":"เข้าสู่ระบบ" in visible or "กรุณาเข้าสู่ระบบ" in visible,
+        "bottom_tabs_visible":sorted(visible_texts & {"หน้าแรก","ข้อความ","รายได้","โปรไฟล์"}),
+        "home_content_marker_visible":(
+            "พร้อมรับงาน" in visible_descriptions
+            or "การ์ดไรเดอร์ กดหรือลากเพื่อเปิดและย่อ" in visible_descriptions
+            or "บัญชียังไม่พร้อมรับงาน" in visible_texts
+            or any(t.startswith("รับงาน · ") for t in visible_texts)
+        ),
+        "schema_error_codes":schema_codes,
+        "screenshot":shot("failure-home-not-ready")
+    }
+    (OUT/"failure-home-readiness.json").write_text(
+        json.dumps(payload,ensure_ascii=False,indent=2)+"\n"
+    )
+
 def input_credential(value):
     try:
         subprocess.run(ADB+["shell","input","text",value],check=True,timeout=30,
@@ -378,7 +415,9 @@ def main():
     tap_label(nodes(),"เข้าสู่ระบบ")
     labels=("หน้าแรก","ข้อความ","รายได้","โปรไฟล์")
     ns=wait(home_ready,90)
-    if not ns: raise SystemExit("Rider Home content did not become ready; no loading screenshot was saved")
+    if not ns:
+        save_home_failure_diagnostics()
+        raise SystemExit("Rider Home content did not become ready; sanitized failure evidence retained")
     global screens
     screens=[{"screen":"home_map",**shot("01-home-map")}]
     capture_rider_tab("ข้อความ", "02-messages-chat", "messages_chat")
@@ -392,18 +431,42 @@ def main():
     # The existing Queue Rider Profile must expose shop-managed invitations.
     # Fail the authenticated review if the Testing API schema cache hides its RPC.
     shop_delivery_profile = wait(
-        lambda xs: any(has_label(n, "ไรเดอร์ประจำร้าน") for n in xs),
+        lambda xs: any(node_exact(n, "ไรเดอร์ประจำร้าน") and rect(n) for n in xs),
         45
     )
     assert shop_delivery_profile, "Rider shop-managed delivery section did not render"
     visible_profile_labels = {
-        label for n in shop_delivery_profile if rect(n) for label in labels(n)
+        label
+        for n in shop_delivery_profile if rect(n)
+        for label in (n.get("text", "").strip(), n.get("content-desc", "").strip())
+        if label
     }
     schema_errors = [
         label for label in visible_profile_labels
         if "Could not find the function" in label or "PGRST202" in label
     ]
-    assert not schema_errors, "Rider shop invitation RPC is missing from the Testing API schema cache"
+    if schema_errors:
+        # Preserve only the PostgREST error code and a parsed function name.
+        # Do not write full UI text, credentials, account data or API responses.
+        safe_errors = []
+        for label in schema_errors:
+            match = re.search(
+                r"(?:function|procedure)\s+([A-Za-z0-9_.]+)",
+                label,
+                re.IGNORECASE
+            )
+            safe_errors.append({
+                "code": "PGRST202" if "PGRST202" in label else "FUNCTION_LOOKUP_ERROR",
+                "function": match.group(1) if match else "unparsed"
+            })
+        (OUT / "shop-delivery-schema-errors.json").write_text(
+            json.dumps(safe_errors, ensure_ascii=True) + "\n"
+        )
+        shot("12-profile-shop-delivery-schema-error")
+        raise AssertionError(
+            "Rider shop invitation schema lookup failed: " +
+            ", ".join(f"{item['code']}:{item['function']}" for item in safe_errors)
+        )
     screens.append({"screen":"profile_shop_delivery", **shot("12-profile-shop-delivery")})
     # Capture the Web-backed general work toggle separately from the collapsed
     # native-only tools so authenticated review covers the current Rider surface.

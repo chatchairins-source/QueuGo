@@ -25,3 +25,6 @@ Storage policies and Edge Functions must exist. The repository migration series
 assumes an existing schema; do not substitute always-successful session or
 business RPC stubs. The local-backend capability alone certifies neither full
 Android/Web delivery flow nor Production parity.
+
+
+CI safety rule: workflows that authenticate or package Debug builds for Play/Internal Testing must set `QG_REQUIRE_ISOLATED_BACKEND=1` together with the QueueGo-Testing URL and publishable key. This turns an omitted override into a Gradle configuration failure instead of the normal local Debug-to-Production fallback.

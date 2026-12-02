@@ -9,6 +9,12 @@ plugins {
 // would still leave an accidentally supplied server key inside a debug APK.
 val debugBackendUrl = providers.environmentVariable("QG_DEBUG_BACKEND_URL").orNull.orEmpty().trim()
 val debugBackendPublicKey = providers.environmentVariable("QG_DEBUG_BACKEND_PUBLISHABLE_KEY").orNull.orEmpty().trim()
+val requireIsolatedDebugBackend = providers.environmentVariable("QG_REQUIRE_ISOLATED_BACKEND").orNull == "1"
+if (requireIsolatedDebugBackend) {
+    require(debugBackendUrl.isNotEmpty() && debugBackendPublicKey.isNotEmpty()) {
+        "This CI Debug build requires QueueGo-Testing; refusing the Production fallback"
+    }
+}
 if (debugBackendUrl.isNotEmpty() || debugBackendPublicKey.isNotEmpty()) {
     require(debugBackendUrl.isNotEmpty() && debugBackendPublicKey.isNotEmpty()) {
         "Debug backend URL and public key must be supplied together"
