@@ -50,7 +50,7 @@ class ReviewAuthPreflightTests(unittest.TestCase):
         self.assertNotIn("must-not-be-returned", result)
 
     def test_invalid_credentials_are_sanitized(self):
-        def opener(_request, _timeout):
+        def opener(_request, timeout):
             raise HTTPError(
                 TESTING_AUTH_ENDPOINT,
                 400,
@@ -70,7 +70,7 @@ class ReviewAuthPreflightTests(unittest.TestCase):
         )
 
     def test_server_error_is_not_misreported_as_bad_password(self):
-        def opener(_request, _timeout):
+        def opener(_request, timeout):
             raise HTTPError(
                 TESTING_AUTH_ENDPOINT,
                 503,
@@ -90,7 +90,7 @@ class ReviewAuthPreflightTests(unittest.TestCase):
         )
 
     def test_network_error_fails_closed(self):
-        def opener(_request, _timeout):
+        def opener(_request, timeout):
             raise URLError("private transport detail")
 
         self.assertEqual(
@@ -104,7 +104,7 @@ class ReviewAuthPreflightTests(unittest.TestCase):
         )
 
     def test_missing_credentials_or_key_never_sends_request(self):
-        def forbidden_opener(_request, _timeout):
+        def forbidden_opener(_request, timeout):
             self.fail("No network request should be made")
 
         self.assertEqual(
