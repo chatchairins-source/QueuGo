@@ -8,6 +8,7 @@ on:
       - work/native-customer-store-delivery-quote-20261201
       - work/native-merchant-customer-checkout-integration-20261201
       - fix/native-thai-rider-invite-phone-validation-20261202
+      - fix/native-debug-backend-fail-closed-integration-20261202
     paths:
       - 'native-android/customer/**'
       - 'tests/native-three-app-stability.cjs'
