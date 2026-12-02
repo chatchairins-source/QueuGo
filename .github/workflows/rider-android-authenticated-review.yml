@@ -362,6 +362,7 @@ jobs:
             artifacts/rider-authenticated-review/metadata.json
             artifacts/rider-authenticated-review/candidate.json
             artifacts/rider-authenticated-review/play-services.json
+            artifacts/rider-authenticated-review/shop-delivery-schema-errors.json
             artifacts/rider-authenticated-review/background-fcm.txt
             artifacts/rider-authenticated-review/background-fcm.json
             artifacts/rider-authenticated-review/background-fcm-logcat.txt
