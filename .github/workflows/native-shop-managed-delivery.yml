@@ -1,4 +1,5 @@
 name: Native Merchant-managed Delivery
+# Keep stacked exclusive Rider RLS changes on exact-head Native acceptance.
 on:
   push:
     branches:
