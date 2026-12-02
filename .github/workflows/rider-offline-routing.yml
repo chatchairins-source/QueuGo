@@ -29,6 +29,7 @@ on:
       - work/native-merchant-customer-checkout-integration-20261201
       - fix/native-debug-backend-fail-closed-integration-20261202
     paths:
+      - '.github/workflows/rider-android-authenticated-review.yml'
       - '.github/workflows/rider-offline-routing.yml'
       - 'native-android/shared/**'
       - 'native-android/rider/**'
