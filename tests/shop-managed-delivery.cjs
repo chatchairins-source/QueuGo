@@ -350,6 +350,18 @@ function fnSchema(source,schema,name){
     const offeredHelperAcl=(await db.query("select has_function_privilege('anon','public.qg_has_live_rider_offer(uuid)','EXECUTE') anon_exec,has_function_privilege('authenticated','public.qg_has_live_rider_offer(uuid)','EXECUTE') auth_exec")).rows[0];
     eq(offeredHelperAcl,{anon_exec:false,auth_exec:true},
       'exclusive-offer hardening preserves anon denial and authenticated policy-helper execution');
+    const multiShopMembershipMigration=read('supabase/migrations/20261202122100_shop_managed_multi_shop_rider_memberships.sql');
+    ok(multiShopMembershipMigration.includes('drop index if exists public.shop_rider_memberships_one_accepted_per_rider') &&
+       multiShopMembershipMigration.includes('complete central Rider work before accepting merchant invitation') &&
+       multiShopMembershipMigration.includes('qg_private.rider_assigned_order_access') &&
+       multiShopMembershipMigration.includes('alter policy orders_rider_select') &&
+       multiShopMembershipMigration.includes('alter policy order_items_rider_select') &&
+       multiShopMembershipMigration.includes('alter policy deliveries_rider_select'),
+       'forward migration removes only the one-shop limit while retaining central and per-shop RLS boundaries');
+    const multiShopMembershipForPglite=multiShopMembershipMigration.replace(/do \\$preflight\\$[\\s\\S]*?\\$preflight\\$;/i,'');
+    await db.exec(multiShopMembershipForPglite);
+    eq(await count("select count(*)::int n from pg_indexes where schemaname='public' and indexname='shop_rider_memberships_one_accepted_per_rider'"),0,
+       'the single-accepted-shop index is removed by the forward-only multi-shop migration');
     const riderArrivalAcl=(await db.query("select has_function_privilege('anon','public.qg_rider_mark_arrival(uuid,text,double precision,double precision)','EXECUTE') anon_exec,has_function_privilege('authenticated','public.qg_rider_mark_arrival(uuid,text,double precision,double precision)','EXECUTE') auth_exec")).rows[0];
     eq(riderArrivalAcl.anon_exec,false,'anon cannot execute Rider arrival action RPC');
     eq(riderArrivalAcl.auth_exec,true,'authenticated Rider retains the existing arrival RPC');
@@ -685,20 +697,13 @@ function fnSchema(source,schema,name){
     await as(id(102));
     const secondShopInvite=(await db.query('select public.qg_shop_invite_rider($1) result',['0810000001'])).rows[0].result;
     await as(id(103));
-    await rejects(
-      db.query('select public.qg_rider_shop_invitation_action($1,true)',[secondShopInvite.membership_id]),
-      /already has an accepted merchant shop membership/,
-      'one Rider cannot accept a second shop membership while in merchant mode'
-    );
-    await db.exec('reset role');
-    await db.query('delete from public.notifications where reference_id=$1',[secondShopInvite.membership_id]);
-    await db.query('delete from public.shop_rider_memberships where id=$1',[secondShopInvite.membership_id]);
-    await rejects(
-      db.query("insert into public.shop_rider_memberships(id,shop_id,rider_id,invited_by,status,accepted_at) values($1,$2,$3,$4,'accepted',now())",
-        [id(9991),id(12),id(21),id(2)]),
-      /shop_rider_memberships_one_accepted_per_rider/,
-      'database index prevents a second accepted shop membership even through privileged DML'
-    );
+    const secondShopAccepted=(await db.query('select public.qg_rider_shop_invitation_action($1,true) result',[secondShopInvite.membership_id])).rows[0].result;
+    eq(secondShopAccepted.status,'accepted','an existing Rider can accept a second shop invitation');
+    const multiShopRoster=(await db.query('select public.qg_rider_shop_memberships() result')).rows[0].result;
+    eq(multiShopRoster.map(row=>row.shop_id).sort(),[id(11),id(12)].sort(),
+      'Rider roster returns both accepted shops without exposing any other shop');
+    eq((await db.query('select public.qg_has_live_rider_offer($1) allowed',[id(8003)])).rows[0].allowed,false,
+      'central offer visibility remains disabled while multiple shop memberships are accepted');
     const acceptedReplay=(await db.query('select public.qg_rider_shop_invitation_action($1,true) result',[invited.membership_id])).rows[0].result;
     eq(acceptedReplay.replayed,true,'same Rider acceptance can be safely retried');
     eq(await countPrivileged('select count(*)::int n from public.notifications where user_id=$1',[id(1)]),1,'shop receives one acceptance notification');
@@ -984,7 +989,11 @@ function fnSchema(source,schema,name){
 
     await as(id(103));
     eq(await count('select count(*)::int n from public.orders'),27,'Rider RLS exposes only this Rider two original plus 25 batched shop orders');
-    eq(await count('select count(*)::int n from public.shop_rider_memberships'),1,'Rider can read only its own shop membership');
+    eq(await count('select count(*)::int n from public.shop_rider_memberships'),2,'Rider can read both accepted shop memberships and no other Rider memberships');
+    eq(await count('select count(*)::int n from public.orders where id=$1',[id(31)]),1,
+      'matching shop assignment remains visible while a second shop membership is accepted');
+    eq(await count('select count(*)::int n from public.orders where id=$1',[id(34)]),0,
+      'a second accepted membership does not expose an unassigned order from that shop');
 
     await as(id(104));
     eq(await count('select count(*)::int n from public.orders'),0,'unassigned Rider cannot read another Rider orders');
@@ -1025,6 +1034,8 @@ function fnSchema(source,schema,name){
        'an already assigned order remains actionable after the Rider changes service preferences');
      await db.exec('reset role');
      await db.query('delete from qg_private.rider_dispatch_preferences where rider_id=$1',[id(21)]);
+     await db.query('delete from public.notifications where reference_id=$1',[secondShopInvite.membership_id]);
+     await db.query('delete from public.shop_rider_memberships where id=$1',[secondShopInvite.membership_id]);
      await as(id(101));
     const revoked=(await db.query('select public.qg_shop_revoke_rider($1) result',[id(21)])).rows[0].result;
     eq(revoked.status,'revoked','shop can revoke Rider access');
