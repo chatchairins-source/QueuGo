@@ -1,0 +1,49 @@
+name: QueueGo Native Backend Environment
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/native-backend-environment.yml'
+      - 'native-android/shared/src/main/java/com/queuego/shared/QueueGoBackendEnvironment.kt'
+      - 'native-android/shared/src/test/java/com/queuego/shared/QueueGoBackendEnvironmentTest.kt'
+      - 'native-android/shared/build.gradle.kts'
+      - 'native-android/**/build.gradle.kts'
+      - 'native-android/gradle/**'
+      - 'native-android/gradlew'
+  push:
+    branches:
+      - fix/debug-backend-fail-closed-20261202
+
+permissions:
+  contents: read
+
+jobs:
+  backend-environment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
+        with:
+          gradle-version: '9.6.0'
+          cache-read-only: true
+      - name: Install Android SDK platform and build tools
+        run: |
+          set -euo pipefail
+          set +o pipefail
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" >/dev/null
+          set -o pipefail
+      - name: Test backend environment policy without backend overrides
+        env:
+          QG_DEBUG_BACKEND_URL: ''
+          QG_DEBUG_BACKEND_PUBLISHABLE_KEY: ''
+        run: gradle -p native-android :shared:testDebugUnitTest --no-build-cache --stacktrace
+      - name: Build all three Debug apps without backend overrides
+        env:
+          QG_DEBUG_BACKEND_URL: ''
+          QG_DEBUG_BACKEND_PUBLISHABLE_KEY: ''
+        run: gradle -p native-android :customer:assembleDebug :merchant:assembleDebug :rider:assembleDebug --no-build-cache --stacktrace
