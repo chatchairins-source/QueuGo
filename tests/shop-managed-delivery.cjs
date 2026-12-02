@@ -362,8 +362,8 @@ function fnSchema(source,schema,name){
     await db.exec(multiShopMembershipForPglite);
     eq(await count("select count(*)::int n from pg_indexes where schemaname='public' and indexname='shop_rider_memberships_one_accepted_per_rider'"),0,
        'the single-accepted-shop index is removed by the forward-only multi-shop migration');
-    eq(await count("select count(*)::int n from pg_indexes where schemaname='public' and indexname='shop_rider_memberships_one_open_invite_idx'"),1,
-       'the per-shop pending/accepted invitation uniqueness guard remains');
+    eq(await count("select count(*)::int n from pg_constraint where conrelid='public.shop_rider_memberships'::regclass and conname='shop_rider_memberships_shop_id_rider_id_key' and contype='u'"),1,
+       'the per-shop Rider membership uniqueness constraint remains');
     const riderArrivalAcl=(await db.query("select has_function_privilege('anon','public.qg_rider_mark_arrival(uuid,text,double precision,double precision)','EXECUTE') anon_exec,has_function_privilege('authenticated','public.qg_rider_mark_arrival(uuid,text,double precision,double precision)','EXECUTE') auth_exec")).rows[0];
     eq(riderArrivalAcl.anon_exec,false,'anon cannot execute Rider arrival action RPC');
     eq(riderArrivalAcl.auth_exec,true,'authenticated Rider retains the existing arrival RPC');
