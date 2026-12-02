@@ -66,6 +66,12 @@ const watchedPaths = [
 ];
 const pushBlock = eventBlock('push');
 const pullRequestBlock = eventBlock('pull_request');
+const nativeDeliveryFollowupBranch = 'fix/native-thai-rider-invite-phone-validation-20261202';
+const nativeDeliveryIntegrationBranch = 'work/native-merchant-customer-checkout-integration-20261201';
+assert(pushBlock.includes(`      - ${nativeDeliveryFollowupBranch}`),
+  'Native shop-managed CI must run on the scoped Thai Rider phone-validation follow-up branch');
+assert(pullRequestBlock.includes(`      - ${nativeDeliveryIntegrationBranch}`),
+  'Native shop-managed CI must run for pull requests targeting the current Native integration branch');
 for (const path of watchedPaths) {
   assert.equal(pathCount(pushBlock, path), 1, `Native CI push filter must include ${path} exactly once`);
   assert.equal(pathCount(pullRequestBlock, path), 1, `Native CI pull_request filter must include ${path} exactly once`);
