@@ -58,7 +58,7 @@ jobs:
       QG_ENABLE_PLAY_TESTING_VARIANT: '1'
       QG_PLAY_TESTING_BACKEND_URL: https://ddauuodnxnclabevwmgu.supabase.co
       QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY: ${{ secrets.QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY }}
-      QG_PLAY_TESTING_FIREBASE_PROJECT_ID: ${{ secrets.QG_PLAY_TESTING_FIREBASE_PROJECT_ID }}
+      QG_PLAY_TESTING_FIREBASE_PROJECT_ID: ${{ vars.QG_PLAY_TESTING_FIREBASE_PROJECT_ID }}
       QG_MAP_SERVICE_BASE_URL: ${{ inputs.map_service_base_url }}
       QG_NATIVE_VERSION_NAME: ${{ inputs.version_name }}
       QG_CUSTOMER_VERSION_CODE: ${{ inputs.customer_version_code }}
@@ -106,7 +106,7 @@ jobs:
         shell: bash
         env:
           QG_TEST_FIREBASE_B64: ${{ secrets.QG_PLAY_TESTING_FIREBASE_GOOGLE_SERVICES_JSON_B64 }}
-          QG_EXPECTED_FIREBASE_PROJECT_ID: ${{ secrets.QG_PLAY_TESTING_FIREBASE_PROJECT_ID }}
+          QG_EXPECTED_FIREBASE_PROJECT_ID: ${{ vars.QG_PLAY_TESTING_FIREBASE_PROJECT_ID }}
         run: |
           set -euo pipefail
           umask 077

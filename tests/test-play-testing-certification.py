@@ -108,5 +108,19 @@ class IntakeTests(unittest.TestCase):
         self.assertNotIn("work/untrusted-testing-source", cert.CI_BRANCHES)
 
 
+    def test_firebase_project_pin_uses_public_repo_variable(self):
+        root = HERE.parent
+        workflows = (
+            root / ".github/workflows/internal-app-sharing-aabs.yml",
+            root / ".github/workflows/native-play-testing-certification.yml",
+            root / ".github/workflows/native-play-testing-release.yml",
+        )
+        for workflow in workflows:
+            source = workflow.read_text()
+            with self.subTest(workflow=workflow.name):
+                self.assertIn("${{ vars.QG_PLAY_TESTING_FIREBASE_PROJECT_ID }}", source)
+                self.assertNotIn("${{ secrets.QG_PLAY_TESTING_FIREBASE_PROJECT_ID }}", source)
+
+
 if __name__ == "__main__":
     unittest.main()

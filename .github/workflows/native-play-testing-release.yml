@@ -48,7 +48,7 @@ concurrency:
 env:
   QG_ENABLE_PLAY_TESTING_VARIANT: '1'
   QG_PLAY_TESTING_BACKEND_URL: https://ddauuodnxnclabevwmgu.supabase.co
-  QG_PLAY_TESTING_FIREBASE_PROJECT_ID: ${{ secrets.QG_PLAY_TESTING_FIREBASE_PROJECT_ID }}
+  QG_PLAY_TESTING_FIREBASE_PROJECT_ID: ${{ vars.QG_PLAY_TESTING_FIREBASE_PROJECT_ID }}
   QG_PLAY_TESTING_CERTIFICATION_RUN_ID: ${{ inputs.certification_run_id }}
   QG_REQUIRED_OFFLINE_RUN_ID: ${{ inputs.rider_offline_run_id }}
   QG_MAP_SERVICE_BASE_URL: ${{ inputs.map_service_base_url }}
@@ -100,7 +100,7 @@ jobs:
         shell: bash
         env:
           QG_TEST_FIREBASE_B64: ${{ secrets.QG_PLAY_TESTING_FIREBASE_GOOGLE_SERVICES_JSON_B64 }}
-          QG_EXPECTED_FIREBASE_PROJECT_ID: ${{ secrets.QG_PLAY_TESTING_FIREBASE_PROJECT_ID }}
+          QG_EXPECTED_FIREBASE_PROJECT_ID: ${{ vars.QG_PLAY_TESTING_FIREBASE_PROJECT_ID }}
           QG_EXISTING_KEYSTORE_B64: ${{ secrets.QG_ANDROID_KEYSTORE_B64 }}
         run: |
           set -euo pipefail
