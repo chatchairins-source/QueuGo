@@ -24,7 +24,7 @@ internal fun queueGoBackendConfiguration(
     val url = overrideUrl.orEmpty().trim()
     val key = overrideKey.orEmpty().trim()
     if (url.isEmpty() && key.isEmpty()) {
-        // Never let a Debug APK silently inherit Production when CI omits its isolated backend.
+        // Never let a Debug APK silently inherit Production when CI omits its isolated backend; keep this endpoint emulator-local.
         return QueueGoBackendConfiguration(QUEUEGO_DEBUG_FALLBACK_BACKEND, QUEUEGO_DEBUG_FALLBACK_PUBLISHABLE_KEY)
     }
     require(url.isNotEmpty() && key.isNotEmpty()) { "Debug backend URL and public key must be supplied together" }
