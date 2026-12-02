@@ -202,7 +202,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Verify Production-bound native pilot is excluded from Play Testing
-        run: python3 -m unittest discover -s native-android/qa -p 'test_play_testing_native_pilot_guard.py' -v
+        run: python3 native-android/qa/test_play_testing_native_pilot_guard.py
 
   native-pilot:
     if: github.base_ref != 'work/play-testing-merchant-managed-20261202' && github.ref_name != 'work/play-testing-merchant-managed-20261202' && github.head_ref != 'work/play-testing-merchant-managed-20261202'
