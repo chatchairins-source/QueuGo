@@ -23,7 +23,7 @@ class QueueGoBackendEnvironmentTest {
     }
 
     @Test fun debugWithoutOverridesUsesFailClosedDeviceLoopback() {
-        for ((url, key) in listOf(null to null, "" to "", " " to " ", "\t" to "\t", "\n" to "\n")) {
+        for ((url, key) in listOf(null to null, "" to "", " " to " ", "\t" to "\t", "\n" to "\n", "\r" to "\r")) {
             val result = queueGoBackendConfiguration(true, url, key)
             assertEquals(QUEUEGO_DEBUG_FALLBACK_BACKEND, result.baseUrl)
             assertEquals(QUEUEGO_DEBUG_FALLBACK_PUBLISHABLE_KEY, result.publishableKey)
