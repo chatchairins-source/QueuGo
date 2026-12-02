@@ -674,6 +674,7 @@ function fnSchema(source,schema,name){
     eq(acceptedRoster[0].status,'accepted','Rider roster RPC returns the accepted membership state');
     eq(await countPrivileged("select count(*)::int n from public.notifications where user_id=$1 and reference_id=$2 and title='มีงานใหม่'",[id(3),id(8002)]),1,
       'acceptance retains the exact stale central-offer notification for audit/history');
+    await as(id(103));
     eq(await count("select count(*)::int n from public.notifications where user_id=$1 and reference_id=$2 and title='มีงานใหม่'",[id(3),id(8002)]),0,
       'accepted merchant Rider cannot read the retained central-offer notification through RLS');
     await as(id(103));
