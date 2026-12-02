@@ -1,8 +1,11 @@
 # Native isolated backend builds
 
 Customer, Merchant and Rider share one backend origin/public key for Auth,
-PostgREST, Edge Functions, Storage and Realtime. Normal builds retain the current
-Production settings.
+PostgREST, Edge Functions, Storage and Realtime. Release builds retain the current
+Production settings. Debug builds never inherit Production when an override is absent:
+they fall back to the Android-emulator-only `http://10.0.2.2:54321` endpoint with a
+deliberately invalid local placeholder key. That fallback cannot authenticate against
+QueueGo Production and is not a substitute for the hosted QueueGo-Testing project.
 
 To build a DEBUG APK against a real ephemeral Supabase backend, supply both:
 
@@ -18,7 +21,7 @@ empty and release clients resolve the Production defaults. Debug-only Android
 network security grants cleartext to the explicit local hosts; release policy
 is unchanged. Realtime derives `ws`/`wss` from the same selected origin.
 
-Run the six `QueueGoBackendEnvironmentTest` JVM cases and all-role Debug builds
+Run the seven `QueueGoBackendEnvironmentTest` JVM cases and all-role Debug builds
 when changing this boundary. A successful local SQL fixture is not a real UI
 backend: actual GoTrue/Auth sessions, application tables/RLS, business RPCs,
 Storage policies and Edge Functions must exist. The repository migration series
