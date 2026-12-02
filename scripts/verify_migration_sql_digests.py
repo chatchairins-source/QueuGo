@@ -17,7 +17,7 @@ FILE_RE = re.compile(r"^(\d{14})_.+\.sql$")
 HASH_RE = re.compile(r"^[0-9a-f]{64}$")
 
 
-def verify(manifest, source):
+def parse_manifest(manifest):
     entries = manifest.get("migrations") if isinstance(manifest, dict) else None
     if not isinstance(entries, list) or not entries:
         raise ValueError("nonempty independently exported migrations manifest required")
@@ -33,6 +33,11 @@ def verify(manifest, source):
         if version in expected:
             raise ValueError("duplicate version " + version)
         expected[version] = digest
+    return expected
+
+
+def verify(manifest, source):
+    expected = parse_manifest(manifest)
     actual = {}
     invalid = []
     for path in sorted(pathlib.Path(source).glob("*.sql")):

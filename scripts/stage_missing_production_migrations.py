@@ -7,7 +7,8 @@ Accept a PRIVATE, operator-exported JSON file:
 The source of truth is supabase_migrations.schema_migrations, not guessed SQL.
 SQL may contain secrets. Never place the export or staging folder in a Git repo.
 Never run staged SQL, mutate Production, or mark migrations as applied.
-All source SQL comparisons are byte-exact UTF-8 SHA-256 (no normalization).
+Verify private history against an independent SQL-body digest manifest before staging.
+All SQL comparisons are byte-exact UTF-8 SHA-256 (no normalization).
 """
 import argparse
 import hashlib
@@ -16,6 +17,8 @@ import os
 from pathlib import Path
 import re
 import tempfile
+
+from verify_migration_sql_digests import parse_manifest
 
 VERSION = re.compile(r"[0-9]{14}\Z")
 NAME = re.compile(r"[a-z][a-z0-9_]*\Z")
@@ -63,7 +66,7 @@ def load_private_history(path, repo_root):
     return json.loads(private.read_text(encoding="utf-8"))
 
 
-def stage(history, source, output, repo_root, expected_count):
+def stage(history, source, output, repo_root, expected_count, digest_manifest):
     source, output, repo_root = source.resolve(), output.resolve(), repo_root.resolve()
     if not source.is_dir() or source.is_symlink():
         raise ValueError("source migration directory missing or unsafe")
@@ -74,6 +77,10 @@ def stage(history, source, output, repo_root, expected_count):
     records = check_history(history)
     if not isinstance(expected_count, int) or expected_count <= 0 or len(records) != expected_count:
         raise ValueError("history row count differs from independently checked Production count")
+    expected_digests = parse_manifest(digest_manifest)
+    history_digests = {version: sha(body) for version, (_, body) in records.items()}
+    if history_digests != expected_digests:
+        raise ValueError("private history differs from the independent Production digest manifest")
     actual = {}
     for file in sorted(source.glob("*.sql")):
         if not file.is_file() or file.is_symlink():
@@ -140,8 +147,24 @@ def self_test():
             {"version": "20260101000000", "name": "existing", "statements": ["select 1;\n"]},
             {"version": "20260101000001", "name": "missing", "statements": ["select 2;\n"]},
         ]}
+        digests = {"migrations": [
+            {"version": "20260101000000", "sha256": sha(b"select 1;\n")},
+            {"version": "20260101000001", "sha256": sha(b"select 2;\n")},
+        ]}
+        first, second = data["migrations"]
+        changed_sql = {**second, "statements": ["select changed;\n"]}
+        changed_version = {**first, "version": "20260101000003"}
+        for i, rows in enumerate([[first, changed_sql], [changed_version, second]]):
+            rejected = base / ("digest-conflict-" + str(i))
+            try:
+                stage({"migrations": rows}, source, rejected, repo, 2, digests)
+            except ValueError as error:
+                assert "independent Production digest manifest" in str(error)
+            else:
+                raise AssertionError("same-count history with different SQL or versions was accepted")
+            assert not rejected.exists()
         private = base / "staging"
-        result = stage(data, source, private, repo, 2)
+        result = stage(data, source, private, repo, 2, digests)
         assert result["production_versions"] == 2
         assert result["matching_exact_bytes"] == 1
         assert result["production_only_staged"] == 1
@@ -188,7 +211,7 @@ def self_test():
             synthetic_export.chmod(0o600)
         # An incomplete but otherwise valid ledger export must fail closed.
         try:
-            stage({"migrations": data["migrations"][:1]}, source, base / "partial", repo, 2)
+            stage({"migrations": data["migrations"][:1]}, source, base / "partial", repo, 2, digests)
         except ValueError:
             pass
         else:
@@ -200,25 +223,25 @@ def self_test():
             {"migrations": []},
         ]:
             try:
-                stage(tampered, source, base / ("blocked" + str(len(tampered["migrations"]))), repo, 2)
+                stage(tampered, source, base / ("blocked" + str(len(tampered["migrations"]))), repo, 2, digests)
             except ValueError:
                 pass
             else:
                 raise AssertionError("malformed history was accepted")
         try:
-            stage(data, source, repo / "unsafe", repo, 2)
+            stage(data, source, repo / "unsafe", repo, 2, digests)
         except ValueError:
             pass
         else:
             raise AssertionError("SQL staging inside repo was allowed")
         try:
-            stage(data, source, private, repo, 2)
+            stage(data, source, private, repo, 2, digests)
         except ValueError:
             pass
         else:
             raise AssertionError("existing staging folder was overwritten")
         existing.write_bytes(b"select changed;\n")
-        mismatch = stage(data, source, base / "different", repo, 2)
+        mismatch = stage(data, source, base / "different", repo, 2, digests)
         assert mismatch["same_version_name_or_digest_conflicts"] == ["20260101000000"]
         assert mismatch["matching_exact_bytes"] == 0
     print("PASS: private review-only migration reconstruction, exact bytes, no overwrites, negative tests")
@@ -227,6 +250,7 @@ def self_test():
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--history", type=Path)
+    p.add_argument("--digest-manifest", type=Path, help="independent Production SQL-body SHA-256 manifest")
     p.add_argument("--source", type=Path, default=Path("supabase/migrations"))
     p.add_argument("--output", type=Path)
     p.add_argument("--self-test", action="store_true")
@@ -235,11 +259,12 @@ def main():
     if args.self_test:
         self_test()
         return
-    if args.history is None or args.output is None or args.expected_count is None:
-        p.error("--history, --output and --expected-count required unless --self-test")
+    if None in (args.history, args.digest_manifest, args.output, args.expected_count):
+        p.error("--history, --digest-manifest, --output and --expected-count required unless --self-test")
     repo = Path(__file__).resolve().parents[1]
     history = load_private_history(args.history, repo)
-    report = stage(history, args.source, args.output, repo, args.expected_count)
+    digest_manifest = json.loads(args.digest_manifest.read_text(encoding="utf-8"))
+    report = stage(history, args.source, args.output, repo, args.expected_count, digest_manifest)
     # Output counts only: never emit SQL, credentials, or paths into CI logs.
     print(json.dumps({
         k: v for k, v in report.items()

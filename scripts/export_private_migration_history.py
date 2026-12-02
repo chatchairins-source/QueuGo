@@ -10,6 +10,7 @@ Usage:
     --output /path/to/chmod700-private-folder/history.json --expected-count 392
   python3 scripts/stage_missing_production_migrations.py \
     --history /path/to/chmod700-private-folder/history.json \
+    --digest-manifest /path/to/independent-production-digests.json \
     --output /another/private-review-folder --expected-count 392
 Never commit, upload, print, or blindly apply the exported SQL.
 """
