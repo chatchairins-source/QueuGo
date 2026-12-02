@@ -30,12 +30,9 @@ class PlayTestingNativePilotGuardTests(unittest.TestCase):
             "\n  rpc-catalog-regression:", 1
         )[0]
         native_header = native_pilot.split("\n    steps:", 1)[0]
-        expected_guard = (
-            f"if: github.base_ref != '{TESTING_BRANCH}' "
-            f"&& github.ref_name != '{TESTING_BRANCH}' "
-            f"&& github.head_ref != '{TESTING_BRANCH}'"
-        )
-        self.assertIn(expected_guard, native_header)
+        self.assertIn(f"github.base_ref != '{TESTING_BRANCH}'", native_header)
+        self.assertIn(f"github.ref_name != '{TESTING_BRANCH}'", native_header)
+        self.assertIn(f"github.head_ref != '{TESTING_BRANCH}'", native_header)
         self.assertIn("Prepare native Firebase configs", native_pilot)
         self.assertIn("QG_FIREBASE_GOOGLE_SERVICES_JSON_B64", native_pilot)
         self.assertIn("Capture native launch, map and voice service lifecycle on Android", native_pilot)
@@ -67,6 +64,65 @@ class PlayTestingNativePilotGuardTests(unittest.TestCase):
         self.assertIn(f"github.base_ref == '{TESTING_BRANCH}'", isolation_job)
         self.assertIn(f"github.ref_name == '{TESTING_BRANCH}'", isolation_job)
         self.assertIn("test_play_testing_native_pilot_guard.py", isolation_job)
+
+
+    def test_testing_prefixes_are_denied_and_keep_exact_source_triggers(self):
+        prefixes = (
+            "work/play-testing-",
+            "fix/play-testing-",
+            "fix/ci-play-testing-",
+            "work-native-play-testing-",
+        )
+        skip_header = AUTH_WORKFLOW.split("  skip-production-review:\\n", 1)[1].split(
+            "\\n    runs-on:", 1
+        )[0]
+        cancel_header = AUTH_WORKFLOW.split("  cancel-unsafe-capture:\\n", 1)[1].split(
+            "\\n    runs-on:", 1
+        )[0]
+        capture_header = AUTH_WORKFLOW.split("  capture:\\n", 1)[1].split(
+            "\\n    runs-on:", 1
+        )[0]
+        runtime_guard = AUTH_WORKFLOW.split(
+            "Reject Production authenticated capture on isolated Native/Play Testing/security refs", 1
+        )[1].split("\\n      - uses:", 1)[0]
+        native_pilot = WORKFLOW.split("  native-pilot:\\n", 1)[1].split(
+            "\\n  rpc-catalog-regression:", 1
+        )[0]
+        native_header = native_pilot.split("\\n    permissions:", 1)[0]
+        isolation_job = WORKFLOW.split("  play-testing-isolation-contract:\\n", 1)[1].split(
+            "\\n  native-pilot:", 1
+        )[0]
+        for prefix in prefixes:
+            head = f"startsWith(github.event.pull_request.head.ref, '{prefix}')"
+            base = f"startsWith(github.event.pull_request.base.ref, '{prefix}')"
+            ref = f"startsWith(github.ref_name, '{prefix}')"
+            self.assertIn(head, skip_header)
+            self.assertIn(base, skip_header)
+            self.assertIn(ref, skip_header)
+            self.assertIn(head, cancel_header)
+            self.assertIn(base, cancel_header)
+            self.assertIn(ref, cancel_header)
+            self.assertIn(head, capture_header)
+            self.assertIn(base, capture_header)
+            self.assertIn(ref, capture_header)
+            self.assertIn(prefix, runtime_guard)
+            self.assertIn(f"startsWith(github.base_ref, '{prefix}')", native_header)
+            self.assertIn(f"startsWith(github.ref_name, '{prefix}')", native_header)
+            self.assertIn(f"startsWith(github.head_ref, '{prefix}')", native_header)
+            self.assertIn(f"startsWith(github.base_ref, '{prefix}')", isolation_job)
+            self.assertIn(f"startsWith(github.ref_name, '{prefix}')", isolation_job)
+            self.assertIn(f"startsWith(github.head_ref, '{prefix}')", isolation_job)
+
+        for path in (
+            ".github/workflows/rider-offline-routing.yml",
+            ".github/workflows/native-backend-environment.yml",
+            ".github/workflows/rc-tests.yml",
+            ".github/workflows/rider-android-authenticated-review.yml",
+            ".github/workflows/build-native-rider-pilot.yml",
+        ):
+            workflow = Path(path).read_text()
+            for prefix in prefixes:
+                self.assertIn(f"'{prefix}**'", workflow, f"{path} missing {prefix} trigger")
 
 
 if __name__ == "__main__":
