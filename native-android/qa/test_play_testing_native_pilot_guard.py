@@ -119,6 +119,7 @@ class PlayTestingNativePilotGuardTests(unittest.TestCase):
             ".github/workflows/rc-tests.yml",
             ".github/workflows/rider-android-authenticated-review.yml",
             ".github/workflows/build-native-rider-pilot.yml",
+            ".github/workflows/native-customer-p0.yml",
         ):
             workflow = Path(path).read_text()
             for prefix in prefixes:
