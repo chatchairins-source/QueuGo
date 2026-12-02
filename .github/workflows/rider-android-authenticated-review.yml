@@ -386,7 +386,7 @@ jobs:
 
   play-pack-runtime:
     concurrency:
-      group: queuego-play-pack-${{ github.ref }}
+      group: queuego-play-pack-${{ github.event.pull_request.head.ref || github.ref }}
       cancel-in-progress: true
     # No review-account login, Production writes, signing secrets or Play upload.
     # Debug AABs prove packaging separately from certified release acceptance.
