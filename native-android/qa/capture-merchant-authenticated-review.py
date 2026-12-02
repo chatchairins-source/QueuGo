@@ -251,7 +251,7 @@ def main():
         safe_errors = []
         for label in schema_errors:
             match = re.search(
-                r"(?:function|procedure)\\s+[\"']?([A-Za-z0-9_.]+)",
+                r"(?:function|procedure)\s+([A-Za-z0-9_.]+)",
                 label,
                 re.IGNORECASE
             )
@@ -260,7 +260,7 @@ def main():
                 "function": match.group(1) if match else "unparsed"
             })
         (OUT / "shop-delivery-schema-errors.json").write_text(
-            json.dumps(safe_errors, ensure_ascii=True) + "\\n"
+            json.dumps(safe_errors, ensure_ascii=True) + "\n"
         )
         shot("07-shop-delivery-schema-error")
         raise AssertionError(
