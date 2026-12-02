@@ -1050,6 +1050,9 @@ function fnSchema(source,schema,name){
     await db.query('delete from public.qg_rider_order_offers where order_id=$1',[id(8004)]);
     await db.query('delete from public.orders where id=$1',[id(8004)]);
 
+    // The capacity RPC is shop-owner scoped; restore the shop JWT after the
+    // preceding Rider RLS probe before asserting revoked-membership denial.
+    await as(id(101));
     await rejects(
       db.query('select public.qg_shop_rider_capacity($1)',[id(21)]),
       /accepted shop Rider membership required/,
