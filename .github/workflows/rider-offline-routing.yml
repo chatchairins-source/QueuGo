@@ -40,7 +40,7 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: rider-offline-routing-${{ github.ref }}
+  group: rider-offline-routing-${{ github.event.pull_request.head.ref || github.ref }}
   cancel-in-progress: true
 jobs:
   offline-routing:
