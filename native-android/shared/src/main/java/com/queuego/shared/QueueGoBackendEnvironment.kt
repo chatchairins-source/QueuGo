@@ -6,7 +6,7 @@ import org.json.JSONObject
 
 internal const val QUEUEGO_PRODUCTION_BACKEND = "https://pkypiqhlrmzocysgeqew.supabase.co"
 internal const val QUEUEGO_PRODUCTION_PUBLISHABLE_KEY = "sb_publishable_Vn2Il4jp-iBtzNsGRNY8Lg_Tpvk2Vre"
-internal const val QUEUEGO_DEBUG_FALLBACK_BACKEND = "http://10.0.2.2:54321"
+internal const val QUEUEGO_DEBUG_FALLBACK_BACKEND = "http://127.0.0.1:54321"
 internal const val QUEUEGO_DEBUG_FALLBACK_PUBLISHABLE_KEY = "sb_publishable_debug_backend_unconfigured"
 
 internal data class QueueGoBackendConfiguration(val baseUrl: String, val publishableKey: String) {
