@@ -143,6 +143,9 @@ for (const branch of isolatedReviewBranches) {
   assert(riderReviewWorkflow.includes(`github.ref_name != '${branch}'`),
     `manual dispatch on ${branch} must not run Production authenticated capture`);
 }
+assert(riderReviewWorkflow.includes("vars.QG_ALLOW_PRODUCTION_AUTH_REVIEW == 'true'") &&
+  riderReviewWorkflow.includes('Require explicit opt-in for Production authenticated capture'),
+  'Production authenticated capture is disabled unless an explicit repository variable opt-in is enabled');
 assert(riderReviewWorkflow.includes('Reject Production authenticated capture on isolated Native/Play Testing refs'),
   'Production capture must fail closed before Firebase or emulator setup on isolated refs');
 assert(riderReviewWorkflow.includes("if: github.event_name != 'push' || github.ref_name != 'work/native-merchant-customer-checkout-integration-20261201'"),
