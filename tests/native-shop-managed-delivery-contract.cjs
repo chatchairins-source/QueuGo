@@ -128,6 +128,8 @@ assert(riderReviewWorkflow.includes('queuego-debug-test-aabs-not-for-play-upload
 assert(riderReviewWorkflow.includes("github.event.pull_request.head.ref == 'work-native-shop-managed-delivery-fixed-gp-stack-20261201'") &&
   riderReviewWorkflow.includes("github.event.pull_request.head.ref != 'work-native-shop-managed-delivery-fixed-gp-stack-20261201'"),
   'fixed-GP feature PRs skip Production authenticated capture');
+assert(riderReviewWorkflow.includes("github.event.pull_request.head.ref != 'fix/qa-suppress-login-failure-screenshots-20261202'"),
+  'preserve the existing isolated screenshot-review branch exclusion when extending the capture guard');
 
 const isolatedReviewBranches = [
   'work/native-customer-store-delivery-quote-20261201',
