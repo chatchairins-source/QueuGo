@@ -39,7 +39,9 @@ on:
       - 'work-native-play-testing-**'
     paths:
       - '.github/workflows/native-backend-environment.yml'
+      - '.github/workflows/rider-android-authenticated-review.yml'
       - 'native-android/shared/**'
+      - 'native-android/qa/test_play_testing_capture_guard.py'
       - 'native-android/rider/**'
       - 'native-android/merchant/**'
       - 'supabase/migrations/20261201144154_shop_managed_delivery_current_shop_selection.sql'
