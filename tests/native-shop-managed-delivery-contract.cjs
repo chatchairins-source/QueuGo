@@ -169,8 +169,16 @@ for (const branch of [
 assert(riderReviewWorkflow.includes("vars.QG_ALLOW_PRODUCTION_AUTH_REVIEW == 'true'") &&
   riderReviewWorkflow.includes('Require explicit opt-in for Production authenticated capture'),
   'Production authenticated capture is disabled unless an explicit repository variable opt-in is enabled');
-assert(riderReviewWorkflow.includes('Reject Production authenticated capture on isolated Native/Play Testing refs'),
+assert(riderReviewWorkflow.includes('Reject Production authenticated capture on isolated Native/Play Testing/security refs'),
   'Production capture must fail closed before Firebase or emulator setup on isolated refs');
+const captureJobStart = riderReviewWorkflow.indexOf('  capture:');
+const captureJob = riderReviewWorkflow.slice(captureJobStart);
+const productionCaptureGuardStep = captureJob.indexOf('name: Reject Production authenticated capture on isolated Native/Play Testing/security refs');
+const firebaseSetupStep = captureJob.indexOf('name: Prepare native Firebase configs');
+const emulatorSetupStep = captureJob.indexOf('name: Boot Android Emulator');
+assert(productionCaptureGuardStep >= 0 && firebaseSetupStep > productionCaptureGuardStep &&
+  emulatorSetupStep > productionCaptureGuardStep,
+  'Runtime Production-capture rejection must execute before Firebase configuration and emulator setup');
 assert(riderReviewWorkflow.includes("github.event_name != 'push' ||") &&
   riderReviewWorkflow.includes("contains(join(github.event.head_commit.modified, ','), 'native-android/')"),
   'CI-only push changes must not launch a new Play pack without a fresh app-source Rider candidate');
