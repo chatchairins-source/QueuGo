@@ -69,6 +69,26 @@ class ReviewAuthPreflightTests(unittest.TestCase):
             "invalid_credentials",
         )
 
+    def test_disabled_testing_phone_provider_is_reported_explicitly(self):
+        def opener(_request, timeout):
+            raise HTTPError(
+                TESTING_AUTH_ENDPOINT,
+                422,
+                "Unprocessable Entity",
+                hdrs=None,
+                fp=io.BytesIO(b'{"code":"phone_provider_disabled"}'),
+            )
+
+        self.assertEqual(
+            check_testing_password_grant(
+                "sb_publishable_" + "x" * 24,
+                "0812345678",
+                "test-password",
+                opener=opener,
+            ),
+            "phone_provider_disabled",
+        )
+
     def test_server_error_is_not_misreported_as_bad_password(self):
         def opener(_request, timeout):
             raise HTTPError(
