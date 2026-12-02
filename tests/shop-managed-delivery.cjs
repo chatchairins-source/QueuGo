@@ -133,9 +133,9 @@ function fnSchema(source,schema,name){
       id(1),id(101),id(2),id(102),id(3),id(103),id(4),id(104),id(5),id(105),id(7),id(107),id(8),id(108),id(9),id(109),id(10),id(110),id(11),id(111)
     ]);
     await db.exec(
-      "insert into public.shop_profiles(id,user_id,shop_name,phone,public_category,status,archived_at) values"+
-      "('"+id(11)+"','"+id(1)+"','Shop One','0800000001','food','active',null),"+
-      "('"+id(12)+"','"+id(2)+"','Shop Two','0800000002','food','active',null);"+
+      "insert into public.shop_profiles(id,user_id,shop_name,phone,public_category,status,archived_at,created_at) values"+
+      "('"+id(11)+"','"+id(1)+"','Shop One','0800000001','food','active',null,'2026-12-01T00:00:00Z'),"+
+      "('"+id(12)+"','"+id(2)+"','Shop Two','0800000002','food','active',null,'2026-12-01T00:00:00Z');"+
       "insert into public.rider_profiles(id,user_id,status,rider_name) values"+
       "('"+id(21)+"','"+id(3)+"','active','Rider One'),"+
       "('"+id(22)+"','"+id(4)+"','active','Rider Two'),"+
