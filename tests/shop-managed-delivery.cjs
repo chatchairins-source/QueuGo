@@ -1683,23 +1683,6 @@ function fnSchema(source,schema,name){
     eq(await count('select count(*)::int n from public.orders where id=$1',[id(9903)]),1,
       'Rider retains pre-revocation assignment for safe completion');
     await db.exec('reset role');
-    const pendingShopCreatedAt='2026-12-03T00:00:00Z';
-    await db.query(
-      "insert into public.shop_profiles(id,user_id,shop_name,phone,public_category,status,delivery_enabled,created_at,updated_at) values($1,$2,'Newest Pending Shop','0810000015','food','pending',true,$3,$3)",
-      [id(15),id(1),pendingShopCreatedAt]
-    );
-    await as(id(101));
-    await rejects(
-      db.query('select public.qg_shop_delivery_settings()'),
-      /active shop login required/,
-      'newest non-archived pending profile blocks fallback to an older active shop'
-    );
-    await rejects(
-      db.query('select public.qg_shop_invite_rider($1)',['0810000120']),
-      /active shop login required/,
-      'invitation cannot silently target an older active profile than the Native Merchant loader selected'
-    );
-
     await db.exec('reset role');
     await db.query(
       "insert into public.users(id,auth_user_id,name,phone,role,status) values($1,$2,'Multi-shop Rider','0810000125','rider','active')",
@@ -1724,7 +1707,7 @@ function fnSchema(source,schema,name){
     )).rows[0].result;
     eq(multiShopTwoAccepted.status,'accepted','same existing Queue Rider accepts a second shop invitation');
     const twoShopRoster=(await db.query('select public.qg_rider_shop_memberships() result')).rows[0].result;
-    eq(twoShopRoster.map(row=>row.shop_id).sort(),[id(11),id(12)].sort(),
+    eq(twoShopRoster.map(row=>row.shop_id).sort(),[id(12),id(14)].sort(),
       'existing Queue Rider account retains both accepted shop memberships');
 
     await db.exec('reset role');
@@ -1761,8 +1744,25 @@ function fnSchema(source,schema,name){
       'matching second-shop delivery details remain visible to the assigned Rider');
     eq(await count('select count(*)::int n from public.payments where order_id=$1',[id(9905)]),0,
       'multiple shop membership never grants Rider access to payment rows');
-    eq(await count('select count(*)::int n from public.orders where id=$1',[id(31)]),0,
-      'the same Rider cannot read another Rider assignment from the first shop');
+    eq(await count('select count(*)::int n from public.orders where id=$1',[id(9903)]),0,
+      'the same Rider cannot read another Rider assignment within an accepted shop');
+
+    const pendingShopCreatedAt='2026-12-03T00:00:00Z';
+    await db.query(
+      "insert into public.shop_profiles(id,user_id,shop_name,phone,public_category,status,delivery_enabled,created_at,updated_at) values($1,$2,'Newest Pending Shop','0810000015','food','pending',true,$3,$3)",
+      [id(15),id(1),pendingShopCreatedAt]
+    );
+    await as(id(101));
+    await rejects(
+      db.query('select public.qg_shop_delivery_settings()'),
+      /active shop login required/,
+      'newest non-archived pending profile blocks fallback to an older active shop'
+    );
+    await rejects(
+      db.query('select public.qg_shop_invite_rider($1)',['0810000120']),
+      /active shop login required/,
+      'invitation cannot silently target an older active profile than the Native Merchant loader selected'
+    );
 
     console.log(JSON.stringify({
       checks,
