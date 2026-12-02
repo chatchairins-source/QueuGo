@@ -7,10 +7,10 @@ TESTING_BRANCH = "work/play-testing-merchant-managed-20261202"
 
 class PlayTestingNativePilotGuardTests(unittest.TestCase):
     def test_production_native_pilot_is_excluded_for_testing_refs(self):
-        native_pilot = WORKFLOW.split("  native-pilot:\\n", 1)[1].split(
-            "\\n  rpc-catalog-regression:", 1
+        native_pilot = WORKFLOW.split("  native-pilot:\n", 1)[1].split(
+            "\n  rpc-catalog-regression:", 1
         )[0]
-        native_header = native_pilot.split("\\n    steps:", 1)[0]
+        native_header = native_pilot.split("\n    steps:", 1)[0]
         expected_guard = (
             f"if: github.base_ref != '{TESTING_BRANCH}' "
             f"&& github.ref_name != '{TESTING_BRANCH}' "
@@ -22,8 +22,8 @@ class PlayTestingNativePilotGuardTests(unittest.TestCase):
         self.assertIn("Capture native launch, map and voice service lifecycle on Android", native_pilot)
 
     def test_isolation_contract_covers_the_testing_branch(self):
-        isolation_job = WORKFLOW.split("  play-testing-isolation-contract:\\n", 1)[1].split(
-            "\\n  native-pilot:", 1
+        isolation_job = WORKFLOW.split("  play-testing-isolation-contract:\n", 1)[1].split(
+            "\n  native-pilot:", 1
         )[0]
         self.assertIn(f"github.base_ref == '{TESTING_BRANCH}'", isolation_job)
         self.assertIn(f"github.ref_name == '{TESTING_BRANCH}'", isolation_job)
