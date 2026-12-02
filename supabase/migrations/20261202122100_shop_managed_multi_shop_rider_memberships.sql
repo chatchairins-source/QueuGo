@@ -14,12 +14,24 @@ declare
   v_orders_policy text;
   v_items_policy text;
   v_deliveries_policy text;
+  v_shop_rider_unique boolean;
 begin
   if to_regclass('public.shop_rider_memberships') is null
      or to_regclass('public.orders') is null
      or to_regclass('public.order_items') is null
      or to_regclass('public.deliveries') is null then
     raise exception 'canonical merchant membership and order-detail tables are required';
+  end if;
+
+  select exists(
+    select 1
+    from pg_constraint c
+    where c.conrelid='public.shop_rider_memberships'::regclass
+      and c.contype='u'
+      and pg_get_constraintdef(c.oid)='UNIQUE (shop_id, rider_id)'
+  ) into v_shop_rider_unique;
+  if not v_shop_rider_unique then
+    raise exception 'per-shop shop/Rider membership uniqueness constraint is required';
   end if;
 
   select pg_get_indexdef(i.indexrelid)
