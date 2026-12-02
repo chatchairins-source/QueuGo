@@ -154,20 +154,43 @@ internal fun merchantShopDeliveryScopeMatches(selectedShopId: String, resolvedSh
 
 /** Normalize Thai local or +66 Rider phone input to the backend's local digit format. */
 internal fun normalizeShopRiderInvitePhone(phone: String): String {
+    val input = phone.trim()
+    require(input.isNotEmpty()) { "กรุณากรอกเบอร์โทรของบัญชี Queue Rider ให้ครบ" }
+    require(input.all { it.isDigit() || it == '+' || it == '-' || it == ' ' }) {
+        "รูปแบบเบอร์โทรไม่ถูกต้อง"
+    }
+    require(input.count { it == '+' } <= 1 && ( '+' !in input || input.startsWith('+') )) {
+        "ตำแหน่งรหัสประเทศไม่ถูกต้อง"
+    }
+
+    // Convert Thai and other Unicode decimal digits to ASCII before interpreting
+    // the country prefix. Thai local input and E.164-style +66 / 0066 input
+    // both resolve to the backend's canonical leading-zero representation.
     val rawDigits = buildString {
-        phone.forEach { character ->
+        input.forEach { character ->
             character.digitToIntOrNull()?.let { digit -> append(('0'.code + digit).toChar()) }
         }
     }
-    val normalized = if (rawDigits.length == 11 && rawDigits.startsWith("66")) {
-        "0" + rawDigits.drop(2)
+    val hasInternationalPrefix = rawDigits.startsWith("0066") || rawDigits.startsWith("66")
+    val nationalDigits = when {
+        rawDigits.startsWith("0066") -> rawDigits.drop(4)
+        rawDigits.startsWith("66") -> rawDigits.drop(2)
+        else -> rawDigits
+    }
+    val localDigits = if (hasInternationalPrefix && !nationalDigits.startsWith('0')) {
+        "0$nationalDigits"
     } else {
-        rawDigits
+        nationalDigits
     }
-    require(normalized.length in 9..10) {
-        "กรุณากรอกเบอร์โทรของบัญชี Queue Rider ให้ครบ"
+
+    val validMobile = localDigits.length == 10 &&
+        localDigits.startsWith('0') && localDigits[1] in "689"
+    val validLandline = localDigits.length == 9 &&
+        localDigits.startsWith('0') && localDigits[1] in "23457"
+    require(validMobile || validLandline) {
+        "กรุณากรอกเบอร์มือถือหรือโทรศัพท์พื้นฐานของไทยให้ถูกต้อง"
     }
-    return normalized
+    return localDigits
 }
 
 /** Keep the Compose invite-button guard aligned with the canonical Unicode-aware normalizer. */
