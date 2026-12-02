@@ -27,6 +27,7 @@ on:
     branches:
       - work/native-customer-store-delivery-quote-20261201
       - work/native-merchant-customer-checkout-integration-20261201
+      - fix/merchant-phone-normalizer-qa-stack-20261202
     paths:
       - 'native-android/rider/**'
       - 'native-android/merchant/**'
