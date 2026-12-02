@@ -337,6 +337,43 @@ def home_ready(ns):
     )
     return tabs.issubset(texts) and content_ready
 
+def save_home_failure_diagnostics():
+    # Keep the failed authenticated state observable without persisting raw UI
+    # text, account details, credentials or backend response bodies.
+    observed=nodes()
+    visible_texts={n.get("text","").strip() for n in observed if rect(n)}
+    visible_descriptions={n.get("content-desc","").strip() for n in observed if rect(n)}
+    visible=visible_texts | visible_descriptions
+    safe_labels={
+        "หน้าแรก","ข้อความ","รายได้","โปรไฟล์","เข้าสู่ระบบ",
+        "กรุณาเข้าสู่ระบบ","กำลังโหลด","กำลังเตรียมข้อมูล",
+        "เกิดข้อผิดพลาด","ลองอีกครั้ง","บัญชียังไม่พร้อมรับงาน",
+        "พร้อมรับงาน","การ์ดไรเดอร์ กดหรือลากเพื่อเปิดและย่อ",
+        "ไรเดอร์ประจำร้าน","ยังไม่มีคำเชิญจากร้านค้า"
+    }
+    schema_codes=sorted({
+        "PGRST202" if "PGRST202" in label else "FUNCTION_LOOKUP_ERROR"
+        for label in visible
+        if "PGRST202" in label or "Could not find the function" in label
+    })
+    payload={
+        "node_count":len(observed),
+        "safe_visible_labels":sorted(visible & safe_labels),
+        "login_visible":"เข้าสู่ระบบ" in visible or "กรุณาเข้าสู่ระบบ" in visible,
+        "bottom_tabs_visible":sorted(visible_texts & {"หน้าแรก","ข้อความ","รายได้","โปรไฟล์"}),
+        "home_content_marker_visible":(
+            "พร้อมรับงาน" in visible_descriptions
+            or "การ์ดไรเดอร์ กดหรือลากเพื่อเปิดและย่อ" in visible_descriptions
+            or "บัญชียังไม่พร้อมรับงาน" in visible_texts
+            or any(t.startswith("รับงาน · ") for t in visible_texts)
+        ),
+        "schema_error_codes":schema_codes,
+        "screenshot":shot("failure-home-not-ready")
+    }
+    (OUT/"failure-home-readiness.json").write_text(
+        json.dumps(payload,ensure_ascii=False,indent=2)+"\\n"
+    )
+
 def input_credential(value):
     try:
         subprocess.run(ADB+["shell","input","text",value],check=True,timeout=30,
@@ -378,7 +415,9 @@ def main():
     tap_label(nodes(),"เข้าสู่ระบบ")
     labels=("หน้าแรก","ข้อความ","รายได้","โปรไฟล์")
     ns=wait(home_ready,90)
-    if not ns: raise SystemExit("Rider Home content did not become ready; no loading screenshot was saved")
+    if not ns:
+        save_home_failure_diagnostics()
+        raise SystemExit("Rider Home content did not become ready; sanitized failure evidence retained")
     global screens
     screens=[{"screen":"home_map",**shot("01-home-map")}]
     capture_rider_tab("ข้อความ", "02-messages-chat", "messages_chat")
