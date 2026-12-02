@@ -1,3 +1,8 @@
+## 2026-12-02 Preserve merchant-accepted orders during Rider timeout (#1268)
+
+- Review-only terminalizer and its cash-order guard now exclude recorded merchant acceptance even if Rider search later restarts. A disposable PostgreSQL regression checks that the order, payment, delivery and live offer remain unchanged, without any timeout notification or audit.
+- This is one exclusion in the existing candidate. The 10-minute Pilot policy still needs verified pre-merchant checkout enrollment and a common persisted deadline for offer, claim and terminalization. No Production migration, scheduler change or release.
+
 ## 2026-11-22 Recover the observed offline-routing Maven build failure
 
 - Exact Integrationcee004683e17f54c7a1fa83ae17b1e36da793c55 routing44996812393/job137129500690 failed BEFORE runtime: pinned mockwebserver4.12.0 and okhttp-tls4.12.0 metadata missing for rider-maplibre-osm unit tests. Authenticated44996812274 capture/play jobs correctly failed because that exact-source offline gate failed; no older APK/CI substitution was permitted.
