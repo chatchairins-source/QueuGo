@@ -3,7 +3,7 @@
 Customer, Merchant and Rider share one backend origin/public key for Auth,
 PostgREST, Edge Functions, Storage and Realtime. Release builds retain the current
 Production settings. Debug builds never inherit Production when an override is absent:
-they fall back to the Android-emulator-only `http://10.0.2.2:54321` endpoint with a
+they fall back to the Android-emulator-only `http://127.0.0.1:54321` device-loopback endpoint with a
 deliberately invalid local placeholder key. That fallback cannot authenticate against
 QueueGo Production and is not a substitute for the hosted QueueGo-Testing project.
 
