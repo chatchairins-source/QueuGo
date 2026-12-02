@@ -40,6 +40,9 @@ on:
       - 'native-android/qa/test_rider_offline_candidate_gate.py'
       - 'native-android/qa/run-rider-fused-gps.py'
       - '.github/workflows/rider-offline-routing.yml'
+      - '.github/workflows/rider-android-authenticated-review.yml'
+      - 'native-android/shared/**'
+      - 'native-android/qa/test_play_testing_capture_guard.py'
 permissions:
   contents: read
   actions: read
