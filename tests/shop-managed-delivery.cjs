@@ -1294,6 +1294,8 @@ function fnSchema(source,schema,name){
     // Multi-profile owner regression: Native loadShop and all seven backend RPCs
     // must resolve the same newest active shop, including equal-created_at ties.
     await db.exec('reset role');
+    // Pin the older fixture profile before the tie timestamp; do not compare a fixed test date to wall-clock now().
+    await db.query("update public.shop_profiles set created_at=$2 where id=$1",[id(11),'2026-12-01T00:00:00Z']);
     const tiedShopCreatedAt='2026-12-02T00:00:00Z';
     await db.query(
       "insert into public.shop_profiles(id,user_id,shop_name,phone,public_category,status,delivery_enabled,created_at,updated_at) values($1,$3,'Shop One Profile A','0810000013','food','active',true,$4,$4),($2,$3,'Shop One Profile B','0810000014','food','active',true,$4,$4)",
