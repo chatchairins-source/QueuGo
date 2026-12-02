@@ -1,5 +1,7 @@
 name: QueueGo RC Tests
 
+# Default-branch PR/push routing for this stack is enabled by PR #1606.
+
 on:
   push:
     branches:
