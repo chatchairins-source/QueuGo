@@ -13,6 +13,9 @@ const grossSubtotalGpMigration = read('supabase/migrations/20261201063553_queueg
 const centralOfferCleanupMigration = read('supabase/migrations/20261201050000_shop_managed_assignment_clears_central_offers.sql');
 const riderCapacityMigration = read('supabase/migrations/20261201060530_shop_rider_capacity_read_rpc.sql');
 const currentShopSelectionMigration = read('supabase/migrations/20261201144154_shop_managed_delivery_current_shop_selection.sql');
+const exclusiveModeMigration = read('supabase/migrations/20261202042700_shop_managed_rider_exclusive_mode.sql');
+const offeredOrderRlsMigration = read('supabase/migrations/20261202065116_shop_managed_offer_rls_exclusive_guard.sql');
+const multiShopMembershipMigration = read('supabase/migrations/20261202122100_shop_managed_multi_shop_rider_memberships.sql');
 const backendDeliveryTest = read('tests/shop-managed-delivery.cjs');
 const foodDeliveryRuntimeTest = read('tests/food-delivery-flow-runtime.cjs');
 const merchant = read('native-android/merchant/src/main/java/com/queuego/merchant/MerchantShopDeliveryScreen.kt');
@@ -26,6 +29,7 @@ const riderProfile = read('native-android/rider/src/main/java/com/queuego/rider/
 const nativeWorkflow = read('.github/workflows/native-shop-managed-delivery.yml');
 const customerWorkflow = read('.github/workflows/native-customer-p0.yml');
 const riderReviewWorkflow = read('.github/workflows/rider-android-authenticated-review.yml');
+const backendEnvironment = read('native-android/shared/src/main/java/com/queuego/shared/QueueGoBackendEnvironment.kt');
 const shopManagedGpWorkflow = read('.github/workflows/shop-managed-gp-canonical-trigger.yml');
 
 const eventBlock = event => {
@@ -58,6 +62,9 @@ const watchedPaths = [
   'supabase/migrations/20261201104640_shop_managed_assignment_clears_stale_central_offer_notifications.sql',
   'supabase/migrations/20261201125907_shop_managed_legacy_api_retirement.sql',
   'supabase/migrations/20261201144154_shop_managed_delivery_current_shop_selection.sql',
+  'supabase/migrations/20261202042700_shop_managed_rider_exclusive_mode.sql',
+  'supabase/migrations/20261202065116_shop_managed_offer_rls_exclusive_guard.sql',
+  'supabase/migrations/20261202122100_shop_managed_multi_shop_rider_memberships.sql',
   'tests/shop-managed-delivery.cjs',
   'tests/fixtures/rider-dispatch-schema.cjs',
   'tests/food-delivery-flow-runtime.cjs',
@@ -68,10 +75,15 @@ const pushBlock = eventBlock('push');
 const pullRequestBlock = eventBlock('pull_request');
 const nativeDeliveryFollowupBranch = 'fix/native-thai-rider-invite-phone-validation-20261202';
 const nativeDeliveryIntegrationBranch = 'work/native-merchant-customer-checkout-integration-20261201';
+const merchantRiderExclusiveBranch = 'fix/merchant-rider-exclusive-rls-rebased-20261202';
 assert(pushBlock.includes(`      - ${nativeDeliveryFollowupBranch}`),
   'Native shop-managed CI must run on the scoped Thai Rider phone-validation follow-up branch');
+assert(pushBlock.includes(`      - ${merchantRiderExclusiveBranch}`),
+  'Native shop-managed CI must run on the rebased exclusive Rider RLS branch');
 assert(pullRequestBlock.includes(`      - ${nativeDeliveryIntegrationBranch}`),
   'Native shop-managed CI must run for pull requests targeting the current Native integration branch');
+assert(nativeWorkflow.includes('group: native-shop-managed-delivery-${{ github.event.pull_request.number || github.ref }}'),
+  'Native Merchant/Rider CI concurrency must be isolated per PR or branch so unrelated integrations do not cancel each other');
 for (const path of watchedPaths) {
   assert.equal(pathCount(pushBlock, path), 1, `Native CI push filter must include ${path} exactly once`);
   assert.equal(pathCount(pullRequestBlock, path), 1, `Native CI pull_request filter must include ${path} exactly once`);
@@ -105,12 +117,45 @@ assert(backendDeliveryTest.includes('currentShopSelectionMigration') &&
   backendDeliveryTest.includes('multi-profile') &&
   backendDeliveryTest.includes('newest non-archived pending profile'),
   'isolated PGlite regression covers an owner with multiple active shop profiles and all canonical shop RPCs');
+assert(exclusiveModeMigration.includes('shop_rider_memberships') &&
+  exclusiveModeMigration.includes('qg_private.rider_work_allows') &&
+  exclusiveModeMigration.includes('orders_rider_select'),
+  'exclusive merchant Rider mode migration must gate dispatch and order visibility through the canonical membership predicate');
+assert(offeredOrderRlsMigration.includes('create or replace function public.qg_has_live_rider_offer') &&
+  offeredOrderRlsMigration.includes('public.shop_rider_memberships') &&
+  offeredOrderRlsMigration.includes("m.status='accepted'"),
+  'the existing offered-order helper fails closed for accepted merchant Rider memberships');
+assert(backendDeliveryTest.includes('accepted merchant Rider cannot read a late central/public order through offered-order RLS') &&
+  backendDeliveryTest.includes('Rider can read a central offer again after merchant membership revocation'),
+  'PGlite verifies late-offer isolation and restores central offer visibility after revocation');
+assert(multiShopMembershipMigration.includes('drop index if exists public.shop_rider_memberships_one_accepted_per_rider') &&
+  multiShopMembershipMigration.includes('UNIQUE (shop_id, rider_id)') &&
+  multiShopMembershipMigration.includes('complete central Rider work before accepting merchant invitation') &&
+  multiShopMembershipMigration.includes('qg_private.rider_assigned_order_access') &&
+  !multiShopMembershipMigration.includes('Rider already has an accepted merchant shop membership'),
+  'existing Queue Riders may accept multiple shop memberships without losing central-work protection');
+const multiShopAssignedAccessStart = multiShopMembershipMigration.indexOf('create or replace function qg_private.rider_assigned_order_access');
+const multiShopAssignedAccessEnd = multiShopMembershipMigration.indexOf('$function$;', multiShopAssignedAccessStart);
+const multiShopAssignedAccessBody = multiShopAssignedAccessStart >= 0 && multiShopAssignedAccessEnd > multiShopAssignedAccessStart
+  ? multiShopMembershipMigration.slice(multiShopAssignedAccessStart, multiShopAssignedAccessEnd)
+  : '';
+assert(multiShopAssignedAccessBody.includes('m.shop_id=o.shop_id') &&
+  multiShopAssignedAccessBody.includes("m.status='accepted'") &&
+  !multiShopAssignedAccessBody.includes('other.shop_id is distinct from'),
+  'Rider assigned-order access is authorized by the matching shop epoch, not blocked by another accepted shop');
+assert(backendDeliveryTest.includes('20261202122100_shop_managed_multi_shop_rider_memberships.sql') &&
+  backendDeliveryTest.includes('an existing Rider can accept a second shop invitation') &&
+  backendDeliveryTest.includes('matching shop assignment remains visible while a second shop membership is accepted') &&
+  backendDeliveryTest.includes('a Rider with two accepted shops can read the matching second-shop assignment'),
+  'PGlite proves multiple accepted memberships and matching-shop order visibility across both shops');
 
 const gpCurrentShopPath = "supabase/migrations/20261201144154_shop_managed_delivery_current_shop_selection.sql";
 assert.equal(shopManagedGpWorkflow.split(`      - '${gpCurrentShopPath}'`).length - 1, 1,
   'canonical GP workflow must watch the current-shop migration exactly once');
 assert(shopManagedGpWorkflow.includes("      - 'fix/queuego-clear-stale-central-offer-notifications-20261201'"),
   'canonical GP workflow must run for the current stale-central-offer successor PR base');
+assert(shopManagedGpWorkflow.includes("      - 'fix/merchant-rider-action-epoch-guard-20261202'"),
+  'canonical GP workflow must run for the exclusive Rider feature integration base');
 const shopDeliveryDocs = read('docs/SHOP-MANAGED-DELIVERY.md');
 assert(shopDeliveryDocs.includes('## Canonical current-shop resolution — 2026-12-02') &&
   shopDeliveryDocs.includes('QueueGo-Testing as ledger version `20261201144154`') &&
@@ -127,6 +172,35 @@ assert(riderReviewWorkflow.includes('queuego-debug-test-aabs-not-for-play-upload
 assert(riderReviewWorkflow.includes("github.event.pull_request.head.ref == 'work-native-shop-managed-delivery-fixed-gp-stack-20261201'") &&
   riderReviewWorkflow.includes("github.event.pull_request.head.ref != 'work-native-shop-managed-delivery-fixed-gp-stack-20261201'"),
   'fixed-GP feature PRs skip Production authenticated capture');
+const isolatedReviewBranches = [
+  'work/native-customer-store-delivery-quote-20261201',
+  'work/native-merchant-customer-checkout-integration-20261201',
+  'work/play-testing-merchant-managed-20261202',
+  'fix/play-testing-firebase-project-pin-20261202',
+  'fix/merchant-rider-exclusive-rls-rebased-20261202',
+  'fix/native-shop-rider-invite-country-code-landline-20261202',
+  'fix/qa-auth-review-shop-delivery-capture-20261202',
+  'fix/qa-suppress-login-failure-screenshots-20261202'
+];
+for (const branch of isolatedReviewBranches) {
+  assert(riderReviewWorkflow.includes(`github.event.pull_request.head.ref == '${branch}'`),
+    `PR ${branch} must activate the Production-skip guard`);
+  assert(riderReviewWorkflow.includes(`github.event.pull_request.head.ref != '${branch}'`),
+    `PR ${branch} must be excluded from Production authenticated capture`);
+  assert(riderReviewWorkflow.includes(`github.ref_name != '${branch}'`),
+    `manual dispatch on ${branch} must not run Production authenticated capture`);
+}
+assert(riderReviewWorkflow.includes("vars.QG_ALLOW_PRODUCTION_AUTH_REVIEW == 'true'") &&
+  riderReviewWorkflow.includes('Require explicit opt-in for Production authenticated capture'),
+  'Production authenticated capture is disabled unless an explicit repository variable opt-in is enabled');
+assert(riderReviewWorkflow.includes('Reject Production authenticated capture on isolated Native/Play Testing refs'),
+  'Production capture must fail closed before Firebase or emulator setup on isolated refs');
+assert(riderReviewWorkflow.includes("github.event_name != 'push' ||") &&
+  riderReviewWorkflow.includes("contains(join(github.event.head_commit.modified, ','), 'native-android/')"),
+  'CI-only push changes must not launch a new Play pack without a fresh app-source Rider candidate');
+assert(backendEnvironment.includes('if (url.isEmpty() && key.isEmpty()) return production'),
+  'Debug builds without explicit isolated backend inputs fall back to Production; isolated refs must never invoke Production capture');
+
 assert(riderReviewWorkflow.includes('queuego-debug-test-aabs-not-for-play-upload-') && riderReviewWorkflow.includes('Do NOT upload these files to Google Play') && riderReviewWorkflow.includes('if-no-files-found: error'), 'AAB artifact must be labeled and fail closed when a bundle is missing');
 assert(riderReviewWorkflow.includes('Remove decoded Testing Firebase configuration') && riderReviewWorkflow.includes('if: always()'), 'temporary Testing Firebase configuration must be removed even after a failed job');
 
