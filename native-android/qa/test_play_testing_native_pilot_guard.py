@@ -80,24 +80,24 @@ class PlayTestingNativePilotGuardTests(unittest.TestCase):
             "fix/ci-play-testing-",
             "work-native-play-testing-",
         )
-        skip_header = AUTH_WORKFLOW.split("  skip-production-review:\\n", 1)[1].split(
-            "\\n    runs-on:", 1
+        skip_header = AUTH_WORKFLOW.split("  skip-production-review:\n", 1)[1].split(
+            "\n    runs-on:", 1
         )[0]
-        cancel_header = AUTH_WORKFLOW.split("  cancel-unsafe-capture:\\n", 1)[1].split(
-            "\\n    runs-on:", 1
+        cancel_header = AUTH_WORKFLOW.split("  cancel-unsafe-capture:\n", 1)[1].split(
+            "\n    runs-on:", 1
         )[0]
-        capture_header = AUTH_WORKFLOW.split("  capture:\\n", 1)[1].split(
-            "\\n    runs-on:", 1
+        capture_header = AUTH_WORKFLOW.split("  capture:\n", 1)[1].split(
+            "\n    runs-on:", 1
         )[0]
         runtime_guard = AUTH_WORKFLOW.split(
             "Reject Production authenticated capture on isolated Native/Play Testing/security refs", 1
-        )[1].split("\\n      - uses:", 1)[0]
-        native_pilot = WORKFLOW.split("  native-pilot:\\n", 1)[1].split(
-            "\\n  rpc-catalog-regression:", 1
+        )[1].split("\n      - uses:", 1)[0]
+        native_pilot = WORKFLOW.split("  native-pilot:\n", 1)[1].split(
+            "\n  rpc-catalog-regression:", 1
         )[0]
-        native_header = native_pilot.split("\\n    permissions:", 1)[0]
-        isolation_job = WORKFLOW.split("  play-testing-isolation-contract:\\n", 1)[1].split(
-            "\\n  native-pilot:", 1
+        native_header = native_pilot.split("\n    permissions:", 1)[0]
+        isolation_job = WORKFLOW.split("  play-testing-isolation-contract:\n", 1)[1].split(
+            "\n  native-pilot:", 1
         )[0]
         for prefix in prefixes:
             head = f"startsWith(github.event.pull_request.head.ref, '{prefix}')"
