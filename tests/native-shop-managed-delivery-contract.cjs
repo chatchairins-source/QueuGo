@@ -72,6 +72,9 @@ const pushBlock = eventBlock('push');
 const pullRequestBlock = eventBlock('pull_request');
 const nativeDeliveryIntegrationBranch = 'work/native-merchant-customer-checkout-integration-20261201';
 const nativeExclusiveRebaseBranch = 'fix/merchant-rider-exclusive-mode-native-rebased-20261202';
+const nativeDeliveryFollowupBranch = 'fix/native-thai-rider-invite-phone-validation-20261202';
+assert(pushBlock.includes(`      - ${nativeDeliveryFollowupBranch}`),
+  'Native shop-managed CI must retain the Thai Rider phone-validation follow-up trigger');
 assert(pushBlock.includes(`      - ${nativeExclusiveRebaseBranch}`),
   'Native shop-managed CI must run on the rebased exclusive Rider hardening branch');
 assert(pullRequestBlock.includes(`      - ${nativeDeliveryIntegrationBranch}`),
