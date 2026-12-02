@@ -168,9 +168,9 @@ internal fun normalizeShopRiderInvitePhone(phone: String): String {
     // has eight. Normalize both to the local leading-zero form before the RPC.
     val normalized = if (countryNationalDigits != null) {
         val isThaiMobile = countryNationalDigits.length == 9 &&
-            countryNationalDigits.firstOrNull() in "689"
+            countryNationalDigits.first() in "689"
         val isThaiLandline = countryNationalDigits.length == 8 &&
-            countryNationalDigits.firstOrNull() in "23457"
+            countryNationalDigits.first() in "23457"
         require(isThaiMobile || isThaiLandline) {
             "กรุณากรอกเบอร์โทรของบัญชี Queue Rider ให้ครบ"
         }
