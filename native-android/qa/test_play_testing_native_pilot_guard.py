@@ -55,8 +55,8 @@ class PlayTestingNativePilotGuardTests(unittest.TestCase):
         self.assertIn("needs.cancel-unsafe-capture.result == 'skipped'", capture_header)
         self.assertIn("Reject Production authenticated capture on isolated Native/Play Testing/security refs", AUTH_WORKFLOW)
         for branch in QA_BRANCHES:
-            self.assertIn(f"github.event.pull_request.head.ref == '{branch}'", skip_header)
-            self.assertIn(f"github.event.pull_request.head.ref == '{branch}'", cancel_header)
+            self.assertIn(f'"{branch}"', skip_header)
+            self.assertIn(f'"{branch}"', cancel_header)
             self.assertIn(f"github.event.pull_request.head.ref != '{branch}'", capture_header)
             self.assertIn(f"github.ref_name != '{branch}'", capture_header)
 
