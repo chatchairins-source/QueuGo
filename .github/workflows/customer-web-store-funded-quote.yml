@@ -1,0 +1,46 @@
+name: Customer Web Store-funded Checkout Quote
+
+on:
+  pull_request:
+    branches:
+      - work/native-merchant-customer-checkout-integration-20261201
+    paths:
+      - 'index.html'
+      - 'tests/checkout-quote.cjs'
+      - 'docs/SHOP-MANAGED-DELIVERY.md'
+      - '.github/workflows/customer-web-store-funded-quote.yml'
+  push:
+    branches:
+      - fix/customer-web-store-funded-quote-20261203
+    paths:
+      - 'index.html'
+      - 'tests/checkout-quote.cjs'
+      - 'docs/SHOP-MANAGED-DELIVERY.md'
+      - '.github/workflows/customer-web-store-funded-quote.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: customer-web-store-funded-quote
+  cancel-in-progress: true
+
+jobs:
+  checkout-quote:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Customer Web authoritative quote and idempotency regression
+        run: node tests/checkout-quote.cjs
+      - name: Existing Customer checkout reliability regression
+        run: node tests/critical-client.cjs
+      - name: Existing Customer checkout UI reliability regression
+        run: node tests/customer-checkout-ui-reliability.cjs
+      - name: Existing server checkout regression
+        run: node tests/checkout-server.cjs
