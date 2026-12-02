@@ -24,6 +24,22 @@ class MerchantShopDeliveryRequestFingerprintTest {
     }
 
     @Test
+    fun inviteButtonAcceptsThaiDigitCountryCodeUsingTheSameNormalizer() {
+        assertTrue(isValidShopRiderInvitePhoneInput("081-234-5678"))
+        assertTrue(isValidShopRiderInvitePhoneInput("๐๘๑-๒๓๔-๕๖๗๘"))
+        assertTrue(isValidShopRiderInvitePhoneInput("+66 81 234 5678"))
+        assertTrue(isValidShopRiderInvitePhoneInput("+๖๖ ๘๑ ๒๓๔ ๕๖๗๘"))
+    }
+
+    @Test
+    fun inviteButtonRejectsMalformedOrUnsupportedPhoneInput() {
+        assertFalse(isValidShopRiderInvitePhoneInput(""))
+        assertFalse(isValidShopRiderInvitePhoneInput("081-234"))
+        assertFalse(isValidShopRiderInvitePhoneInput("rider0812345678"))
+        assertFalse(isValidShopRiderInvitePhoneInput("+66 81 234 567890"))
+    }
+
+    @Test
     fun deliveryActionsRequireTheBackendCurrentShopToMatchTheSelectedShop() {
         assertTrue(merchantShopDeliveryScopeMatches("shop-1", "shop-1"))
         assertFalse(merchantShopDeliveryScopeMatches("shop-1", "shop-2"))
