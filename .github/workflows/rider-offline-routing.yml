@@ -8,6 +8,7 @@ on:
       - 'native-android/qa/fetch-rider-offline-candidate.py'
       - 'native-android/qa/rider_offline_candidate_gate.py'
       - 'native-android/qa/test_rider_offline_candidate_gate.py'
+      - 'native-android/qa/test_play_testing_native_pilot_guard.py'
       - 'native-android/rider-navigation-map/**'
       - 'native-android/rider-maplibre-osm/**'
       - 'native-android/shared/**'
