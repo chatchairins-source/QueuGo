@@ -56,10 +56,24 @@ def wait(pred, seconds=75):
         ns=nodes()
         if pred(ns): return ns
         time.sleep(1)
-    review_labels={"หน้าหลัก","คำสั่งซื้อ","สินค้า","โปรโมชั่น","บัญชี","＋ รับออเดอร์","โต๊ะ","คิดเงิน"}
+    review_labels={
+        "หน้าหลัก","คำสั่งซื้อ","สินค้า","โปรโมชั่น","บัญชี","＋ รับออเดอร์","โต๊ะ","คิดเงิน",
+        "เข้าสู่ระบบ","เบอร์โทรศัพท์ / อีเมล","รหัสผ่าน","กำลังโหลด","กำลังเตรียมข้อมูล",
+        "เกิดข้อผิดพลาด","ลองอีกครั้ง","ไม่มีข้อมูล","ข้อมูลร้าน","หน้าร้าน POS",
+        "ไรเดอร์ของร้าน","จัดส่งโดยร้านค้า","เชิญไรเดอร์ที่มีบัญชีอยู่แล้ว"
+    }
+    visible={label for n in ns if rect(n) for label in labels(n)}
+    schema_error_codes=sorted({
+        "PGRST202" if "PGRST202" in label else "FUNCTION_LOOKUP_ERROR"
+        for label in visible
+        if "PGRST202" in label or "Could not find the function" in label
+    })
     (OUT/"hierarchy-status.json").write_text(json.dumps({
         "node_count":len(ns),
-        "known_labels":sorted({label for n in ns for label in labels(n)} & review_labels)
+        "known_labels":sorted(visible & review_labels),
+        "login_visible":"เข้าสู่ระบบ" in visible,
+        "primary_tabs_visible":sorted(visible & {"หน้าหลัก","คำสั่งซื้อ","สินค้า","โปรโมชั่น","บัญชี"}),
+        "schema_error_codes":schema_error_codes
     },ensure_ascii=False)+"\n")
     return []
 
@@ -112,6 +126,36 @@ def home_ready(ns):
     required={"หน้าหลัก","คำสั่งซื้อ","สินค้า","โปรโมชั่น","บัญชี",
               "ออเดอร์ทั้งหมด","เสร็จแล้ว","กำลังเตรียม","ยกเลิก"}
     return required.issubset(texts) and not texts.intersection({"…","..."})
+
+def save_home_failure_diagnostics():
+    # Preserve a private screenshot plus an allowlisted status summary when
+    # authentication succeeds but the server-backed home never becomes ready.
+    # Never serialize raw UI text, credentials, account identifiers or API bodies.
+    observed=nodes()
+    visible={label for n in observed if rect(n) for label in labels(n)}
+    safe_labels={
+        "หน้าหลัก","คำสั่งซื้อ","สินค้า","โปรโมชั่น","บัญชี","เข้าสู่ระบบ",
+        "เบอร์โทรศัพท์ / อีเมล","รหัสผ่าน","กำลังโหลด","กำลังเตรียมข้อมูล",
+        "เกิดข้อผิดพลาด","ลองอีกครั้ง","ไม่มีข้อมูล","ข้อมูลร้าน",
+        "หน้าร้าน POS","ไรเดอร์ของร้าน","จัดส่งโดยร้านค้า",
+        "เชิญไรเดอร์ที่มีบัญชีอยู่แล้ว"
+    }
+    schema_codes=sorted({
+        "PGRST202" if "PGRST202" in label else "FUNCTION_LOOKUP_ERROR"
+        for label in visible
+        if "PGRST202" in label or "Could not find the function" in label
+    })
+    payload={
+        "node_count":len(observed),
+        "safe_visible_labels":sorted(visible & safe_labels),
+        "login_visible":"เข้าสู่ระบบ" in visible,
+        "primary_tabs_visible":sorted(visible & {"หน้าหลัก","คำสั่งซื้อ","สินค้า","โปรโมชั่น","บัญชี"}),
+        "schema_error_codes":schema_codes,
+        "screenshot":shot("failure-home-not-ready")
+    }
+    (OUT/"failure-home-readiness.json").write_text(
+        json.dumps(payload,ensure_ascii=False,indent=2)+"\\n"
+    )
 
 def swipe_vertical(direction):
     """Keep Merchant review gestures within the active phone/tablet viewport."""
@@ -221,7 +265,9 @@ def main():
     tap_label(nodes(),"เข้าสู่ระบบ")
     tabs=("หน้าหลัก","คำสั่งซื้อ","สินค้า","โปรโมชั่น","บัญชี")
     ns=wait(home_ready,90)
-    if not ns: raise SystemExit("Merchant home summary did not finish loading; no loading screenshot was saved")
+    if not ns:
+        save_home_failure_diagnostics()
+        raise SystemExit("Merchant home summary did not finish loading; sanitized failure evidence retained")
     screens=[{"screen":"home","account":"merchant-test","read_only":True,**shot("01-home")}]
     for i,label in enumerate(tabs[1:],2):
         name = ("orders" if label == "คำสั่งซื้อ" else "products" if label == "สินค้า"
