@@ -74,6 +74,7 @@ on:
       - '*.css'
       - 'index.html'
       - 'native-android/**'
+      - '.github/workflows/build-native-rider-pilot.yml'
       - 'tests/**'
       - 'package.json'
       - 'package-lock.json'
