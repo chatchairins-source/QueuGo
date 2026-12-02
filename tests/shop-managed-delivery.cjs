@@ -358,7 +358,7 @@ function fnSchema(source,schema,name){
        multiShopMembershipMigration.includes('alter policy order_items_rider_select') &&
        multiShopMembershipMigration.includes('alter policy deliveries_rider_select'),
        'forward migration removes only the one-shop limit while retaining central and per-shop RLS boundaries');
-    const multiShopMembershipForPglite=multiShopMembershipMigration.replace(/do \\$preflight\\$[\\s\\S]*?\\$preflight\\$;/i,'');
+    const multiShopMembershipForPglite=multiShopMembershipMigration.replace(/do \$preflight\$[\s\S]*?\$preflight\$;/i,'');
     await db.exec(multiShopMembershipForPglite);
     eq(await count("select count(*)::int n from pg_indexes where schemaname='public' and indexname='shop_rider_memberships_one_accepted_per_rider'"),0,
        'the single-accepted-shop index is removed by the forward-only multi-shop migration');
