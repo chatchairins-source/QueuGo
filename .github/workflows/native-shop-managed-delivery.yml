@@ -7,6 +7,7 @@ on:
       - work-native-shop-managed-delivery-fixed-gp-stack-20261201
       - work/native-customer-store-delivery-quote-20261201
       - work/native-merchant-customer-checkout-integration-20261201
+      - fix/native-thai-rider-invite-phone-validation-20261202
     paths:
       - 'native-android/customer/**'
       - 'tests/native-three-app-stability.cjs'
@@ -39,6 +40,7 @@ on:
       - '.github/workflows/native-customer-p0.yml'
   pull_request:
     branches:
+      - work/native-merchant-customer-checkout-integration-20261201
       - fix/shop-managed-clear-central-offers-20261201
       - work-native-shop-managed-delivery-stack-v6-20261201
       - fix/queuego-delivery-fixed-ten-percent-gp-20261201

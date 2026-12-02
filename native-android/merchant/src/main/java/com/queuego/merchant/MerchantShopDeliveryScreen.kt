@@ -170,6 +170,14 @@ internal fun normalizeShopRiderInvitePhone(phone: String): String {
     return normalized
 }
 
+/** Keep the Compose invite-button guard aligned with the canonical Unicode-aware normalizer. */
+internal fun isValidShopRiderInvitePhoneInput(phone: String): Boolean {
+    if (phone.isBlank() || phone.any { !it.isDigit() && it != '+' && it != '-' && it != ' ' }) {
+        return false
+    }
+    return runCatching { normalizeShopRiderInvitePhone(phone) }.isSuccess
+}
+
 internal class MerchantShopDeliveryScopeMismatchException :
     IllegalStateException("ขอบเขตจัดส่งของร้านไม่ตรงกับร้านที่เปิดอยู่ ระบบปิดการดำเนินการเพื่อป้องกันการข้ามร้าน")
 
@@ -681,7 +689,7 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                 )
                 Spacer(Modifier.height(8.dp))
                 Button(
-                    enabled = !busy && scopeReady && shop.deliveryEnabled && phone.filter(Char::isDigit).let { it.length in 9..10 || (it.length == 11 && it.startsWith("66")) },
+                    enabled = !busy && scopeReady && shop.deliveryEnabled && isValidShopRiderInvitePhoneInput(phone),
                     onClick = {
                         mutate("ส่งคำเชิญแล้ว") {
                             api.invite(auth, shop.id, phone)
