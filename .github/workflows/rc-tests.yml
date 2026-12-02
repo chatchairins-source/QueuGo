@@ -9,7 +9,12 @@ on:
       - 'work-web-**'
       # Dedicated isolated Play Testing branch: keep RC tests exact-source.
       - 'work/play-testing-merchant-managed-20261202'
+      - 'work/play-testing-**'
+      - 'fix/play-testing-**'
+      - 'fix/ci-play-testing-**'
+      - 'work-native-play-testing-**'
       - 'fix/play-testing-shared-backend-qa-triggers-20261203'
+
   pull_request:
     branches:
       - main
