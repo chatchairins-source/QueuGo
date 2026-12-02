@@ -26,4 +26,6 @@ for prefix in TESTING_PREFIXES:
 assert "Prepare native Firebase configs" in NATIVE_PILOT
 assert "QG_FIREBASE_GOOGLE_SERVICES_JSON_B64" in NATIVE_PILOT
 assert "Capture native launch, map and voice service lifecycle on Android" in NATIVE_PILOT
+
+assert "      - '.github/workflows/build-native-rider-pilot.yml'" in TRIGGERS
 print("QUEUEGO_PLAY_TESTING_NATIVE_PILOT_PREFIX_ISOLATION_PASS")
