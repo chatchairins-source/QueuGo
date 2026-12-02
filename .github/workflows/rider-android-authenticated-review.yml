@@ -167,43 +167,39 @@ jobs:
           test "$QG_MAP_SERVICE_BASE_URL" = "https://queuego-map-testing.onrender.com"
           case "$QG_DEBUG_BACKEND_PUBLISHABLE_KEY" in sb_publishable_*) ;; *) echo "::error::Missing QueueGo-Testing publishable key; refusing Production fallback"; exit 1 ;; esac
           echo "QUEUEGO_AUTHENTICATED_BACKEND_ISOLATION=PASS"
-      - name: Prepare native Firebase configs
+      - name: Prepare dedicated QueueGo-Testing Firebase configs
         env:
-          QG_FIREBASE_GOOGLE_SERVICES_JSON_B64: ${{ secrets.QG_FIREBASE_GOOGLE_SERVICES_JSON_B64 }}
+          QG_TEST_FIREBASE_B64: ${{ secrets.QG_PLAY_TESTING_FIREBASE_GOOGLE_SERVICES_JSON_B64 }}
         run: |
           set -euo pipefail
-          if [ -z "${QG_FIREBASE_GOOGLE_SERVICES_JSON_B64:-}" ]; then
-            echo "::warning::Firebase config secret is absent; native Rider APK will build without physical background-push certification"
-            exit 0
-          fi
           umask 077
-          tmp="$(mktemp)"
-          printf '%s' "$QG_FIREBASE_GOOGLE_SERVICES_JSON_B64" | base64 --decode > "$tmp"
-          QG_FIREBASE_CONFIG="$tmp" python3 - <<'PY'
-          import json, os, shutil
+          python3 - <<'PY'
+          import base64, json, os
           from pathlib import Path
-          p=Path(os.environ['QG_FIREBASE_CONFIG'])
-          data=json.loads(p.read_text())
-          packages={
-              c.get('client_info',{}).get('android_client_info',{}).get('package_name')
-              for c in (data.get('client') or [])
+          try:
+              raw = base64.b64decode(os.environ["QG_TEST_FIREBASE_B64"], validate=True)
+              config = json.loads(raw)
+          except Exception:
+              raise SystemExit("::error::Dedicated QueueGo-Testing Firebase configuration is required")
+          if config.get("project_info", {}).get("project_id") != "queuego-testing":
+              raise SystemExit("::error::Firebase project is not queuego-testing")
+          packages = {
+              "customer": "com.queuego.customer",
+              "merchant": "com.queuego.merchant",
+              "rider": "com.queuego.rider",
           }
-          targets={
-              'com.queuego.customer': Path('native-android/customer/google-services.json'),
-              'com.queuego.merchant': Path('native-android/merchant/google-services.json'),
-              'com.queuego.rider': Path('native-android/rider/google-services.json'),
-          }
-          if 'com.queuego.rider' not in packages:
-              raise SystemExit('::error::Firebase config has no com.queuego.rider Android client')
-          for package,target in targets.items():
-              if package in packages:
-                  shutil.copyfile(p,target)
-                  os.chmod(target,0o600)
-                  print(f'Native Firebase config: {package} valid')
-              else:
-                  print(f'::warning::Firebase config has no {package} Android client; that app will build without physical background-push certification')
+          for role, package in packages.items():
+              matches = [
+                  client for client in config.get("client", [])
+                  if client.get("client_info", {}).get("android_client_info", {}).get("package_name") == package
+              ]
+              if len(matches) != 1 or not matches[0].get("client_info", {}).get("mobilesdk_app_id"):
+                  raise SystemExit("::error::Missing exact Testing Firebase client: " + package)
+              target = Path("native-android") / role / "google-services.json"
+              target.write_bytes(raw)
+              target.chmod(0o600)
+          print("QUEUEGO_AUTH_REVIEW_TEST_FIREBASE_CONFIGURED")
           PY
-          rm -f "$tmp"
       - name: Verify Rider diagnostics visual gate regression
         run: |
           python3 native-android/qa/test_rider_diagnostics_visual_gate.py
