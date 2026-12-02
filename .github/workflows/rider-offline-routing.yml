@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - '.github/workflows/rider-android-authenticated-review.yml'
+      - '.github/workflows/native-backend-environment.yml'
       - 'native-android/qa/fetch-rider-offline-candidate.py'
       - 'native-android/qa/rider_offline_candidate_gate.py'
       - 'native-android/qa/test_rider_offline_candidate_gate.py'
@@ -32,6 +33,7 @@ on:
       - work/play-testing-merchant-managed-20261202
       - fix/play-testing-shared-backend-qa-triggers-20261203
     paths:
+      - '.github/workflows/native-backend-environment.yml'
       - 'native-android/shared/**'
       - 'native-android/rider/**'
       - 'native-android/merchant/**'
