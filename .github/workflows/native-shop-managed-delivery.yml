@@ -89,7 +89,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: native-shop-managed-delivery-canonical
+  group: native-shop-managed-delivery-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: false
 jobs:
   source-contract:
