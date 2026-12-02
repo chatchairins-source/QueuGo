@@ -27,7 +27,7 @@ class QueueGoBackendEnvironmentTest {
             val result = queueGoBackendConfiguration(true, url, key)
             assertEquals(QUEUEGO_DEBUG_FALLBACK_BACKEND, result.baseUrl)
             assertEquals(QUEUEGO_DEBUG_FALLBACK_PUBLISHABLE_KEY, result.publishableKey)
-            assertEquals("ws://10.0.2.2:54321", result.websocketOrigin)
+            assertEquals("ws://127.0.0.1:54321", result.websocketOrigin)
         }
     }
 
