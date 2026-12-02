@@ -13,6 +13,7 @@ on:
   push:
     branches:
       - fix/debug-backend-fail-closed-20261202
+      - fix/native-debug-backend-fail-closed-20261202
 
 permissions:
   contents: read
@@ -23,6 +24,8 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Record exact source HEAD
+        run: git rev-parse HEAD
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
         with:
           distribution: temurin
