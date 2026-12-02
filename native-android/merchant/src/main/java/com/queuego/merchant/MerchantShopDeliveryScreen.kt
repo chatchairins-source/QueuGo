@@ -164,17 +164,21 @@ internal fun normalizeShopRiderInvitePhone(phone: String): String {
         rawDigits.startsWith("66") -> rawDigits.drop(2)
         else -> null
     }
-    // Thailand mobile (+66 6x/8x/9x) has nine national digits; landline (+66 2/area code)
-    // has eight. Validate the prefix class, then normalize before the existing RPC.
-    val normalized = if (countryNationalDigits != null) {
-        val isThaiMobile = countryNationalDigits.length == 9 &&
-            countryNationalDigits.first() in "689"
-        val isThaiLandline = countryNationalDigits.length == 8 &&
-            countryNationalDigits.first() in "23457"
+    // International +66 input normally omits Thailand's trunk zero, but accept
+    // the common +66 0... form as well. Mobile has nine significant digits;
+    // landline has eight. Normalize both forms before the existing RPC.
+    val nationalDigits = countryNationalDigits?.let { digits ->
+        if (digits.startsWith("0") && digits.length in 9..10) digits.drop(1) else digits
+    }
+    val normalized = if (nationalDigits != null) {
+        val isThaiMobile = nationalDigits.length == 9 &&
+            nationalDigits.first() in "689"
+        val isThaiLandline = nationalDigits.length == 8 &&
+            nationalDigits.first() in "23457"
         require(isThaiMobile || isThaiLandline) {
             "กรุณากรอกเบอร์โทรของบัญชี Queue Rider ให้ครบ"
         }
-        "0$countryNationalDigits"
+        "0$nationalDigits"
     } else {
         rawDigits
     }
