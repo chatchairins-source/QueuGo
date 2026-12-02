@@ -8,6 +8,7 @@ on:
       - '.github/workflows/native-shop-managed-delivery.yml'
       - 'native-android/rider/**'
       - 'native-android/merchant/**'
+      - 'native-android/shared/**'
       - 'ops/maps/**'
       - '.github/workflows/rider-offline-routing.yml'
       - 'native-android/qa/capture-rider-authenticated-review.py'
@@ -140,6 +141,7 @@ jobs:
     env:
       QG_DEBUG_BACKEND_URL: https://ddauuodnxnclabevwmgu.supabase.co
       QG_DEBUG_BACKEND_PUBLISHABLE_KEY: ${{ secrets.QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY }}
+      QG_REQUIRE_ISOLATED_BACKEND: '1'
       QG_MAP_SERVICE_BASE_URL: https://queuego-map-testing.onrender.com
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -393,6 +395,7 @@ jobs:
     env:
       QG_DEBUG_BACKEND_URL: https://ddauuodnxnclabevwmgu.supabase.co
       QG_DEBUG_BACKEND_PUBLISHABLE_KEY: ${{ secrets.QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY }}
+      QG_REQUIRE_ISOLATED_BACKEND: '1'
       QG_MAP_SERVICE_BASE_URL: https://queuego-map-testing.onrender.com
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
