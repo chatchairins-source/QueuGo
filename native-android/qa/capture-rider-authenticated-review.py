@@ -392,12 +392,15 @@ def main():
     # The existing Queue Rider Profile must expose shop-managed invitations.
     # Fail the authenticated review if the Testing API schema cache hides its RPC.
     shop_delivery_profile = wait(
-        lambda xs: any(has_label(n, "ไรเดอร์ประจำร้าน") for n in xs),
+        lambda xs: any(node_exact(n, "ไรเดอร์ประจำร้าน") and rect(n) for n in xs),
         45
     )
     assert shop_delivery_profile, "Rider shop-managed delivery section did not render"
     visible_profile_labels = {
-        label for n in shop_delivery_profile if rect(n) for label in labels(n)
+        label
+        for n in shop_delivery_profile if rect(n)
+        for label in (n.get("text", "").strip(), n.get("content-desc", "").strip())
+        if label
     }
     schema_errors = [
         label for label in visible_profile_labels
