@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - 'fix/**'
+      - 'work/web-customer-store-delivery-quote-20261202'
   pull_request:
     branches:
       - 'feature/shop-managed-delivery-backend-20261130'
@@ -13,7 +14,11 @@ on:
       - 'fix/queuego-delivery-checkout-integrated-20261201'
       - 'fix/queuego-retire-legacy-shop-delivery-api-on-checkout-20261201'
       - 'fix/queuego-clear-stale-central-offer-notifications-20261201'
+      - 'work/native-merchant-customer-checkout-integration-20261201'
     paths:
+      - 'index.html'
+      - 'tests/checkout-quote.cjs'
+      - 'tests/customer-checkout-ui-reliability.cjs'
       - 'tests/shop-managed-delivery.cjs'
       - 'tests/shop-managed-legacy-retirement.cjs'
       - 'tests/food-delivery-flow-runtime.cjs'
@@ -52,3 +57,7 @@ jobs:
         run: node tests/shop-managed-legacy-retirement.cjs
       - name: Test food delivery checkout with canonical GP trigger
         run: node tests/food-delivery-flow-runtime.cjs
+      - name: Test Customer Web authoritative store-funded quote and replay
+        run: node tests/checkout-quote.cjs
+      - name: Test Customer checkout UI reliability
+        run: node tests/customer-checkout-ui-reliability.cjs
