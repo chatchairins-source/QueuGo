@@ -7,6 +7,7 @@ on:
     paths:
       - 'index.html'
       - 'tests/checkout-quote.cjs'
+      - 'tests/critical-client.cjs'
       - 'docs/SHOP-MANAGED-DELIVERY.md'
       - '.github/workflows/customer-web-store-funded-quote.yml'
 permissions:
