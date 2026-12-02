@@ -143,8 +143,9 @@ assert(multiShopAssignedAccessBody.includes('m.shop_id=o.shop_id') &&
   'Rider assigned-order access is authorized by the matching shop epoch, not blocked by another accepted shop');
 assert(backendDeliveryTest.includes('20261202122100_shop_managed_multi_shop_rider_memberships.sql') &&
   backendDeliveryTest.includes('an existing Rider can accept a second shop invitation') &&
-  backendDeliveryTest.includes('matching shop assignment remains visible while a second shop membership is accepted'),
-  'PGlite proves multiple accepted memberships and matching-shop order visibility');
+  backendDeliveryTest.includes('matching shop assignment remains visible while a second shop membership is accepted') &&
+  backendDeliveryTest.includes('a Rider with two accepted shops can read the matching second-shop assignment'),
+  'PGlite proves multiple accepted memberships and matching-shop order visibility across both shops');
 
 const gpCurrentShopPath = "supabase/migrations/20261201144154_shop_managed_delivery_current_shop_selection.sql";
 assert.equal(shopManagedGpWorkflow.split(`      - '${gpCurrentShopPath}'`).length - 1, 1,
