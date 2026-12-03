@@ -105,6 +105,16 @@ def stage(history, source, output, repo_root, expected_count, digest_manifest):
             different.append(ver)
     absent = sorted(set(records) - set(actual))
     uninstalled = sorted(set(actual) - set(records))
+    # Cross-version exact-byte matches are provenance hints, never parity.
+    # Keep every candidate in ambiguous groups; do not guess a version mapping.
+    production_by_digest = {}
+    for ver in absent:
+        production_by_digest.setdefault(history_digests[ver], []).append(ver)
+    cross_version_candidates = [
+        {"source_version": ver, "sha256": actual[ver][1],
+         "production_versions": production_by_digest[actual[ver][1]]}
+        for ver in uninstalled if actual[ver][1] in production_by_digest
+    ]
     # Deliberately stage *only* Production-history SQL absent from the source.
     # A mismatch is never overwritten or assumed equivalent.
     previous_umask = os.umask(0o077)
@@ -123,6 +133,8 @@ def stage(history, source, output, repo_root, expected_count, digest_manifest):
             "production_only_staged": len(absent),
             "source_only_unapplied_or_different": uninstalled,
             "same_version_name_or_digest_conflicts": different,
+            "cross_version_exact_digest_candidates_review_only": cross_version_candidates,
+            "cross_version_source_candidate_count": len(cross_version_candidates),
             "production_only_files": [
                 {"file": ver + "_" + records[ver][0] + ".sql",
                  "sha256": sha(records[ver][1])} for ver in absent
@@ -199,6 +211,27 @@ def self_test():
         assert existing.read_bytes() == b"select 1;\n"
         assert not (private / "20260101000000_existing.sql").exists()
         assert result["ready_for_deployment"] is False
+        assert result["cross_version_exact_digest_candidates_review_only"] == []
+        # Two Production versions with identical bytes must both be retained
+        # as candidates, without changing strict missing/extra classification.
+        alias_data = {"migrations": data["migrations"] + [
+            {"version": "20260101000003", "name": "alias_a", "statements": ["select 3;\n"]},
+            {"version": "20260101000004", "name": "alias_b", "statements": ["select 3;\n"]},
+        ]}
+        alias_digests = {"migrations": digests["migrations"] + [
+            {"version": ver, "sha256": sha(b"select 3;\n")}
+            for ver in ["20260101000003", "20260101000004"]
+        ]}
+        aliases = stage(alias_data, source, base / "aliases", repo, 4, alias_digests)
+        assert aliases["cross_version_exact_digest_candidates_review_only"] == [{
+            "source_version": "20260101000002", "sha256": sha(b"select 3;\n"),
+            "production_versions": ["20260101000003", "20260101000004"],
+        }]
+        assert aliases["cross_version_source_candidate_count"] == 1
+        assert aliases["source_only_unapplied_or_different"] == ["20260101000002"]
+        assert aliases["production_only_staged"] == 3
+        assert aliases["matching_exact_bytes"] == 1
+        assert aliases["ready_for_deployment"] is False
         manifest = (private / "REVIEW_ONLY_MANIFEST.json").read_text()
         assert "select 2" not in manifest, "manifest must not embed SQL"
         if os.name == "posix":
@@ -295,7 +328,8 @@ def main():
     print(json.dumps({
         k: v for k, v in report.items()
         if k in ("production_versions", "source_versions", "matching_exact_bytes",
-                 "production_only_staged", "ready_for_deployment")
+                 "production_only_staged", "cross_version_source_candidate_count",
+                 "ready_for_deployment")
     }))
     if report["source_only_unapplied_or_different"] or report["same_version_name_or_digest_conflicts"]:
         raise SystemExit("REVIEW REQUIRED: history/source migration parity is not established")
