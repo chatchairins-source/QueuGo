@@ -7,6 +7,7 @@ on:
     branches:
       - work-native-reconcile-main-20261114
       - work/play-testing-merchant-managed-20261202
+      - fix/play-testing-merchant-multishop-source-sync-20261203
     paths:
       - '.github/workflows/internal-app-sharing-aabs.yml'
       - '.github/workflows/rider-offline-routing.yml'
@@ -24,7 +25,7 @@ concurrency:
 
 jobs:
   build-internal-sharing-aab:
-    if: github.ref == 'refs/heads/work-native-reconcile-main-20261114' || github.ref == 'refs/heads/work/play-testing-merchant-managed-20261202'
+    if: github.ref == 'refs/heads/work-native-reconcile-main-20261114' || github.ref == 'refs/heads/work/play-testing-merchant-managed-20261202' || github.ref == 'refs/heads/fix/play-testing-merchant-multishop-source-sync-20261203'
     strategy:
       fail-fast: false
       matrix:
