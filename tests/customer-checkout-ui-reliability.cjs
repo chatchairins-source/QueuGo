@@ -9,8 +9,8 @@ ok(customer.includes("customer checkout post-commit navigation failed"),'post-co
 ok(customer.includes("customer checkout recovery local cleanup failed"),'recovered server-confirmed order cleanup must be non-fatal');
 ok(customer.includes("customer checkout recovery navigation failed"),'recovered order navigation must be non-fatal');
 ok(customer.includes("if(await reconcilePendingCheckout())return;"),'ambiguous checkout must reconcile before showing failure');
-ok(customer.includes("if(!confirmed){checkoutBusy=false;"),'checkout failure cleanup must run only before a confirmed server result');
-ok(!customer.includes("toast('สั่งซื้อสำเร็จ · '+customerOrderNumber({order_number:result.order_number,id:result.id}));go('order/'+result.id);\n  }catch(e){"),'success UI work must not remain inside the mutation failure catch scope');
+ok(/if\s*\(!confirmed\)\s*\{\s*checkoutBusy=false;/.test(customer),'checkout failure cleanup must run only before a confirmed server result');
+ok(customer.includes("toast('สั่งซื้อสำเร็จ · '+customerOrderNumber({order_number:result.order_number,id:result.id}));go('order/'+result.id);\n  }catch(e){")===false,'success UI work must not remain inside the mutation failure catch scope');
 ok(customer.includes('CUSTOMER COMPACT DENSITY'),'Customer production layout must keep compact-density mode');
 ok(customer.includes("const u=S.get(),home=((location.hash.slice(1)||'home').split('/')[0]==='home');"),'Customer layout must scope the restored density to the actual #home route only');
 ok(customer.includes("((location.hash.slice(1)||'home').split('/')[0]==='home')?'qg-home-original-nav':''"),'Customer original nav density must not leak into food/cafe/grocery/shop routes');
@@ -25,7 +25,7 @@ ok(customerCss.includes('.qg-customer-chat-page{position:fixed;z-index:20000;ins
 ok(customerCss.includes('.qg-customer-chat-compose{position:relative;z-index:2;flex:0 0 auto;width:100%'),'Customer chat composer must stay in the full-screen chat flow instead of floating above bottom navigation');
 ok(customerCss.includes('grid-template-columns:42px minmax(0,1fr) 46px;align-items:center'),'Customer chat photo/input/send controls must share one centered row');
 ok(customerCss.includes('.qg-customer-chat-photo,.qg-customer-chat-send{height:42px;align-self:center'),'Customer chat action buttons must stay compact and vertically aligned');
-ok(customerCss.includes('.qg-customer-chat-input{min-width:0;height:42px;align-self:center'),'Customer chat text input must align with the send button');
+ok(customerCss.includes('.qg-customer-chat-input{min-width:0;height:42px;align-self:center'),'Customer chat input must align with the send button');
 ok(customerCss.includes('font-size:16px;outline:0}.qg-customer-chat-input:focus'),'Customer chat input must be at least 16px to prevent iOS Safari focus zoom');
 ok(customerCss.includes('padding:6px 10px calc(7px + env(safe-area-inset-bottom,0px))!important'),'Customer chat composer must keep only device safe-area padding at the bottom');
 ok(!customer.includes('customer-features.js?v=20261007-bg1'),'Customer must not keep the stale bg1 order feature bundle URL');
