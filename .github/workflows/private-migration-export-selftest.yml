@@ -1,10 +1,11 @@
 name: QueueGo Private Migration Export Self-test
 on:
   pull_request:
-    branches: [work-native-reconcile-main-20261114]
+    branches: [work-native-reconcile-main-20261114, main]
     paths:
       - scripts/export_private_migration_history.py
       - scripts/stage_missing_production_migrations.py
+      - scripts/verify_migration_sql_digests.py
       - .github/workflows/private-migration-export-selftest.yml
   workflow_dispatch:
 permissions:
