@@ -180,7 +180,8 @@ const isolatedReviewBranches = [
   'fix/merchant-rider-exclusive-rls-rebased-20261202',
   'fix/native-shop-rider-invite-country-code-landline-20261202',
   'fix/qa-auth-review-shop-delivery-capture-20261202',
-  'fix/qa-suppress-login-failure-screenshots-20261202'
+  'fix/qa-suppress-login-failure-screenshots-20261202',
+  'fix/play-testing-merchant-multishop-source-sync-20261203'
 ];
 for (const branch of isolatedReviewBranches) {
   assert(riderReviewWorkflow.includes(`github.event.pull_request.head.ref == '${branch}'`),
