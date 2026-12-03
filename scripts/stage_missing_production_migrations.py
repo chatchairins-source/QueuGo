@@ -67,9 +67,12 @@ def load_private_history(path, repo_root):
 
 
 def stage(history, source, output, repo_root, expected_count, digest_manifest):
-    source, output, repo_root = source.resolve(), output.resolve(), repo_root.resolve()
-    if not source.is_dir() or source.is_symlink():
+    # Check the requested paths before resolve() removes symlink identity.
+    if source.is_symlink() or not source.is_dir():
         raise ValueError("source migration directory missing or unsafe")
+    if output.is_symlink():
+        raise ValueError("private staging path must not be a symlink")
+    source, output, repo_root = source.resolve(), output.resolve(), repo_root.resolve()
     if output.is_relative_to(repo_root):
         raise ValueError("PRIVATE SQL staging must be OUTSIDE the repository")
     if output.exists():
@@ -163,6 +166,29 @@ def self_test():
             else:
                 raise AssertionError("same-count history with different SQL or versions was accepted")
             assert not rejected.exists()
+        # Reject linked input directories and dangling staging links before
+        # creating any output, even when the resolved paths are outside Git.
+        source_link = base / "linked_source"
+        source_link.symlink_to(source, target_is_directory=True)
+        rejected_output = base / "linked_source_staging"
+        try:
+            stage(data, source_link, rejected_output, repo, 2, digests)
+        except ValueError as error:
+            assert "source migration directory missing or unsafe" in str(error)
+        else:
+            raise AssertionError("linked source directory was accepted")
+        assert not rejected_output.exists()
+        dangling_target = base / "unexpected_staging"
+        output_link = base / "linked_output"
+        output_link.symlink_to(dangling_target, target_is_directory=True)
+        try:
+            stage(data, source, output_link, repo, 2, digests)
+        except ValueError as error:
+            assert "staging path must not be a symlink" in str(error)
+        else:
+            raise AssertionError("linked staging path was accepted")
+        assert not dangling_target.exists() and output_link.is_symlink()
+
         private = base / "staging"
         result = stage(data, source, private, repo, 2, digests)
         assert result["production_versions"] == 2
