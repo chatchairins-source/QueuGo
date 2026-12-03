@@ -13,6 +13,7 @@ on:
       - 'native-android/merchant/**'
       - 'supabase/migrations/20261201144154_shop_managed_delivery_current_shop_selection.sql'
       - 'tests/shop-managed-delivery.cjs'
+      - 'tests/native-shop-managed-delivery-contract.cjs'
       - 'native-android/qa/run-rider-offline-routing.py'
       - 'native-android/qa/gradle_maven_recovery.py'
       - 'native-android/qa/test_gradle_maven_recovery.py'
