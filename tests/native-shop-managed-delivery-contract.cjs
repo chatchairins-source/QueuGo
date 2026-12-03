@@ -191,7 +191,7 @@ for (const branch of isolatedReviewBranches) {
     `manual dispatch on ${branch} must not run Production authenticated capture`);
 }
 assert(riderReviewWorkflow.includes("vars.QG_ALLOW_PRODUCTION_AUTH_REVIEW == 'true'") &&
-  riderReviewWorkflow.includes('Require explicit opt-in for Production authenticated capture'),
+  riderReviewWorkflow.includes("if: always() && vars.QG_ALLOW_PRODUCTION_AUTH_REVIEW == 'true'"),
   'Production authenticated capture is disabled unless an explicit repository variable opt-in is enabled');
 assert(riderReviewWorkflow.includes('Reject Production authenticated capture on isolated Native/Play Testing refs'),
   'Production capture must fail closed before Firebase or emulator setup on isolated refs');
