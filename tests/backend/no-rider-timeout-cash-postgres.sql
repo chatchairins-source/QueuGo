@@ -202,6 +202,30 @@ BEGIN
  THEN RAISE EXCEPTION 'cash timeout must preserve an order already accepted by the merchant'; END IF;
 END $merchant_accepted$;
 SELECT 'NO_RIDER_TIMEOUT_MERCHANT_ACCEPTED_PRESERVED' AS evidence;
+-- Independent defense-in-depth regression on this DISPOSABLE fixture only:
+-- the cash order guard itself must reject a timeout of an accepted order,
+-- not merely rely on the terminalizer's selection filter.
+BEGIN;
+ALTER TABLE public.orders DISABLE TRIGGER qg_v22_order_transition_guard;
+ALTER TABLE public.orders DISABLE TRIGGER cash_cancel;
+SELECT set_config('queuego.timeout_cancel','v1',true);
+DO $accepted_cash_guard$
+DECLARE oid uuid:='00000000-0000-4000-8000-000000001305';
+BEGIN
+ BEGIN
+  UPDATE public.orders SET status='cancelled',cancelled_at=now(),updated_at=now()
+   WHERE id=oid;
+  RAISE EXCEPTION 'cash guard accepted merchant-accepted timeout';
+ EXCEPTION WHEN OTHERS THEN
+  IF SQLERRM <> 'order status change forbidden' THEN RAISE; END IF;
+ END;
+ IF (SELECT status FROM public.orders WHERE id=oid)<>'searching_rider'
+ OR (SELECT status FROM public.payments WHERE order_id=oid)<>'pending'
+ OR (SELECT status FROM public.deliveries WHERE order_id=oid)<>'pending'
+ THEN RAISE EXCEPTION 'rejected timeout changed accepted order or dependents'; END IF;
+END $accepted_cash_guard$;
+ROLLBACK;
+SELECT 'NO_RIDER_TIMEOUT_MERCHANT_ACCEPTED_CASH_GUARD_PASS' AS evidence;
 -- A status change attempted without trusted RPC context must be blocked by
 -- the exact live qg_v22 trigger, including when the user is not a Rider.
 -- First prove the null-role gap in the exact captured Production v22
