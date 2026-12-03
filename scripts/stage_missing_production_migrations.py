@@ -16,6 +16,8 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
+import sys
 import tempfile
 
 from verify_migration_sql_digests import parse_manifest
@@ -241,6 +243,29 @@ def self_test():
         if os.name == "posix":
             synthetic_export.chmod(0o600)
         assert load_private_history(synthetic_export, repo) == data
+        # Exercise the actual CLI: missing Production versions alone must
+        # report review required, even after their SQL has been staged.
+        cli_source = base / "cli_source"
+        cli_source.mkdir()
+        (cli_source / existing.name).write_bytes(existing.read_bytes())
+        cli_manifest = base / "cli_digests.json"
+        cli_manifest.write_text(json.dumps(digests), encoding="utf-8")
+        cli_args = [sys.executable, str(Path(__file__).resolve()),
+                    "--history", str(synthetic_export),
+                    "--digest-manifest", str(cli_manifest),
+                    "--source", str(cli_source), "--expected-count", "2"]
+        cli_output = base / "cli_missing"
+        missing_run = subprocess.run(cli_args + ["--output", str(cli_output)],
+                                     capture_output=True, text=True)
+        assert missing_run.returncode == 1, "Production-only version must require review"
+        assert "REVIEW REQUIRED" in missing_run.stderr
+        assert json.loads(missing_run.stdout)["production_only_staged"] == 1
+        assert (cli_output / "20260101000001_missing.sql").read_bytes() == b"select 2;\n"
+        (cli_source / "20260101000001_missing.sql").write_bytes(b"select 2;\n")
+        complete_run = subprocess.run(cli_args + ["--output", str(base / "cli_complete")],
+                                      capture_output=True, text=True)
+        assert complete_run.returncode == 0, "exact parity should not require reconciliation"
+        assert json.loads(complete_run.stdout)["ready_for_deployment"] is False
         in_repo_export = repo / "accidental_production_export.json"
         in_repo_export.write_text(json.dumps(data), encoding="utf-8")
         if os.name == "posix":
@@ -331,7 +356,8 @@ def main():
                  "production_only_staged", "cross_version_source_candidate_count",
                  "ready_for_deployment")
     }))
-    if report["source_only_unapplied_or_different"] or report["same_version_name_or_digest_conflicts"]:
+    if (report["production_only_staged"] or report["source_only_unapplied_or_different"]
+            or report["same_version_name_or_digest_conflicts"]):
         raise SystemExit("REVIEW REQUIRED: history/source migration parity is not established")
 
 
