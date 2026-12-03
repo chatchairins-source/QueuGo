@@ -199,8 +199,13 @@ assert(riderReviewWorkflow.includes('Reject Production authenticated capture on 
 assert(riderReviewWorkflow.includes("github.event_name != 'push' ||") &&
   riderReviewWorkflow.includes("contains(join(github.event.head_commit.modified, ','), 'native-android/')"),
   'CI-only push changes must not launch a new Play pack without a fresh app-source Rider candidate');
-assert(backendEnvironment.includes('if (url.isEmpty() && key.isEmpty()) return production'),
-  'Debug builds without explicit isolated backend inputs fall back to Production; isolated refs must never invoke Production capture');
+assert(backendEnvironment.includes('if (url.isEmpty() && key.isEmpty())') &&
+  backendEnvironment.includes('QUEUEGO_DEBUG_FALLBACK_BACKEND') &&
+  backendEnvironment.includes('return QueueGoBackendConfiguration(QUEUEGO_DEBUG_FALLBACK_BACKEND, QUEUEGO_DEBUG_FALLBACK_PUBLISHABLE_KEY)') &&
+  backendEnvironment.includes('if (!debug) return production'),
+  'Release builds retain Production while unconfigured Debug builds fail closed to device loopback; isolated refs must never invoke Production capture');
+assert(read('native-android/shared/src/test/java/com/queuego/shared/QueueGoBackendEnvironmentTest.kt').includes('debugWithoutOverridesUsesFailClosedDeviceLoopback'),
+  'Kotlin unit tests verify unconfigured Debug builds use loopback rather than Production');
 
 assert(riderReviewWorkflow.includes('queuego-debug-test-aabs-not-for-play-upload-') && riderReviewWorkflow.includes('Do NOT upload these files to Google Play') && riderReviewWorkflow.includes('if-no-files-found: error'), 'AAB artifact must be labeled and fail closed when a bundle is missing');
 assert(riderReviewWorkflow.includes('Remove decoded Testing Firebase configuration') && riderReviewWorkflow.includes('if: always()'), 'temporary Testing Firebase configuration must be removed even after a failed job');
