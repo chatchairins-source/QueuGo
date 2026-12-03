@@ -29,6 +29,7 @@ on:
       - work/native-customer-store-delivery-quote-20261201
       - work/native-merchant-customer-checkout-integration-20261201
       - work/play-testing-merchant-managed-20261202
+      - fix/play-testing-merchant-multishop-source-sync-20261203
     paths:
       - 'native-android/rider/**'
       - 'native-android/merchant/**'
