@@ -15,7 +15,7 @@ CREATE OR REPLACE FUNCTION public.market_rider_claim_group(p_order_id uuid)
  SECURITY DEFINER
  SET search_path TO 'public', 'pg_temp'
 AS $function$
-declare v_rider uuid;v_user uuid;v_group uuid;v_weight numeric;v_timeout_minutes integer:=30;
+declare v_rider uuid;v_user uuid;v_group uuid;v_weight numeric;v_timeout_minutes integer:=30;v_checked_at timestamptz;
 begin
  select r.id,r.user_id into v_rider,v_user from public.rider_profiles r join public.users u on u.id=r.user_id
  where u.auth_user_id=auth.uid() and u.role='rider' and u.status='active'
@@ -34,6 +34,7 @@ begin
                 then (s.value->>'orderTimeout')::integer end
       from public.system_settings s where s.key='app'),30)
    into v_timeout_minutes;
+ v_checked_at := pg_catalog.clock_timestamp();
  if exists (
    select 1 from public.orders o
    where o.market_order_id=v_group and o.status<>'cancelled'
@@ -41,10 +42,10 @@ begin
        o.status<>'searching_rider' or o.rider_id is not null
        or o.rider_assigned_at is not null
        or o.created_at is null or o.rider_search_started_at is null
-       or o.rider_search_started_at > now()
+       or o.rider_search_started_at > v_checked_at
        or o.rider_search_started_at < o.created_at
        or (o.merchant_accepted_at is not null and o.rider_search_started_at < o.merchant_accepted_at)
-       or now() >= o.rider_search_started_at + make_interval(mins=>v_timeout_minutes)
+       or v_checked_at >= o.rider_search_started_at + make_interval(mins=>v_timeout_minutes)
      )
  ) then
    raise exception 'market rider search deadline elapsed or clock invalid';
@@ -73,6 +74,7 @@ declare
   v_user uuid;
   v_order public.orders%rowtype;
   v_timeout_minutes integer := 30;
+  v_checked_at timestamptz;
 begin
   select r.id,r.user_id into v_rider,v_user
   from public.rider_profiles r
@@ -107,21 +109,23 @@ begin
     raise exception 'order no longer available';
   end if;
 
+  select coalesce(
+    (select case when (s.value->>'orderTimeout') ~ '^[0-9]{1,4}$'
+                 and (s.value->>'orderTimeout')::integer between 1 and 1440
+                 then (s.value->>'orderTimeout')::integer end
+       from public.system_settings s where s.key='app'),30)
+    into v_timeout_minutes;
+  v_checked_at := pg_catalog.clock_timestamp();
+
   if v_order.created_at is null
      or v_order.rider_search_started_at is null
-     or v_order.rider_search_started_at > now()
+     or v_order.rider_search_started_at > v_checked_at
      or v_order.rider_search_started_at < v_order.created_at
      or (v_order.merchant_accepted_at is not null
          and v_order.rider_search_started_at < v_order.merchant_accepted_at) then
     raise exception 'rider search clock invalid';
   end if;
-  select coalesce(
-    (select case when (s.value->>'orderTimeout') ~ '^[0-9]{1,4}$'
-                  and (s.value->>'orderTimeout')::integer between 1 and 1440
-                 then (s.value->>'orderTimeout')::integer end
-       from public.system_settings s where s.key='app'),30)
-    into v_timeout_minutes;
-  if now() >= v_order.rider_search_started_at + make_interval(mins=>v_timeout_minutes) then
+  if v_checked_at >= v_order.rider_search_started_at + make_interval(mins=>v_timeout_minutes) then
     raise exception 'rider search deadline elapsed';
   end if;
 

@@ -1,3 +1,9 @@
+## 2026-12-03 Use wall time when deciding Rider claims (#1268)
+
+- Disposable PostgreSQL-compatible evidence reproduced a late claim inside a transaction started before expiry. The review candidate samples wall time after acquiring the relevant order locks and reading the configured timeout for both single and Market group claims. Added an isolated regression for a single claim across the deadline.
+- This change addresses claim-time measurement. The Pilot still requires an immutable per-search deadline shared with dispatch and cash timeout, a real PostgreSQL concurrency check, and authenticated Merchant visibility coverage in QueueGo-Testing. No Production changes.
+
+## 2026-11-22 Recover the observed offline-routing Maven build failure
 ## 2026-12-02 Preserve merchant-accepted orders during Rider timeout (#1268)
 
 - Review-only terminalizer and its cash-order guard now exclude recorded merchant acceptance even if Rider search later restarts. A disposable PostgreSQL regression checks that the order, payment, delivery and live offer remain unchanged, without any timeout notification or audit.
