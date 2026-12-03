@@ -46,11 +46,15 @@ const ledger=async()=>(await db.query("select qg_rider_cash_ledger(order_date,or
 const actor=n=>db.query("select set_config('test.uid',$1,false)",[id(n)]);
 const rejects=async(promise,pattern)=>{await assert.rejects(promise,pattern);checks++};
 const state=async()=>(await db.query('select status from orders where id=$1',[id(80)])).rows[0].status;
+// Ordinary central delivery must not notify the merchant before Rider claim.
+const merchantNotifications=async()=>(await db.query('select count(*)::int n from notifications where reference_id=$1 and user_id=$2',[id(80),id(51)])).rows[0].n;
 await actor(160);
 const placed=(await db.query('select queuego_place_cash_order($1,$2,$3::jsonb,15.002,103,$4,100,30,$5) r',[id(80),id(50),JSON.stringify([{product_id:id(90),qty:1}]),'Isolated customer address','No spicy'])).rows[0].r;
 eq(placed.id,id(80));eq(await state(),'searching_rider');
+eq(await merchantNotifications(),0);
 const replay=(await db.query('select queuego_place_cash_order($1,$2,$3::jsonb,15.002,103,$4,100,30,$5) r',[id(80),id(50),JSON.stringify([{product_id:id(90),qty:1}]),'Isolated customer address','No spicy'])).rows[0].r;
 eq(replay.replayed,true);
+eq(await merchantNotifications(),0);
 for(const table of ['orders','payments','deliveries'])eq((await db.query('select count(*)::int n from '+table+(table==='orders'?' where id=$1':' where order_id=$1'),[id(80)])).rows[0].n,1);
 await rejects(db.query("select qg_merchant_action_once($1,'order',$2::jsonb)",[id(195),JSON.stringify({p_order_id:id(80),p_action:'ready'})]),/active shop/);
 await actor(151);
@@ -58,12 +62,15 @@ await rejects(db.query("select qg_merchant_action_once($1,'order',$2::jsonb)",[i
 eq(await state(),'searching_rider');
 await actor(160);
 await db.query('select qg_dispatch_rider_offers()');
+eq(await merchantNotifications(),0);
 const offer=(await db.query('select rider_id from qg_rider_order_offers where order_id=$1',[id(80)])).rows[0];assert(offer);checks++;
 const rider=offer.rider_id===id(11)?101:102;await actor(rider);
 eq((await db.query('select rider_claim_order($1) r',[id(80)])).rows[0].r,'rider_assigned');
+eq(await merchantNotifications(),1);
 const otherRider=rider===101?102:101;
 await actor(otherRider);
 await rejects(db.query('select rider_claim_order($1)',[id(80)]),/no longer|live targeted|selected|offer/);
+eq(await merchantNotifications(),1);
 await actor(151);
 for(const [i,action] of ['preparing','ready'].entries()){
  const result=(await db.query("select qg_merchant_action_once($1,'order',$2::jsonb) r",[id(200+i),JSON.stringify({p_order_id:id(80),p_action:action})])).rows[0].r;eq(result.status,action);
