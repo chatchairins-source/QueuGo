@@ -41,6 +41,7 @@ on:
       - 'tests/food-delivery-flow-runtime.cjs'
       - 'tests/native-shop-managed-delivery-contract.cjs'
       - '.github/workflows/native-shop-managed-delivery.yml'
+      - '.github/workflows/shop-managed-gp-canonical-trigger.yml'
       - '.github/workflows/rider-offline-routing.yml'
       - '.github/workflows/native-customer-p0.yml'
   pull_request:
@@ -83,6 +84,7 @@ on:
       - 'tests/food-delivery-flow-runtime.cjs'
       - 'tests/native-shop-managed-delivery-contract.cjs'
       - '.github/workflows/native-shop-managed-delivery.yml'
+      - '.github/workflows/shop-managed-gp-canonical-trigger.yml'
       - '.github/workflows/rider-offline-routing.yml'
       - '.github/workflows/native-customer-p0.yml'
 permissions:
