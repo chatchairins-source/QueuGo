@@ -19,6 +19,7 @@ on:
       - 'tests/backup-copy-inventory.cjs'
       - 'tests/backend/backup-copy-postgres.cjs'
       - 'ops/unpack-backup-drill.py'
+      - 'ops/backup-migration-manifest.sql'
       - 'ops/restore-storage.mjs'
       - '.github/workflows/backup-restore-drill.yml'
   push:
@@ -39,6 +40,7 @@ on:
       - 'tests/backup-copy-inventory.cjs'
       - 'tests/backend/backup-copy-postgres.cjs'
       - 'ops/unpack-backup-drill.py'
+      - 'ops/backup-migration-manifest.sql'
       - 'ops/restore-storage.mjs'
       - '.github/workflows/backup-restore-drill.yml'
   workflow_dispatch:

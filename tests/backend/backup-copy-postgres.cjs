@@ -19,7 +19,7 @@ const config=JSON.parse(command('docker',['inspect',container]))[0];
 assert.equal(config.Config.Image,image,'Refuse an unpinned or different database container');
 assert(config.Config.Env.includes('POSTGRES_DB='+sourceDb),'Refuse a different database service');
 function sql(db,text){return command('docker',['exec','-i',container,'psql','-U','postgres','-d',db,'-X','-At','-v','ON_ERROR_STOP=1'],text);}
-function dump(option){return command('docker',['exec',container,'pg_dump','-U','postgres','-d',sourceDb,'--no-owner','--no-privileges',option,...(option==='--schema-only'?['--clean','--if-exists']:[])]);}
+function dump(option,scope=[]){return command('docker',['exec',container,'pg_dump','-U','postgres','-d',sourceDb,'--no-owner','--no-privileges',option,...scope,...(option==='--schema-only'?['--clean','--if-exists']:[])]);}
 const tables=['auth.users','public.users','public.shop_profiles','public.rider_profiles',
  'public.orders','public.order_items','public.deliveries','public.notifications',
  'public.products','public.markets','public.market_orders','public.laundry_orders',
@@ -32,12 +32,19 @@ try{
  sql(sourceDb,'CREATE SCHEMA auth; CREATE SCHEMA storage; CREATE SCHEMA qg_private;');
  for(const table of tables)sql(sourceDb,`CREATE TABLE ${table}(id integer PRIMARY KEY,body text,amount numeric); INSERT INTO ${table} VALUES(1,E'line\\nwith\\ttab-บุรีรัมย์',12.34);`);
  sql(sourceDb,"INSERT INTO public.orders VALUES(2,E'backslash\\\\and-null',NULL)");
+ sql(sourceDb,`CREATE SCHEMA supabase_migrations;
+   CREATE TABLE supabase_migrations.schema_migrations(version text PRIMARY KEY, statements text[]);
+   INSERT INTO supabase_migrations.schema_migrations VALUES('20260101000000',ARRAY['synthetic migration']);`);
+ const migrationSql=fs.readFileSync(path.join(repo,'ops/backup-migration-manifest.sql'),'utf8');
  const source=path.join(directory,'backup');
  fs.mkdirSync(path.join(source,'storage','synthetic-restored','orders'),{recursive:true});
  const dataPath=path.join(source,'data.sql');
- fs.writeFileSync(dataPath,dump('--data-only'),{mode:0o600});
- fs.writeFileSync(path.join(source,'schema.sql'),dump('--schema-only'),{mode:0o600});
+ fs.writeFileSync(dataPath,dump('--data-only',['--exclude-schema=supabase_migrations']),{mode:0o600});
+ fs.writeFileSync(path.join(source,'schema.sql'),dump('--schema-only',['--exclude-schema=supabase_migrations']),{mode:0o600});
  fs.writeFileSync(path.join(source,'roles.sql'),'-- No custom roles in this synthetic fixture.');
+ fs.writeFileSync(path.join(source,'history-schema.sql'),dump('--schema-only',['--schema=supabase_migrations']));
+ fs.writeFileSync(path.join(source,'history-data.sql'),dump('--data-only',['--schema=supabase_migrations']));
+ fs.writeFileSync(path.join(source,'source-migration-manifest.json'),sql(sourceDb,migrationSql));
  const expected=JSON.parse(command(process.execPath,[path.join(repo,'ops/inventory-from-copy-dump.mjs'),dataPath]));
  assert.equal(expected['public.orders'],2);assert.equal(expected.inventory_basis,'pg_dump_text_copy_v1');checks+=2;
  fs.writeFileSync(path.join(source,'source-inventory.json'),JSON.stringify(expected));
@@ -50,7 +57,7 @@ try{
   buckets:[{id:bucket,public:false}],
   objects:[{bucket,path:object,bytes:fixture.length,sha256:hash(fixture),contentType:'text/plain'}]
  }));
- const core=['roles.sql','schema.sql','data.sql','source-inventory.json','storage-manifest.json'];
+ const core=['roles.sql','schema.sql','data.sql','source-inventory.json','storage-manifest.json','history-schema.sql','history-data.sql','source-migration-manifest.json'];
  fs.writeFileSync(path.join(source,'core.sha256'),
   core.map(name=>hash(fs.readFileSync(path.join(source,name)))+'  '+name).join('\n')+'\n');
 
@@ -71,9 +78,16 @@ try{
  const sourcePath=path.join(restored,'source-inventory.json'),targetPath=path.join(directory,'restored.json');
 
  sql(sourceDb,'CREATE DATABASE '+restoredDb);
- for(const dumpName of ['roles.sql','schema.sql','data.sql']){
+ for(const dumpName of ['roles.sql','schema.sql','data.sql','history-schema.sql','history-data.sql']){
   sql(restoredDb,fs.readFileSync(path.join(restored,dumpName),'utf8'));
  }
+ const sourceMigrationManifest=JSON.parse(fs.readFileSync(path.join(restored,'source-migration-manifest.json'),'utf8'));
+ assert.equal(sourceMigrationManifest.version_count,1);
+ assert.deepEqual(JSON.parse(sql(restoredDb,migrationSql)),sourceMigrationManifest);checks+=2;
+ sql(restoredDb,"UPDATE supabase_migrations.schema_migrations SET statements=ARRAY['changed body']");
+ const changedMigrationManifest=JSON.parse(sql(restoredDb,migrationSql));
+ assert.equal(changedMigrationManifest.version_count,sourceMigrationManifest.version_count);
+ assert.notEqual(changedMigrationManifest.manifest_sha256,sourceMigrationManifest.manifest_sha256);checks+=2;
  const storage=JSON.parse(command(process.execPath,[path.join(repo,'ops/restore-storage.mjs')],undefined,{
   PATH:process.env.PATH,QG_RESTORE_SUPABASE_URL:'http://127.0.0.1:54321',
   QG_RESTORE_SERVICE_ROLE_KEY:process.env.QG_BACKUP_FIXTURE_LOCAL_STORAGE_KEY,

@@ -20,6 +20,10 @@ ok(/supabase@2\.120\.0 start/.test(workflow),'restore drill must start a clean l
 ok(/--single-transaction/.test(workflow)&&/ON_ERROR_STOP/.test(workflow),'database restore must be atomic and stop on errors');
 ok(!workflow.includes('sed -i')&&['roles','schema','data'].every(name=>workflow.includes('--file restore-lab/'+name+'.sql')),
   'compatibility rewrite must use temporary restore copies and preserve the archived dumps');
+ok(workflow.indexOf('Require a private backup destination')<workflow.indexOf('Validate backup secrets'),
+  'do not export Production backup data to a public repository');
+ok(workflow.includes('cmp -s restore-input/source-migration-manifest.json restore-lab/restored-migration-manifest.json')&&
+  workflow.includes('--file restore-lab/history-data.sql'), 'isolated restore must preserve migration history');
 const encryptStep=workflow.indexOf('- name: Create encrypted off-site artifact');
 const unpackStep=workflow.indexOf('- name: Verify and unpack the encrypted artifact for restore');
 const restoreStep=workflow.indexOf('- name: Restore database');
@@ -32,7 +36,7 @@ ok(workflow.includes('python3 ops/unpack-backup-drill.py verify-backup.tar.gz re
 ok(workflow.includes('(cd backup && sha256sum --check --strict core.sha256)'),
   'verify relative manifest paths in the source backup directory before encryption');
 ok(workflow.includes('rm -rf -- backup "${NAME}.tar.gz"'),'remove original inputs before decrypting');
-ok(workflow.includes('source-inventory.json storage-manifest.json > core.sha256'),
+ok(workflow.includes('source-inventory.json storage-manifest.json history-schema.sql history-data.sql source-migration-manifest.json > core.sha256'),
   'core checksums must include source inventory and Storage metadata');
 ok(/restore-storage\.mjs/.test(workflow)&&workflow.includes('QG_RESTORE_SUPABASE_URL="http://127.0.0.1:54321"'),
   'Storage objects must be restored to local Supabase');
@@ -47,7 +51,7 @@ ok(exporter.includes('storage-manifest.json')&&exporter.includes('sha256'),'Stor
 ok(restorer.includes('upsert:true')&&restorer.includes('Restored object verification failed'),'Storage restore must re-upload and checksum verify objects');
 ok(workflow.includes('node ops/inventory-from-copy-dump.mjs backup/data.sql > backup/source-inventory.json'),
   'expected restore counts must come from the actual COPY dump snapshot');
-ok(workflow.includes('backup/observed-live-inventory.json')&&workflow.includes('source-inventory.json storage-manifest.json > core.sha256'),
+ok(workflow.includes('backup/observed-live-inventory.json')&&workflow.includes('source-inventory.json storage-manifest.json history-schema.sql history-data.sql source-migration-manifest.json > core.sha256'),
   'moving live observations must be separate and authoritative dump inventory checksummed');
 ok(inventory.includes('auth.users')&&inventory.includes('storage.objects'),'backup inventory must cover Auth and Storage metadata');
 ok(inventory.includes('public.qg_ugc_terms_acceptances')&&inventory.includes('public.qg_user_blocks')&&inventory.includes('public.qg_ugc_reports'),'backup inventory must cover UGC safety state');

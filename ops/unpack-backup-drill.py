@@ -10,7 +10,8 @@ import tarfile
 
 CORE_FILES = {
     'roles.sql', 'schema.sql', 'data.sql', 'source-inventory.json',
-    'storage-manifest.json',
+    'storage-manifest.json', 'history-schema.sql', 'history-data.sql',
+    'source-migration-manifest.json',
 }
 
 

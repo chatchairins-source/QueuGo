@@ -21,6 +21,15 @@ jobs:
       QG_BACKUP_PASSPHRASE: ${{ secrets.QG_BACKUP_PASSPHRASE }}
       QG_STORAGE_BACKUP_DIR: backup/storage
     steps:
+      - name: Require a private backup destination
+        env:
+          QG_BACKUP_REPO_PRIVATE: ${{ github.event.repository.private }}
+        run: |
+          test "$QG_BACKUP_REPO_PRIVATE" = true || {
+            echo '::error::Production backups require a private repository'
+            exit 1
+          }
+
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -64,6 +73,12 @@ jobs:
           npx --yes supabase@2.120.0 db dump --db-url "$QG_SUPABASE_DB_URL" -f backup/schema.sql
           npx --yes supabase@2.120.0 db dump --db-url "$QG_SUPABASE_DB_URL" -f backup/data.sql --use-copy --data-only
 
+          npx --yes supabase@2.120.0 db dump --db-url "$QG_SUPABASE_DB_URL" -f backup/history-schema.sql --schema supabase_migrations
+          npx --yes supabase@2.120.0 db dump --db-url "$QG_SUPABASE_DB_URL" -f backup/history-data.sql --use-copy --data-only --schema supabase_migrations
+          PGOPTIONS='-c default_transaction_read_only=on -c statement_timeout=10000' \
+            psql "$QG_SUPABASE_DB_URL" -X -At -v ON_ERROR_STOP=1 -f ops/backup-migration-manifest.sql > backup/source-migration-manifest.json
+          test -s backup/source-migration-manifest.json
+
           # Expectations come from the COPY dump's own snapshot. Live rows may
           # legitimately change after pg_dump; never excuse missing restore rows.
           node ops/inventory-from-copy-dump.mjs backup/data.sql > backup/source-inventory.json
@@ -71,7 +86,7 @@ jobs:
             psql "$QG_SUPABASE_DB_URL" -X -A -t -v ON_ERROR_STOP=1 -f ops/backup-inventory.sql > backup/observed-live-inventory.json
           node ops/backup-storage.mjs
 
-          (cd backup && sha256sum roles.sql schema.sql data.sql source-inventory.json storage-manifest.json > core.sha256)
+          (cd backup && sha256sum roles.sql schema.sql data.sql source-inventory.json storage-manifest.json history-schema.sql history-data.sql source-migration-manifest.json > core.sha256)
 
       - name: Create encrypted off-site artifact
         shell: bash
@@ -139,7 +154,7 @@ jobs:
           set -euo pipefail
           LOCAL_DB_URL='postgresql://postgres:postgres@127.0.0.1:54322/postgres'
 
-          for dump in roles schema data; do
+          for dump in roles schema data history-schema history-data; do
             sed 's/^SET transaction_timeout/-- &/' "restore-input/${dump}.sql" > "restore-lab/${dump}.sql"
           done
 
@@ -150,7 +165,19 @@ jobs:
             --file restore-lab/roles.sql \
             --file restore-lab/schema.sql \
             --command 'SET session_replication_role = replica' \
-            --file restore-lab/data.sql
+            --file restore-lab/data.sql \
+            --file restore-lab/history-schema.sql \
+            --file restore-lab/history-data.sql >/dev/null 2>&1 || {
+              echo '::error::Isolated database restore failed'
+              exit 1
+            }
+
+          psql "$LOCAL_DB_URL" -X -At -v ON_ERROR_STOP=1 -f ops/backup-migration-manifest.sql > restore-lab/restored-migration-manifest.json
+          test -s restore-lab/restored-migration-manifest.json
+          cmp -s restore-input/source-migration-manifest.json restore-lab/restored-migration-manifest.json || {
+            echo '::error::Isolated restore migration history differs from the source manifest'
+            exit 1
+          }
 
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f ops/restore-verify.sql
           psql "$LOCAL_DB_URL" -X -A -t -v ON_ERROR_STOP=1 -f ops/backup-inventory.sql > restore-input/restored-inventory.json

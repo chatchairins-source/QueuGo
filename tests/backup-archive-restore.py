@@ -20,6 +20,9 @@ class ArchiveRestoreTest(unittest.TestCase):
             'roles.sql': b'-- synthetic role\n',
             'schema.sql': b'CREATE TABLE fixture(id integer);\n',
             'data.sql': b'INSERT INTO fixture VALUES (1);\n',
+            'history-schema.sql': b'-- synthetic history schema\n',
+            'history-data.sql': b'-- synthetic history data\n',
+            'source-migration-manifest.json': b'{"version_count":1}\n',
             'source-inventory.json': b'{"fixture":1}\n',
             'storage-manifest.json': b'{"buckets":[],"objects":[]}\n',
         }
