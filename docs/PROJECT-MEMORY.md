@@ -1,3 +1,8 @@
+## 2026-12-04 Restore the encrypted backup artifact itself (#1444, #1048)
+
+- The workflow now encrypts once, removes the original plaintext backup, verifies the encrypted file, and extracts it into a fresh directory. Database COPY inputs, source inventory, Storage manifest and objects come from that extraction. Both restores still target local Supabase. Upload remains after successful restore and encrypted-file integrity checks.
+- The archive metadata describes the source snapshot before restore. Actual restore success is recorded by the workflow's downstream verification steps. The synthetic suite covers encrypted round trip, missing manifest, changed SQL and unsafe archive entries. No Production export or workflow dispatch was performed. Review and reconcile with current main and the existing Storage work before any hosted backup drill.
+
 ## 2026-11-13 Merchant POS responsive redesign
 
 - The owner supplied the red-and-white QueueGo POS reference. Merchant Web uses the current counter route, with a left navigation at desktop widths, a side-by-side catalog and bill in landscape, and an expandable bill with a bottom checkout action in portrait and on phones.
