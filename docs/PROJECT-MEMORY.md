@@ -1,3 +1,9 @@
+## 2026-12-04 Validate both Pilot paths with the recovered Merchant reader (#1522, #1268)
+
+- Ran the tracked food checkout, dispatch, Rider claim, merchant preparation, proofs, completion and cash ledger in local PGlite with the verified exact reader and the proposed visibility patch. Passed 63 assertions, including no early visibility and no cross-shop access. The checkout route decision and actors were synthetic.
+- Separately composed the exact reader with the reviewed claim deadline, offer guard, cash terminalizer and cash guards in disposable PGlite. An enrolled order expired, cancelled its pending payment and delivery once, remained hidden from the owning Merchant, and sent no Merchant notice. The unexpired non-Pilot control remained visible. Passed eight focused assertions after the existing cash baseline.
+- No private reader SQL was committed or sent to CI. QueueGo-Testing still needs the private installation and the hosted authenticated two-shop test. The trusted checkout route remains a dependency.
+
 ## 2026-12-04 Rehearse Merchant reader and deadline installation privately (#1522, #1268)
 
 - Added a private bundle assembler for the verified reader, reviewed Pilot column/enrollment SQL from #1624, and reviewed Merchant visibility patch. All three exact input digests are pinned. The file is created once with 0600 permissions and ends with ROLLBACK. It contains the private reader definition and stays outside the repository.
