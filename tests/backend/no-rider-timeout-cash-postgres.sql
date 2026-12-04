@@ -356,3 +356,24 @@ END $verify_retry$;
 SELECT 'NO_RIDER_TIMEOUT_NOTIFICATION_ATOMIC_ROLLBACK_PASS' AS evidence;
 
 SELECT 'NO_RIDER_TIMEOUT_CASH_15_30_ATOMIC_PASS' AS evidence;
+
+-- Compose the actual Rider claim candidate with the cash guards for the race suite.
+CREATE SCHEMA auth;
+CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
+ SELECT nullif(current_setting('qg.test_auth_uid',true),'')::uuid
+$$;
+CREATE TABLE public.users(id uuid PRIMARY KEY,auth_user_id uuid,role text,status text);
+ALTER TABLE public.rider_profiles
+ ADD COLUMN status text, ADD COLUMN metadata jsonb,
+ ADD COLUMN vehicle_type text, ADD COLUMN vehicle_status text,
+ ADD COLUMN vehicle_verified_at timestamptz, ADD COLUMN vehicle_capacity_kg numeric;
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS fulfillment_vertical text DEFAULT 'food';
+ALTER TABLE public.deliveries ADD COLUMN IF NOT EXISTS rider_id uuid;
+CREATE FUNCTION qg_private.ride_owner_authorized(uuid) RETURNS boolean LANGUAGE sql AS $$ SELECT false $$;
+CREATE FUNCTION public.market_order_weight(uuid) RETURNS numeric LANGUAGE sql AS $$ SELECT 0::numeric $$;
+INSERT INTO public.users VALUES
+ ('00000000-0000-4000-8000-000000009001','00000000-0000-4000-8000-000000001299','rider','active');
+INSERT INTO public.rider_profiles(id,user_id,status,metadata) VALUES
+ ('00000000-0000-4000-8000-000000001298','00000000-0000-4000-8000-000000009001','active','{"online":true,"available":true}');
+\ir ../fixtures/rider-claims-production-20261121.sql
+\ir ../../ops/p0/rider-claim-deadline-review-only.sql

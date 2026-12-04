@@ -1,3 +1,8 @@
+## 2026-12-04 Exercise Rider claim versus cash timeout in PostgreSQL (#1268)
+
+- Expanded the existing isolated multi-connection race suite to use the actual review-only claim RPC and cash timeout against the same order. It covers a pre-deadline claim holding the order across expiry and a timeout committing before a blocked claim. Assertions cover final order/payment/delivery, audit and notifications.
+- Synthetic Rider identity and disposable PostgreSQL only. Pending exact-head CI; persisted shared deadline and Merchant visibility remain separate Pilot requirements.
+
 ## 2026-12-03 Use wall time when deciding Rider claims (#1268)
 
 - Disposable PostgreSQL-compatible evidence reproduced a late claim inside a transaction started before expiry. The review candidate samples wall time after acquiring the relevant order locks and reading the configured timeout for both single and Market group claims. Added an isolated regression for a single claim across the deadline.

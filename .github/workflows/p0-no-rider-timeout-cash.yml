@@ -8,6 +8,8 @@ on:
     paths:
       - ops/p0/no-rider-timeout-cash-review-only.sql
       - tests/backend/no-rider-timeout-cash-races.cjs
+      - ops/p0/rider-claim-deadline-review-only.sql
+      - tests/fixtures/rider-claims-production-20261121.sql
       - tests/backend/no-rider-timeout-cash-postgres.sql
       - tests/fixtures/order-transition-v22-prod-20261121.sql
       - ops/p0/v22-null-role-cash-review-only.sql
