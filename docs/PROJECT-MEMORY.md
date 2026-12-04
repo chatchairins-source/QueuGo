@@ -1,3 +1,9 @@
+## 2026-12-04 Prepare the Merchant order reader change for an isolated restore (#1522, #1268)
+
+- Added a review-only patch against the exact original reader digest. A server-side catalog query counted one existing shop-and-order-type clause and returned no database definition or rows. The patch adds the Pilot visibility condition to that clause and preserves function signature, response, authorization and grants.
+- A disposable PGlite fixture verifies missing-reader and drift rejection, missing schema rejection, pending and expired pre-Merchant hiding, post-claim visibility, unchanged previously released and unenrolled rows, cross-shop exclusion and preserved ACL.
+- QueueGo-Testing still lacks the original reader. Recover it through an approved private restore and validate the authenticated Merchant workflow there before hosted activation. No hosted calls to the order reader, schema changes or Production writes.
+
 ## 2026-12-04 Check the Merchant reader catalog without exporting SQL (#1522, #1268)
 
 - Added a read-only preflight for the exact public get_my_shop_orders() JSONB RPC, configured search path, client execution grants and SHA-256. It reports catalog readiness only; the isolated authenticated order flow remains the acceptance gate.
