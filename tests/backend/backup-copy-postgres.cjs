@@ -4,14 +4,15 @@ const fs=require('node:fs');
 const os=require('node:os');
 const path=require('node:path');
 const {spawnSync}=require('node:child_process');
+const {createHash,randomBytes}=require('node:crypto');
 const repo=path.resolve(__dirname,'../..');
 const container=process.env.QG_BACKUP_TEST_CONTAINER;
 // No network URL is accepted. Only the workflow's pinned disposable PG service.
 assert(/^[a-f0-9]{64}$/.test(container||''),'Only an isolated PostgreSQL service container id is allowed');
 const image='postgres:17.6@sha256:00bc86618629af00d2937fdc5a5d63db3ff8450acf52f0636ec813c7f4902929';
 const sourceDb='qg_backup_source_ci',restoredDb='qg_backup_restore_ci';
-function command(binary,args,input){
- const r=spawnSync(binary,args,{input,encoding:'utf8',timeout:60000,maxBuffer:8*1024*1024});
+function command(binary,args,input,env){
+ const r=spawnSync(binary,args,{input,env,encoding:'utf8',timeout:60000,maxBuffer:8*1024*1024});
  if(r.error)throw r.error;assert.equal(r.status,0,r.stderr);return r.stdout;
 }
 const config=JSON.parse(command('docker',['inspect',container]))[0];
@@ -31,16 +32,56 @@ try{
  sql(sourceDb,'CREATE SCHEMA auth; CREATE SCHEMA storage; CREATE SCHEMA qg_private;');
  for(const table of tables)sql(sourceDb,`CREATE TABLE ${table}(id integer PRIMARY KEY,body text,amount numeric); INSERT INTO ${table} VALUES(1,E'line\\nwith\\ttab-บุรีรัมย์',12.34);`);
  sql(sourceDb,"INSERT INTO public.orders VALUES(2,E'backslash\\\\and-null',NULL)");
- const schema=dump('--schema-only'),data=dump('--data-only');
- const dataPath=path.join(directory,'data.sql');fs.writeFileSync(dataPath,data,{mode:0o600});
- const sourcePath=path.join(directory,'source.json'),targetPath=path.join(directory,'restored.json');
+ const source=path.join(directory,'backup');
+ fs.mkdirSync(path.join(source,'storage','synthetic-restored','orders'),{recursive:true});
+ const dataPath=path.join(source,'data.sql');
+ fs.writeFileSync(dataPath,dump('--data-only'),{mode:0o600});
+ fs.writeFileSync(path.join(source,'schema.sql'),dump('--schema-only'),{mode:0o600});
+ fs.writeFileSync(path.join(source,'roles.sql'),'-- No custom roles in this synthetic fixture.');
  const expected=JSON.parse(command(process.execPath,[path.join(repo,'ops/inventory-from-copy-dump.mjs'),dataPath]));
  assert.equal(expected['public.orders'],2);assert.equal(expected.inventory_basis,'pg_dump_text_copy_v1');checks+=2;
+ fs.writeFileSync(path.join(source,'source-inventory.json'),JSON.stringify(expected));
+
+ const fixture=Buffer.from('synthetic Buriram receipt ✓');
+ const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
+ const bucket='synthetic-restored',object='orders/receipt.txt';
+ fs.writeFileSync(path.join(source,'storage',bucket,object),fixture);
+ fs.writeFileSync(path.join(source,'storage-manifest.json'),JSON.stringify({
+  buckets:[{id:bucket,public:false}],
+  objects:[{bucket,path:object,bytes:fixture.length,sha256:hash(fixture),contentType:'text/plain'}]
+ }));
+ const core=['roles.sql','schema.sql','data.sql','source-inventory.json','storage-manifest.json'];
+ fs.writeFileSync(path.join(source,'core.sha256'),
+  core.map(name=>hash(fs.readFileSync(path.join(source,name)))+'  '+name).join('\n')+'\n');
+
+ const archive=path.join(directory,'backup.tar.gz'),encrypted=archive+'.enc';
+ command('tar',['-C',source,'-czf',archive,'.']);
+ const encryption=['enc','-aes-256-cbc','-pbkdf2','-iter','250000','-md','sha256','-pass','env:QG_FIXTURE_PASSPHRASE'];
+ const env={...process.env,QG_FIXTURE_PASSPHRASE:randomBytes(24).toString('hex')};
+ command('openssl',[...encryption,'-salt','-in',archive,'-out',encrypted],undefined,env);
+ const archiveDigest=hash(fs.readFileSync(encrypted));
+ fs.rmSync(source,{recursive:true});
+ fs.unlinkSync(archive);
+ assert.equal(hash(fs.readFileSync(encrypted)),archiveDigest);checks++;
+ command('openssl',[...encryption,'-d','-in',encrypted,'-out',archive],undefined,env);
+ const restored=path.join(directory,'restore-input');
+ command('python3',[path.join(repo,'ops/unpack-backup-drill.py'),archive,restored]);
+ fs.unlinkSync(archive);
+ assert.ok(!fs.existsSync(source));checks++;
+ const sourcePath=path.join(restored,'source-inventory.json'),targetPath=path.join(directory,'restored.json');
+
  sql(sourceDb,'CREATE DATABASE '+restoredDb);
- sql(restoredDb,schema);sql(restoredDb,data);
+ for(const dumpName of ['roles.sql','schema.sql','data.sql']){
+  sql(restoredDb,fs.readFileSync(path.join(restored,dumpName),'utf8'));
+ }
+ const storage=JSON.parse(command(process.execPath,[path.join(repo,'ops/restore-storage.mjs')],undefined,{
+  PATH:process.env.PATH,QG_RESTORE_SUPABASE_URL:'http://127.0.0.1:54321',
+  QG_RESTORE_SERVICE_ROLE_KEY:process.env.QG_BACKUP_FIXTURE_LOCAL_STORAGE_KEY,
+  QG_STORAGE_BACKUP_DIR:path.join(restored,'storage'),
+ }));
+ assert.deepEqual(storage,{verifiedObjects:1,verifiedBuckets:1});checks++;
  assert.equal(JSON.parse(sql(restoredDb,'SELECT to_json(body) FROM public.orders WHERE id=1')),'line\nwith\ttab-บุรีรัมย์');checks++;
  const inventory=fs.readFileSync(path.join(repo,'ops/backup-inventory.sql'),'utf8');
- fs.writeFileSync(sourcePath,JSON.stringify(expected));
  fs.writeFileSync(targetPath,sql(restoredDb,inventory));
  const args=[path.join(repo,'ops/compare-inventory.mjs'),sourcePath,targetPath];
  command(process.execPath,args);checks++;
@@ -53,5 +94,5 @@ try{
  fs.writeFileSync(targetPath,sql(restoredDb,inventory));
  const loss=spawnSync(process.execPath,args,{encoding:'utf8',timeout:5000});
  assert.notEqual(loss.status,0);assert.match(loss.stderr,/public.orders:restored count differs/);checks+=2;
- console.log(JSON.stringify({checks,failures:0,source_commit:command('git',['rev-parse','HEAD']).trim(),engine:'PostgreSQL17.6',scope:'real pg_dump COPY to independent restored database; escaped data roundtrip, post-snapshot live growth and single restored-order loss; synthetic rows, NOT Production backup/restore certification'}));
+ console.log(JSON.stringify({checks,failures:0,source_commit:command('git',['rev-parse','HEAD']).trim(),engine:'PostgreSQL17.6 and local Supabase Storage',scope:'encrypted synthetic archive to independent database and Storage; COPY inventory, object checksum and restored-order loss checks'}));
 }finally{fs.rmSync(directory,{recursive:true,force:true});}
