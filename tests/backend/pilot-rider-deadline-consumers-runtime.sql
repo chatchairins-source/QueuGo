@@ -12,6 +12,12 @@ SET rider_search_started_at=now()-interval '9 minutes 45 seconds'
 WHERE id='00000000-0000-4000-8000-000000001230';
 SELECT public.qg_test_seed_timeout('00000000-0000-4000-8000-000000001231',10);
 SELECT public.qg_test_seed_timeout('00000000-0000-4000-8000-000000001232',11);
+-- This shared fixture already defines fulfillment_vertical without a default.
+UPDATE public.orders SET fulfillment_vertical='food' WHERE id IN (
+ '00000000-0000-4000-8000-000000001230',
+ '00000000-0000-4000-8000-000000001231',
+ '00000000-0000-4000-8000-000000001232'
+);
 SELECT qg_private.enroll_pilot_rider_search(id,'queuego_before_merchant')
 FROM public.orders WHERE id IN (
  '00000000-0000-4000-8000-000000001230','00000000-0000-4000-8000-000000001231'
