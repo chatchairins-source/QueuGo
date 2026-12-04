@@ -1,3 +1,9 @@
+## 2026-12-04 Check the hosted Pilot prerequisites before attempting acceptance (#1522, #1268)
+
+- Added a catalog and aggregate-only preflight for the actual checkout, offer, claim, Merchant reader, enrollment, order deadline and cash timeout dependencies in QueueGo-Testing.
+- The hosted check returned five missing dependencies: cash timeout, Merchant reader, Pilot checkout routes, enrollment and the order deadline. It found one active linked account in each role and a shortfall of one shop for the cross-shop acceptance case. These are only account counts, not proof of disposable test identities or working signed sessions.
+- Direct PostgreSQL hostname resolution was unavailable from the working environment. The verified private SQL was not submitted to chat, GitHub or CI. No partial hosted schema installation was applied, so hosted authentication and the three-role test remain pending.
+
 ## 2026-12-04 Validate both Pilot paths with the recovered Merchant reader (#1522, #1268)
 
 - Ran the tracked food checkout, dispatch, Rider claim, merchant preparation, proofs, completion and cash ledger in local PGlite with the verified exact reader and the proposed visibility patch. Passed 63 assertions, including no early visibility and no cross-shop access. The checkout route decision and actors were synthetic.
