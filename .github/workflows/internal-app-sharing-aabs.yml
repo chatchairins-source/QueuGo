@@ -1,5 +1,6 @@
 name: QueueGo Internal App Sharing AAB Candidates
 
+# Exact-head QA trigger: this workflow file is in the trusted branch/path allowlist so a workflow-only sync can start all three isolated Debug AAB candidates.
 # Debug AABs for isolated QueueGo-Testing Internal App Sharing only. Never claim certified Play releases.
 on:
   workflow_dispatch:
