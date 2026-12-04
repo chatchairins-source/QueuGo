@@ -1,3 +1,9 @@
+## 2026-12-04 Review the cash timeout against the funded checkout on QueueGo-Testing (#1522, #1268)
+
+- Added a review-only timeout candidate that uses the three tracked cash guards already matched to QueueGo-Testing. It rejects unexpected transition/dependent functions or existing Pilot enrollment. It installs no schedule and grants no application-role access.
+- In isolated PGlite, the funded checkout baseline plus timeout overlay passed 290 assertions. The added cases cover early drift rejection, unenrolled and settled orders, transactional rollback after a synthetic delivery error, single expiry and customer notice, offer cleanup, and unchanged fee, subsidy, Rider payout, GP, and payment amount. The timeout case used the hosted Testing trigger layout (without the fixture-only v22 transition trigger).
+- Hosted checks were catalog-only. This candidate has not been applied. The exact private Merchant reader and authenticated end-to-end acceptance remain outstanding.
+
 ## 2026-12-04 Stage the inactive Pilot checkout on QueueGo-Testing (#1522, #1268)
 
 - Applied Testing-only migration 20261204114138, queuego_testing_inactive_checkout_pilot_prerequisites. It combines the reviewed deadline schema and checkout route patch from #1624 eb786c5 in a single transaction. Read-only verification found the column, private enrollment and route table, zero enabled shops, zero enrolled orders, and no direct authenticated write/enrollment grants.
