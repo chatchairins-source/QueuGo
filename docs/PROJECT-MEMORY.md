@@ -1,3 +1,9 @@
+## 2026-12-04 Check the Merchant reader catalog without exporting SQL (#1522, #1268)
+
+- Added a read-only preflight for the exact public get_my_shop_orders() JSONB RPC, configured search path, client execution grants and SHA-256. It reports catalog readiness only; the isolated authenticated order flow remains the acceptance gate.
+- On 4 Dec Production has one exact reader with authenticated EXECUTE and no anon EXECUTE. QueueGo-Testing has no exact reader. Two historical backup branches (pre-merchant cleanup and pre-current-shop RPC) contained patch references but no matching function creation in the inspected SQL history.
+- Disposable PGlite checked missing, public exposure, valid and overloaded definitions. No Production function body or order data was exported. No hosted schema or runtime change.
+
 ## 2026-11-30 Shop-managed delivery backend candidate — PR #1460
 
 - Re-fetched exact main HEAD `f1f58c067a01b39e1f0788dc705eb822c5d1b334`, inspected current Laundry v2 invitation/accept flow, existing `rider_profiles`, central Rider order state machine, `qg_v22_order_transition_guard()`, `qg_merchant_action_receipts`, the `orders_set_gp()` snapshot trigger, and native Rider payout parsing before editing.
