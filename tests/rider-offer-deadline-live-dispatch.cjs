@@ -86,6 +86,40 @@ async function main(){
    eq(await count('notifications',805),0,'hard cap cannot amplify notifications');
    eq(await count('qg_rider_offer_history',805),120,'hard cap must not create another history row');
 
+   // Keep existing distance buckets and destination priority outside Pilot.
+   // Within Pilot, preserve the local tier but rank outside it by exact distance.
+   await db.exec(`DELETE FROM qg_rider_order_offers;
+     UPDATE orders SET status='cancelled' WHERE status='searching_rider';
+     ALTER TABLE orders ADD COLUMN pilot_rider_search_deadline_at timestamptz;`);
+   const pilotRanking=fs.readFileSync('ops/p0/pilot-rider-nearest-fallback-review-only.sql','utf8');
+   await db.exec(pilotRanking);
+
+   const assertSelection=async(n,nearKm,farKm,enrolled,farPreferred,expected)=>{
+     for(const [rider,km] of [[11,nearKm],[12,farKm]]){
+       await db.query(`UPDATE rider_profiles SET latitude=15.001+$1::float8/111,
+         longitude=103.001, metadata='{"online":true,"available":true}'::jsonb WHERE id=$2`,
+         [km,id(rider)]);
+     }
+     await db.exec('DELETE FROM qg_private.rider_destination_preferences');
+     if(farPreferred){
+       await db.query('INSERT INTO qg_private.rider_destination_preferences VALUES($1,true,14.981,103.001)',[id(12)]);
+     }
+     await seed(n,'1 minute');
+     await db.query(`UPDATE orders SET delivery_latitude=14.981,delivery_longitude=103.001,
+       pilot_rider_search_deadline_at=CASE WHEN $1::boolean THEN rider_search_started_at+interval '10 minutes' END
+       WHERE id=$2`,[enrolled,id(n)]);
+     eq(await run(),1,'exactly one Rider selected for ranking fixture');
+     const offers=await db.query('SELECT rider_id FROM qg_rider_order_offers WHERE order_id=$1',[id(n)]);
+     eq(offers.rows[0]?.rider_id,id(expected),'Rider ranking fixture '+n);
+     await db.query('DELETE FROM qg_rider_order_offers WHERE order_id=$1',[id(n)]);
+     await db.query("UPDATE orders SET status='cancelled' WHERE id=$1",[id(n)]);
+   };
+   await assertSelection(806,1.95,2.05,true,true,11);
+   await assertSelection(807,2.2,2.8,true,true,11);
+   await assertSelection(808,2.2,2.8,true,false,11);
+   await assertSelection(809,2.2,2.8,false,true,12);
+   await assertSelection(810,1.2,1.8,true,true,12);
+
    assert(!/\b(?:update|delete)\s+public\.orders\b/i.test(guard),'guard cannot modify order state');checks++;
    assert(!/\b(?:update|delete|insert\s+into)\s+public\.(?:payments|settlements)\b/i.test(guard),'guard cannot modify money');checks++;
  }finally{await db.close();}

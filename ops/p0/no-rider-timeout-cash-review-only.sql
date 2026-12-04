@@ -37,7 +37,7 @@ begin
   AND old.paid_at IS NULL AND new.paid_at IS NULL AND new.cancelled_at IS NOT NULL
   AND old.created_at IS NOT NULL AND old.rider_search_started_at IS NOT NULL
  AND old.rider_search_started_at>=old.created_at AND old.rider_search_started_at<=now()
- AND (old.merchant_accepted_at IS NULL OR old.rider_search_started_at>=old.merchant_accepted_at)
+ AND old.merchant_accepted_at IS NULL
  AND now()>=old.rider_search_started_at+make_interval(mins=>coalesce(
  (SELECT CASE WHEN (s.value->>'orderTimeout') ~ '^[0-9]{1,4}$'
  AND (s.value->>'orderTimeout')::integer BETWEEN 1 AND 1440
@@ -441,7 +441,8 @@ BEGIN
    AND o.cancelled_at IS NULL AND o.created_at IS NOT NULL
    AND o.rider_search_started_at IS NOT NULL
    AND o.rider_search_started_at>=o.created_at AND o.rider_search_started_at<=now()
-   AND (o.merchant_accepted_at IS NULL OR o.rider_search_started_at>=o.merchant_accepted_at)
+   -- A restarted search does not undo the shop’s prior acceptance.
+   AND o.merchant_accepted_at IS NULL
    AND now()>=o.rider_search_started_at+make_interval(mins=>v_minutes)
  ORDER BY o.rider_search_started_at,o.id LIMIT p_limit FOR UPDATE OF o SKIP LOCKED
  LOOP

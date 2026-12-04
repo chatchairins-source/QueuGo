@@ -125,3 +125,34 @@ BEGIN
  THEN RAISE EXCEPTION 'both group orders should be assigned'; END IF;
 END $test$;
 SELECT 'RIDER_CLAIM_DEADLINE_POSTGRES_30M_15M_GROUP_PASS' AS evidence;
+
+-- A claim that starts in an older transaction must respect elapsed wall time.
+BEGIN;
+UPDATE public.orders SET status='completed' WHERE status='rider_assigned';
+UPDATE public.system_settings SET value='{"orderTimeout":"10"}' WHERE key='app';
+INSERT INTO public.orders(id,order_type,fulfillment_vertical,status,created_at,rider_search_started_at)
+VALUES('00000000-0000-4000-8000-000000000008','shopping','food','searching_rider',
+ now()-interval '11 minutes',now()-interval '9 minutes 59.95 seconds');
+SELECT pg_sleep(0.1);
+DO $test$
+DECLARE
+ oid uuid:='00000000-0000-4000-8000-000000000008';
+ deadline timestamptz;
+BEGIN
+ SELECT rider_search_started_at+interval '10 minutes' INTO STRICT deadline
+ FROM public.orders WHERE id=oid;
+ IF NOT (now()<deadline AND clock_timestamp()>=deadline) THEN
+   RAISE EXCEPTION 'fixture must straddle the Rider deadline';
+ END IF;
+ BEGIN
+   PERFORM public.rider_claim_order(oid);
+   RAISE EXCEPTION 'claim after wall-clock deadline must fail';
+ EXCEPTION WHEN OTHERS THEN
+   IF SQLERRM NOT LIKE '%rider search deadline elapsed%' THEN RAISE; END IF;
+ END;
+ IF EXISTS(SELECT 1 FROM public.orders WHERE id=oid AND rider_id IS NOT NULL) THEN
+   RAISE EXCEPTION 'expired claim must leave the order unassigned';
+ END IF;
+END $test$;
+ROLLBACK;
+SELECT 'RIDER_CLAIM_WALL_CLOCK_DEADLINE_PASS' AS evidence;

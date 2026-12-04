@@ -8,3 +8,9 @@ This SQL stage adds narrow postgres Cron-only exceptions to the actual captured 
 The candidate exposes a PRIVATE `qg_private.cancel_rider_timeout_cash(integer)` with PUBLIC/client EXECUTE revoked, accepts only `session_user=postgres`, uses row locks/`SKIP LOCKED` and the existing cash AFTER trigger. It does NOT deploy a Cron, any migration, or make Production writes. Installation requires migration parity, finance/operator signoff, backup with actual isolated restore and full native/E2E test.
 
 Source-only test: GitHub Actions PostgreSQL 17.6 uses fixtures captured from Production in PR #1343 and exercises 30/15m deadlines, idempotence, cash and delivery atomicity, unchanged money amount, paid-ledger rejection, preserved offer history, customer/shop notifications and denied authenticated RPC. This is still not a real Production trigger/cron security signoff.
+
+## 2026-12-02 Merchant acceptance protection
+
+The review candidate excludes any order with a recorded merchant acceptance, including when Rider search later restarts. Eligibility and the cash-order trigger enforce this separately. The PostgreSQL regression checks that an accepted order retains its status, payment, delivery and live offer without timeout audit or notifications.
+
+A missing acceptance timestamp does not establish that the shop never saw the order. The 10-minute Pilot policy still requires verified checkout enrollment before merchant release and the same persisted deadline in offer, claim and terminalization. Keep the policy disabled for unknown and existing searches.
