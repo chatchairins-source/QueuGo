@@ -22,6 +22,7 @@ on:
       - 'native-android/settings.gradle.kts'
       - 'ops/maps/**'
       - '.github/workflows/rider-offline-routing.yml'
+      - '.github/workflows/native-shop-managed-delivery.yml'
   push:
     branches:
       - work/native-customer-store-delivery-quote-20261201
