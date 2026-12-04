@@ -1,3 +1,8 @@
+## 2026-12-04 Persist an explicit Pilot Rider search deadline (#1268)
+
+- Added a review-only candidate for storing the 10-minute deadline once on an explicitly enrolled food order and preserving it across checkout retries, setting changes and assignment. The isolated PostgreSQL test distinguishes the ambiguous central assignment default from the trusted checkout route; it also protects prior, merchant-managed, already-accepted and unsupported orders.
+- The POS and Merchant delivery stacks use the same initial central assignment default. Keep enrollment disconnected from hosted checkout until the authoritative route is available; then wire offer, claim, cancellation and the authenticated Merchant reader to the persisted contract. No migration or hosted database write.
+
 ## 2026-12-04 Exercise Rider claim versus cash timeout in PostgreSQL (#1268)
 
 - Expanded the existing isolated multi-connection race suite to use the actual review-only claim RPC and cash timeout against the same order. It covers a pre-deadline claim holding the order across expiry and a timeout committing before a blocked claim. Assertions cover final order/payment/delivery, audit and notifications.
