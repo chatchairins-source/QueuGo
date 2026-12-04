@@ -1,6 +1,7 @@
 name: Native Merchant-managed Delivery
 # Keep stacked exclusive Rider RLS changes on exact-head Native acceptance.
 on:
+  workflow_dispatch:
   push:
     branches:
       - fix/merchant-rider-action-epoch-guard-20261202
