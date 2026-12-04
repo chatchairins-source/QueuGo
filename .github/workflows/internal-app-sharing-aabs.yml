@@ -11,6 +11,7 @@ on:
     paths:
       - '.github/workflows/internal-app-sharing-aabs.yml'
       - '.github/workflows/rider-offline-routing.yml'
+      - '.github/workflows/native-shop-managed-delivery.yml'
       - 'native-android/**'
       - 'ops/play/**'
 
