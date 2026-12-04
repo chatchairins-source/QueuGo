@@ -1,3 +1,9 @@
+## 2026-12-04 Stage the inactive Pilot checkout on QueueGo-Testing (#1522, #1268)
+
+- Applied Testing-only migration 20261204114138, queuego_testing_inactive_checkout_pilot_prerequisites. It combines the reviewed deadline schema and checkout route patch from #1624 eb786c5 in a single transaction. Read-only verification found the column, private enrollment and route table, zero enabled shops, zero enrolled orders, and no direct authenticated write/enrollment grants.
+- Existing Testing checkout, offer and claim bodies are attributable to tracked sources. Testing cash order guard differs from the earlier Production review candidate and matches the funded-assignment schema in #1566. The cash delivery guard also differs; required cash dependents and the order transition RPC guard are absent. Avoid replacing the checkout-funded guard blindly.
+- The private original Merchant reader and cash terminalizer are still absent. No route was enabled, no test or live orders were modified, and Production was not changed. Full hosted checkout, Merchant and Rider acceptance remains open.
+
 ## 2026-12-04 Check the hosted Pilot prerequisites before attempting acceptance (#1522, #1268)
 
 - Added a catalog and aggregate-only preflight for the actual checkout, offer, claim, Merchant reader, enrollment, order deadline and cash timeout dependencies in QueueGo-Testing.
