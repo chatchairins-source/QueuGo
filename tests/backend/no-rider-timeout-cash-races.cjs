@@ -84,6 +84,8 @@ const seed = (c,id,minutes=31) => c.query('SELECT public.qg_test_seed_timeout($1
   await actor.query("SELECT set_config('qg.test_actor_role','rider',false)");
   await actor.query("SELECT set_config('qg.test_auth_uid',$1,false)",[uuid(1299)]);
   await cron.query(`UPDATE public.system_settings SET value='{"orderTimeout":"10"}' WHERE key='app'`);
+  // The tighter setting can also expire still-open rows from the preceding 15/30-minute cases.
+  await cron.query('SELECT qg_private.cancel_rider_timeout_cash(50)');
   const claim = id => scalar(actor,'SELECT public.rider_claim_order($1) AS status',[id]);
   const outcomes = id => scalar(cron,`SELECT o.status,o.rider_id,p.status AS payment,d.status AS delivery,
     (SELECT count(*)::int FROM public.audit_logs WHERE entity_id=o.id AND action='rider_claim') AS claims,
