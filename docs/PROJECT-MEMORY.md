@@ -1,3 +1,8 @@
+## 2026-12-04 Exercise the Pilot checkout and Merchant visibility boundary (#1268)
+
+- The existing isolated food flow now executes the tracked checkout, dispatch and claim RPCs with a test-only server route and Merchant reader. It checks atomic checkout plus ten-minute deadline enrollment, idempotent retry, Merchant access only after claim, identity isolation, and preservation of unenrolled orders including a replay after the fixture routing policy changes.
+- Verified locally with 62 assertions. Hosted acceptance remains blocked by authoritative checkout routing and the missing get_my_shop_orders() in QueueGo-Testing, tracked in #1566 and #1522. The synthetic functions are test fixtures only and no hosted database was changed.
+
 ## 2026-12-04 Compose Pilot deadline consumers in isolated PostgreSQL (#1268)
 
 - A review-only composition uses the recorded deadline for offer creation and expiry, individual Rider claim, the private cash timeout and its cash-order guard. The exact reviewed function bodies are pinned; drift aborts the whole composition. Unenrolled orders retain their existing configurable timeout.

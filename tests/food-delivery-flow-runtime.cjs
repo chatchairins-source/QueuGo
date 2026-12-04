@@ -44,16 +44,43 @@ for(const migration of [
 ])await db.exec(read('supabase/migrations/'+migration));
 const ledger=async()=>(await db.query("select qg_rider_cash_ledger(order_date,order_date) r from (select (now() at time zone 'Asia/Bangkok')::date as order_date) dates")).rows[0].r;
 const actor=n=>db.query("select set_config('test.uid',$1,false)",[id(n)]);
+await db.exec(read('ops/p0/pilot-rider-search-deadline-review-only.sql'));
+await db.exec(read('tests/fixtures/pilot-checkout-merchant-boundary.sql'));
+await db.query('insert into qg_private.fixture_pilot_checkout_shops values ($1)',[id(50)]);
+const checkout = async order => (await db.query(
+ 'select qg_private.fixture_place_food_order($1,$2,$3::jsonb,15.002,103,$4,100,30,$5) r',
+ [id(order),id(50),JSON.stringify([{product_id:id(90),qty:1}]),'Isolated customer address','No spicy']
+)).rows[0].r;
+const searchClock = async order => (await db.query(`select pilot_rider_search_deadline_at::text as deadline,
+ extract(epoch from (pilot_rider_search_deadline_at-rider_search_started_at))::int as seconds
+ from public.orders where id=$1`,[id(order)])).rows[0];
+const merchantOrders = async authUser => {
+ await actor(authUser);
+ await db.exec('set role authenticated');
+ try {
+  return (await db.query('select order_id from public.fixture_merchant_order_ids($1)',[id(50)])).rows.map(row=>row.order_id);
+ } finally {
+  await db.exec('reset role');
+ }
+};
+
 const rejects=async(promise,pattern)=>{await assert.rejects(promise,pattern);checks++};
 const state=async()=>(await db.query('select status from orders where id=$1',[id(80)])).rows[0].status;
 // Ordinary central delivery must not notify the merchant before Rider claim.
 const merchantNotifications=async()=>(await db.query('select count(*)::int n from notifications where reference_id=$1 and user_id=$2',[id(80),id(51)])).rows[0].n;
 await actor(160);
-const placed=(await db.query('select queuego_place_cash_order($1,$2,$3::jsonb,15.002,103,$4,100,30,$5) r',[id(80),id(50),JSON.stringify([{product_id:id(90),qty:1}]),'Isolated customer address','No spicy'])).rows[0].r;
+const placed=await checkout(80);
 eq(placed.id,id(80));eq(await state(),'searching_rider');
 eq(await merchantNotifications(),0);
-const replay=(await db.query('select queuego_place_cash_order($1,$2,$3::jsonb,15.002,103,$4,100,30,$5) r',[id(80),id(50),JSON.stringify([{product_id:id(90),qty:1}]),'Isolated customer address','No spicy'])).rows[0].r;
+const originalClock=await searchClock(80);
+eq(originalClock.seconds,600);
+eq(await merchantOrders(151),[]);
+await actor(160);
+const replay=await checkout(80);
 eq(replay.replayed,true);
+eq(await searchClock(80),originalClock);
+eq(await merchantOrders(151),[]);
+await actor(160);
 eq(await merchantNotifications(),0);
 for(const table of ['orders','payments','deliveries'])eq((await db.query('select count(*)::int n from '+table+(table==='orders'?' where id=$1':' where order_id=$1'),[id(80)])).rows[0].n,1);
 await rejects(db.query("select qg_merchant_action_once($1,'order',$2::jsonb)",[id(195),JSON.stringify({p_order_id:id(80),p_action:'ready'})]),/active shop/);
@@ -63,10 +90,16 @@ eq(await state(),'searching_rider');
 await actor(160);
 await db.query('select qg_dispatch_rider_offers()');
 eq(await merchantNotifications(),0);
+eq(await merchantOrders(151),[]);
 const offer=(await db.query('select rider_id from qg_rider_order_offers where order_id=$1',[id(80)])).rows[0];assert(offer);checks++;
 const rider=offer.rider_id===id(11)?101:102;await actor(rider);
 eq((await db.query('select rider_claim_order($1) r',[id(80)])).rows[0].r,'rider_assigned');
 eq(await merchantNotifications(),1);
+eq(await merchantOrders(151),[id(80)]);
+eq(await merchantOrders(160),[]);
+await db.query("insert into public.users(id,auth_user_id,role,status,name) values($1,$2,'shop','active','Another merchant')",[id(52),id(152)]);
+await db.query("insert into public.shop_profiles(id,user_id,public_category) values($1,$2,'food')",[id(53),id(52)]);
+eq(await merchantOrders(152),[]);
 const otherRider=rider===101?102:101;
 await actor(otherRider);
 await rejects(db.query('select rider_claim_order($1)',[id(80)]),/no longer|live targeted|selected|offer/);
@@ -107,5 +140,15 @@ await actor(otherRider);
 eq((await ledger()).some(row=>row.order_id===id(80)),false);
 await actor(160);
 await rejects(ledger(),/active rider required/);
-console.log(JSON.stringify({checks,failures:0,scope:'Single isolated PGlite engine, actual checkout/dispatch/claim/merchant/proof/cash ledger RPC SQL; no Android UI/Production JWT/RLS/concurrency or road-routing certification'}));
+// Preserve orders from checkout that did not opt into the before-merchant route.
+await db.query('delete from qg_private.fixture_pilot_checkout_shops where shop_id=$1',[id(50)]);
+eq((await checkout(81)).id,id(81));
+eq(await searchClock(81),{deadline:null,seconds:null});
+eq(await merchantOrders(151),[id(80),id(81)]);
+await db.query('insert into qg_private.fixture_pilot_checkout_shops values ($1)',[id(50)]);
+await actor(160);
+eq((await checkout(81)).replayed,true);
+eq(await searchClock(81),{deadline:null,seconds:null});
+
+console.log(JSON.stringify({checks,failures:0,scope:'Single isolated PGlite engine, actual checkout/dispatch/claim/merchant/proof/cash ledger RPC SQL; synthetic routing and Merchant reader, no hosted or Production acceptance'}));
 }finally{await db.close()}})().catch(e=>{console.error(e);process.exit(1)});
