@@ -1,4 +1,5 @@
 name: Rider in-process Thailand routing
+# Exact-head QA trigger: a workflow-file sync on the trusted merchant QA branch starts the offline routing gate for the same commit.
 on:
   workflow_dispatch:
   pull_request:
