@@ -1,3 +1,9 @@
+## 2026-12-04 Wire Pilot enrollment to the reviewed server checkout (#1268)
+
+- A private central-only shop opt-in is empty by default. The reviewed checkout cores consult it when they create an eligible central food order and enroll after order, item, payment and delivery writes in the same checkout transaction. Replay returns before enrollment. A database guard prevents a Pilot order switching to Merchant assignment. Existing shops outside the opt-in keep the existing paths.
+- The tracked isolated food-delivery regression uses the real checkout RPC rather than a checkout enrollment wrapper. 66 local checks passed. A separate local composition of the exact funded checkout candidate from #1566 passed 279 checks, including that an opted-in shop receives a 600-second deadline and an earlier shop-managed order remains unenrolled.
+- No hosted or Production change. The Merchant reader must still be installed via private Testing review (#1522) and the hosted cross-role checkout, claim and timeout acceptance remains pending.
+
 ## 2026-12-04 Exercise the Pilot checkout and Merchant visibility boundary (#1268)
 
 - The existing isolated food flow now executes the tracked checkout, dispatch and claim RPCs with a test-only server route and Merchant reader. It checks atomic checkout plus ten-minute deadline enrollment, idempotent retry, Merchant access only after claim, identity isolation, and preservation of unenrolled orders including a replay after the fixture routing policy changes.

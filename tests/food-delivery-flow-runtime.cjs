@@ -11,7 +11,7 @@ await db.exec(`alter table shop_profiles add column address text default 'Isolat
 create table shop_open_states(shop_id uuid,is_open boolean,resume_at timestamptz);
 create table products(id uuid primary key,shop_id uuid,name text,description text,price numeric,delivery_price numeric,available boolean,delivery_available boolean);
 create table order_items(order_id uuid,product_id uuid,item_type text,item_name text,description text,quantity integer,unit_price numeric,total_price numeric);
-alter table orders add column sales_channel text,add column created_by uuid,add column rider_search_started_at timestamptz,add column picked_up_at timestamptz,add column delivering_at timestamptz,add column completed_at timestamptz;
+alter table orders add column sales_channel text,add column created_by uuid,add column delivery_assignment_source text not null default 'central',add column rider_search_started_at timestamptz,add column picked_up_at timestamptz,add column delivering_at timestamptz,add column completed_at timestamptz;
 alter table deliveries add primary key(order_id),add column pickup_address text,add column pickup_latitude float8,add column pickup_longitude float8,add column delivery_address text,add column delivery_latitude float8,add column delivery_longitude float8,add column distance_km numeric,add column note text,add column picked_up_at timestamptz;
 alter table payments add column payer_id uuid,add column note text;
 create table queuego_cash_order_locks(order_id uuid primary key);
@@ -45,10 +45,11 @@ for(const migration of [
 const ledger=async()=>(await db.query("select qg_rider_cash_ledger(order_date,order_date) r from (select (now() at time zone 'Asia/Bangkok')::date as order_date) dates")).rows[0].r;
 const actor=n=>db.query("select set_config('test.uid',$1,false)",[id(n)]);
 await db.exec(read('ops/p0/pilot-rider-search-deadline-review-only.sql'));
+await db.exec(read('ops/p0/pilot-checkout-route-review-only.sql'));
 await db.exec(read('tests/fixtures/pilot-checkout-merchant-boundary.sql'));
-await db.query('insert into qg_private.fixture_pilot_checkout_shops values ($1)',[id(50)]);
+await db.query('insert into qg_private.pilot_before_merchant_shops values ($1)',[id(50)]);
 const checkout = async order => (await db.query(
- 'select qg_private.fixture_place_food_order($1,$2,$3::jsonb,15.002,103,$4,100,30,$5) r',
+ 'select public.queuego_place_cash_order($1,$2,$3::jsonb,15.002,103,$4,100,30,$5) r',
  [id(order),id(50),JSON.stringify([{product_id:id(90),qty:1}]),'Isolated customer address','No spicy']
 )).rows[0].r;
 const searchClock = async order => (await db.query(`select pilot_rider_search_deadline_at::text as deadline,
@@ -74,6 +75,10 @@ eq(placed.id,id(80));eq(await state(),'searching_rider');
 eq(await merchantNotifications(),0);
 const originalClock=await searchClock(80);
 eq(originalClock.seconds,600);
+await assert.rejects(db.query("update public.orders set delivery_assignment_source='merchant' where id=$1",[id(80)]),
+  /Pilot order is reserved for central Rider search/);checks++;
+eq((await db.query('select delivery_assignment_source from public.orders where id=$1',[id(80)])).rows[0].delivery_assignment_source,'central');
+eq((await db.query("select has_table_privilege('authenticated','qg_private.pilot_before_merchant_shops','INSERT') as can_edit")).rows[0].can_edit,false);
 eq(await merchantOrders(151),[]);
 await actor(160);
 const replay=await checkout(80);
@@ -141,14 +146,16 @@ eq((await ledger()).some(row=>row.order_id===id(80)),false);
 await actor(160);
 await rejects(ledger(),/active rider required/);
 // Preserve orders from checkout that did not opt into the before-merchant route.
-await db.query('delete from qg_private.fixture_pilot_checkout_shops where shop_id=$1',[id(50)]);
+await db.query('delete from qg_private.pilot_before_merchant_shops where shop_id=$1',[id(50)]);
 eq((await checkout(81)).id,id(81));
 eq(await searchClock(81),{deadline:null,seconds:null});
 eq(await merchantOrders(151),[id(80),id(81)]);
-await db.query('insert into qg_private.fixture_pilot_checkout_shops values ($1)',[id(50)]);
+await db.query('insert into qg_private.pilot_before_merchant_shops values ($1)',[id(50)]);
 await actor(160);
 eq((await checkout(81)).replayed,true);
 eq(await searchClock(81),{deadline:null,seconds:null});
+await db.query("update public.orders set delivery_assignment_source='merchant' where id=$1",[id(81)]);
+eq((await db.query('select delivery_assignment_source from public.orders where id=$1',[id(81)])).rows[0].delivery_assignment_source,'merchant');
 
-console.log(JSON.stringify({checks,failures:0,scope:'Single isolated PGlite engine, actual checkout/dispatch/claim/merchant/proof/cash ledger RPC SQL; synthetic routing and Merchant reader, no hosted or Production acceptance'}));
+console.log(JSON.stringify({checks,failures:0,scope:'Single isolated PGlite engine, actual checkout/dispatch/claim/merchant/proof/cash ledger RPC SQL; real checkout enrollment with synthetic shop opt-in and Merchant reader, no hosted or Production acceptance'}));
 }finally{await db.close()}})().catch(e=>{console.error(e);process.exit(1)});
