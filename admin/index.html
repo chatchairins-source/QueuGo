@@ -1477,7 +1477,7 @@ async function qtGpSaveRate(shopId){
     (window.QT_GP_RATES=window.QT_GP_RATES||{})[shopId]={rate,promoUntil:until,note:''};
     try{ qtAudit('gp_rate_update',{entityType:'user',entityId:shopId,userId:shopId,rate,until}); }catch(e){}
     try{ pushNotification(shopId,'💰 ปรับอัตรา GP ของร้านคุณ','อัตรา GP ใหม่ '+rate+'%'+(until?' ถึงวันที่ '+until:''),'shop-settlement'); }catch(e){}
-    toast('บันทึกอัตรา GP แล้ว (ใช้กับออเดอร์ใหม่)'); renderAdminGpSettlement();
+    toast('บันทึกอัตรา GP แล้ว (ใช้กับออเดอร์ใหม่)');
   }catch(e){ console.error(e); toast('บันทึกไม่สำเร็จ: '+String((e&&e.message)||e).slice(0,70)); }
 }
 async function qtGpResetRate(shopId){
@@ -1487,7 +1487,7 @@ async function qtGpResetRate(shopId){
     await qtDeleteRows('shop_gp_rates','shop_user_id=eq.'+encodeURIComponent(shopId));
     if(window.QT_GP_RATES) delete window.QT_GP_RATES[shopId];
     try{ qtAudit('gp_rate_reset',{entityType:'user',entityId:shopId,userId:shopId}); }catch(e){}
-    toast('กลับไปใช้อัตรามาตรฐานแล้ว'); renderAdminGpSettlement();
+    toast('กลับไปใช้อัตรามาตรฐานแล้ว');
   }catch(e){ console.error(e); toast('ไม่สำเร็จ: '+String((e&&e.message)||e).slice(0,70)); }
 }
 async function qtGpSaveDefault(){
@@ -1499,7 +1499,7 @@ async function qtGpSaveDefault(){
     await qtSupabaseTable('system_settings?on_conflict=key',{method:'POST',accessToken:t,body:{key:'gp',value:{default_rate:rate},updated_at:new Date().toISOString()}});
     window.QT_GP_DEFAULT_RATE=rate;
     try{ qtAudit('gp_default_update',{entityType:'system_settings',entityId:'gp',rate}); }catch(e){}
-    toast('บันทึกอัตรา GP มาตรฐานแล้ว'); renderAdminGpSettlement();
+    toast('บันทึกอัตรา GP มาตรฐานแล้ว');
   }catch(e){ console.error(e); toast('บันทึกไม่สำเร็จ: '+String((e&&e.message)||e).slice(0,70)); }
 }
 function qtGpRateCards(){
