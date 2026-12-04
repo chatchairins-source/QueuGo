@@ -1,3 +1,8 @@
+## 2026-12-04 Prepare authenticated Merchant API acceptance in QueueGo-Testing (#1522, #1268)
+
+- Run node ops/testing/merchant-order-reader-acceptance.cjs before-claim against four synthetic orders and two authenticated test merchants. After the Pilot order is claimed through the normal Rider flow, run the same command with after-claim. The script calls the exact get_my_shop_orders RPC on the pinned Testing host and checks owner visibility, expiry, legacy visibility and shop isolation. It reads QG_TESTING_PUBLISHABLE_KEY, QG_TESTING_MERCHANT_TOKEN, QG_TESTING_OTHER_MERCHANT_TOKEN and the four synthetic QG_TESTING_*_ORDER_ID values; it prints only stage and aggregate counts. Use a private secret injection method for test tokens.
+- Node tests cover accepted responses, premature visibility, missing post-claim visibility, expired and cross-shop exposure, missing control orders and the absent reader response. These use mocked HTTP responses. Hosted acceptance still requires the restored reader, trusted checkout routing and the staged Testing accounts and orders. No hosted orders or sessions were created.
+
 ## 2026-12-04 Prepare the Merchant order reader change for an isolated restore (#1522, #1268)
 
 - Added a review-only patch against the exact original reader digest. A server-side catalog query counted one existing shop-and-order-type clause and returned no database definition or rows. The patch adds the Pilot visibility condition to that clause and preserves function signature, response, authorization and grants.
