@@ -32,10 +32,10 @@ BEGIN
        $old$FROM public.system_settings s WHERE s.key='app'),30))$old$
      ],
      ARRAY[
-       $new$AND CASE WHEN old.pilot_rider_search_deadline_at IS NOT NULL
+       $new$AND (CASE WHEN old.pilot_rider_search_deadline_at IS NOT NULL
    THEN clock_timestamp()>=old.pilot_rider_search_deadline_at
    ELSE now()>=old.rider_search_started_at+make_interval(mins=>coalesce($new$,
-       $new$FROM public.system_settings s WHERE s.key='app'),30)) END$new$
+       $new$FROM public.system_settings s WHERE s.key='app'),30)) END)$new$
      ]),
     ('qg_private.cancel_rider_timeout_cash(integer)'::regprocedure, '5e3db1cc7d7570148eddf16afcf627dc',
      ARRAY[
