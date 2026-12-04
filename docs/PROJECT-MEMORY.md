@@ -1,3 +1,9 @@
+## 2026-12-04 Rehearse Merchant reader and deadline installation privately (#1522, #1268)
+
+- Added a private bundle assembler for the verified reader, reviewed Pilot column/enrollment SQL from #1624, and reviewed Merchant visibility patch. All three exact input digests are pinned. The file is created once with 0600 permissions and ends with ROLLBACK. It contains the private reader definition and stays outside the repository.
+- A read-only QueueGo-Testing catalog comparison across 61 required columns identified just orders.pilot_rider_search_deadline_at missing. The exact reader was absent as well; auth.uid(), the private schema, and both API roles are present.
+- Eight checks passed with the exact reader and the combined installation in disposable local PGlite. The rollback removed both reader and column and left no synthetic order rows. The hosted Testing database was not changed; private database access to it and authenticated hosted acceptance remain outstanding.
+
 ## 2026-12-04 Stage the exact Merchant reader privately after an isolated restore (#1522, #1268)
 
 - Added a local helper that reads only the exact public reader definition from an isolated PostgreSQL instance via loopback with read-only catalog access. It verifies the recorded SHA-256 and writes a new private file outside this repository with restrictive permissions. It never runs the definition or prints SQL. Existing output is never overwritten.
