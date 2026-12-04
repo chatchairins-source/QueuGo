@@ -1,3 +1,9 @@
+## 2026-12-04 Compose Pilot deadline consumers in isolated PostgreSQL (#1268)
+
+- A review-only composition uses the recorded deadline for offer creation and expiry, individual Rider claim, the private cash timeout and its cash-order guard. The exact reviewed function bodies are pinned; drift aborts the whole composition. Unenrolled orders retain their existing configurable timeout.
+- The isolated regression moves the admin setting from 10 to 30 while offers, claim and cancellation still observe the stored 10-minute cutoff. It also checks that an expired pre-merchant order alerts only the customer and records the actual timeout.
+- Hosted checkout enrollment and authenticated Merchant reader acceptance remain pending. No Production migration, settlement or release.
+
 ## 2026-12-04 Persist an explicit Pilot Rider search deadline (#1268)
 
 - Added a review-only candidate for storing the 10-minute deadline once on an explicitly enrolled food order and preserving it across checkout retries, setting changes and assignment. The isolated PostgreSQL test distinguishes the ambiguous central assignment default from the trusted checkout route; it also protects prior, merchant-managed, already-accepted and unsupported orders.
