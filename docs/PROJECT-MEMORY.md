@@ -1,3 +1,9 @@
+## 2026-12-04 Stage the exact Merchant reader privately after an isolated restore (#1522, #1268)
+
+- Added a local helper that reads only the exact public reader definition from an isolated PostgreSQL instance via loopback with read-only catalog access. It verifies the recorded SHA-256 and writes a new private file outside this repository with restrictive permissions. It never runs the definition or prints SQL. Existing output is never overwritten.
+- Separately recovered the exact original reader into private local review storage via an encrypted read-only catalog export. The expected SHA-256 matched before use, and eight local PGlite checks passed using the recovered original, reviewed patch, synthetic rows and two Merchant identities. The source definition was not retained in Git, CI or chat. QueueGo-Testing was not changed.
+- Four disposable unit tests cover exact bytes, expected digest, refusal of an existing or in-repository target, and malformed or missing catalog results. The tool is intended for the private review and restore process. No Production schema or hosted test acceptance is implied.
+
 ## 2026-12-04 Prepare authenticated Merchant API acceptance in QueueGo-Testing (#1522, #1268)
 
 - Run node ops/testing/merchant-order-reader-acceptance.cjs before-claim against four synthetic orders and two authenticated test merchants. After the Pilot order is claimed through the normal Rider flow, run the same command with after-claim. The script calls the exact get_my_shop_orders RPC on the pinned Testing host and checks owner visibility, expiry, legacy visibility and shop isolation. It reads QG_TESTING_PUBLISHABLE_KEY, QG_TESTING_MERCHANT_TOKEN, QG_TESTING_OTHER_MERCHANT_TOKEN and the four synthetic QG_TESTING_*_ORDER_ID values; it prints only stage and aggregate counts. Use a private secret injection method for test tokens.
