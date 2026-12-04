@@ -26,11 +26,13 @@ on:
     branches:
       - work/native-customer-store-delivery-quote-20261201
       - work/native-merchant-customer-checkout-integration-20261201
+      - fix/release-first-aab-from-merchant-head-20261204
     paths:
       - 'native-android/rider/**'
       - 'native-android/merchant/**'
       - 'supabase/migrations/20261201144154_shop_managed_delivery_current_shop_selection.sql'
       - 'tests/shop-managed-delivery.cjs'
+      - 'tests/native-shop-managed-delivery-contract.cjs'
       - 'ops/maps/**'
       - 'native-android/qa/run-rider-offline-routing.py'
       - 'native-android/qa/run-rider-fused-gps.py'
