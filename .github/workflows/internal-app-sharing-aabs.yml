@@ -8,6 +8,7 @@ on:
       - work-native-reconcile-main-20261114
       - work/play-testing-merchant-managed-20261202
       - fix/release-first-aab-from-merchant-head-20261204
+      - fix/aab-multishop-1614-20261205
     paths:
       - '.github/workflows/internal-app-sharing-aabs.yml'
       - '.github/workflows/rider-offline-routing.yml'
@@ -21,12 +22,12 @@ permissions:
 
 concurrency:
   group: qg-internal-sharing-aab-${{ github.sha }}
-  # Keep only the newest exact-source Testing candidate; older queued builds are superseded.
-  cancel-in-progress: true
+  # Preserve each exact-source candidate; never cancel an in-flight artifact build.
+  cancel-in-progress: false
 
 jobs:
   build-internal-sharing-aab:
-    if: github.ref == 'refs/heads/work-native-reconcile-main-20261114' || github.ref == 'refs/heads/work/play-testing-merchant-managed-20261202' || github.ref == 'refs/heads/fix/release-first-aab-from-merchant-head-20261204'
+    if: github.ref == 'refs/heads/work-native-reconcile-main-20261114' || github.ref == 'refs/heads/work/play-testing-merchant-managed-20261202' || github.ref == 'refs/heads/fix/release-first-aab-from-merchant-head-20261204' || github.ref == 'refs/heads/fix/aab-multishop-1614-20261205'
     strategy:
       fail-fast: false
       matrix:
@@ -50,7 +51,7 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           case "$GITHUB_REF" in
-            refs/heads/work-native-reconcile-main-20261114|refs/heads/work/play-testing-merchant-managed-20261202|refs/heads/fix/release-first-aab-from-merchant-head-20261204) ;;
+            refs/heads/work-native-reconcile-main-20261114|refs/heads/work/play-testing-merchant-managed-20261202|refs/heads/fix/release-first-aab-from-merchant-head-20261204|refs/heads/fix/aab-multishop-1614-20261205) ;;
             *) echo "::error::Untrusted Internal App Sharing source"; exit 1 ;;
           esac
           test "$QG_DEBUG_BACKEND_URL" = 'https://ddauuodnxnclabevwmgu.supabase.co'
