@@ -44,6 +44,7 @@ on:
   pull_request:
     branches:
       - work/native-merchant-customer-checkout-integration-20261201
+      - fix/merchant-rider-exclusive-rls-rebased-20261202
       - fix/shop-managed-clear-central-offers-20261201
       - work-native-shop-managed-delivery-stack-v6-20261201
       - fix/queuego-delivery-fixed-ten-percent-gp-20261201
