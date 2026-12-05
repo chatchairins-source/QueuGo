@@ -19,7 +19,9 @@ root = Path(os.environ["RUNNER_TEMP"]) / "exact-rider-candidate"
 root.mkdir(exist_ok=True)
 deadline = time.monotonic() + 1800
 while True:
-    event = os.environ.get("GITHUB_EVENT_NAME", "").strip()\n    assert event in ("push", "pull_request"), "Unsupported event for exact-source offline candidate"\n    runs = json.loads(gh(f"repos/{repo}/actions/runs?head_sha={head}&event={event}&per_page=100"))["workflow_runs"]
+    event = os.environ.get("GITHUB_EVENT_NAME", "").strip()
+    assert event in ("push", "pull_request"), "Unsupported event for exact-source offline candidate"
+    runs = json.loads(gh(f"repos/{repo}/actions/runs?head_sha={head}&event={event}&per_page=100"))["workflow_runs"]
     matching = [r for r in runs if r["name"] == "Rider in-process Thailand routing" and r["head_sha"] == head]
     required_run = os.environ.get("QG_REQUIRED_OFFLINE_RUN_ID", "").strip()
     assert not required_run or (required_run.isascii() and required_run.isdecimal() and int(required_run) > 0), "Invalid certification-linked Rider routing run id"
