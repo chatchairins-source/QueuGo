@@ -18,6 +18,9 @@ on:
       - 'tests/backup-inventory-counts.cjs'
       - 'tests/backup-copy-inventory.cjs'
       - 'tests/backend/backup-copy-postgres.cjs'
+      - 'ops/unpack-backup-drill.py'
+      - 'ops/backup-migration-manifest.sql'
+      - 'ops/restore-storage.mjs'
       - '.github/workflows/backup-restore-drill.yml'
   push:
     paths:
@@ -36,6 +39,9 @@ on:
       - 'tests/backup-inventory-counts.cjs'
       - 'tests/backup-copy-inventory.cjs'
       - 'tests/backend/backup-copy-postgres.cjs'
+      - 'ops/unpack-backup-drill.py'
+      - 'ops/backup-migration-manifest.sql'
+      - 'ops/restore-storage.mjs'
       - '.github/workflows/backup-restore-drill.yml'
   workflow_dispatch:
 
@@ -65,7 +71,7 @@ jobs:
 
   backup-copy-regression:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 25
     services:
       postgres:
         image: postgres:17.6@sha256:00bc86618629af00d2937fdc5a5d63db3ff8450acf52f0636ec813c7f4902929
@@ -86,13 +92,37 @@ jobs:
           node-version: '22'
       - name: Verify backup safety and exact COPY snapshot counts
         run: node tests/backup-restore.cjs
-      - name: Restore a real PostgreSQL dump to a separate disposable database
+      - name: Start local Supabase Storage for the synthetic restore
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          npm install --no-save --no-audit --no-fund --ignore-scripts @supabase/supabase-js@2.49.10
+          mkdir -p "$RUNNER_TEMP/queuego-fixture-storage"
+          cd "$RUNNER_TEMP/queuego-fixture-storage"
+          npx --yes supabase@2.120.0 init
+          npx --yes supabase@2.120.0 start >/dev/null
+          npx --yes supabase@2.120.0 status -o env > local-supabase.env
+      - name: Restore an encrypted synthetic backup into isolated PostgreSQL and Storage
         env:
           QG_BACKUP_TEST_CONTAINER: ${{ job.services.postgres.id }}
         run: |
           set -euo pipefail
+          source "$RUNNER_TEMP/queuego-fixture-storage/local-supabase.env"
+          export QG_BACKUP_FIXTURE_LOCAL_STORAGE_KEY="$SERVICE_ROLE_KEY"
           mkdir -p artifacts/backup-copy
           node tests/backend/backup-copy-postgres.cjs | tee artifacts/backup-copy/postgres.json
+      - name: Stop synthetic local Supabase
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          fixture_dir="$RUNNER_TEMP/queuego-fixture-storage"
+          if [ -f "$fixture_dir/supabase/config.toml" ]; then
+            cd "$fixture_dir"
+            rm -f local-supabase.env
+            npx --yes supabase@2.120.0 stop --no-backup
+          fi
       - name: Retain only synthetic verification results
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

@@ -54,6 +54,7 @@ concurrency:
 
 jobs:
   certified-release:
+    environment: queuego-production-release
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -149,6 +150,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           CERTIFICATION_RUN_ID: ${{ inputs.certification_run_id }}
+          QG_BACKUP_REPOSITORY: ${{ vars.QG_BACKUP_REPOSITORY }}
+          QG_BACKUP_METADATA_TOKEN: ${{ secrets.QG_BACKUP_METADATA_TOKEN }}
         run: |
           set -euo pipefail
           case "$CERTIFICATION_RUN_ID" in
@@ -221,6 +224,9 @@ jobs:
           backup_run_id = data.get("backup_restore_run_id")
           if type(backup_run_id) is not int or backup_run_id <= 0:
               raise SystemExit("::error::Certification Backup Restore run id is missing or invalid")
+          for key in ("backup_repository_id", "backup_artifact_id"):
+              if type(data.get(key)) is not int or data[key] <= 0:
+                  raise SystemExit(f"::error::Certification {key} is missing or invalid")
           routing_run_id = data.get("rider_offline_run_id")
           if routing_run_id is not None and (type(routing_run_id) is not int or routing_run_id <= 0):
               raise SystemExit("::error::Certification Rider offline run id is invalid")
@@ -243,7 +249,16 @@ jobs:
           echo "QG_CERTIFIED_NATIVE_PILOT_RUN_ID=$pilot_run_id" >> "$GITHUB_ENV"
 
           backup_run_id="$(jq -r '.backup_restore_run_id // empty' "$certification_metadata")"
-          backup_meta="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$backup_run_id")"
+          test -n "$QG_BACKUP_METADATA_TOKEN" || { echo '::error::Private backup metadata credential missing'; exit 1; }
+          [[ "$QG_BACKUP_REPOSITORY" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || { echo '::error::Private backup repository is not configured'; exit 1; }
+          [[ "${QG_BACKUP_REPOSITORY%%/*}" == "${GITHUB_REPOSITORY%%/*}" ]] || { echo '::error::Backup repository must belong to the release owner'; exit 1; }
+          backup_api() { GH_TOKEN="$QG_BACKUP_METADATA_TOKEN" gh api "$1"; }
+          repository="$(backup_api "repos/$QG_BACKUP_REPOSITORY")"
+          backup_repository_id="$(jq -er --arg repo "$QG_BACKUP_REPOSITORY" 'select(.private == true and .full_name == $repo) | .id | select(type == "number" and . > 0)' <<<"$repository")"
+          if [ "$backup_repository_id" != "$(jq -r '.backup_repository_id' "$certification_metadata")" ]; then
+            echo "::error::Certified backup repository identity changed"; exit 1
+          fi
+          backup_meta="$(backup_api "repos/$QG_BACKUP_REPOSITORY/actions/runs/$backup_run_id")"
           backup_head="$(jq -r '.head_sha // empty' <<<"$backup_meta")"
           backup_path="$(jq -r '.path // empty' <<<"$backup_meta")"
           backup_branch="$(jq -r '.head_branch // empty' <<<"$backup_meta")"
@@ -253,16 +268,14 @@ jobs:
              [ "$backup_path" != ".github/workflows/backup-restore-drill.yml" ] || \
              [ "$backup_branch" != "main" ] || \
              [ "$backup_event" != "workflow_dispatch" ] || \
-             [ "$backup_conclusion" != "success" ]; then
+             [ "$backup_conclusion" != "success" ] || \
+             ! jq -e --argjson rid "$backup_repository_id" --argjson run "$backup_run_id" '.id == $run and .repository.id == $rid and .head_repository.id == $rid' <<<"$backup_meta" >/dev/null; then
             echo "::error::Certification references an invalid Backup Restore Drill run"
             exit 1
           fi
-          backup_artifacts="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$backup_run_id/artifacts?per_page=100")"
-          valid_backup_count="$(jq '[.artifacts[]
-            | select(.expired == false)
-            | select(.size_in_bytes > 0)
-            | select(.name | startswith("queuego-backup-"))] | length' <<<"$backup_artifacts")"
-          if [ "$valid_backup_count" -lt 1 ]; then
+          backup_artifacts="$(backup_api "repos/$QG_BACKUP_REPOSITORY/actions/runs/$backup_run_id/artifacts?per_page=100")"
+          backup_artifact_id="$(jq -r '.backup_artifact_id' "$certification_metadata")"
+          if ! jq -e --argjson aid "$backup_artifact_id" 'any(.artifacts[]; .id == $aid and .expired == false and .size_in_bytes > 0 and (.name | test("^queuego-backup-[0-9]{8}T[0-9]{6}Z$")))' <<<"$backup_artifacts" >/dev/null; then
             echo "::error::Certification Backup Restore Drill artifact is unavailable or expired"
             exit 1
           fi

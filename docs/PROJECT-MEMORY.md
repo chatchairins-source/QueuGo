@@ -1,3 +1,13 @@
+## 2026-12-04 Exercise an encrypted restore into PostgreSQL and local Storage (#1444, #1659)
+
+- The existing synthetic native release evidence workflow now dumps a disposable PostgreSQL dataset into an encrypted archive containing a synthetic Storage object. It removes original inputs, decrypts and verifies the archive, restores the extracted SQL to a fresh database, and uploads and downloads the extracted object using the actual local Supabase Storage API. Inventory comparison and one-row loss detection retain their existing release regression coverage.
+- The evidence workflow uses generated local credentials and synthetic data only. Its exact-head result is pending. No Production export, restore, migration or workflow dispatch.
+
+## 2026-12-04 Reconcile encrypted artifact restore with current main (#1444)
+
+- Carry forward the reviewed workflow changes from #1048 on current main without restoring legacy release files or weakening COPY-derived inventory and local Storage guards. The backup export and encryption happen before restore. The original plaintext source is removed, both restores consume the extracted archive, and upload follows verification.
+- Verify relative checksums from inside the export directory. Executed the exact workflow shell steps through encrypted creation, original plaintext removal, decryption and input verification with synthetic data. The backup CI remains manual; no Production workflow was dispatched, no Production backup was taken, and no hosted restore is claimed.
+
 ## 2026-11-22 Recover the observed offline-routing Maven build failure
 
 - Exact Integrationcee004683e17f54c7a1fa83ae17b1e36da793c55 routing44996812393/job137129500690 failed BEFORE runtime: pinned mockwebserver4.12.0 and okhttp-tls4.12.0 metadata missing for rider-maplibre-osm unit tests. Authenticated44996812274 capture/play jobs correctly failed because that exact-source offline gate failed; no older APK/CI substitution was permitted.
