@@ -1728,6 +1728,22 @@ function fnSchema(source,schema,name){
       [id(9905)]
     );
     await db.query("insert into public.queuego_cash_order_locks(order_id) values($1)",[id(9905)]);
+    await db.query(
+      "insert into public.orders(id,order_number,shop_id,customer_id,order_type,fulfillment_vertical,status,payment_status,sales_channel,subtotal,total_amount,delivery_fee,pickup_address,delivery_address) values($1,'QT-SM-CROSS-SHOP-UNASSIGNED',$2,$3,'shopping','food','searching_rider','unpaid','QUEUEGO_DELIVERY',100,130,30,'Shop One','Cross-shop Customer')",
+      [id(9907),id(14),id(5)]
+    );
+    await db.query(
+      "insert into public.order_items(order_id,product_id,item_type,item_name,description,quantity,unit_price,total_price) values($1,$2,'product','Unassigned Other Shop Item','Cross-shop isolation fixture',1,100,100)",
+      [id(9907),id(605)]
+    );
+    await db.query(
+      "insert into public.deliveries(order_id,rider_id,status,delivery_fee) values($1,null,'pending',30)",
+      [id(9907)]
+    );
+    await db.query(
+      "insert into public.payments(order_id,status,amount,payment_method) values($1,'pending',130,'cash')",
+      [id(9907)]
+    );
     await as(id(102));
     const multiShopSecondAssignment=(await db.query(
       'select public.qg_shop_assign_orders($1,$2,$3::uuid[],false) result',
@@ -1744,6 +1760,14 @@ function fnSchema(source,schema,name){
       'matching second-shop delivery details remain visible to the assigned Rider');
     eq(await count('select count(*)::int n from public.payments where order_id=$1',[id(9905)]),0,
       'multiple shop membership never grants Rider access to payment rows');
+    eq(await count('select count(*)::int n from public.orders where id=$1',[id(9907)]),0,
+      'two accepted shop memberships do not expose an unassigned order');
+    eq(await count('select count(*)::int n from public.order_items where order_id=$1',[id(9907)]),0,
+      'two accepted shop memberships do not expose unassigned order items');
+    eq(await count('select count(*)::int n from public.deliveries where order_id=$1',[id(9907)]),0,
+      'two accepted shop memberships do not expose unassigned delivery details');
+    eq(await count('select count(*)::int n from public.payments where order_id=$1',[id(9907)]),0,
+      'two accepted shop memberships do not expose unassigned payment rows');
     eq(await count('select count(*)::int n from public.orders where id=$1',[id(9903)]),0,
       'the same Rider cannot read another Rider assignment within an accepted shop');
     await db.exec('reset role');
