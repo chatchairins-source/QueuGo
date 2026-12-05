@@ -28,6 +28,7 @@ on:
       - work/native-customer-store-delivery-quote-20261201
       - work/native-merchant-customer-checkout-integration-20261201
       - fix/release-first-aab-from-merchant-head-20261204
+      - fix/aab-multishop-1614-20261205
     paths:
       - 'native-android/rider/**'
       - 'native-android/merchant/**'

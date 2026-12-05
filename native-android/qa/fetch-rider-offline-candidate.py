@@ -28,7 +28,9 @@ while True:
     if successful:
         run = max(successful, key=lambda r: r["id"])
         break
-    assert not any(r["conclusion"] in ("failure", "cancelled", "timed_out") for r in matching), "Exact offline gate failed"
+    # Do not fail on an older failed run while the exact-source run is still queued.
+    # Wait for a successful exact-HEAD candidate until the bounded deadline; never
+    # accept a failed/cancelled run or an artifact from a different source SHA.
     assert time.monotonic() < deadline, "No successful exact-source offline candidate"
     time.sleep(15)
 items = json.loads(gh(f"repos/{repo}/actions/runs/{run['id']}/artifacts?per_page=100"))["artifacts"]
