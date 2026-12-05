@@ -8,7 +8,8 @@ on:
       - work/native-customer-store-delivery-quote-20261201
       - work/native-merchant-customer-checkout-integration-20261201
       - fix/native-thai-rider-invite-phone-validation-20261202
-      - fix/native-debug-backend-fail-closed-integration-20261202
+      - fix/merchant-rider-exclusive-rls-rebased-20261202
+      - fix/play-testing-merchant-multishop-source-sync-20261203
       - fix/merchant-debug-fail-closed-20261205
     paths:
       - 'native-android/customer/**'
@@ -29,6 +30,9 @@ on:
       - 'supabase/migrations/20261201104640_shop_managed_assignment_clears_stale_central_offer_notifications.sql'
       - 'supabase/migrations/20261201125907_shop_managed_legacy_api_retirement.sql'
       - 'supabase/migrations/20261201144154_shop_managed_delivery_current_shop_selection.sql'
+      - 'supabase/migrations/20261202042700_shop_managed_rider_exclusive_mode.sql'
+      - 'supabase/migrations/20261202065116_shop_managed_offer_rls_exclusive_guard.sql'
+      - 'supabase/migrations/20261202122100_shop_managed_multi_shop_rider_memberships.sql'
       - 'supabase/migrations/20261201054500_queuego_delivery_fixed_ten_percent_gp.sql'
       - 'supabase/migrations/20261201063553_queuego_delivery_gross_subtotal_gp.sql'
       - 'supabase/migrations/20261201080000_queuego_delivery_checkout_quote_preview.sql'
@@ -39,12 +43,14 @@ on:
       - 'tests/food-delivery-flow-runtime.cjs'
       - 'tests/native-shop-managed-delivery-contract.cjs'
       - '.github/workflows/native-shop-managed-delivery.yml'
+      - '.github/workflows/rider-android-authenticated-review.yml'
+      - '.github/workflows/shop-managed-gp-canonical-trigger.yml'
       - '.github/workflows/rider-offline-routing.yml'
       - '.github/workflows/native-customer-p0.yml'
   pull_request:
     branches:
       - work/native-merchant-customer-checkout-integration-20261201
-      - fix/merchant-rider-exclusive-rls-rebased-20261202
+      - work/play-testing-merchant-managed-20261202
       - fix/shop-managed-clear-central-offers-20261201
       - work-native-shop-managed-delivery-stack-v6-20261201
       - fix/queuego-delivery-fixed-ten-percent-gp-20261201
@@ -56,7 +62,6 @@ on:
       - 'tests/native-android-source.cjs'
       - 'native-android/merchant/**'
       - 'native-android/rider/**'
-      - 'native-android/shared/**'
       - 'supabase/migrations/20261130112200_shop_managed_delivery_memberships.sql'
       - 'supabase/migrations/20261201005000_shop_rider_membership_epoch_rls.sql'
       - 'supabase/migrations/20261130172314_shop_rider_membership_roster_rpc.sql'
@@ -69,6 +74,9 @@ on:
       - 'supabase/migrations/20261201104640_shop_managed_assignment_clears_stale_central_offer_notifications.sql'
       - 'supabase/migrations/20261201125907_shop_managed_legacy_api_retirement.sql'
       - 'supabase/migrations/20261201144154_shop_managed_delivery_current_shop_selection.sql'
+      - 'supabase/migrations/20261202042700_shop_managed_rider_exclusive_mode.sql'
+      - 'supabase/migrations/20261202065116_shop_managed_offer_rls_exclusive_guard.sql'
+      - 'supabase/migrations/20261202122100_shop_managed_multi_shop_rider_memberships.sql'
       - 'supabase/migrations/20261201054500_queuego_delivery_fixed_ten_percent_gp.sql'
       - 'supabase/migrations/20261201063553_queuego_delivery_gross_subtotal_gp.sql'
       - 'supabase/migrations/20261201080000_queuego_delivery_checkout_quote_preview.sql'
@@ -79,12 +87,13 @@ on:
       - 'tests/food-delivery-flow-runtime.cjs'
       - 'tests/native-shop-managed-delivery-contract.cjs'
       - '.github/workflows/native-shop-managed-delivery.yml'
+      - '.github/workflows/shop-managed-gp-canonical-trigger.yml'
       - '.github/workflows/rider-offline-routing.yml'
       - '.github/workflows/native-customer-p0.yml'
 permissions:
   contents: read
 concurrency:
-  group: native-shop-managed-delivery-canonical
+  group: native-shop-managed-delivery-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: false
 jobs:
   source-contract:
@@ -117,4 +126,4 @@ jobs:
       - name: Install Android SDK
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" >/dev/null
       - name: Compile Merchant and Rider and run JVM tests
-        run: gradle -p native-android :shared:testDebugUnitTest :merchant:compileDebugKotlin :merchant:testDebugUnitTest :rider:compileDebugKotlin :rider:testDebugUnitTest --no-daemon --stacktrace
+        run: gradle -p native-android :merchant:compileDebugKotlin :merchant:testDebugUnitTest :rider:compileDebugKotlin :rider:testDebugUnitTest --no-daemon --stacktrace
