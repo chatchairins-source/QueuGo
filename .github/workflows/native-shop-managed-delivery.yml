@@ -1,6 +1,7 @@
 name: Native Merchant-managed Delivery
 # Keep stacked exclusive Rider RLS changes on exact-head Native acceptance.
 on:
+  workflow_dispatch:
   push:
     branches:
       - fix/merchant-rider-action-epoch-guard-20261202
@@ -8,6 +9,7 @@ on:
       - fix/merchant-rider-offer-rls-exclusive-ci-20261202
       - fix/native-thai-rider-invite-phone-validation-20261202
       - fix/merchant-rider-exclusive-rls-rebased-20261202
+      - fix/release-first-aab-from-merchant-head-20261204
       - work-native-shop-managed-delivery-stack-v6-20261201
       - work-native-shop-rider-capacity-ui-20261201
       - work-native-shop-managed-delivery-fixed-gp-stack-20261201
