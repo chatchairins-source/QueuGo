@@ -114,6 +114,19 @@ data class ServiceBanner(
 )
 data class CartLine(val product: CustomerProduct, val quantity: Int)
 
+data class CustomerDeliveryQuote(
+    val subtotal: Double,
+    val baseDeliveryFee: Double,
+    val customerDeliveryFee: Double,
+    val storeSubsidyAmount: Double,
+    val riderDeliveryPayout: Double,
+    val totalAmount: Double,
+    val freeDeliveryEligible: Boolean,
+    val freeDeliveryApplied: Boolean,
+    val minimumOrderAmount: Double,
+    val freeDeliveryReason: String?
+)
+
 class CustomerApi(private val http: QueueGoNativeApi = QueueGoNativeApi()) {
     suspend fun loadShops(auth: NativeAuth): List<CustomerShop> =
         loadShopsWithToken(auth.session.accessToken)
@@ -454,6 +467,85 @@ class CustomerApi(private val http: QueueGoNativeApi = QueueGoNativeApi()) {
                 ))
             }
         }
+    }
+
+    internal fun quoteRequestBody(
+        shopId: String,
+        lines: List<CartLine>,
+        location: CustomerLocation
+    ): JSONObject {
+        require(shopId.isNotBlank()) { "ร้านค้าไม่ถูกต้อง" }
+        require(lines.isNotEmpty()) { "ตะกร้าว่าง" }
+        require(location.latitude.isFinite() && location.latitude in -90.0..90.0)
+        require(location.longitude.isFinite() && location.longitude in -180.0..180.0)
+        require(location.latitude != 0.0 || location.longitude != 0.0) { "กรุณาเลือกตำแหน่งจัดส่ง" }
+        val items = JSONArray()
+        lines.forEach { line ->
+            require(line.quantity in 1..99) { "จำนวนสินค้าไม่ถูกต้อง" }
+            require(line.product.id.isNotBlank() && line.product.shopId == shopId) { "สินค้าไม่ตรงกับร้านค้า" }
+            items.put(JSONObject().put("product_id", line.product.id).put("qty", line.quantity))
+        }
+        return JSONObject()
+            .put("p_shop_id", shopId)
+            .put("p_items", items)
+            .put("p_delivery_lat", location.latitude)
+            .put("p_delivery_lng", location.longitude)
+    }
+
+    suspend fun quoteCashOrder(
+        auth: NativeAuth,
+        shopId: String,
+        lines: List<CartLine>,
+        location: CustomerLocation
+    ): CustomerDeliveryQuote {
+        val raw = http.rpc(
+            "queuego_quote_cash_order",
+            auth.session.accessToken,
+            quoteRequestBody(shopId, lines, location)
+        )
+        val quote = when (raw) {
+            is JSONObject -> raw
+            is JSONArray -> raw.optJSONObject(0) ?: JSONObject()
+            else -> JSONObject()
+        }
+        require(quote.optString("quote_kind") == "queuego_delivery_checkout_quote_v1") {
+            "รูปแบบราคาเสนอไม่ถูกต้อง"
+        }
+        require(quote.optString("quote_mode") == "checkout_authoritative" &&
+            quote.optBoolean("checkout_integrated")) {
+            "ราคาเสนอไม่ได้รับการรับรองจากระบบ"
+        }
+        fun amount(key: String): Double {
+            val value = quote.optDouble(key, Double.NaN)
+            require(value.isFinite() && value >= 0.0) { "ข้อมูลราคาไม่ครบ: $key" }
+            return value
+        }
+        val result = CustomerDeliveryQuote(
+            subtotal = amount("subtotal"),
+            baseDeliveryFee = amount("base_delivery_fee"),
+            customerDeliveryFee = amount("customer_delivery_fee"),
+            storeSubsidyAmount = amount("store_subsidy_amount"),
+            riderDeliveryPayout = amount("rider_delivery_payout"),
+            totalAmount = amount("total_amount"),
+            freeDeliveryEligible = quote.optBoolean("free_delivery_eligible"),
+            freeDeliveryApplied = quote.optBoolean("free_delivery_applied"),
+            minimumOrderAmount = amount("minimum_order_amount"),
+            freeDeliveryReason = quote.optString("free_delivery_reason").takeIf {
+                it.isNotBlank() && it != "null"
+            }
+        )
+        require(kotlin.math.abs(result.totalAmount -
+            (result.subtotal + result.customerDeliveryFee)) <= 0.01) {
+            "ยอดรวมจากระบบไม่ตรงกับรายละเอียดราคา"
+        }
+        require(kotlin.math.abs(result.storeSubsidyAmount + result.customerDeliveryFee -
+            result.baseDeliveryFee) <= 0.01) {
+            "ยอดสนับสนุนค่าส่งจากร้านไม่ถูกต้อง"
+        }
+        require(result.riderDeliveryPayout + 0.01 >= result.baseDeliveryFee) {
+            "ยอดค่าจัดส่งของไรเดอร์ไม่ถูกต้อง"
+        }
+        return result
     }
 
     fun checkoutBody(
