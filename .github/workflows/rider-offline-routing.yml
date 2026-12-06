@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - '.github/workflows/rider-android-authenticated-review.yml'
+      - 'native-android/shared/**'
       - 'native-android/qa/fetch-rider-offline-candidate.py'
       - 'native-android/rider-navigation-map/**'
       - 'native-android/rider-maplibre-osm/**'
@@ -26,7 +27,11 @@ on:
     branches:
       - work/native-customer-store-delivery-quote-20261201
       - work/native-merchant-customer-checkout-integration-20261201
+      - fix/native-debug-backend-fail-closed-integration-20261202
     paths:
+      - '.github/workflows/rider-android-authenticated-review.yml'
+      - '.github/workflows/rider-offline-routing.yml'
+      - 'native-android/shared/**'
       - 'native-android/rider/**'
       - 'native-android/merchant/**'
       - 'supabase/migrations/20261201144154_shop_managed_delivery_current_shop_selection.sql'
