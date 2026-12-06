@@ -85,7 +85,9 @@ jobs:
           path: ${{ runner.temp }}/maplibre-compat-inputs
           key: qg-maplibre-audited-13.7.1-${{ hashFiles('native-android/qa/maplibre-swiftshader/prepare-repository.py') }}
       - name: Reject corrupt cached MapLibre inputs
-        run: python3 native-android/qa/maplibre-swiftshader/test_cached_inputs.py
+        run: |
+          python3 native-android/qa/maplibre-swiftshader/test_cached_inputs.py
+          python3 native-android/qa/maplibre-swiftshader/test_recover_audited_inputs.py
       - name: Prepare audited source-built MapLibre component
         env:
           GH_TOKEN: ${{ github.token }}
@@ -96,11 +98,10 @@ jobs:
           repository="$RUNNER_TEMP/maplibre-compat-repository"
           mkdir -p "$inputs"
           if [ "$MAPLIBRE_INPUT_CACHE_HIT" != 'true' ]; then
-            timeout 180s gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/13484815852/zip" > "$inputs/x86_64.zip"
-            timeout 180s gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/13485115419/zip" > "$inputs/arm64-v8a.zip"
-            base='https://repo.maven.apache.org/maven2/org/maplibre/gl/android-sdk-opengl/13.7.1/android-sdk-opengl-13.7.1'
-            curl --fail --location --retry 3 --retry-delay 15 --retry-max-time 120 --connect-timeout 15 --max-time 90 "$base.aar" -o "$inputs/baseline.aar"
-            curl --fail --location --retry 3 --retry-delay 15 --retry-max-time 120 --connect-timeout 15 --max-time 60 "$base.pom" -o "$inputs/baseline.pom"
+            # Recovery artifact 15992751194 was uploaded after exact input/ELF
+            # verification on same-repo PR #1597, run 47661343112.
+            timeout 180s gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15992751194/zip" > "$RUNNER_TEMP/maplibre-audited-recovery.zip"
+            python3 native-android/qa/maplibre-swiftshader/recover_audited_inputs.py "$RUNNER_TEMP/maplibre-audited-recovery.zip" "$inputs"
           fi
           # Always validate the fixed ZIP/AAR/POM hashes and source-built ELF,
           # including on cache hits. Cache content is never acceptance evidence.
