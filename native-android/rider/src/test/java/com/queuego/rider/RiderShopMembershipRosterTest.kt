@@ -24,6 +24,22 @@ class RiderShopMembershipRosterTest {
     }
 
     @Test
+    fun keepsMultipleAcceptedShopsForTheSameExistingRiderAccount() {
+        val roster = riderShopMembershipsFromRows(
+            listOf(
+                RiderShopMembershipRow("shop-one", "ร้านหนึ่ง", "accepted"),
+                RiderShopMembershipRow("shop-two", "ร้านสอง", "accepted"),
+                RiderShopMembershipRow("shop-one", "ชื่อซ้ำ", "accepted"),
+                RiderShopMembershipRow("shop-three", "ร้านสาม", "pending")
+            )
+        )
+
+        val accepted = roster.filter { it.status == "accepted" }
+        assertEquals(listOf("shop-one", "shop-two"), accepted.map { it.shopId })
+        assertEquals(listOf("ร้านหนึ่ง", "ร้านสอง"), accepted.map { it.shopName })
+    }
+
+    @Test
     fun rejectsMalformedIdsAndUnknownMembershipStates() {
         val roster = riderShopMembershipsFromRows(
             listOf(

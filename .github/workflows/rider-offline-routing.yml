@@ -16,6 +16,8 @@ on:
       - 'native-android/merchant/**'
       - 'supabase/migrations/20261201144154_shop_managed_delivery_current_shop_selection.sql'
       - 'tests/shop-managed-delivery.cjs'
+      - 'tests/native-shop-managed-delivery-contract.cjs'
+      - '.github/workflows/native-shop-managed-delivery.yml'
       - 'native-android/qa/run-rider-offline-routing.py'
       - 'native-android/qa/gradle_maven_recovery.py'
       - 'native-android/qa/test_gradle_maven_recovery.py'
@@ -34,6 +36,7 @@ on:
       - fix/native-debug-backend-fail-closed-integration-20261202
       - work/play-testing-merchant-managed-20261202
       - fix/play-testing-shared-backend-qa-triggers-20261203
+      - fix/release-first-aab-from-merchant-head-20261204
       - 'work/play-testing-**'
       - 'fix/play-testing-**'
       - 'fix/ci-play-testing-**'
@@ -47,6 +50,7 @@ on:
       - 'native-android/merchant/**'
       - 'supabase/migrations/20261201144154_shop_managed_delivery_current_shop_selection.sql'
       - 'tests/shop-managed-delivery.cjs'
+      - 'tests/native-shop-managed-delivery-contract.cjs'
       - 'ops/maps/**'
       - 'native-android/qa/run-rider-offline-routing.py'
       - 'native-android/qa/rider_offline_candidate_gate.py'
@@ -110,6 +114,19 @@ jobs:
         with:
           path: ${{ runner.temp }}/maplibre-compat-inputs
           key: ${{ steps.maplibre_inputs.outputs.cache-primary-key }}
+      # Preserve only public, hash-verified dependency inputs; never upload credentials or app data.
+      - name: Retain audited immutable MapLibre inputs for recovery
+        if: github.event_name == 'pull_request' && github.event.pull_request.number == 1597 && github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: maplibre-audited-inputs-${{ github.event.pull_request.head.sha }}
+          path: |
+            ${{ runner.temp }}/maplibre-compat-inputs/x86_64.zip
+            ${{ runner.temp }}/maplibre-compat-inputs/arm64-v8a.zip
+            ${{ runner.temp }}/maplibre-compat-inputs/baseline.aar
+            ${{ runner.temp }}/maplibre-compat-inputs/baseline.pom
+          if-no-files-found: error
+          retention-days: 90
       - name: Restore immutable routing graph data
         id: routing_cache
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
