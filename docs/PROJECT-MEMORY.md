@@ -1,13 +1,3 @@
-## 2026-12-04 Exercise an encrypted restore into PostgreSQL and local Storage (#1444, #1659)
-
-- The existing synthetic native release evidence workflow now dumps a disposable PostgreSQL dataset into an encrypted archive containing a synthetic Storage object. It removes original inputs, decrypts and verifies the archive, restores the extracted SQL to a fresh database, and uploads and downloads the extracted object using the actual local Supabase Storage API. Inventory comparison and one-row loss detection retain their existing release regression coverage.
-- The evidence workflow uses generated local credentials and synthetic data only. Its exact-head result is pending. No Production export, restore, migration or workflow dispatch.
-
-## 2026-12-04 Reconcile encrypted artifact restore with current main (#1444)
-
-- Carry forward the reviewed workflow changes from #1048 on current main without restoring legacy release files or weakening COPY-derived inventory and local Storage guards. The backup export and encryption happen before restore. The original plaintext source is removed, both restores consume the extracted archive, and upload follows verification.
-- Verify relative checksums from inside the export directory. Executed the exact workflow shell steps through encrypted creation, original plaintext removal, decryption and input verification with synthetic data. The backup CI remains manual; no Production workflow was dispatched, no Production backup was taken, and no hosted restore is claimed.
-
 ## 2026-11-22 Recover the observed offline-routing Maven build failure
 
 - Exact Integrationcee004683e17f54c7a1fa83ae17b1e36da793c55 routing44996812393/job137129500690 failed BEFORE runtime: pinned mockwebserver4.12.0 and okhttp-tls4.12.0 metadata missing for rider-maplibre-osm unit tests. Authenticated44996812274 capture/play jobs correctly failed because that exact-source offline gate failed; no older APK/CI substitution was permitted.
@@ -1287,6 +1277,16 @@ Later in the same continuation, secure Merchant sign-in succeeded. The visible a
 - #1414 source7577d2d8 matrix45010053500 passed API30/33/35 but API26 job137170255792 never reached instrumentation: Maven Central429 for kotlinx-coroutines-test1.9.0 transitively disabled its repository. Recovery correctly stopped because that exact observed coordinate was not recognized. No rerun or Android bypass.
 - Add only this observed metadata coordinate to the existing bounded recovery set, with exact canonical POM identity validation and unchanged Gradle tasks/dependency versions. Preserve unknown/mixed compile/test failure rejection,403 rejection and long Retry-After stop. Two new regression tests failed before the fix; all16 Python tests now pass, along with Customer Maven and offline14 contracts. New source must rerun actual runtime acceptance.
 - Converge the independently prepared backup snapshot/financial-table acceptance from #1415 into this forward release candidate by merge ancestry. Keep newer full-source CI separate from the earlier partial19-table PostgreSQL proof and failed API26 build.
+
+## 2026-12-04 Exercise an encrypted restore into PostgreSQL and local Storage (#1444, #1659)
+
+- The existing synthetic native release evidence workflow now dumps a disposable PostgreSQL dataset into an encrypted archive containing a synthetic Storage object. It removes original inputs, decrypts and verifies the archive, restores the extracted SQL to a fresh database, and uploads and downloads the extracted object using the actual local Supabase Storage API. Inventory comparison and one-row loss detection retain their existing release regression coverage.
+- The evidence workflow uses generated local credentials and synthetic data only. Its exact-head result is pending. No Production export, restore, migration or workflow dispatch.
+
+## 2026-12-04 Reconcile encrypted artifact restore with current main (#1444)
+
+- Carry forward the reviewed workflow changes from #1048 on current main without restoring legacy release files or weakening COPY-derived inventory and local Storage guards. The backup export and encryption happen before restore. The original plaintext source is removed, both restores consume the extracted archive, and upload follows verification.
+- Verify relative checksums from inside the export directory. Executed the exact workflow shell steps through encrypted creation, original plaintext removal, decryption and input verification with synthetic data. The backup CI remains manual; no Production workflow was dispatched, no Production backup was taken, and no hosted restore is claimed.
 
 ## 2026-11-22 Backup restore must reject even one missing row
 
