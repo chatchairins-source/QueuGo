@@ -1,9 +1,3 @@
-## 2026-12-02 Verify migration recovery input before staging (#1444)
-
-- The private review-staging CLI requires an independently exported SQL-body SHA-256 manifest. It compares all versions and exact UTF-8 SQL bytes before creating the staging directory. A same-count body edit or substituted version fails without staging any SQL.
-- Read-only Production digest fingerprint matched the frozen 392-row manifest. At main 374daeb4, Git has 259 migrations: 59 strict matches, 92 digest differences, 241 Production-only and 108 source-only. SQL-aware review, private export, encrypted backup and isolated restore remain pending.
-- #1268 remains open. Production read-only observation found zero unassigned searching orders and the cash terminalizer and its Cron were absent. The 10-minute pilot rule requires a verified pre-merchant release boundary for new eligible cash orders. Do not shorten the global timeout for existing searches.
-
 ## 2026-11-22 Recover the observed offline-routing Maven build failure
 
 - Exact Integrationcee004683e17f54c7a1fa83ae17b1e36da793c55 routing44996812393/job137129500690 failed BEFORE runtime: pinned mockwebserver4.12.0 and okhttp-tls4.12.0 metadata missing for rider-maplibre-osm unit tests. Authenticated44996812274 capture/play jobs correctly failed because that exact-source offline gate failed; no older APK/CI substitution was permitted.
@@ -56,6 +50,12 @@
 - Cancel superseded Native Pilot runs when the NEW event updates a PR or pushes Integration/main, retaining the existing per-ref/workflow group. Manual events and other branches keep cancel-in-progress=false. PR updates must also supersede their own obsolete source to avoid waiting for a rejected predecessor. Signed Release Certification/build workflows and authenticated review locks are unchanged. No test is skipped and each surviving SHA must still pass its own complete Pilot.
 - Queue semantics are workflow-only; YAML/expression scope validation is local evidence, not proof that hosted GitHub cancellation has happened. Require exact-head CI before merge; once merged, verify the newest Integration run progresses and only obsolete same-group Pilot runs are cancelled.
 - No Production mutation, main promotion or signed Release AAB. Backup credentials, SQL-body reconciliation and controlled P0 rollout/physical/Play evidence remain unresolved.
+
+## 2026-12-02 Verify migration recovery input before staging (#1444)
+
+- The private review-staging CLI requires an independently exported SQL-body SHA-256 manifest. It compares all versions and exact UTF-8 SQL bytes before creating the staging directory. A same-count body edit or substituted version fails without staging any SQL.
+- Read-only Production digest fingerprint matched the frozen 392-row manifest. At main 374daeb4, Git has 259 migrations: 59 strict matches, 92 digest differences, 241 Production-only and 108 source-only. SQL-aware review, private export, encrypted backup and isolated restore remain pending.
+- #1268 remains open. Production read-only observation found zero unassigned searching orders and the cash terminalizer and its Cron were absent. The 10-minute pilot rule requires a verified pre-merchant release boundary for new eligible cash orders. Do not shorten the global timeout for existing searches.
 
 ## 2026-11-21 Require live SQL-body parity during certification
 
