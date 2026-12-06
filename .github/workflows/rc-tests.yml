@@ -10,6 +10,7 @@ on:
       - 'work/native-merchant-customer-checkout-integration-20261201'
       - 'work/play-testing-merchant-managed-20261202'
       - 'fix/play-testing-firebase-project-pin-20261202'
+      - 'fix/native-debug-backend-fail-closed-20261202'
   pull_request:
     branches:
       - main
