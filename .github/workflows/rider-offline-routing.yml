@@ -9,6 +9,7 @@ on:
       - 'native-android/rider-maplibre-osm/**'
       - 'native-android/rider/**'
       - 'native-android/merchant/**'
+      - 'native-android/shared/**'
       - 'supabase/migrations/20261201144154_shop_managed_delivery_current_shop_selection.sql'
       - 'tests/shop-managed-delivery.cjs'
       - 'native-android/qa/run-rider-offline-routing.py'
@@ -28,9 +29,12 @@ on:
       - work/native-customer-store-delivery-quote-20261201
       - work/native-merchant-customer-checkout-integration-20261201
       - fix/release-first-aab-from-merchant-head-20261204
+      - fix/native-debug-backend-fail-closed-integration-20261202
     paths:
+      - '.github/workflows/rider-android-authenticated-review.yml'
       - 'native-android/rider/**'
       - 'native-android/merchant/**'
+      - 'native-android/shared/**'
       - 'supabase/migrations/20261201144154_shop_managed_delivery_current_shop_selection.sql'
       - 'tests/shop-managed-delivery.cjs'
       - 'tests/native-shop-managed-delivery-contract.cjs'
