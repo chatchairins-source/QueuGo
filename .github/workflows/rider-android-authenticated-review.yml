@@ -126,6 +126,9 @@ jobs:
       - name: Keep shop-managed feature QA isolated from Production
         run: echo "Native shop-managed delivery uses source-contract and isolated CI; Production authenticated FCM capture is intentionally skipped."
 
+  # This job uses the same account-lock concurrency group as the legacy capture.
+  # On this feature PR, the incoming cancel-in-progress run cancels any older
+  # Production-configured capture before the isolated QA branch is used.
   cancel-unsafe-capture:
     if: github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'work/native-customer-store-delivery-quote-20261201' || github.event.pull_request.head.ref == 'work/native-merchant-customer-checkout-integration-20261201' || github.event.pull_request.head.ref == 'work/play-testing-merchant-managed-20261202' || github.event.pull_request.head.ref == 'fix/play-testing-firebase-project-pin-20261202' || github.event.pull_request.head.ref == 'fix/merchant-rider-exclusive-rls-rebased-20261202' || github.event.pull_request.head.ref == 'fix/native-shop-rider-invite-country-code-landline-20261202' || github.event.pull_request.head.ref == 'fix/qa-auth-review-shop-delivery-capture-20261202' || github.event.pull_request.head.ref == 'fix/qa-suppress-login-failure-screenshots-20261202' || github.event.pull_request.head.ref == 'fix/native-debug-backend-fail-closed-20261202' || github.event.pull_request.head.ref == 'fix/native-debug-backend-fail-closed-integration-20261202')
     concurrency:
@@ -157,7 +160,7 @@ jobs:
         run: |
           set -euo pipefail
           case "$QG_REVIEW_SOURCE_REF" in
-            work/native-customer-store-delivery-quote-20261201|work/native-merchant-customer-checkout-integration-20261201|work/play-testing-merchant-managed-20261202|fix/play-testing-firebase-project-pin-20261202|fix/native-debug-backend-fail-closed-20261202|fix/native-debug-backend-fail-closed-integration-20261202)
+            work/native-customer-store-delivery-quote-20261201|work/native-merchant-customer-checkout-integration-20261201|work/play-testing-merchant-managed-20261202|fix/play-testing-firebase-project-pin-20261202|fix/native-debug-backend-fail-closed-20261202|fix/native-debug-backend-fail-closed-integration-20261202|fix/merchant-rider-exclusive-rls-rebased-20261202|fix/native-shop-rider-invite-country-code-landline-20261202|fix/qa-auth-review-shop-delivery-capture-20261202|fix/qa-suppress-login-failure-screenshots-20261202)
               echo "::error::Production authenticated capture is forbidden for isolated Native/Play Testing/security refs"
               exit 1
               ;;
