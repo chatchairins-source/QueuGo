@@ -1,0 +1,194 @@
+name: QueueGo Customer and Merchant Isolated Debug AABs
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/native-customer-merchant-debug-aab.yml'
+      - 'native-android/customer/**'
+      - 'native-android/merchant/**'
+      - 'native-android/shared/**'
+      - 'native-android/rider-maplibre-osm/**'
+      - 'native-android/qa/maplibre-swiftshader/**'
+      - 'native-android/build.gradle.kts'
+      - 'native-android/settings.gradle.kts'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: queuego-customer-merchant-debug-aab-${{ github.event.pull_request.head.ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  customer-merchant-debug-aab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      QG_DEBUG_BACKEND_URL: https://ddauuodnxnclabevwmgu.supabase.co
+      QG_DEBUG_BACKEND_PUBLISHABLE_KEY: ${{ secrets.QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY }}
+      QG_REQUIRE_ISOLATED_BACKEND: '1'
+      QG_MAP_SERVICE_BASE_URL: https://queuego-map-testing.onrender.com
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
+        with:
+          gradle-version: '9.6.0'
+
+      - name: Require QueueGo-Testing only
+        run: |
+          set -euo pipefail
+          test "$QG_DEBUG_BACKEND_URL" = "https://ddauuodnxnclabevwmgu.supabase.co"
+          test "$QG_MAP_SERVICE_BASE_URL" = "https://queuego-map-testing.onrender.com"
+          case "$QG_DEBUG_BACKEND_PUBLISHABLE_KEY" in
+            sb_publishable_*) ;;
+            *) echo "::error::Missing QueueGo-Testing publishable key; refusing Production fallback"; exit 1 ;;
+          esac
+          echo "QUEUEGO_CUSTOMER_MERCHANT_BACKEND_ISOLATION=PASS"
+
+      - name: Prepare only the dedicated Testing Firebase clients
+        env:
+          QG_TEST_FIREBASE_B64: ${{ secrets.QG_PLAY_TESTING_FIREBASE_GOOGLE_SERVICES_JSON_B64 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 - <<'PY'
+          import base64, json, os
+          from pathlib import Path
+          raw = base64.b64decode(os.environ["QG_TEST_FIREBASE_B64"], validate=True)
+          config = json.loads(raw)
+          if config.get("project_info", {}).get("project_id") != "queuego-testing":
+              raise SystemExit("::error::Firebase project is not queuego-testing")
+          packages = {
+              "customer": "com.queuego.customer",
+              "merchant": "com.queuego.merchant",
+          }
+          for role, package in packages.items():
+              matches = [
+                  client for client in config.get("client", [])
+                  if client.get("client_info", {}).get("android_client_info", {}).get("package_name") == package
+              ]
+              if len(matches) != 1 or not matches[0].get("client_info", {}).get("mobilesdk_app_id"):
+                  raise SystemExit("::error::Missing exact Testing Firebase client: " + package)
+              target = Path("native-android") / role / "google-services.json"
+              target.write_bytes(raw)
+              target.chmod(0o600)
+          print("QUEUEGO_CUSTOMER_MERCHANT_TESTING_FIREBASE=PASS")
+          PY
+
+      - name: Restore immutable audited MapLibre inputs
+        id: maplibre_inputs
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ${{ runner.temp }}/maplibre-compat-inputs
+          key: qg-maplibre-audited-13.7.1-${{ hashFiles('native-android/qa/maplibre-swiftshader/prepare-repository.py') }}
+
+      - name: Reject corrupt cached MapLibre inputs
+        run: python3 native-android/qa/maplibre-swiftshader/test_cached_inputs.py
+
+      - name: Prepare audited source-built MapLibre component
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MAPLIBRE_INPUT_CACHE_HIT: ${{ steps.maplibre_inputs.outputs.cache-hit }}
+        run: |
+          set -euo pipefail
+          inputs="$RUNNER_TEMP/maplibre-compat-inputs"
+          repository="$RUNNER_TEMP/maplibre-compat-repository"
+          mkdir -p "$inputs"
+          if [ "$MAPLIBRE_INPUT_CACHE_HIT" != 'true' ]; then
+            timeout 180s gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/13484815852/zip" > "$inputs/x86_64.zip"
+            timeout 180s gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/13485115419/zip" > "$inputs/arm64-v8a.zip"
+            base='https://repo.maven.apache.org/maven2/org/maplibre/gl/android-sdk-opengl/13.7.1/android-sdk-opengl-13.7.1'
+            curl --fail --location --retry 3 --retry-delay 15 --retry-max-time 120 --connect-timeout 15 --max-time 90 "$base.aar" -o "$inputs/baseline.aar"
+            curl --fail --location --retry 3 --retry-delay 15 --retry-max-time 120 --connect-timeout 15 --max-time 60 "$base.pom" -o "$inputs/baseline.pom"
+          fi
+          python3 native-android/qa/maplibre-swiftshader/prepare-repository.py prepare \
+            --baseline-aar "$inputs/baseline.aar" --baseline-pom "$inputs/baseline.pom" \
+            --x86-zip "$inputs/x86_64.zip" --arm64-zip "$inputs/arm64-v8a.zip" --repository "$repository"
+          echo "QG_MAPLIBRE_COMPAT_REPOSITORY=$repository" >> "$GITHUB_ENV"
+
+      - name: Save only SHA-verified immutable MapLibre inputs
+        if: steps.maplibre_inputs.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ${{ runner.temp }}/maplibre-compat-inputs
+          key: ${{ steps.maplibre_inputs.outputs.cache-primary-key }}
+
+      - name: Install Android SDK build tools
+        run: |
+          set -euo pipefail
+          set +o pipefail
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.0.0' >/dev/null
+
+      - name: Build Customer and Merchant Debug AABs without waiting for Rider offline candidate
+        run: |
+          set -euo pipefail
+          gradle -p native-android \
+            :customer:testDebugUnitTest :merchant:testDebugUnitTest \
+            :customer:bundleDebug :merchant:bundleDebug \
+            --no-daemon --stacktrace
+
+      - name: Validate package identity, signatures and bundle integrity
+        run: |
+          set -euo pipefail
+          jar="$RUNNER_TEMP/bundletool-all-1.18.3.jar"
+          curl -fsSL --retry 2 --max-time 180 https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar -o "$jar"
+          echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  $jar" | sha256sum -c -
+          mkdir -p artifacts/customer-merchant-debug-aab
+          : > artifacts/customer-merchant-debug-aab/debug-aab.sha256
+          for role in customer merchant; do
+            bundle="native-android/$role/build/outputs/bundle/debug/$role-debug.aab"
+            java -jar "$jar" validate --bundle="$bundle"
+            java -jar "$jar" dump manifest --bundle="$bundle" --module=base > "artifacts/customer-merchant-debug-aab/$role-manifest.xml"
+            jarsigner -verify "$bundle" > "artifacts/customer-merchant-debug-aab/$role-signature.txt" 2>&1
+            sha256sum "$bundle" >> artifacts/customer-merchant-debug-aab/debug-aab.sha256
+          done
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          ns = "{http://schemas.android.com/apk/res/android}"
+          expected = {"customer": "com.queuego.customer", "merchant": "com.queuego.merchant"}
+          for role, package in expected.items():
+              root = ET.parse(Path("artifacts/customer-merchant-debug-aab") / f"{role}-manifest.xml").getroot()
+              actual = root.attrib.get("package")
+              version = root.attrib.get(ns + "versionCode")
+              if actual != package or not version:
+                  raise SystemExit(f"{role}: package/version mismatch")
+              print(f"{role}: package={actual} versionCode={version}")
+          PY
+          git rev-parse HEAD > artifacts/customer-merchant-debug-aab/build-commit.txt
+          cat > artifacts/customer-merchant-debug-aab/README.txt <<'EOF'
+          QueueGo Customer and Merchant isolated Debug AABs.
+          Backend: https://ddauuodnxnclabevwmgu.supabase.co
+          Map service: https://queuego-map-testing.onrender.com
+          Source commit is recorded in build-commit.txt.
+          Per-file SHA-256 values are recorded in debug-aab.sha256.
+          These bundles use the Debug signing identity and are NOT Signed Release AABs.
+          Do NOT upload these files to Google Play or treat them as production release artifacts.
+          Use only for internal QueueGo-Testing; they must not connect to Production.
+          Rider Offline assets and Rider AAB are delivered by the separate exact-source Rider workflow.
+          EOF
+
+      - name: Retain Customer and Merchant Debug AABs separately
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: queuego-customer-merchant-debug-aabs-not-for-play-upload-${{ github.event.pull_request.head.sha || github.sha }}
+          path: |
+            native-android/customer/build/outputs/bundle/debug/customer-debug.aab
+            native-android/merchant/build/outputs/bundle/debug/merchant-debug.aab
+            artifacts/customer-merchant-debug-aab/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+      - name: Remove decoded Testing Firebase configuration
+        if: always()
+        run: rm -f native-android/customer/google-services.json native-android/merchant/google-services.json

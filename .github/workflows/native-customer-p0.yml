@@ -39,10 +39,15 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: customer-p0-${{ github.ref }}
+  group: customer-p0-${{ github.event.pull_request.head.ref || github.ref }}
   cancel-in-progress: true
 jobs:
   picker-runtime:
+    env:
+      QG_DEBUG_BACKEND_URL: https://ddauuodnxnclabevwmgu.supabase.co
+      QG_DEBUG_BACKEND_PUBLISHABLE_KEY: ${{ secrets.QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY }}
+      QG_REQUIRE_ISOLATED_BACKEND: '1'
+      QG_MAP_SERVICE_BASE_URL: https://queuego-map-testing.onrender.com
     strategy:
       fail-fast: false
       max-parallel: 2
@@ -86,6 +91,13 @@ jobs:
         run: node tests/native-customer-p0-maven-recovery.cjs
       - name: Require real geographic pixels before reporting Customer map ready
         run: node tests/native-customer-map-ready.cjs
+      - name: Require isolated QueueGo-Testing backend for Customer runtime
+        run: |
+          set -euo pipefail
+          test "$QG_DEBUG_BACKEND_URL" = "https://ddauuodnxnclabevwmgu.supabase.co"
+          test "$QG_MAP_SERVICE_BASE_URL" = "https://queuego-map-testing.onrender.com"
+          case "$QG_DEBUG_BACKEND_PUBLISHABLE_KEY" in sb_publishable_*) ;; *) echo "::error::Missing QueueGo-Testing publishable key; refusing Production fallback"; exit 1 ;; esac
+          echo "QUEUEGO_CUSTOMER_RUNTIME_BACKEND_ISOLATION=PASS"
       - name: Customer JVM and real UI harness builds
         shell: bash
         run: |

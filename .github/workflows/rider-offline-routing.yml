@@ -9,6 +9,7 @@ on:
       - 'native-android/rider-maplibre-osm/**'
       - 'native-android/rider/**'
       - 'native-android/merchant/**'
+      - 'native-android/shared/**'
       - 'supabase/migrations/20261201144154_shop_managed_delivery_current_shop_selection.sql'
       - 'tests/shop-managed-delivery.cjs'
       - 'native-android/qa/run-rider-offline-routing.py'
@@ -42,12 +43,17 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: rider-offline-routing-${{ github.ref }}
+  group: rider-offline-routing-${{ github.event.pull_request.head.ref || github.ref }}
   cancel-in-progress: true
 jobs:
   offline-routing:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    env:
+      QG_DEBUG_BACKEND_URL: https://ddauuodnxnclabevwmgu.supabase.co
+      QG_DEBUG_BACKEND_PUBLISHABLE_KEY: ${{ secrets.QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY }}
+      QG_REQUIRE_ISOLATED_BACKEND: '1'
+      QG_MAP_SERVICE_BASE_URL: https://queuego-map-testing.onrender.com
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -59,6 +65,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
         with:
           gradle-version: '9.6.0'
+      - name: Require isolated QueueGo-Testing backend for authenticated Rider candidate
+        run: |
+          set -euo pipefail
+          test "$QG_DEBUG_BACKEND_URL" = "https://ddauuodnxnclabevwmgu.supabase.co"
+          test "$QG_MAP_SERVICE_BASE_URL" = "https://queuego-map-testing.onrender.com"
+          case "$QG_DEBUG_BACKEND_PUBLISHABLE_KEY" in sb_publishable_*) ;; *) echo "::error::Missing QueueGo-Testing publishable key; refusing Production fallback"; exit 1 ;; esac
+          echo "QUEUEGO_RIDER_CANDIDATE_BACKEND_ISOLATION=PASS"
       - name: Restore immutable audited MapLibre inputs
         id: maplibre_inputs
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
@@ -167,25 +180,34 @@ jobs:
         with:
           path: ${{ runner.temp }}/country-map-assets
           key: ${{ steps.map_cache.outputs.cache-primary-key }}
-      - name: Prepare Rider Firebase configuration when available
+      - name: Prepare dedicated QueueGo-Testing Rider Firebase configuration
         env:
-          QG_FIREBASE_GOOGLE_SERVICES_JSON_B64: ${{ secrets.QG_FIREBASE_GOOGLE_SERVICES_JSON_B64 }}
+          QG_TEST_FIREBASE_B64: ${{ secrets.QG_PLAY_TESTING_FIREBASE_GOOGLE_SERVICES_JSON_B64 }}
+          QG_EXPECTED_FIREBASE_PROJECT_ID: ${{ vars.QG_PLAY_TESTING_FIREBASE_PROJECT_ID || 'queuego-testing' }}
         run: |
+          set -euo pipefail
+          umask 077
           python3 - <<'PY'
           import base64, json, os
           from pathlib import Path
-          encoded = os.environ.get('QG_FIREBASE_GOOGLE_SERVICES_JSON_B64', '')
-          if not encoded:
-              print('::warning::Firebase configuration absent; push acceptance remains blocked')
-          else:
-              raw = base64.b64decode(''.join(encoded.split()), validate=True)
-              data = json.loads(raw)
-              packages = {c.get('client_info', {}).get('android_client_info', {}).get('package_name') for c in data.get('client', [])}
-              assert 'com.queuego.rider' in packages, 'Firebase has no Rider client'
-              target = Path('native-android/rider/google-services.json')
-              target.write_bytes(raw)
-              target.chmod(0o600)
-              print('Rider Firebase client configured; this is not push-delivery certification')
+          try:
+              raw = base64.b64decode(os.environ["QG_TEST_FIREBASE_B64"], validate=True)
+              config = json.loads(raw)
+          except Exception:
+              raise SystemExit("::error::Dedicated QueueGo-Testing Firebase configuration is required")
+          expected_project = os.environ.get("QG_EXPECTED_FIREBASE_PROJECT_ID", "").strip()
+          if not expected_project or config.get("project_info", {}).get("project_id") != expected_project:
+              raise SystemExit("::error::Firebase project is not the pinned QueueGo-Testing project")
+          matches = [
+              client for client in config.get("client", [])
+              if client.get("client_info", {}).get("android_client_info", {}).get("package_name") == "com.queuego.rider"
+          ]
+          if len(matches) != 1 or not matches[0].get("client_info", {}).get("mobilesdk_app_id"):
+              raise SystemExit("::error::Missing exact QueueGo-Testing Rider Firebase client")
+          target = Path("native-android/rider/google-services.json")
+          target.write_bytes(raw)
+          target.chmod(0o600)
+          print("QUEUEGO_RIDER_TEST_FIREBASE_CONFIGURED")
           PY
       - name: Install Android build and runtime tools
         run: |
@@ -305,6 +327,9 @@ jobs:
       # Retained pixels must still be visually reviewed, particularly Issue #750 labels.
       # Neither routing nor country-rendering instrumentation certifies authentication/release.
       # No owner APK publication and no Production deployment are performed here.
+      - name: Remove decoded QueueGo-Testing Firebase configuration
+        if: always()
+        run: rm -f native-android/rider/google-services.json
 
   publish-verified-field-apk:
     # Publish only the byte-identical APK from the successful installed offline gate.
