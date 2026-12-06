@@ -14,6 +14,8 @@ on:
       - 'native-android/qa/capture-merchant-authenticated-review.py'
       - 'native-android/qa/test_merchant_authenticated_review_tabs.py'
       - 'native-android/qa/fetch-rider-offline-candidate.py'
+      - 'native-android/qa/rider_offline_candidate_gate.py'
+      - 'native-android/qa/test_rider_offline_candidate_gate.py'
       - 'native-android/qa/gh_api_retry.py'
       - 'native-android/qa/test_rider_ci_gh_api.py'
       - 'native-android/qa/stage-play-rider-assets.py'
@@ -38,6 +40,8 @@ permissions:
 
 jobs:
   credential-check:
+    # No review-account credentials are needed during the authenticated capture hold.
+    if: ${{ false }}
     runs-on: ubuntu-latest
     outputs:
       ready: ${{ steps.check.outputs.ready }}
@@ -114,7 +118,10 @@ jobs:
       group: queuego-authenticated-review-accounts
       cancel-in-progress: false
     needs: credential-check
-    if: needs.credential-check.outputs.ready == 'true' && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || github.event_name == 'workflow_dispatch' || github.ref_name == 'work-native-rider-auth-review-20261024' || github.ref_name == 'work-rider-diagnostics-visual-gate-20261102' || (github.ref_name == 'work-native-web-parity-20261026' && contains(github.event.head_commit.message, '[authenticated-review]')) || ((github.ref_name == 'work-native-pos-tax-foundation-20261029' || github.ref_name == 'work-native-rider-nav-unified-offline-20261030' || github.ref_name == 'fix-rider-invalid-step-metrics-20261106') && contains(github.event.head_commit.message, '[merchant-visual-review]')))
+    # FAIL CLOSED: authenticated capture remains disabled until a separate, reviewed guard
+    # positively pins both Supabase and Firebase to QueueGo-Testing before any login/FCM.
+    # The account-free play-pack-runtime job remains enabled for Debug AAB build and offline QA.
+    if: ${{ false }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -374,6 +381,8 @@ jobs:
           gradle-version: '9.6.0'
       - name: Test fail-closed transient GitHub API retries
         run: python3 native-android/qa/test_rider_ci_gh_api.py
+      - name: Test exact-source Rider offline candidate selection
+        run: python3 native-android/qa/test_rider_offline_candidate_gate.py
       - name: Fetch successful exact-source offline-tested Rider APK
         env:
           GH_TOKEN: ${{ github.token }}
@@ -449,11 +458,19 @@ jobs:
           echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  $jar" | sha256sum -c -
           echo "QG_BUNDLETOOL_JAR=$jar" >> "$GITHUB_ENV"
           mkdir -p artifacts/play-pack-runtime
+          mkdir -p artifacts/play-pack-runtime/aab
+          : > artifacts/play-pack-runtime/debug-aab.sha256
+          : > artifacts/play-pack-runtime/aab/debug-aab-files.sha256
           for role in customer merchant rider; do
             bundle="native-android/$role/build/outputs/bundle/debug/$role-debug.aab"
             java -jar "$jar" validate --bundle="$bundle"
             sha256sum "$bundle" >> artifacts/play-pack-runtime/debug-aab.sha256
+            retained="artifacts/play-pack-runtime/aab/$role-debug.aab"
+            cp "$bundle" "$retained"
+            sha256sum "$retained" >> artifacts/play-pack-runtime/aab/debug-aab-files.sha256
+            stat --printf='%n %s bytes\n' "$retained" >> artifacts/play-pack-runtime/aab/FILES.txt
           done
+          printf '%s\n' 'DEBUG AABs only; not signed release artifacts and not for public Play upload.' > artifacts/play-pack-runtime/aab/NOTICE.txt
           # Install-time packs ship as real APK splits. This app does not use
           # fast-follow/on-demand delivery or its external-storage simulation.
           java -jar "$jar" build-apks --bundle=native-android/rider/build/outputs/bundle/debug/rider-debug.aab --output="$RUNNER_TEMP/rider-play-debug.apks" --ks="$QG_QA_DEBUG_KEYSTORE" --ks-key-alias="$QG_QA_DEBUG_ALIAS" --ks-pass=pass:android --key-pass=pass:android

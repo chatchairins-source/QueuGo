@@ -16,6 +16,17 @@ for (const role of ['RIDER', 'MERCHANT', 'CUSTOMER']) {
   assert.ok(check.includes('QG_' + role + '_REVIEW_PHONE'), 'role phone secret gate missing ' + role);
   assert.ok(check.includes('QG_' + role + '_REVIEW_PASSWORD'), 'role password secret gate missing ' + role);
 }
-assert.ok(yaml.includes('needs.credential-check.outputs.ready == \'true\''), 'capture must remain gated on real review credentials');
+// During the isolation incident hold, no credentials or authenticated capture may execute.
+const capture = yaml.split('\n  capture:')[1]?.split('\n  play-pack-runtime:')[0];
+const pack = yaml.split('\n  play-pack-runtime:')[1];
+assert.ok(capture && pack, 'capture and independent account-free pack jobs must exist');
+function jobCondition(block) {
+  const lines = block.split('\n').filter(line => /^    if:/.test(line));
+  assert.equal(lines.length, 1, 'job must have exactly one explicit condition');
+  return lines[0].trim();
+}
+assert.equal(jobCondition(check), 'if: ${{ false }}', 'credential inspection must remain disabled during isolation hold');
+assert.equal(jobCondition(capture), 'if: ${{ false }}', 'capture must remain unconditionally disabled during isolation hold');
+assert.ok(!/^    (?:if:|needs:)/m.test(pack), 'account-free packaging must not depend on disabled review jobs');
 assert.ok(!check.includes('print(token)') && !check.includes('print(request.headers)'), 'API bearer token must not be logged');
 console.log('Authenticated review GitHub API token guard passed');

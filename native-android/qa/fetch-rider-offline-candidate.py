@@ -8,6 +8,7 @@ import subprocess
 import time
 import zipfile
 from gh_api_retry import github_api as gh
+from rider_offline_candidate_gate import select_successful_exact_source_run
 
 def sha(path):
     with path.open("rb") as f:
@@ -20,15 +21,13 @@ root.mkdir(exist_ok=True)
 deadline = time.monotonic() + 1800
 while True:
     runs = json.loads(gh(f"repos/{repo}/actions/runs?head_sha={head}&per_page=100"))["workflow_runs"]
-    matching = [r for r in runs if r["name"] == "Rider in-process Thailand routing" and r["head_sha"] == head]
-    required_run = os.environ.get("QG_REQUIRED_OFFLINE_RUN_ID", "").strip()
-    assert not required_run or (required_run.isascii() and required_run.isdecimal() and int(required_run) > 0), "Invalid certification-linked Rider routing run id"
-    successful = [r for r in matching if r["conclusion"] == "success"
-                  and (not required_run or str(r["id"]) == required_run)]
-    if successful:
-        run = max(successful, key=lambda r: r["id"])
+    required_run = os.environ.get("QG_REQUIRED_OFFLINE_RUN_ID", "")
+    selected = select_successful_exact_source_run(
+        runs, head, "Rider in-process Thailand routing", required_run
+    )
+    if selected:
+        run = selected
         break
-    assert not any(r["conclusion"] in ("failure", "cancelled", "timed_out") for r in matching), "Exact offline gate failed"
     assert time.monotonic() < deadline, "No successful exact-source offline candidate"
     time.sleep(15)
 items = json.loads(gh(f"repos/{repo}/actions/runs/{run['id']}/artifacts?per_page=100"))["artifacts"]

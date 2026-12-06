@@ -2027,9 +2027,10 @@ ok(authenticatedReviewWorkflow.includes("- name: Fetch the exact offline-tested 
   authenticatedReviewWorkflow.includes('urllib.request.urlopen(request, timeout=20)') &&
   authenticatedReviewWorkflow.includes('merchant_only: ${{ steps.check.outputs.merchant_only }}') &&
   authenticatedReviewWorkflow.includes('      - fix-rider-invalid-step-metrics-20261106') &&
-  authenticatedReviewWorkflow.includes("github.ref_name == 'fix-rider-invalid-step-metrics-20261106') && contains(github.event.head_commit.message, '[merchant-visual-review]')") &&
+  /^  credential-check:\n(?:    #[^\n]*\n)*    if: \$\{\{ false \}\}$/m.test(authenticatedReviewWorkflow) &&
+  /^  capture:\n(?:(?:    |      )[^\n]*\n)*?    if: \$\{\{ false \}\}$/m.test(authenticatedReviewWorkflow) &&
   authenticatedReviewWorkflow.includes('Capture authenticated Merchant views on Android Emulator'),
-  'Merchant-only visual review must trigger on the POS successor and skip the unrelated nationwide Rider artifact');
+  'Merchant review retains its bounded merchant-only path but credentials and capture must stay disabled during the isolation hold');
 
 const qaHeader=authenticatedReviewWorkflow.slice(0,authenticatedReviewWorkflow.indexOf('jobs:'));
 const qaCapture=authenticatedReviewWorkflow.slice(authenticatedReviewWorkflow.indexOf('  capture:'),authenticatedReviewWorkflow.indexOf('  play-pack-runtime:'));
