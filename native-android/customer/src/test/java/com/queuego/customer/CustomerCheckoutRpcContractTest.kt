@@ -36,4 +36,42 @@ class CustomerCheckoutRpcContractTest {
     @Test fun enteredNoteSurvivesSerializationAndTrimming() {
         assertEquals("ไม่เผ็ด", JSONObject(body("  ไม่เผ็ด  ").toString()).getString("p_note"))
     }
+
+    @Test fun authoritativeQuoteRequestContainsOnlyServerQuoteInputs() {
+        val payload = api.quoteRequestBody(
+            "shop",
+            listOf(CartLine(product, 2)),
+            CustomerLocation(15.0, 103.0, "address")
+        )
+        assertEquals(setOf("p_shop_id", "p_items", "p_delivery_lat", "p_delivery_lng"),
+            payload.keys().asSequence().toSet())
+        assertEquals("shop", payload.getString("p_shop_id"))
+        assertEquals("product", payload.getJSONArray("p_items").getJSONObject(0).getString("product_id"))
+        assertEquals(2, payload.getJSONArray("p_items").getJSONObject(0).getInt("qty"))
+        assertFalse(payload.has("p_expected_delivery_fee"))
+        assertFalse(payload.has("p_expected_subtotal"))
+    }
+
+    @Test fun authoritativeQuoteRejectsCrossShopCartLines() {
+        val otherShopProduct = product.copy(shopId = "another-shop")
+        try {
+            api.quoteRequestBody("shop", listOf(CartLine(otherShopProduct, 1)),
+                CustomerLocation(15.0, 103.0, "address"))
+            fail("cross-shop product must be rejected before quote RPC")
+        } catch (_: IllegalArgumentException) {
+            // Expected: the quote request must never mix shops.
+        }
+    }
+
+    @Test fun authoritativeQuoteRejectsInvalidCoordinatesAndEmptyCart() {
+        try {
+            api.quoteRequestBody("shop", emptyList(), CustomerLocation(15.0, 103.0, "address"))
+            fail("empty cart must be rejected")
+        } catch (_: IllegalArgumentException) { }
+        try {
+            api.quoteRequestBody("shop", listOf(CartLine(product, 1)),
+                CustomerLocation(0.0, 0.0, "address"))
+            fail("zero coordinates must be rejected")
+        } catch (_: IllegalArgumentException) { }
+    }
 }
