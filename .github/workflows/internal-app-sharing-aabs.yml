@@ -7,10 +7,12 @@ on:
     branches:
       - work-native-reconcile-main-20261114
       - work/play-testing-merchant-managed-20261202
+      - fix/play-testing-shared-backend-qa-triggers-20261203
       - fix/play-testing-merchant-multishop-source-sync-20261203
     paths:
       - '.github/workflows/internal-app-sharing-aabs.yml'
       - '.github/workflows/rider-offline-routing.yml'
+      - '.github/workflows/native-backend-environment.yml'
       - 'native-android/**'
       - 'ops/play/**'
 
@@ -25,7 +27,7 @@ concurrency:
 
 jobs:
   build-internal-sharing-aab:
-    if: github.ref == 'refs/heads/work-native-reconcile-main-20261114' || github.ref == 'refs/heads/work/play-testing-merchant-managed-20261202' || github.ref == 'refs/heads/fix/play-testing-merchant-multishop-source-sync-20261203'
+    if: github.ref == 'refs/heads/work-native-reconcile-main-20261114' || github.ref == 'refs/heads/work/play-testing-merchant-managed-20261202' || github.ref == 'refs/heads/fix/play-testing-shared-backend-qa-triggers-20261203' || github.ref == 'refs/heads/fix/play-testing-merchant-multishop-source-sync-20261203'
     strategy:
       fail-fast: false
       matrix:
@@ -49,7 +51,7 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           case "$GITHUB_REF" in
-            refs/heads/work-native-reconcile-main-20261114|refs/heads/work/play-testing-merchant-managed-20261202|refs/heads/fix/play-testing-merchant-multishop-source-sync-20261203) ;;
+            refs/heads/work-native-reconcile-main-20261114|refs/heads/work/play-testing-merchant-managed-20261202|refs/heads/fix/play-testing-shared-backend-qa-triggers-20261203|refs/heads/fix/play-testing-merchant-multishop-source-sync-20261203) ;;
             *) echo "::error::Untrusted Internal App Sharing source"; exit 1 ;;
           esac
           test "$QG_DEBUG_BACKEND_URL" = 'https://ddauuodnxnclabevwmgu.supabase.co'

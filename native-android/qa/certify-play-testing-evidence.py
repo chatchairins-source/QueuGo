@@ -82,14 +82,21 @@ def check_ci_run(run: dict, source: str, run_id: str, path: str) -> None:
             "Required exact-source CI run has not passed")
 
 
-def check_ci_jobs(jobs: list, kind: str) -> None:
+def check_ci_jobs(jobs: list, kind: str, head_branch: str) -> None:
     required = CI_REQUIRED_JOBS.get(kind)
     require(required is not None, "Unknown required CI workflow")
+    require(head_branch in CI_BRANCHES, "Untrusted CI job source branch")
+    # Testing refs deliberately skip the Production-configured native-pilot job.
+    # Require the actual isolation contract plus all existing role/RPC checks;
+    # the independent raw authenticated/runtime proof gate remains mandatory.
+    isolated_native = kind == "native" and head_branch != "main"
+    if isolated_native:
+        required = (required - {"native-pilot"}) | {"play-testing-isolation-contract"}
     require(isinstance(jobs, list), "GitHub Actions job list is unavailable")
     by_name = {}
     for job in jobs:
         name = job.get("name") if isinstance(job, dict) else None
-        if name in required:
+        if name in required or (isolated_native and name == "native-pilot"):
             require(name not in by_name, "Duplicate required CI job: " + name)
             by_name[name] = job
     for name in required:
@@ -97,6 +104,11 @@ def check_ci_jobs(jobs: list, kind: str) -> None:
         require(job is not None and job.get("status") == "completed" and
                 job.get("conclusion") == "success",
                 "Required exact-source CI job has not passed: " + kind + "/" + name)
+    if isolated_native:
+        pilot = by_name.get("native-pilot")
+        require(pilot is not None and pilot.get("status") == "completed" and
+                pilot.get("conclusion") == "skipped",
+                "Production-configured native-pilot must be skipped on isolated Testing refs")
 
 
 def verify_ci(source: str, env: dict) -> dict:
@@ -109,7 +121,7 @@ def verify_ci(source: str, env: dict) -> dict:
         jobs_data = gate.read_json(
             gate.command(["gh", "api", f"repos/{gate.REPO}/actions/runs/{run_id}/jobs?per_page=100"]).encode()
         )
-        check_ci_jobs(jobs_data.get("jobs"), kind)
+        check_ci_jobs(jobs_data.get("jobs"), kind, run["head_branch"])
         result[kind] = run_id
         if kind in ("customer_runtime", "rider_offline"):
             artifact_data = gate.read_json(gate.command(["gh", "api", f"repos/{gate.REPO}/actions/runs/{run_id}/artifacts?per_page=100"]).encode())

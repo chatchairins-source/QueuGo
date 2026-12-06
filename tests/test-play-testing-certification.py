@@ -92,15 +92,41 @@ class IntakeTests(unittest.TestCase):
     def test_required_ci_jobs_must_all_complete_successfully(self):
         for kind, names in cert.CI_REQUIRED_JOBS.items():
             jobs = [{"name": name, "status": "completed", "conclusion": "success"} for name in names]
-            cert.check_ci_jobs(jobs, kind)
+            cert.check_ci_jobs(jobs, kind, "main")
             jobs[0]["conclusion"] = "skipped"
             with self.subTest(kind=kind), self.assertRaises(ValueError):
-                cert.check_ci_jobs(jobs, kind)
+                cert.check_ci_jobs(jobs, kind, "main")
 
     def test_missing_required_ci_job_is_rejected(self):
         jobs = [{"name": "rpc-catalog-regression", "status": "completed", "conclusion": "success"}]
         with self.assertRaises(ValueError):
-            cert.check_ci_jobs(jobs, "native")
+            cert.check_ci_jobs(jobs, "native", "main")
+
+    def test_isolated_native_requires_isolation_and_skipped_production_pilot(self):
+        branch = "work/play-testing-merchant-managed-20261202"
+        names = (cert.CI_REQUIRED_JOBS["native"] - {"native-pilot"}) | {"play-testing-isolation-contract"}
+        jobs = [{"name": name, "status": "completed", "conclusion": "success"} for name in names]
+        jobs.append({"name": "native-pilot", "status": "completed", "conclusion": "skipped"})
+        cert.check_ci_jobs(jobs, "native", branch)
+        for missing in ("play-testing-isolation-contract", "native-pilot", "rpc-catalog-regression",
+                        "customer Kotlin/JVM + Debug APK", "merchant Kotlin/JVM + Debug APK",
+                        "rider Kotlin/JVM + Debug APK"):
+            with self.subTest(missing=missing), self.assertRaises(ValueError):
+                cert.check_ci_jobs([job for job in jobs if job["name"] != missing], "native", branch)
+        for conclusion in ("success", "failure", "cancelled"):
+            with self.subTest(pilot=conclusion), self.assertRaises(ValueError):
+                cert.check_ci_jobs([dict(job, conclusion=conclusion) if job["name"] == "native-pilot" else job
+                                    for job in jobs], "native", branch)
+        for conclusion in ("skipped", "failure", "cancelled"):
+            with self.subTest(isolation=conclusion), self.assertRaises(ValueError):
+                cert.check_ci_jobs([dict(job, conclusion=conclusion) if job["name"] == "play-testing-isolation-contract" else job
+                                    for job in jobs], "native", branch)
+        with self.assertRaises(ValueError):
+            cert.check_ci_jobs(jobs, "native", "main")
+        with self.assertRaises(ValueError):
+            cert.check_ci_jobs(jobs, "native", "work/untrusted-testing-source")
+        with self.assertRaises(ValueError):
+            cert.check_ci_jobs(jobs + [jobs[-1]], "native", branch)
 
     def test_merchant_managed_testing_branch_is_trusted_for_ci(self):
         self.assertIn("work/play-testing-merchant-managed-20261202", cert.CI_BRANCHES)

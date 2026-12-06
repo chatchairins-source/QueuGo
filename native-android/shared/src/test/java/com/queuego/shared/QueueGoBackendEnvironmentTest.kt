@@ -23,7 +23,7 @@ class QueueGoBackendEnvironmentTest {
     }
 
     @Test fun debugWithoutOverridesUsesFailClosedDeviceLoopback() {
-        for ((url, key) in listOf(null to null, "" to "", " " to " ")) {
+        for ((url, key) in listOf(null to null, "" to "", " " to " ", "\t" to "\t", "\n" to "\n", "\r" to "\r", "\u2003" to "\u2003")) {
             val result = queueGoBackendConfiguration(true, url, key)
             assertEquals(QUEUEGO_DEBUG_FALLBACK_BACKEND, result.baseUrl)
             assertEquals(QUEUEGO_DEBUG_FALLBACK_PUBLISHABLE_KEY, result.publishableKey)
@@ -60,7 +60,7 @@ class QueueGoBackendEnvironmentTest {
             "http://staging.example.invalid", "ftp://localhost", "file:///tmp/backend",
             "https://user:password@staging.example.invalid", "https://staging.example.invalid/rest/v1",
             "https://staging.example.invalid?token=secret", "https://staging.example.invalid#fragment",
-            "http://10.0.2.2:99999", "http://10.0.2.2:0", "not a URL"
+            "http://10.0.2.2:99999", "http://10.0.2.2:0", "not a URL", "\u00A0", "\u200B"
         )) assertThrows(IllegalArgumentException::class.java) { queueGoBackendConfiguration(true, url, publicKey) }
     }
 
