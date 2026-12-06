@@ -1,7 +1,7 @@
 name: Customer P0 Android runtime matrix
 on:
   push:
-    branches: [work-native-credit-live-enablement-20261016, work-native-customer-longdo-location-runtime-fix-20261016, fix-rider-invalid-step-metrics-20261106, work/native-customer-store-delivery-quote-20261201, work/native-merchant-customer-checkout-integration-20261201]
+    branches: [work-native-credit-live-enablement-20261016, work-native-customer-longdo-location-runtime-fix-20261016, fix-rider-invalid-step-metrics-20261106, work/native-customer-store-delivery-quote-20261201, work/native-merchant-customer-checkout-integration-20261201, work/play-testing-merchant-managed-20261202, fix/play-testing-shared-backend-qa-triggers-20261203, 'work/play-testing-**', 'fix/play-testing-**', 'fix/ci-play-testing-**', 'work-native-play-testing-**']
     paths:
       - 'native-android/customer/**'
       - 'native-android/shared/**'
@@ -11,6 +11,11 @@ on:
       - 'tests/native-customer-p0-maven-recovery.cjs'
       - 'tests/native-customer-map-ready.cjs'
       - '.github/workflows/native-customer-p0.yml'
+      - 'native-android/qa/verify-play-testing-release-gate.py'
+      - 'tests/test-native-play-testing-gate.py'
+      - '.github/workflows/native-play-testing-certification.yml'
+      - '.github/workflows/native-play-testing-release.yml'
+      - '.github/workflows/internal-app-sharing-aabs.yml'
       - '.github/workflows/build-native-rider-pilot.yml'
       - '.github/workflows/rider-offline-routing.yml'
       - '.github/workflows/native-shop-managed-delivery.yml'
@@ -28,6 +33,11 @@ on:
       - 'native-android/qa/test_gradle_maven_recovery.py'
       - 'tests/native-customer-p0-maven-recovery.cjs'
       - '.github/workflows/native-customer-p0.yml'
+      - 'native-android/qa/verify-play-testing-release-gate.py'
+      - 'tests/test-native-play-testing-gate.py'
+      - '.github/workflows/native-play-testing-certification.yml'
+      - '.github/workflows/native-play-testing-release.yml'
+      - '.github/workflows/internal-app-sharing-aabs.yml'
       - '.github/workflows/rider-offline-routing.yml'
       - '.github/workflows/native-shop-managed-delivery.yml'
       - 'supabase/migrations/20261201054500_queuego_delivery_fixed_ten_percent_gp.sql'

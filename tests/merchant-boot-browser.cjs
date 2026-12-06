@@ -29,7 +29,7 @@ const owner='00000000-0000-4000-8000-000000000001',shop='00000000-0000-4000-8000
    else if(url.includes('rpc/qg_grocery_source_add_to_shop'))data={product_id:'isolated-source-product',delivery_price:8.8};
    else if(url.includes('rpc/qg_grocery_merchant_page'))data=[{...facts[0],id:'00000000-0000-4000-8000-000000000003',selling_price:saved?.selling_price??null,stock_qty:0,stock_tracking:false,enabled:saved?.enabled??false,pos_available:saved?.pos_available??true,delivery_available:saved?.delivery_available??true}];
    else if(url.includes('rpc/qg_grocery_store_save')){const body=route.request().postDataJSON();saved=body.p_rows[0];data={saved:body.p_rows.length}}
-   await route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':origin},body:JSON.stringify(data)});
+   await route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Credentials':'true','Vary':'Origin'},body:JSON.stringify(data)});
   });
   if(scenario==='missing-pos')await context.route('**/pos-table-v2.js?*',r=>r.abort());
   if(scenario==='slow-catalog')await context.route('**/grocery-catalog.js?*',async r=>{await new Promise(resolve=>setTimeout(resolve,1000));await r.continue()});

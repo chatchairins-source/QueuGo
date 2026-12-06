@@ -18,6 +18,12 @@ on:
       - 'work-production-review-20261109'
       - 'fix-rider-**'
       - 'test-rider-**'
+      - 'work/native-merchant-customer-checkout-integration-20261201'
+      - 'work/play-testing-merchant-managed-20261202'
+      - 'work/play-testing-**'
+      - 'fix/play-testing-**'
+      - 'fix/ci-play-testing-**'
+      - 'work-native-play-testing-**'
   push:
     branches:
       - main
@@ -28,6 +34,12 @@ on:
       - work-release-main-source-20261109
       - work-merchant-numeric-guards-20261109
       - 'work-native-**'
+      # Dedicated isolated Play Testing source; native CI remains non-publishing.
+      - 'work/play-testing-merchant-managed-20261202'
+      - 'work/play-testing-**'
+      - 'fix/play-testing-**'
+      - 'fix/ci-play-testing-**'
+      - 'work-native-play-testing-**'
       - 'fix/native-**'
       - 'fix-native-**'
       - 'work-rider-**'
@@ -192,7 +204,28 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  play-testing-isolation-contract:
+    if: >-
+      github.base_ref == 'work/play-testing-merchant-managed-20261202' ||
+      github.ref_name == 'work/play-testing-merchant-managed-20261202' ||
+      github.head_ref == 'work/play-testing-merchant-managed-20261202' ||
+      startsWith(github.base_ref, 'work/play-testing-') || startsWith(github.base_ref, 'fix/play-testing-') || startsWith(github.base_ref, 'fix/ci-play-testing-') || startsWith(github.base_ref, 'work-native-play-testing-') ||
+      startsWith(github.ref_name, 'work/play-testing-') || startsWith(github.ref_name, 'fix/play-testing-') || startsWith(github.ref_name, 'fix/ci-play-testing-') || startsWith(github.ref_name, 'work-native-play-testing-') ||
+      startsWith(github.head_ref, 'work/play-testing-') || startsWith(github.head_ref, 'fix/play-testing-') || startsWith(github.head_ref, 'fix/ci-play-testing-') || startsWith(github.head_ref, 'work-native-play-testing-')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Verify Production-bound native pilot is excluded from Play Testing
+        run: python3 native-android/qa/test_play_testing_native_pilot_guard.py
+
   native-pilot:
+    if: >-
+      github.base_ref != 'work/play-testing-merchant-managed-20261202' &&
+      github.ref_name != 'work/play-testing-merchant-managed-20261202' &&
+      github.head_ref != 'work/play-testing-merchant-managed-20261202' &&
+      startsWith(github.base_ref, 'work/play-testing-') == false && startsWith(github.base_ref, 'fix/play-testing-') == false && startsWith(github.base_ref, 'fix/ci-play-testing-') == false && startsWith(github.base_ref, 'work-native-play-testing-') == false &&
+      startsWith(github.ref_name, 'work/play-testing-') == false && startsWith(github.ref_name, 'fix/play-testing-') == false && startsWith(github.ref_name, 'fix/ci-play-testing-') == false && startsWith(github.ref_name, 'work-native-play-testing-') == false &&
+      startsWith(github.head_ref, 'work/play-testing-') == false && startsWith(github.head_ref, 'fix/play-testing-') == false && startsWith(github.head_ref, 'fix/ci-play-testing-') == false && startsWith(github.head_ref, 'work-native-play-testing-') == false
     permissions:
       contents: read
       actions: read

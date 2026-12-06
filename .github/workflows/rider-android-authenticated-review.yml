@@ -1,13 +1,12 @@
 name: QueueGo Rider Android Authenticated Review
-# Shared backend resolver changes require an exact-source Rider offline APK before authenticated capture.
 
 on:
   workflow_dispatch:
   pull_request:
     paths:
       - '.github/workflows/rider-android-authenticated-review.yml'
+      - 'native-android/qa/test_play_testing_capture_guard.py'
       - '.github/workflows/native-shop-managed-delivery.yml'
-      - 'native-android/shared/**'
       - 'native-android/rider/**'
       - 'native-android/merchant/**'
       - 'ops/maps/**'
@@ -36,7 +35,24 @@ on:
       - work-native-shop-managed-delivery-fixed-gp-stack-20261201
       - work/native-customer-store-delivery-quote-20261201
       - work/native-merchant-customer-checkout-integration-20261201
+      - work/play-testing-merchant-managed-20261202
+      - fix/play-testing-no-production-auth-capture-guard-20261202
+      - fix/play-testing-shared-backend-qa-triggers-20261203
+      - fix/play-testing-qa-ci-retry-20261203
+      - fix/play-testing-qa-ci-retry-ready-20261203
+      - fix/play-testing-qa-safe-auth-guard-20261203
       - fix/native-debug-backend-fail-closed-integration-20261202
+      - fix/native-debug-backend-fail-closed-20261202
+      - fix/qa-suppress-login-failure-screenshots-20261202
+      - fix/qa-auth-review-shop-delivery-capture-20261202
+      - fix/native-shop-rider-invite-country-code-landline-v2-20261202
+      - fix/native-shop-rider-invite-country-code-landline-20261202
+      - fix/merchant-rider-exclusive-rls-rebased-20261202
+      - fix/play-testing-firebase-project-pin-20261202
+      - 'work/play-testing-**'
+      - 'fix/play-testing-**'
+      - 'fix/ci-play-testing-**'
+      - 'work-native-play-testing-**'
 
 # Authenticated capture retains the shared account lock at job scope.
 # Credential inspection and account-free Play packaging do not displace logins.
@@ -120,31 +136,29 @@ jobs:
 
 
   skip-production-review:
-    if: github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'work-native-shop-managed-delivery-canonical-v4-20261201' || github.event.pull_request.head.ref == 'fix/shop-delivery-customer-identity-guard-20261201' || github.event.pull_request.head.ref == 'work-native-shop-managed-delivery-current-backend-v5-20261201' || github.event.pull_request.head.ref == 'work-native-shop-managed-delivery-stack-v6-20261201' || github.event.pull_request.head.ref == 'work-native-shop-rider-capacity-ui-20261201' || github.event.pull_request.head.ref == 'work-native-shop-managed-delivery-fixed-gp-stack-20261201' || github.event.pull_request.head.ref == 'work/native-customer-store-delivery-quote-20261201' || github.event.pull_request.head.ref == 'work/native-merchant-customer-checkout-integration-20261201' || github.event.pull_request.head.ref == 'work/play-testing-merchant-managed-20261202' || github.event.pull_request.head.ref == 'fix/play-testing-firebase-project-pin-20261202' || github.event.pull_request.head.ref == 'fix/merchant-rider-exclusive-rls-rebased-20261202' || github.event.pull_request.head.ref == 'fix/native-shop-rider-invite-country-code-landline-20261202' || github.event.pull_request.head.ref == 'fix/qa-auth-review-shop-delivery-capture-20261202' || github.event.pull_request.head.ref == 'fix/qa-suppress-login-failure-screenshots-20261202' || github.event.pull_request.head.ref == 'fix/native-debug-backend-fail-closed-20261202' || github.event.pull_request.head.ref == 'fix/native-debug-backend-fail-closed-integration-20261202')
+    if: (github.event_name == 'pull_request' && contains(fromJSON('["work/native-customer-store-delivery-quote-20261201","work/native-merchant-customer-checkout-integration-20261201","work/play-testing-merchant-managed-20261202","fix/play-testing-firebase-project-pin-20261202","fix/merchant-rider-exclusive-rls-rebased-20261202","fix/native-shop-rider-invite-country-code-landline-20261202","fix/native-shop-rider-invite-country-code-landline-v2-20261202","fix/qa-auth-review-shop-delivery-capture-20261202","fix/qa-suppress-login-failure-screenshots-20261202","fix/native-debug-backend-fail-closed-20261202","fix/native-debug-backend-fail-closed-integration-20261202","fix/play-testing-no-production-auth-capture-guard-20261202","fix/play-testing-shared-backend-qa-triggers-20261203","fix/play-testing-qa-ci-retry-20261203","fix/play-testing-qa-ci-retry-ready-20261203","fix/play-testing-qa-safe-auth-guard-20261203","work-native-shop-managed-delivery-canonical-v4-20261201","fix/shop-delivery-customer-identity-guard-20261201","work-native-shop-managed-delivery-current-backend-v5-20261201","work-native-shop-managed-delivery-stack-v6-20261201","work-native-shop-rider-capacity-ui-20261201","work-native-shop-managed-delivery-fixed-gp-stack-20261201"]'), github.event.pull_request.head.ref)) || (github.event_name == 'workflow_dispatch' && contains(fromJSON('["work/native-customer-store-delivery-quote-20261201","work/native-merchant-customer-checkout-integration-20261201","work/play-testing-merchant-managed-20261202","fix/play-testing-firebase-project-pin-20261202","fix/merchant-rider-exclusive-rls-rebased-20261202","fix/native-shop-rider-invite-country-code-landline-20261202","fix/native-shop-rider-invite-country-code-landline-v2-20261202","fix/qa-auth-review-shop-delivery-capture-20261202","fix/qa-suppress-login-failure-screenshots-20261202","fix/native-debug-backend-fail-closed-20261202","fix/native-debug-backend-fail-closed-integration-20261202","fix/play-testing-no-production-auth-capture-guard-20261202","fix/play-testing-shared-backend-qa-triggers-20261203","fix/play-testing-qa-ci-retry-20261203","fix/play-testing-qa-ci-retry-ready-20261203","fix/play-testing-qa-safe-auth-guard-20261203","work-native-shop-managed-delivery-canonical-v4-20261201","fix/shop-delivery-customer-identity-guard-20261201","work-native-shop-managed-delivery-current-backend-v5-20261201","work-native-shop-managed-delivery-stack-v6-20261201","work-native-shop-rider-capacity-ui-20261201","work-native-shop-managed-delivery-fixed-gp-stack-20261201"]'), github.ref_name)) || (github.event_name == 'pull_request' && (startsWith(github.event.pull_request.head.ref, 'work/play-testing-') || startsWith(github.event.pull_request.head.ref, 'fix/play-testing-') || startsWith(github.event.pull_request.head.ref, 'fix/ci-play-testing-') || startsWith(github.event.pull_request.head.ref, 'work-native-play-testing-') || startsWith(github.event.pull_request.base.ref, 'work/play-testing-') || startsWith(github.event.pull_request.base.ref, 'fix/play-testing-') || startsWith(github.event.pull_request.base.ref, 'fix/ci-play-testing-') || startsWith(github.event.pull_request.base.ref, 'work-native-play-testing-'))) || ((github.event_name == 'workflow_dispatch' || github.event_name == 'push') && (startsWith(github.ref_name, 'work/play-testing-') || startsWith(github.ref_name, 'fix/play-testing-') || startsWith(github.ref_name, 'fix/ci-play-testing-') || startsWith(github.ref_name, 'work-native-play-testing-')))
     runs-on: ubuntu-latest
     steps:
       - name: Keep shop-managed feature QA isolated from Production
         run: echo "Native shop-managed delivery uses source-contract and isolated CI; Production authenticated FCM capture is intentionally skipped."
 
-  # This job uses the same account-lock concurrency group as the legacy capture.
-  # On this feature PR, the incoming cancel-in-progress run cancels any older
-  # Production-configured capture before the isolated QA branch is used.
+  # Use the legacy account lock to cancel unsafe overlapping capture.
   cancel-unsafe-capture:
-    if: github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'work/native-customer-store-delivery-quote-20261201' || github.event.pull_request.head.ref == 'work/native-merchant-customer-checkout-integration-20261201' || github.event.pull_request.head.ref == 'work/play-testing-merchant-managed-20261202' || github.event.pull_request.head.ref == 'fix/play-testing-firebase-project-pin-20261202' || github.event.pull_request.head.ref == 'fix/merchant-rider-exclusive-rls-rebased-20261202' || github.event.pull_request.head.ref == 'fix/native-shop-rider-invite-country-code-landline-20261202' || github.event.pull_request.head.ref == 'fix/qa-auth-review-shop-delivery-capture-20261202' || github.event.pull_request.head.ref == 'fix/qa-suppress-login-failure-screenshots-20261202' || github.event.pull_request.head.ref == 'fix/native-debug-backend-fail-closed-20261202' || github.event.pull_request.head.ref == 'fix/native-debug-backend-fail-closed-integration-20261202')
+    if: (github.event_name == 'pull_request' && contains(fromJSON('["work/native-customer-store-delivery-quote-20261201","work/native-merchant-customer-checkout-integration-20261201","work/play-testing-merchant-managed-20261202","fix/play-testing-firebase-project-pin-20261202","fix/merchant-rider-exclusive-rls-rebased-20261202","fix/native-shop-rider-invite-country-code-landline-20261202","fix/native-shop-rider-invite-country-code-landline-v2-20261202","fix/qa-auth-review-shop-delivery-capture-20261202","fix/qa-suppress-login-failure-screenshots-20261202","fix/native-debug-backend-fail-closed-20261202","fix/native-debug-backend-fail-closed-integration-20261202","fix/play-testing-no-production-auth-capture-guard-20261202","fix/play-testing-shared-backend-qa-triggers-20261203","fix/play-testing-qa-ci-retry-20261203","fix/play-testing-qa-ci-retry-ready-20261203","fix/play-testing-qa-safe-auth-guard-20261203","work-native-shop-managed-delivery-canonical-v4-20261201","fix/shop-delivery-customer-identity-guard-20261201","work-native-shop-managed-delivery-current-backend-v5-20261201","work-native-shop-managed-delivery-stack-v6-20261201","work-native-shop-rider-capacity-ui-20261201","work-native-shop-managed-delivery-fixed-gp-stack-20261201"]'), github.event.pull_request.head.ref)) || (github.event_name == 'workflow_dispatch' && contains(fromJSON('["work/native-customer-store-delivery-quote-20261201","work/native-merchant-customer-checkout-integration-20261201","work/play-testing-merchant-managed-20261202","fix/play-testing-firebase-project-pin-20261202","fix/merchant-rider-exclusive-rls-rebased-20261202","fix/native-shop-rider-invite-country-code-landline-20261202","fix/native-shop-rider-invite-country-code-landline-v2-20261202","fix/qa-auth-review-shop-delivery-capture-20261202","fix/qa-suppress-login-failure-screenshots-20261202","fix/native-debug-backend-fail-closed-20261202","fix/native-debug-backend-fail-closed-integration-20261202","fix/play-testing-no-production-auth-capture-guard-20261202","fix/play-testing-shared-backend-qa-triggers-20261203","fix/play-testing-qa-ci-retry-20261203","fix/play-testing-qa-ci-retry-ready-20261203","fix/play-testing-qa-safe-auth-guard-20261203","work-native-shop-managed-delivery-canonical-v4-20261201","fix/shop-delivery-customer-identity-guard-20261201","work-native-shop-managed-delivery-current-backend-v5-20261201","work-native-shop-managed-delivery-stack-v6-20261201","work-native-shop-rider-capacity-ui-20261201","work-native-shop-managed-delivery-fixed-gp-stack-20261201"]'), github.ref_name)) || (github.event_name == 'push' && contains(fromJSON('["work/native-customer-store-delivery-quote-20261201","work/native-merchant-customer-checkout-integration-20261201","work/play-testing-merchant-managed-20261202","fix/play-testing-firebase-project-pin-20261202","fix/merchant-rider-exclusive-rls-rebased-20261202","fix/native-shop-rider-invite-country-code-landline-20261202","fix/native-shop-rider-invite-country-code-landline-v2-20261202","fix/qa-auth-review-shop-delivery-capture-20261202","fix/qa-suppress-login-failure-screenshots-20261202","fix/native-debug-backend-fail-closed-20261202","fix/native-debug-backend-fail-closed-integration-20261202","fix/play-testing-no-production-auth-capture-guard-20261202","fix/play-testing-shared-backend-qa-triggers-20261203","fix/play-testing-qa-ci-retry-20261203","fix/play-testing-qa-ci-retry-ready-20261203","fix/play-testing-qa-safe-auth-guard-20261203","work-native-shop-managed-delivery-canonical-v4-20261201","fix/shop-delivery-customer-identity-guard-20261201","work-native-shop-managed-delivery-current-backend-v5-20261201","work-native-shop-managed-delivery-stack-v6-20261201","work-native-shop-rider-capacity-ui-20261201","work-native-shop-managed-delivery-fixed-gp-stack-20261201"]'), github.ref_name)) || (github.event_name == 'pull_request' && (startsWith(github.event.pull_request.head.ref, 'work/play-testing-') || startsWith(github.event.pull_request.head.ref, 'fix/play-testing-') || startsWith(github.event.pull_request.head.ref, 'fix/ci-play-testing-') || startsWith(github.event.pull_request.head.ref, 'work-native-play-testing-') || startsWith(github.event.pull_request.base.ref, 'work/play-testing-') || startsWith(github.event.pull_request.base.ref, 'fix/play-testing-') || startsWith(github.event.pull_request.base.ref, 'fix/ci-play-testing-') || startsWith(github.event.pull_request.base.ref, 'work-native-play-testing-'))) || ((github.event_name == 'workflow_dispatch' || github.event_name == 'push') && (startsWith(github.ref_name, 'work/play-testing-') || startsWith(github.ref_name, 'fix/play-testing-') || startsWith(github.ref_name, 'fix/ci-play-testing-') || startsWith(github.ref_name, 'work-native-play-testing-')))
     concurrency:
       group: queuego-authenticated-review-accounts
       cancel-in-progress: true
     runs-on: ubuntu-latest
     steps:
-      - name: Stop legacy Production-configured capture for isolated feature branches
-        run: echo "Authenticated capture is deferred to isolated QueueGo-Testing QA."
+      - name: Stop Production capture for isolated Native/Play Testing refs
+        run: echo "Production authenticated capture is cancelled for isolated Native/Play Testing/security branches."
 
   capture:
     concurrency:
       group: queuego-authenticated-review-accounts
       cancel-in-progress: false
-    needs: [credential-check, skip-production-review]
-    if: always() && vars.QG_ALLOW_PRODUCTION_AUTH_REVIEW == 'true' && needs.credential-check.outputs.ready == 'true' && needs.skip-production-review.result == 'skipped' && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || github.event_name == 'workflow_dispatch' || github.ref_name == 'work-native-rider-auth-review-20261024' || github.ref_name == 'work-rider-diagnostics-visual-gate-20261102' || (github.ref_name == 'work-native-web-parity-20261026' && contains(github.event.head_commit.message, '[authenticated-review]')) || ((github.ref_name == 'work-native-pos-tax-foundation-20261029' || github.ref_name == 'work-native-rider-nav-unified-offline-20261030' || github.ref_name == 'fix-rider-invalid-step-metrics-20261106') && contains(github.event.head_commit.message, '[merchant-visual-review]'))) && github.event.pull_request.head.ref != 'work-native-shop-managed-delivery-canonical-v4-20261201' && github.event.pull_request.head.ref != 'fix/shop-delivery-customer-identity-guard-20261201' && github.event.pull_request.head.ref != 'work-native-shop-managed-delivery-current-backend-v5-20261201' && github.event.pull_request.head.ref != 'work-native-shop-managed-delivery-stack-v6-20261201' && github.event.pull_request.head.ref != 'work-native-shop-rider-capacity-ui-20261201' && github.event.pull_request.head.ref != 'work-native-shop-managed-delivery-fixed-gp-stack-20261201' && github.event.pull_request.head.ref != 'work/native-customer-store-delivery-quote-20261201' && github.event.pull_request.head.ref != 'work/native-merchant-customer-checkout-integration-20261201' && github.event.pull_request.head.ref != 'work/play-testing-merchant-managed-20261202' && github.event.pull_request.head.ref != 'fix/play-testing-firebase-project-pin-20261202' && github.event.pull_request.head.ref != 'fix/merchant-rider-exclusive-rls-rebased-20261202' && github.event.pull_request.head.ref != 'fix/native-shop-rider-invite-country-code-landline-20261202' && github.event.pull_request.head.ref != 'fix/qa-auth-review-shop-delivery-capture-20261202' && github.event.pull_request.head.ref != 'fix/qa-suppress-login-failure-screenshots-20261202' && github.event.pull_request.head.ref != 'fix/native-debug-backend-fail-closed-20261202' && github.event.pull_request.head.ref != 'fix/native-debug-backend-fail-closed-integration-20261202' && github.ref_name != 'work/native-customer-store-delivery-quote-20261201' && github.ref_name != 'work/native-merchant-customer-checkout-integration-20261201' && github.ref_name != 'work/play-testing-merchant-managed-20261202' && github.ref_name != 'fix/play-testing-firebase-project-pin-20261202' && github.ref_name != 'fix/merchant-rider-exclusive-rls-rebased-20261202' && github.ref_name != 'fix/native-shop-rider-invite-country-code-landline-20261202' && github.ref_name != 'fix/qa-auth-review-shop-delivery-capture-20261202' && github.ref_name != 'fix/qa-suppress-login-failure-screenshots-20261202' && github.ref_name != 'fix/native-debug-backend-fail-closed-20261202' && github.ref_name != 'fix/native-debug-backend-fail-closed-integration-20261202'
+    needs: [credential-check, skip-production-review, cancel-unsafe-capture]
+    if: always() && vars.QG_ALLOW_PRODUCTION_AUTH_REVIEW == 'true' && needs.credential-check.outputs.ready == 'true' && needs.skip-production-review.result == 'skipped' && needs.cancel-unsafe-capture.result == 'skipped' && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || github.event_name == 'workflow_dispatch' || github.ref_name == 'work-native-rider-auth-review-20261024' || github.ref_name == 'work-rider-diagnostics-visual-gate-20261102' || (github.ref_name == 'work-native-web-parity-20261026' && contains(github.event.head_commit.message, '[authenticated-review]')) || ((github.ref_name == 'work-native-pos-tax-foundation-20261029' || github.ref_name == 'work-native-rider-nav-unified-offline-20261030' || github.ref_name == 'fix-rider-invalid-step-metrics-20261106') && contains(github.event.head_commit.message, '[merchant-visual-review]'))) && github.event.pull_request.head.ref != 'work-native-shop-managed-delivery-canonical-v4-20261201' && github.event.pull_request.head.ref != 'fix/shop-delivery-customer-identity-guard-20261201' && github.event.pull_request.head.ref != 'work-native-shop-managed-delivery-current-backend-v5-20261201' && github.event.pull_request.head.ref != 'work-native-shop-managed-delivery-stack-v6-20261201' && github.event.pull_request.head.ref != 'work-native-shop-rider-capacity-ui-20261201' && github.event.pull_request.head.ref != 'work-native-shop-managed-delivery-fixed-gp-stack-20261201' && github.event.pull_request.head.ref != 'work/native-merchant-customer-checkout-integration-20261201' && github.event.pull_request.head.ref != 'work/native-merchant-customer-checkout-integration-20261201' && github.event.pull_request.head.ref != 'work/play-testing-merchant-managed-20261202' && github.event.pull_request.head.ref != 'fix/play-testing-no-production-auth-capture-guard-20261202' && github.event.pull_request.head.ref != 'fix/play-testing-shared-backend-qa-triggers-20261203' && github.event.pull_request.head.ref != 'fix/play-testing-qa-ci-retry-20261203' && github.event.pull_request.head.ref != 'fix/play-testing-qa-ci-retry-ready-20261203' && github.event.pull_request.head.ref != 'fix/play-testing-qa-safe-auth-guard-20261203' && github.ref_name != 'work/play-testing-merchant-managed-20261202' && github.ref_name != 'fix/play-testing-no-production-auth-capture-guard-20261202' && github.ref_name != 'fix/play-testing-shared-backend-qa-triggers-20261203' && github.ref_name != 'fix/play-testing-qa-ci-retry-20261203' && github.ref_name != 'fix/play-testing-qa-ci-retry-ready-20261203' && github.ref_name != 'fix/play-testing-qa-safe-auth-guard-20261203' && github.event.pull_request.head.ref != 'work/native-customer-store-delivery-quote-20261201' && github.ref_name != 'work/native-customer-store-delivery-quote-20261201' && github.ref_name != 'work/native-merchant-customer-checkout-integration-20261201' && github.event.pull_request.head.ref != 'fix/play-testing-firebase-project-pin-20261202' && github.ref_name != 'fix/play-testing-firebase-project-pin-20261202' && github.event.pull_request.head.ref != 'fix/merchant-rider-exclusive-rls-rebased-20261202' && github.ref_name != 'fix/merchant-rider-exclusive-rls-rebased-20261202' && github.event.pull_request.head.ref != 'fix/native-shop-rider-invite-country-code-landline-20261202' && github.ref_name != 'fix/native-shop-rider-invite-country-code-landline-20261202' && github.event.pull_request.head.ref != 'fix/native-shop-rider-invite-country-code-landline-v2-20261202' && github.ref_name != 'fix/native-shop-rider-invite-country-code-landline-v2-20261202' && github.event.pull_request.head.ref != 'fix/qa-auth-review-shop-delivery-capture-20261202' && github.ref_name != 'fix/qa-auth-review-shop-delivery-capture-20261202' && github.event.pull_request.head.ref != 'fix/qa-suppress-login-failure-screenshots-20261202' && github.ref_name != 'fix/qa-suppress-login-failure-screenshots-20261202' && github.event.pull_request.head.ref != 'fix/native-debug-backend-fail-closed-20261202' && github.ref_name != 'fix/native-debug-backend-fail-closed-20261202' && github.event.pull_request.head.ref != 'fix/native-debug-backend-fail-closed-integration-20261202' && github.ref_name != 'fix/native-debug-backend-fail-closed-integration-20261202' && (startsWith(github.ref_name, 'work/play-testing-') || startsWith(github.ref_name, 'fix/play-testing-') || startsWith(github.ref_name, 'fix/ci-play-testing-') || startsWith(github.ref_name, 'work-native-play-testing-')) == false && (github.event_name == 'pull_request' && (startsWith(github.event.pull_request.head.ref, 'work/play-testing-') || startsWith(github.event.pull_request.head.ref, 'fix/play-testing-') || startsWith(github.event.pull_request.head.ref, 'fix/ci-play-testing-') || startsWith(github.event.pull_request.head.ref, 'work-native-play-testing-') || startsWith(github.event.pull_request.base.ref, 'work/play-testing-') || startsWith(github.event.pull_request.base.ref, 'fix/play-testing-') || startsWith(github.event.pull_request.base.ref, 'fix/ci-play-testing-') || startsWith(github.event.pull_request.base.ref, 'work-native-play-testing-'))) == false && github.event.pull_request.base.ref != 'work/native-merchant-customer-checkout-integration-20261201' && github.ref_name != 'work-native-shop-managed-delivery-canonical-v4-20261201' && github.ref_name != 'fix/shop-delivery-customer-identity-guard-20261201' && github.ref_name != 'work-native-shop-managed-delivery-current-backend-v5-20261201' && github.ref_name != 'work-native-shop-managed-delivery-stack-v6-20261201' && github.ref_name != 'work-native-shop-rider-capacity-ui-20261201' && github.ref_name != 'work-native-shop-managed-delivery-fixed-gp-stack-20261201'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -157,10 +171,17 @@ jobs:
       - name: Reject Production authenticated capture on isolated Native/Play Testing/security refs
         env:
           QG_REVIEW_SOURCE_REF: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          QG_REVIEW_BASE_REF: ${{ github.event.pull_request.base.ref || '' }}
         run: |
           set -euo pipefail
+          case "$QG_REVIEW_SOURCE_REF:$QG_REVIEW_BASE_REF" in
+            work/play-testing-*:*|*:work/play-testing-*|fix/play-testing-*:*|*:fix/play-testing-*|fix/ci-play-testing-*:*|*:fix/ci-play-testing-*|work-native-play-testing-*:*|*:work-native-play-testing-*)
+              echo "::error::Production authenticated capture is forbidden for Play Testing branch prefixes"
+              exit 1
+              ;;
+          esac
           case "$QG_REVIEW_SOURCE_REF" in
-            work/native-customer-store-delivery-quote-20261201|work/native-merchant-customer-checkout-integration-20261201|work/play-testing-merchant-managed-20261202|fix/play-testing-firebase-project-pin-20261202|fix/native-debug-backend-fail-closed-20261202|fix/native-debug-backend-fail-closed-integration-20261202|fix/merchant-rider-exclusive-rls-rebased-20261202|fix/native-shop-rider-invite-country-code-landline-20261202|fix/qa-auth-review-shop-delivery-capture-20261202|fix/qa-suppress-login-failure-screenshots-20261202)
+            work/native-customer-store-delivery-quote-20261201|work/native-merchant-customer-checkout-integration-20261201|work/play-testing-merchant-managed-20261202|fix/play-testing-firebase-project-pin-20261202|fix/merchant-rider-exclusive-rls-rebased-20261202|fix/native-shop-rider-invite-country-code-landline-20261202|fix/native-shop-rider-invite-country-code-landline-v2-20261202|fix/qa-auth-review-shop-delivery-capture-20261202|fix/qa-suppress-login-failure-screenshots-20261202|fix/native-debug-backend-fail-closed-20261202|fix/native-debug-backend-fail-closed-integration-20261202|fix/play-testing-no-production-auth-capture-guard-20261202|fix/play-testing-shared-backend-qa-triggers-20261203|fix/play-testing-qa-ci-retry-20261203|fix/play-testing-qa-ci-retry-ready-20261203|fix/play-testing-qa-safe-auth-guard-20261203)
               echo "::error::Production authenticated capture is forbidden for isolated Native/Play Testing/security refs"
               exit 1
               ;;
@@ -403,6 +424,10 @@ jobs:
   play-pack-runtime:
     if: >-
       github.event_name != 'push' ||
+      startsWith(github.ref_name, 'work/play-testing-') ||
+      startsWith(github.ref_name, 'fix/play-testing-') ||
+      startsWith(github.ref_name, 'fix/ci-play-testing-') ||
+      startsWith(github.ref_name, 'work-native-play-testing-') ||
       contains(join(github.event.head_commit.modified, ','), 'native-android/') ||
       contains(join(github.event.head_commit.added, ','), 'native-android/') ||
       contains(join(github.event.head_commit.removed, ','), 'native-android/') ||
@@ -424,6 +449,8 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Verify Play Testing branches cannot invoke Production authenticated capture
+        run: python3 native-android/qa/test_play_testing_capture_guard.py
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
         with:
           distribution: temurin
@@ -484,7 +511,9 @@ jobs:
           path: ${{ runner.temp }}/maplibre-compat-inputs
           key: qg-maplibre-audited-13.7.1-${{ hashFiles('native-android/qa/maplibre-swiftshader/prepare-repository.py') }}
       - name: Reject corrupt cached MapLibre inputs
-        run: python3 native-android/qa/maplibre-swiftshader/test_cached_inputs.py
+        run: |
+          python3 native-android/qa/maplibre-swiftshader/test_cached_inputs.py
+          python3 native-android/qa/maplibre-swiftshader/test_recover_audited_inputs.py
       - name: Prepare audited source-built MapLibre component
         env:
           GH_TOKEN: ${{ github.token }}
@@ -495,11 +524,10 @@ jobs:
           repository="$RUNNER_TEMP/maplibre-compat-repository"
           mkdir -p "$inputs"
           if [ "$MAPLIBRE_INPUT_CACHE_HIT" != 'true' ]; then
-            timeout 180s gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/13484815852/zip" > "$inputs/x86_64.zip"
-            timeout 180s gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/13485115419/zip" > "$inputs/arm64-v8a.zip"
-            base='https://repo.maven.apache.org/maven2/org/maplibre/gl/android-sdk-opengl/13.7.1/android-sdk-opengl-13.7.1'
-            curl --fail --location --retry 3 --retry-delay 15 --retry-max-time 120 --connect-timeout 15 --max-time 90 "$base.aar" -o "$inputs/baseline.aar"
-            curl --fail --location --retry 3 --retry-delay 15 --retry-max-time 120 --connect-timeout 15 --max-time 60 "$base.pom" -o "$inputs/baseline.pom"
+            # Recovery artifact 15992751194 was uploaded after exact input/ELF
+            # verification on same-repo PR #1597, run 47661343112.
+            timeout 180s gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15992751194/zip" > "$RUNNER_TEMP/maplibre-audited-recovery.zip"
+            python3 native-android/qa/maplibre-swiftshader/recover_audited_inputs.py "$RUNNER_TEMP/maplibre-audited-recovery.zip" "$inputs"
           fi
           # Always validate the fixed ZIP/AAR/POM hashes and source-built ELF,
           # including on cache hits. Cache content is never acceptance evidence.

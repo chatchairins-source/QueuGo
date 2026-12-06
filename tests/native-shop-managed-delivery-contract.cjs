@@ -169,7 +169,9 @@ assert(riderReviewWorkflow.includes('QG_MAP_SERVICE_BASE_URL: https://queuego-ma
 assert(riderReviewWorkflow.includes('config.get("project_info", {}).get("project_id") != "queuego-testing"'), 'Native Debug AABs must reject a non-Testing Firebase project');
 assert(riderReviewWorkflow.includes('Retain actual Debug Test AAB binaries separately'), 'validated feature-branch Debug AAB binaries must be retained for QA');
 assert(riderReviewWorkflow.includes('queuego-debug-test-aabs-not-for-play-upload-'), 'retained AAB artifact must be explicitly Debug-only');
-assert(riderReviewWorkflow.includes("github.event.pull_request.head.ref == 'work-native-shop-managed-delivery-fixed-gp-stack-20261201'") &&
+const skipGuard = riderReviewWorkflow.split('  skip-production-review:')[1].split('  cancel-unsafe-capture:')[0];
+const jsonGuardHas = (block, branch) => [...block.matchAll(/fromJSON\('\[([^\n]*?)\]'\)/g)].some(m => JSON.parse('[' + m[1] + ']').includes(branch));
+assert(jsonGuardHas(skipGuard, 'work-native-shop-managed-delivery-fixed-gp-stack-20261201') &&
   riderReviewWorkflow.includes("github.event.pull_request.head.ref != 'work-native-shop-managed-delivery-fixed-gp-stack-20261201'"),
   'fixed-GP feature PRs skip Production authenticated capture');
 assert(riderReviewWorkflow.includes("github.event.pull_request.head.ref != 'fix/qa-suppress-login-failure-screenshots-20261202'"),
@@ -188,7 +190,7 @@ const isolatedReviewBranches = [
   'fix/native-debug-backend-fail-closed-integration-20261202'
 ];
 for (const branch of isolatedReviewBranches) {
-  assert(riderReviewWorkflow.includes(`github.event.pull_request.head.ref == '${branch}'`),
+  assert(jsonGuardHas(skipGuard, branch),
     `PR ${branch} must activate the Production-skip guard`);
   assert(riderReviewWorkflow.includes(`github.event.pull_request.head.ref != '${branch}'`),
     `PR ${branch} must be excluded from Production authenticated capture`);
@@ -205,7 +207,7 @@ for (const branch of [
   'fix/native-debug-backend-fail-closed-20261202',
   'fix/native-debug-backend-fail-closed-integration-20261202'
 ]) {
-  assert(securityCaptureCancelBlock.includes(`github.event.pull_request.head.ref == '${branch}'`),
+  assert(jsonGuardHas(securityCaptureCancelBlock, branch),
     `unsafe Production capture must be cancelled for ${branch}`);
   assert(sourceRefGuard.includes(branch),
     `runtime Production-capture guard must reject ${branch}`);

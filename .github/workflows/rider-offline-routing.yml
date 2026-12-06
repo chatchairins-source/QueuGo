@@ -4,14 +4,20 @@ on:
   pull_request:
     paths:
       - '.github/workflows/rider-android-authenticated-review.yml'
+      - '.github/workflows/native-backend-environment.yml'
       - 'native-android/qa/fetch-rider-offline-candidate.py'
+      - 'native-android/qa/rider_offline_candidate_gate.py'
+      - 'native-android/qa/test_rider_offline_candidate_gate.py'
+      - 'native-android/qa/test_play_testing_native_pilot_guard.py'
       - 'native-android/rider-navigation-map/**'
       - 'native-android/rider-maplibre-osm/**'
+      - 'native-android/shared/**'
       - 'native-android/rider/**'
       - 'native-android/merchant/**'
-      - 'native-android/shared/**'
       - 'supabase/migrations/20261201144154_shop_managed_delivery_current_shop_selection.sql'
       - 'tests/shop-managed-delivery.cjs'
+      - 'tests/native-shop-managed-delivery-contract.cjs'
+      - '.github/workflows/native-shop-managed-delivery.yml'
       - 'native-android/qa/run-rider-offline-routing.py'
       - 'native-android/qa/gradle_maven_recovery.py'
       - 'native-android/qa/test_gradle_maven_recovery.py'
@@ -23,23 +29,32 @@ on:
       - 'native-android/settings.gradle.kts'
       - 'ops/maps/**'
       - '.github/workflows/rider-offline-routing.yml'
-      - '.github/workflows/native-shop-managed-delivery.yml'
   push:
     branches:
       - work/native-customer-store-delivery-quote-20261201
       - work/native-merchant-customer-checkout-integration-20261201
-      - fix/release-first-aab-from-merchant-head-20261204
       - fix/native-debug-backend-fail-closed-integration-20261202
+      - work/play-testing-merchant-managed-20261202
+      - fix/play-testing-shared-backend-qa-triggers-20261203
+      - fix/release-first-aab-from-merchant-head-20261204
+      - 'work/play-testing-**'
+      - 'fix/play-testing-**'
+      - 'fix/ci-play-testing-**'
+      - 'work-native-play-testing-**'
     paths:
+      - '.github/workflows/native-backend-environment.yml'
       - '.github/workflows/rider-android-authenticated-review.yml'
+      - 'native-android/shared/**'
+      - 'native-android/qa/test_play_testing_capture_guard.py'
       - 'native-android/rider/**'
       - 'native-android/merchant/**'
-      - 'native-android/shared/**'
       - 'supabase/migrations/20261201144154_shop_managed_delivery_current_shop_selection.sql'
       - 'tests/shop-managed-delivery.cjs'
       - 'tests/native-shop-managed-delivery-contract.cjs'
       - 'ops/maps/**'
       - 'native-android/qa/run-rider-offline-routing.py'
+      - 'native-android/qa/rider_offline_candidate_gate.py'
+      - 'native-android/qa/test_rider_offline_candidate_gate.py'
       - 'native-android/qa/run-rider-fused-gps.py'
       - '.github/workflows/rider-offline-routing.yml'
 permissions:
@@ -70,7 +85,9 @@ jobs:
           path: ${{ runner.temp }}/maplibre-compat-inputs
           key: qg-maplibre-audited-13.7.1-${{ hashFiles('native-android/qa/maplibre-swiftshader/prepare-repository.py') }}
       - name: Reject corrupt cached MapLibre inputs
-        run: python3 native-android/qa/maplibre-swiftshader/test_cached_inputs.py
+        run: |
+          python3 native-android/qa/maplibre-swiftshader/test_cached_inputs.py
+          python3 native-android/qa/maplibre-swiftshader/test_recover_audited_inputs.py
       - name: Prepare audited source-built MapLibre component
         env:
           GH_TOKEN: ${{ github.token }}
@@ -81,11 +98,10 @@ jobs:
           repository="$RUNNER_TEMP/maplibre-compat-repository"
           mkdir -p "$inputs"
           if [ "$MAPLIBRE_INPUT_CACHE_HIT" != 'true' ]; then
-            timeout 180s gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/13484815852/zip" > "$inputs/x86_64.zip"
-            timeout 180s gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/13485115419/zip" > "$inputs/arm64-v8a.zip"
-            base='https://repo.maven.apache.org/maven2/org/maplibre/gl/android-sdk-opengl/13.7.1/android-sdk-opengl-13.7.1'
-            curl --fail --location --retry 3 --retry-delay 15 --retry-max-time 120 --connect-timeout 15 --max-time 90 "$base.aar" -o "$inputs/baseline.aar"
-            curl --fail --location --retry 3 --retry-delay 15 --retry-max-time 120 --connect-timeout 15 --max-time 60 "$base.pom" -o "$inputs/baseline.pom"
+            # Recovery artifact 15992751194 was uploaded after exact input/ELF
+            # verification on same-repo PR #1597, run 47661343112.
+            timeout 180s gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15992751194/zip" > "$RUNNER_TEMP/maplibre-audited-recovery.zip"
+            python3 native-android/qa/maplibre-swiftshader/recover_audited_inputs.py "$RUNNER_TEMP/maplibre-audited-recovery.zip" "$inputs"
           fi
           # Always validate the fixed ZIP/AAR/POM hashes and source-built ELF,
           # including on cache hits. Cache content is never acceptance evidence.
@@ -99,6 +115,19 @@ jobs:
         with:
           path: ${{ runner.temp }}/maplibre-compat-inputs
           key: ${{ steps.maplibre_inputs.outputs.cache-primary-key }}
+      # Preserve only public, hash-verified dependency inputs; never upload credentials or app data.
+      - name: Retain audited immutable MapLibre inputs for recovery
+        if: github.event_name == 'pull_request' && github.event.pull_request.number == 1597 && github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: maplibre-audited-inputs-${{ github.event.pull_request.head.sha }}
+          path: |
+            ${{ runner.temp }}/maplibre-compat-inputs/x86_64.zip
+            ${{ runner.temp }}/maplibre-compat-inputs/arm64-v8a.zip
+            ${{ runner.temp }}/maplibre-compat-inputs/baseline.aar
+            ${{ runner.temp }}/maplibre-compat-inputs/baseline.pom
+          if-no-files-found: error
+          retention-days: 90
       - name: Restore immutable routing graph data
         id: routing_cache
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
