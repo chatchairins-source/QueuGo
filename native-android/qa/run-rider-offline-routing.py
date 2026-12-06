@@ -1,3 +1,4 @@
+# Exact-source Play QA retrigger marker; behavior unchanged.
 """Install the actual Rider APK and exercise its bundled engine without network.
 
 No UI, authentication, push or physical-road acceptance is inferred from this gate.

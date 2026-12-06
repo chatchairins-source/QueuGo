@@ -1,4 +1,5 @@
 name: Rider in-process Thailand routing
+# Exact-source Play QA: retain the isolated multi-shop source-sync candidate gate.
 on:
   workflow_dispatch:
   pull_request:
@@ -16,6 +17,7 @@ on:
       - 'native-android/merchant/**'
       - 'supabase/migrations/20261201144154_shop_managed_delivery_current_shop_selection.sql'
       - 'tests/shop-managed-delivery.cjs'
+      - 'tests/native-shop-managed-delivery-contract.cjs'
       - 'native-android/qa/run-rider-offline-routing.py'
       - 'native-android/qa/gradle_maven_recovery.py'
       - 'native-android/qa/test_gradle_maven_recovery.py'
@@ -34,6 +36,7 @@ on:
       - fix/native-debug-backend-fail-closed-integration-20261202
       - work/play-testing-merchant-managed-20261202
       - fix/play-testing-shared-backend-qa-triggers-20261203
+      - fix/play-testing-merchant-multishop-source-sync-20261203
       - 'work/play-testing-**'
       - 'fix/play-testing-**'
       - 'fix/ci-play-testing-**'
