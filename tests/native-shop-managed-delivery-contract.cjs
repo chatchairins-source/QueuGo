@@ -26,6 +26,7 @@ const riderProfile = read('native-android/rider/src/main/java/com/queuego/rider/
 const nativeWorkflow = read('.github/workflows/native-shop-managed-delivery.yml');
 const customerWorkflow = read('.github/workflows/native-customer-p0.yml');
 const riderReviewWorkflow = read('.github/workflows/rider-android-authenticated-review.yml');
+const backendEnvironment = read('native-android/shared/src/main/java/com/queuego/shared/QueueGoBackendEnvironment.kt');
 const shopManagedGpWorkflow = read('.github/workflows/shop-managed-gp-canonical-trigger.yml');
 
 const eventBlock = event => {
@@ -124,9 +125,71 @@ assert(riderReviewWorkflow.includes('QG_MAP_SERVICE_BASE_URL: https://queuego-ma
 assert(riderReviewWorkflow.includes('config.get("project_info", {}).get("project_id") != "queuego-testing"'), 'Native Debug AABs must reject a non-Testing Firebase project');
 assert(riderReviewWorkflow.includes('Retain actual Debug Test AAB binaries separately'), 'validated feature-branch Debug AAB binaries must be retained for QA');
 assert(riderReviewWorkflow.includes('queuego-debug-test-aabs-not-for-play-upload-'), 'retained AAB artifact must be explicitly Debug-only');
-assert(riderReviewWorkflow.includes("github.event.pull_request.head.ref == 'work-native-shop-managed-delivery-fixed-gp-stack-20261201'") &&
+const skipGuard = riderReviewWorkflow.split('  skip-production-review:')[1].split('  cancel-unsafe-capture:')[0];
+const jsonGuardHas = (block, branch) => [...block.matchAll(/fromJSON\('\[([^\n]*?)\]'\)/g)].some(m => JSON.parse('[' + m[1] + ']').includes(branch));
+assert(jsonGuardHas(skipGuard, 'work-native-shop-managed-delivery-fixed-gp-stack-20261201') &&
   riderReviewWorkflow.includes("github.event.pull_request.head.ref != 'work-native-shop-managed-delivery-fixed-gp-stack-20261201'"),
   'fixed-GP feature PRs skip Production authenticated capture');
+assert(riderReviewWorkflow.includes("github.event.pull_request.head.ref != 'fix/qa-suppress-login-failure-screenshots-20261202'"),
+  'preserve the existing isolated screenshot-review branch exclusion when extending the capture guard');
+
+const isolatedReviewBranches = [
+  'work/native-customer-store-delivery-quote-20261201',
+  'work/native-merchant-customer-checkout-integration-20261201',
+  'work/play-testing-merchant-managed-20261202',
+  'fix/play-testing-firebase-project-pin-20261202',
+  'fix/merchant-rider-exclusive-rls-rebased-20261202',
+  'fix/native-shop-rider-invite-country-code-landline-20261202',
+  'fix/qa-auth-review-shop-delivery-capture-20261202',
+  'fix/qa-suppress-login-failure-screenshots-20261202',
+  'fix/native-debug-backend-fail-closed-20261202',
+  'fix/native-debug-backend-fail-closed-integration-20261202'
+];
+for (const branch of isolatedReviewBranches) {
+  assert(jsonGuardHas(skipGuard, branch),
+    `PR ${branch} must activate the Production-skip guard`);
+  assert(riderReviewWorkflow.includes(`github.event.pull_request.head.ref != '${branch}'`),
+    `PR ${branch} must be excluded from Production authenticated capture`);
+  assert(riderReviewWorkflow.includes(`github.ref_name != '${branch}'`),
+    `manual dispatch on ${branch} must not run Production authenticated capture`);
+}
+const securityCaptureCancelStart = riderReviewWorkflow.indexOf('  cancel-unsafe-capture:');
+const securityCaptureCancelEnd = riderReviewWorkflow.indexOf('  capture:', securityCaptureCancelStart);
+const securityCaptureCancelBlock = riderReviewWorkflow.slice(securityCaptureCancelStart, securityCaptureCancelEnd);
+const sourceRefGuardStart = riderReviewWorkflow.indexOf('          case "$QG_REVIEW_SOURCE_REF" in');
+const sourceRefGuardEnd = riderReviewWorkflow.indexOf('          esac', sourceRefGuardStart);
+const sourceRefGuard = riderReviewWorkflow.slice(sourceRefGuardStart, sourceRefGuardEnd);
+for (const branch of [
+  'fix/native-debug-backend-fail-closed-20261202',
+  'fix/native-debug-backend-fail-closed-integration-20261202'
+]) {
+  assert(jsonGuardHas(securityCaptureCancelBlock, branch),
+    `unsafe Production capture must be cancelled for ${branch}`);
+  assert(sourceRefGuard.includes(branch),
+    `runtime Production-capture guard must reject ${branch}`);
+}
+assert(riderReviewWorkflow.includes("vars.QG_ALLOW_PRODUCTION_AUTH_REVIEW == 'true'") &&
+  riderReviewWorkflow.includes('Require explicit opt-in for Production authenticated capture'),
+  'Production authenticated capture is disabled unless an explicit repository variable opt-in is enabled');
+assert(riderReviewWorkflow.includes('Reject Production authenticated capture on isolated Native/Play Testing/security refs'),
+  'Production capture must fail closed before Firebase or emulator setup on isolated refs');
+const captureJobStart = riderReviewWorkflow.indexOf('  capture:');
+const captureJob = riderReviewWorkflow.slice(captureJobStart);
+const productionCaptureGuardStep = captureJob.indexOf('name: Reject Production authenticated capture on isolated Native/Play Testing/security refs');
+const firebaseSetupStep = captureJob.indexOf('name: Prepare native Firebase configs');
+const emulatorSetupStep = captureJob.indexOf('name: Boot Android Emulator');
+assert(productionCaptureGuardStep >= 0 && firebaseSetupStep > productionCaptureGuardStep &&
+  emulatorSetupStep > productionCaptureGuardStep,
+  'Runtime Production-capture rejection must execute before Firebase configuration and emulator setup');
+assert(riderReviewWorkflow.includes("github.event_name != 'push' ||") &&
+  riderReviewWorkflow.includes("contains(join(github.event.head_commit.modified, ','), 'native-android/')"),
+  'CI-only push changes must not launch a new Play pack without a fresh app-source Rider candidate');
+assert(backendEnvironment.includes('if (url.isEmpty() && key.isEmpty()) {') &&
+  backendEnvironment.includes('QUEUEGO_DEBUG_FALLBACK_BACKEND = "http://127.0.0.1:54321"') &&
+  backendEnvironment.includes('QUEUEGO_DEBUG_FALLBACK_PUBLISHABLE_KEY') &&
+  !backendEnvironment.includes('if (url.isEmpty() && key.isEmpty()) return production'),
+  'Debug builds without explicit isolated backend inputs must stay on device loopback and never inherit Production');
+
 assert(riderReviewWorkflow.includes('queuego-debug-test-aabs-not-for-play-upload-') && riderReviewWorkflow.includes('Do NOT upload these files to Google Play') && riderReviewWorkflow.includes('if-no-files-found: error'), 'AAB artifact must be labeled and fail closed when a bundle is missing');
 assert(riderReviewWorkflow.includes('Remove decoded Testing Firebase configuration') && riderReviewWorkflow.includes('if: always()'), 'temporary Testing Firebase configuration must be removed even after a failed job');
 
