@@ -1,0 +1,35 @@
+name: QueueGo Pilot Merchant Visibility Isolated
+on:
+  push:
+    branches:
+      - qa/testing-shop-managed-delivery-reconcile-20261130
+    paths:
+      - 'ops/testing/*merchant*'
+      - 'tests/backend/*merchant*'
+      - 'scripts/*merchant*reader*.py'
+      - package.json
+      - package-lock.json
+      - .github/workflows/pilot-merchant-visibility-isolated.yml
+permissions:
+  contents: read
+jobs:
+  isolated:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Test private reader staging and rollback-only rehearsal (synthetic inputs)
+        run: python3 -m unittest discover -s scripts -p 'test_*merchant*reader*.py'
+      - name: Test both Merchant reader contracts with mocked responses
+        run: node --test tests/backend/merchant-order-reader-acceptance.cjs tests/backend/merchant-direct-order-acceptance.cjs
+      - run: npm ci --no-audit --no-fund
+      - name: Test Merchant RPC and direct read policies in disposable PGlite
+        run: |
+          node tests/backend/pilot-merchant-order-reader-review.cjs
+          node tests/backend/pilot-merchant-direct-read-review.cjs

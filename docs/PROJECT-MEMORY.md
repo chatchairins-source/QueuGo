@@ -1,3 +1,56 @@
+## 2026-12-04 Review the cash timeout against the funded checkout on QueueGo-Testing (#1522, #1268)
+
+- Added a review-only timeout candidate that uses the three tracked cash guards already matched to QueueGo-Testing. It rejects unexpected transition/dependent functions or existing Pilot enrollment. It installs no schedule and grants no application-role access.
+- In isolated PGlite, the funded checkout baseline plus timeout overlay passed 290 assertions. The added cases cover early drift rejection, unenrolled and settled orders, transactional rollback after a synthetic delivery error, single expiry and customer notice, offer cleanup, and unchanged fee, subsidy, Rider payout, GP, and payment amount. The timeout case used the hosted Testing trigger layout (without the fixture-only v22 transition trigger).
+- Hosted checks were catalog-only. This candidate has not been applied. The exact private Merchant reader and authenticated end-to-end acceptance remain outstanding.
+
+## 2026-12-04 Stage the inactive Pilot checkout on QueueGo-Testing (#1522, #1268)
+
+- Applied Testing-only migration 20261204114138, queuego_testing_inactive_checkout_pilot_prerequisites. It combines the reviewed deadline schema and checkout route patch from #1624 eb786c5 in a single transaction. Read-only verification found the column, private enrollment and route table, zero enabled shops, zero enrolled orders, and no direct authenticated write/enrollment grants.
+- Existing Testing checkout, offer and claim bodies are attributable to tracked sources. Testing cash order guard differs from the earlier Production review candidate and matches the funded-assignment schema in #1566. The cash delivery guard also differs; required cash dependents and the order transition RPC guard are absent. Avoid replacing the checkout-funded guard blindly.
+- The private original Merchant reader and cash terminalizer are still absent. No route was enabled, no test or live orders were modified, and Production was not changed. Full hosted checkout, Merchant and Rider acceptance remains open.
+
+## 2026-12-04 Check the hosted Pilot prerequisites before attempting acceptance (#1522, #1268)
+
+- Added a catalog and aggregate-only preflight for the actual checkout, offer, claim, Merchant reader, enrollment, order deadline and cash timeout dependencies in QueueGo-Testing.
+- The hosted check returned five missing dependencies: cash timeout, Merchant reader, Pilot checkout routes, enrollment and the order deadline. It found one active linked account in each role and a shortfall of one shop for the cross-shop acceptance case. These are only account counts, not proof of disposable test identities or working signed sessions.
+- Direct PostgreSQL hostname resolution was unavailable from the working environment. The verified private SQL was not submitted to chat, GitHub or CI. No partial hosted schema installation was applied, so hosted authentication and the three-role test remain pending.
+
+## 2026-12-04 Validate both Pilot paths with the recovered Merchant reader (#1522, #1268)
+
+- Ran the tracked food checkout, dispatch, Rider claim, merchant preparation, proofs, completion and cash ledger in local PGlite with the verified exact reader and the proposed visibility patch. Passed 63 assertions, including no early visibility and no cross-shop access. The checkout route decision and actors were synthetic.
+- Separately composed the exact reader with the reviewed claim deadline, offer guard, cash terminalizer and cash guards in disposable PGlite. An enrolled order expired, cancelled its pending payment and delivery once, remained hidden from the owning Merchant, and sent no Merchant notice. The unexpired non-Pilot control remained visible. Passed eight focused assertions after the existing cash baseline.
+- No private reader SQL was committed or sent to CI. QueueGo-Testing still needs the private installation and the hosted authenticated two-shop test. The trusted checkout route remains a dependency.
+
+## 2026-12-04 Rehearse Merchant reader and deadline installation privately (#1522, #1268)
+
+- Added a private bundle assembler for the verified reader, reviewed Pilot column/enrollment SQL from #1624, and reviewed Merchant visibility patch. All three exact input digests are pinned. The file is created once with 0600 permissions and ends with ROLLBACK. It contains the private reader definition and stays outside the repository.
+- A read-only QueueGo-Testing catalog comparison across 61 required columns identified just orders.pilot_rider_search_deadline_at missing. The exact reader was absent as well; auth.uid(), the private schema, and both API roles are present.
+- Eight checks passed with the exact reader and the combined installation in disposable local PGlite. The rollback removed both reader and column and left no synthetic order rows. The hosted Testing database was not changed; private database access to it and authenticated hosted acceptance remain outstanding.
+
+## 2026-12-04 Stage the exact Merchant reader privately after an isolated restore (#1522, #1268)
+
+- Added a local helper that reads only the exact public reader definition from an isolated PostgreSQL instance via loopback with read-only catalog access. It verifies the recorded SHA-256 and writes a new private file outside this repository with restrictive permissions. It never runs the definition or prints SQL. Existing output is never overwritten.
+- Separately recovered the exact original reader into private local review storage via an encrypted read-only catalog export. The expected SHA-256 matched before use, and eight local PGlite checks passed using the recovered original, reviewed patch, synthetic rows and two Merchant identities. The source definition was not retained in Git, CI or chat. QueueGo-Testing was not changed.
+- Four disposable unit tests cover exact bytes, expected digest, refusal of an existing or in-repository target, and malformed or missing catalog results. The tool is intended for the private review and restore process. No Production schema or hosted test acceptance is implied.
+
+## 2026-12-04 Prepare authenticated Merchant API acceptance in QueueGo-Testing (#1522, #1268)
+
+- Run node ops/testing/merchant-order-reader-acceptance.cjs before-claim against four synthetic orders and two authenticated test merchants. After the Pilot order is claimed through the normal Rider flow, run the same command with after-claim. The script calls the exact get_my_shop_orders RPC on the pinned Testing host and checks owner visibility, expiry, legacy visibility and shop isolation. It reads QG_TESTING_PUBLISHABLE_KEY, QG_TESTING_MERCHANT_TOKEN, QG_TESTING_OTHER_MERCHANT_TOKEN and the four synthetic QG_TESTING_*_ORDER_ID values; it prints only stage and aggregate counts. Use a private secret injection method for test tokens.
+- Node tests cover accepted responses, premature visibility, missing post-claim visibility, expired and cross-shop exposure, missing control orders and the absent reader response. These use mocked HTTP responses. Hosted acceptance still requires the restored reader, trusted checkout routing and the staged Testing accounts and orders. No hosted orders or sessions were created.
+
+## 2026-12-04 Prepare the Merchant order reader change for an isolated restore (#1522, #1268)
+
+- Added a review-only patch against the exact original reader digest. A server-side catalog query counted one existing shop-and-order-type clause and returned no database definition or rows. The patch adds the Pilot visibility condition to that clause and preserves function signature, response, authorization and grants.
+- A disposable PGlite fixture verifies missing-reader and drift rejection, missing schema rejection, pending and expired pre-Merchant hiding, post-claim visibility, unchanged previously released and unenrolled rows, cross-shop exclusion and preserved ACL.
+- QueueGo-Testing still lacks the original reader. Recover it through an approved private restore and validate the authenticated Merchant workflow there before hosted activation. No hosted calls to the order reader, schema changes or Production writes.
+
+## 2026-12-04 Check the Merchant reader catalog without exporting SQL (#1522, #1268)
+
+- Added a read-only preflight for the exact public get_my_shop_orders() JSONB RPC, configured search path, client execution grants and SHA-256. It reports catalog readiness only; the isolated authenticated order flow remains the acceptance gate.
+- On 4 Dec Production has one exact reader with authenticated EXECUTE and no anon EXECUTE. QueueGo-Testing has no exact reader. Two historical backup branches (pre-merchant cleanup and pre-current-shop RPC) contained patch references but no matching function creation in the inspected SQL history.
+- Disposable PGlite checked missing, public exposure, valid and overloaded definitions. No Production function body or order data was exported. No hosted schema or runtime change.
+
 ## 2026-11-30 Shop-managed delivery backend candidate — PR #1460
 
 - Re-fetched exact main HEAD `f1f58c067a01b39e1f0788dc705eb822c5d1b334`, inspected current Laundry v2 invitation/accept flow, existing `rider_profiles`, central Rider order state machine, `qg_v22_order_transition_guard()`, `qg_merchant_action_receipts`, the `orders_set_gp()` snapshot trigger, and native Rider payout parsing before editing.
