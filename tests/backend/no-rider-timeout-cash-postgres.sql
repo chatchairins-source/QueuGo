@@ -178,6 +178,54 @@ BEGIN
                             '00000000-0000-4000-8000-000000001304'))
  THEN RAISE EXCEPTION 'ineligible order generated cancellation notifications'; END IF;
 END $negative$;
+-- A restarted search must not let Cron cancel an order the shop already accepted.
+SELECT public.qg_test_seed_timeout('00000000-0000-4000-8000-000000001305',31);
+SELECT set_config('qg.test_actor_role','admin',false);
+UPDATE public.orders
+ SET merchant_accepted_at=rider_search_started_at-interval '1 minute'
+ WHERE id='00000000-0000-4000-8000-000000001305';
+SELECT set_config('qg.test_actor_role','',false);
+INSERT INTO public.qg_rider_order_offers VALUES(
+ '00000000-0000-4000-8000-000000001305','00000000-0000-4000-8000-000000001398',
+ now()-interval '10 seconds',now()+interval '20 seconds',1);
+DO $merchant_accepted$
+DECLARE oid uuid:='00000000-0000-4000-8000-000000001305';
+BEGIN
+ IF qg_private.cancel_rider_timeout_cash(20)<>0
+ OR (SELECT status FROM public.orders WHERE id=oid)<>'searching_rider'
+ OR (SELECT status FROM public.payments WHERE order_id=oid)<>'pending'
+ OR (SELECT status FROM public.deliveries WHERE order_id=oid)<>'pending'
+ OR NOT EXISTS(SELECT 1 FROM public.qg_rider_order_offers WHERE order_id=oid)
+ OR EXISTS(SELECT 1 FROM public.qg_rider_offer_history WHERE order_id=oid)
+ OR EXISTS(SELECT 1 FROM public.audit_logs WHERE entity_id=oid)
+ OR EXISTS(SELECT 1 FROM public.notifications WHERE reference_id=oid)
+ THEN RAISE EXCEPTION 'cash timeout must preserve an order already accepted by the merchant'; END IF;
+END $merchant_accepted$;
+SELECT 'NO_RIDER_TIMEOUT_MERCHANT_ACCEPTED_PRESERVED' AS evidence;
+-- Independent defense-in-depth regression on this DISPOSABLE fixture only:
+-- the cash order guard itself must reject a timeout of an accepted order,
+-- not merely rely on the terminalizer's selection filter.
+BEGIN;
+ALTER TABLE public.orders DISABLE TRIGGER qg_v22_order_transition_guard;
+ALTER TABLE public.orders DISABLE TRIGGER cash_cancel;
+SELECT set_config('queuego.timeout_cancel','v1',true);
+DO $accepted_cash_guard$
+DECLARE oid uuid:='00000000-0000-4000-8000-000000001305';
+BEGIN
+ BEGIN
+  UPDATE public.orders SET status='cancelled',cancelled_at=now(),updated_at=now()
+   WHERE id=oid;
+  RAISE EXCEPTION 'cash guard accepted merchant-accepted timeout';
+ EXCEPTION WHEN OTHERS THEN
+  IF SQLERRM <> 'order status change forbidden' THEN RAISE; END IF;
+ END;
+ IF (SELECT status FROM public.orders WHERE id=oid)<>'searching_rider'
+ OR (SELECT status FROM public.payments WHERE order_id=oid)<>'pending'
+ OR (SELECT status FROM public.deliveries WHERE order_id=oid)<>'pending'
+ THEN RAISE EXCEPTION 'rejected timeout changed accepted order or dependents'; END IF;
+END $accepted_cash_guard$;
+ROLLBACK;
+SELECT 'NO_RIDER_TIMEOUT_MERCHANT_ACCEPTED_CASH_GUARD_PASS' AS evidence;
 -- A status change attempted without trusted RPC context must be blocked by
 -- the exact live qg_v22 trigger, including when the user is not a Rider.
 -- First prove the null-role gap in the exact captured Production v22
@@ -308,3 +356,24 @@ END $verify_retry$;
 SELECT 'NO_RIDER_TIMEOUT_NOTIFICATION_ATOMIC_ROLLBACK_PASS' AS evidence;
 
 SELECT 'NO_RIDER_TIMEOUT_CASH_15_30_ATOMIC_PASS' AS evidence;
+
+-- Compose the actual Rider claim candidate with the cash guards for the race suite.
+CREATE SCHEMA auth;
+CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
+ SELECT nullif(current_setting('qg.test_auth_uid',true),'')::uuid
+$$;
+CREATE TABLE public.users(id uuid PRIMARY KEY,auth_user_id uuid,role text,status text);
+ALTER TABLE public.rider_profiles
+ ADD COLUMN status text, ADD COLUMN metadata jsonb,
+ ADD COLUMN vehicle_type text, ADD COLUMN vehicle_status text,
+ ADD COLUMN vehicle_verified_at timestamptz, ADD COLUMN vehicle_capacity_kg numeric;
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS fulfillment_vertical text DEFAULT 'food';
+ALTER TABLE public.deliveries ADD COLUMN IF NOT EXISTS rider_id uuid;
+CREATE FUNCTION qg_private.ride_owner_authorized(uuid) RETURNS boolean LANGUAGE sql AS $$ SELECT false $$;
+CREATE FUNCTION public.market_order_weight(uuid) RETURNS numeric LANGUAGE sql AS $$ SELECT 0::numeric $$;
+INSERT INTO public.users VALUES
+ ('00000000-0000-4000-8000-000000009001','00000000-0000-4000-8000-000000001299','rider','active');
+INSERT INTO public.rider_profiles(id,user_id,status,metadata) VALUES
+ ('00000000-0000-4000-8000-000000001298','00000000-0000-4000-8000-000000009001','active','{"online":true,"available":true}');
+\ir ../fixtures/rider-claims-production-20261121.sql
+\ir ../../ops/p0/rider-claim-deadline-review-only.sql

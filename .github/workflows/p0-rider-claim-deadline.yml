@@ -9,6 +9,8 @@ on:
       - ops/p0/rider-claim-deadline-review-only.sql
       - tests/fixtures/rider-claims-production-20261121.sql
       - tests/backend/rider-claim-deadline-runtime.sql
+      - ops/p0/pilot-rider-search-deadline-review-only.sql
+      - tests/backend/pilot-rider-search-deadline-runtime.sql
       - .github/workflows/p0-rider-claim-deadline.yml
 permissions:
   contents: read
@@ -35,3 +37,10 @@ jobs:
         env:
           PGPASSWORD: isolated-claim-only
         run: psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 55446 -U postgres -d qg_rider_claim_deadline_ci -f tests/backend/rider-claim-deadline-runtime.sql
+      - name: Verify immutable Pilot deadline in a separate PostgreSQL database
+        env:
+          PGPASSWORD: isolated-claim-only
+        run: |
+          set -euo pipefail
+          createdb -h 127.0.0.1 -p 55446 -U postgres qg_pilot_rider_deadline_ci
+          psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 55446 -U postgres -d qg_pilot_rider_deadline_ci -f tests/backend/pilot-rider-search-deadline-runtime.sql

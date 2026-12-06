@@ -1,3 +1,41 @@
+## 2026-12-04 Wire Pilot enrollment to the reviewed server checkout (#1268)
+
+- A private central-only shop opt-in is empty by default. The reviewed checkout cores consult it when they create an eligible central food order and enroll after order, item, payment and delivery writes in the same checkout transaction. Replay returns before enrollment. A database guard prevents a Pilot order switching to Merchant assignment. Existing shops outside the opt-in keep the existing paths.
+- The tracked isolated food-delivery regression uses the real checkout RPC rather than a checkout enrollment wrapper. 66 local checks passed. A separate local composition of the exact funded checkout candidate from #1566 passed 279 checks, including that an opted-in shop receives a 600-second deadline and an earlier shop-managed order remains unenrolled.
+- No hosted or Production change. The Merchant reader must still be installed via private Testing review (#1522) and the hosted cross-role checkout, claim and timeout acceptance remains pending.
+
+## 2026-12-04 Exercise the Pilot checkout and Merchant visibility boundary (#1268)
+
+- The existing isolated food flow now executes the tracked checkout, dispatch and claim RPCs with a test-only server route and Merchant reader. It checks atomic checkout plus ten-minute deadline enrollment, idempotent retry, Merchant access only after claim, identity isolation, and preservation of unenrolled orders including a replay after the fixture routing policy changes.
+- Verified locally with 62 assertions. Hosted acceptance remains blocked by authoritative checkout routing and the missing get_my_shop_orders() in QueueGo-Testing, tracked in #1566 and #1522. The synthetic functions are test fixtures only and no hosted database was changed.
+
+## 2026-12-04 Compose Pilot deadline consumers in isolated PostgreSQL (#1268)
+
+- A review-only composition uses the recorded deadline for offer creation and expiry, individual Rider claim, the private cash timeout and its cash-order guard. The exact reviewed function bodies are pinned; drift aborts the whole composition. Unenrolled orders retain their existing configurable timeout.
+- The isolated regression moves the admin setting from 10 to 30 while offers, claim and cancellation still observe the stored 10-minute cutoff. It also checks that an expired pre-merchant order alerts only the customer and records the actual timeout.
+- Hosted checkout enrollment and authenticated Merchant reader acceptance remain pending. No Production migration, settlement or release.
+
+## 2026-12-04 Persist an explicit Pilot Rider search deadline (#1268)
+
+- Added a review-only candidate for storing the 10-minute deadline once on an explicitly enrolled food order and preserving it across checkout retries, setting changes and assignment. The isolated PostgreSQL test distinguishes the ambiguous central assignment default from the trusted checkout route; it also protects prior, merchant-managed, already-accepted and unsupported orders.
+- The POS and Merchant delivery stacks use the same initial central assignment default. Keep enrollment disconnected from hosted checkout until the authoritative route is available; then wire offer, claim, cancellation and the authenticated Merchant reader to the persisted contract. No migration or hosted database write.
+
+## 2026-12-04 Exercise Rider claim versus cash timeout in PostgreSQL (#1268)
+
+- Expanded the existing isolated multi-connection race suite to use the actual review-only claim RPC and cash timeout against the same order. It covers a pre-deadline claim holding the order across expiry and a timeout committing before a blocked claim. Assertions cover final order/payment/delivery, audit and notifications.
+- Synthetic Rider identity and disposable PostgreSQL only. Pending exact-head CI; persisted shared deadline and Merchant visibility remain separate Pilot requirements.
+
+## 2026-12-03 Use wall time when deciding Rider claims (#1268)
+
+- Disposable PostgreSQL-compatible evidence reproduced a late claim inside a transaction started before expiry. The review candidate samples wall time after acquiring the relevant order locks and reading the configured timeout for both single and Market group claims. Added an isolated regression for a single claim across the deadline.
+- This change addresses claim-time measurement. The Pilot still requires an immutable per-search deadline shared with dispatch and cash timeout, a real PostgreSQL concurrency check, and authenticated Merchant visibility coverage in QueueGo-Testing. No Production changes.
+
+## 2026-11-22 Recover the observed offline-routing Maven build failure
+## 2026-12-02 Preserve merchant-accepted orders during Rider timeout (#1268)
+
+- Review-only terminalizer and its cash-order guard now exclude recorded merchant acceptance even if Rider search later restarts. A disposable PostgreSQL regression checks that the order, payment, delivery and live offer remain unchanged, without any timeout notification or audit.
+- This is one exclusion in the existing candidate. The 10-minute Pilot policy still needs verified pre-merchant checkout enrollment and a common persisted deadline for offer, claim and terminalization. No Production migration, scheduler change or release.
+
 ## 2026-11-22 Recover the observed offline-routing Maven build failure
 
 - Exact Integrationcee004683e17f54c7a1fa83ae17b1e36da793c55 routing44996812393/job137129500690 failed BEFORE runtime: pinned mockwebserver4.12.0 and okhttp-tls4.12.0 metadata missing for rider-maplibre-osm unit tests. Authenticated44996812274 capture/play jobs correctly failed because that exact-source offline gate failed; no older APK/CI substitution was permitted.
