@@ -1316,6 +1316,16 @@ Later in the same continuation, secure Merchant sign-in succeeded. The visible a
 - Add only this observed metadata coordinate to the existing bounded recovery set, with exact canonical POM identity validation and unchanged Gradle tasks/dependency versions. Preserve unknown/mixed compile/test failure rejection,403 rejection and long Retry-After stop. Two new regression tests failed before the fix; all16 Python tests now pass, along with Customer Maven and offline14 contracts. New source must rerun actual runtime acceptance.
 - Converge the independently prepared backup snapshot/financial-table acceptance from #1415 into this forward release candidate by merge ancestry. Keep newer full-source CI separate from the earlier partial19-table PostgreSQL proof and failed API26 build.
 
+## 2026-12-04 Exercise an encrypted restore into PostgreSQL and local Storage (#1444, #1659)
+
+- The existing synthetic native release evidence workflow now dumps a disposable PostgreSQL dataset into an encrypted archive containing a synthetic Storage object. It removes original inputs, decrypts and verifies the archive, restores the extracted SQL to a fresh database, and uploads and downloads the extracted object using the actual local Supabase Storage API. Inventory comparison and one-row loss detection retain their existing release regression coverage.
+- The evidence workflow uses generated local credentials and synthetic data only. Its exact-head result is pending. No Production export, restore, migration or workflow dispatch.
+
+## 2026-12-04 Reconcile encrypted artifact restore with current main (#1444)
+
+- Carry forward the reviewed workflow changes from #1048 on current main without restoring legacy release files or weakening COPY-derived inventory and local Storage guards. The backup export and encryption happen before restore. The original plaintext source is removed, both restores consume the extracted archive, and upload follows verification.
+- Verify relative checksums from inside the export directory. Executed the exact workflow shell steps through encrypted creation, original plaintext removal, decryption and input verification with synthetic data. The backup CI remains manual; no Production workflow was dispatched, no Production backup was taken, and no hosted restore is claimed.
+
 ## 2026-11-22 Backup restore must reject even one missing row
 
 - Reproduced a release-gate defect with the actual compare-inventory CLI: losing one/two restored order/Auth rows passed the former difference<=2 tolerance. New negative regression failed against old code before the fix. Counts previously compared a post-dump live query with restore; legitimate ongoing writes made those different snapshots.

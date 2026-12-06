@@ -95,3 +95,5 @@ ok(release.includes('QG_CERTIFIED_RIDER_OFFLINE_RUN_ID=$routing_run_id')&&
   'final release must independently revalidate and export the certified Rider offline run');
 
 console.log(JSON.stringify({checks,failures:0,scope:'Trusted external physical evidence intake and exact-metadata Native release certification'}));
+
+require('./private-backup-attestation.cjs');

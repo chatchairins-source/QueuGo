@@ -54,6 +54,7 @@ concurrency:
 
 jobs:
   certify:
+    environment: queuego-production-release
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -131,13 +132,21 @@ jobs:
       - name: Require successful exact-HEAD Backup Restore Drill
         shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
+          QG_BACKUP_REPOSITORY: ${{ vars.QG_BACKUP_REPOSITORY }}
+          QG_BACKUP_METADATA_TOKEN: ${{ secrets.QG_BACKUP_METADATA_TOKEN }}
         run: |
           set -euo pipefail
-          runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?branch=main&status=success&per_page=100")"
-          backup_run_id="$(jq -r --arg sha "$GITHUB_SHA" '
+          test -n "$QG_BACKUP_METADATA_TOKEN" || { echo '::error::Private backup metadata credential missing'; exit 1; }
+          [[ "$QG_BACKUP_REPOSITORY" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || { echo '::error::Private backup repository is not configured'; exit 1; }
+          [[ "${QG_BACKUP_REPOSITORY%%/*}" == "${GITHUB_REPOSITORY%%/*}" ]] || { echo '::error::Backup repository must belong to the release owner'; exit 1; }
+          backup_api() { GH_TOKEN="$QG_BACKUP_METADATA_TOKEN" gh api "$1"; }
+          repository="$(backup_api "repos/$QG_BACKUP_REPOSITORY")"
+          backup_repository_id="$(jq -er --arg repo "$QG_BACKUP_REPOSITORY" 'select(.private == true and .full_name == $repo) | .id | select(type == "number" and . > 0)' <<<"$repository")"
+          runs="$(backup_api "repos/$QG_BACKUP_REPOSITORY/actions/runs?branch=main&status=success&per_page=100")"
+          backup_run_id="$(jq -r --arg sha "$GITHUB_SHA" --argjson rid "$backup_repository_id" '
             [.workflow_runs[]
               | select(.head_sha == $sha)
+              | select(.repository.id == $rid and .head_repository.id == $rid)
               | select(.head_branch == "main")
               | select(.path == ".github/workflows/backup-restore-drill.yml")
               | select(.event == "workflow_dispatch")
@@ -149,17 +158,17 @@ jobs:
           case "$backup_run_id" in
             ''|*[!0-9]*) echo "::error::Exact-HEAD successful Backup Restore Drill is required before release certification"; exit 1 ;;
           esac
-          artifacts="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$backup_run_id/artifacts?per_page=100")"
-          valid_backup_count="$(jq '[.artifacts[]
+          artifacts="$(backup_api "repos/$QG_BACKUP_REPOSITORY/actions/runs/$backup_run_id/artifacts?per_page=100")"
+          backup_artifact_id="$(jq -er '[.artifacts[]
             | select(.expired == false)
             | select(.size_in_bytes > 0)
-            | select(.name | startswith("queuego-backup-"))] | length' <<<"$artifacts")"
-          if [ "$valid_backup_count" -lt 1 ]; then
-            echo "::error::Certified Backup Restore Drill has no live encrypted backup artifact"
-            exit 1
-          fi
-          echo "Certified exact-HEAD Backup Restore Drill run: $backup_run_id"
+            | select(.name | test("^queuego-backup-[0-9]{8}T[0-9]{6}Z$"))] |
+            select(length == 1) | .[0].id | select(type == "number" and . > 0)' <<<"$artifacts")" || {
+              echo "::error::Certified Backup Restore Drill has no unique live encrypted backup artifact"; exit 1;
+            }
           echo "QG_CERTIFIED_BACKUP_RESTORE_RUN_ID=$backup_run_id" >> "$GITHUB_ENV"
+          echo "QG_CERTIFIED_BACKUP_REPOSITORY_ID=$backup_repository_id" >> "$GITHUB_ENV"
+          echo "QG_CERTIFIED_BACKUP_ARTIFACT_ID=$backup_artifact_id" >> "$GITHUB_ENV"
 
       - name: Require reconciled Production migration ledger
         shell: bash
@@ -440,6 +449,8 @@ jobs:
               "certification_workflow": ".github/workflows/native-release-certification.yml",
               "native_pilot_run_id": int(os.environ["QG_CERTIFIED_NATIVE_PILOT_RUN_ID"]),
               "backup_restore_run_id": int(os.environ["QG_CERTIFIED_BACKUP_RESTORE_RUN_ID"]),
+              "backup_repository_id": int(os.environ["QG_CERTIFIED_BACKUP_REPOSITORY_ID"]),
+              "backup_artifact_id": int(os.environ["QG_CERTIFIED_BACKUP_ARTIFACT_ID"]),
               "rider_offline_run_id": int(os.environ["QG_CERTIFIED_RIDER_OFFLINE_RUN_ID"])
                   if os.environ.get("QG_CERTIFIED_RIDER_OFFLINE_RUN_ID") else None,
               "evidence_object_path": os.environ["EVIDENCE_OBJECT_PATH"],

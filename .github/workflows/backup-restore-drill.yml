@@ -21,6 +21,15 @@ jobs:
       QG_BACKUP_PASSPHRASE: ${{ secrets.QG_BACKUP_PASSPHRASE }}
       QG_STORAGE_BACKUP_DIR: backup/storage
     steps:
+      - name: Require a private backup destination
+        env:
+          QG_BACKUP_REPO_PRIVATE: ${{ github.event.repository.private }}
+        run: |
+          test "$QG_BACKUP_REPO_PRIVATE" = true || {
+            echo '::error::Production backups require a private repository'
+            exit 1
+          }
+
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -64,6 +73,12 @@ jobs:
           npx --yes supabase@2.120.0 db dump --db-url "$QG_SUPABASE_DB_URL" -f backup/schema.sql
           npx --yes supabase@2.120.0 db dump --db-url "$QG_SUPABASE_DB_URL" -f backup/data.sql --use-copy --data-only
 
+          npx --yes supabase@2.120.0 db dump --db-url "$QG_SUPABASE_DB_URL" -f backup/history-schema.sql --schema supabase_migrations
+          npx --yes supabase@2.120.0 db dump --db-url "$QG_SUPABASE_DB_URL" -f backup/history-data.sql --use-copy --data-only --schema supabase_migrations
+          PGOPTIONS='-c default_transaction_read_only=on -c statement_timeout=10000' \
+            psql "$QG_SUPABASE_DB_URL" -X -At -v ON_ERROR_STOP=1 -f ops/backup-migration-manifest.sql > backup/source-migration-manifest.json
+          test -s backup/source-migration-manifest.json
+
           # Expectations come from the COPY dump's own snapshot. Live rows may
           # legitimately change after pg_dump; never excuse missing restore rows.
           node ops/inventory-from-copy-dump.mjs backup/data.sql > backup/source-inventory.json
@@ -71,7 +86,57 @@ jobs:
             psql "$QG_SUPABASE_DB_URL" -X -A -t -v ON_ERROR_STOP=1 -f ops/backup-inventory.sql > backup/observed-live-inventory.json
           node ops/backup-storage.mjs
 
-          sha256sum backup/roles.sql backup/schema.sql backup/data.sql backup/source-inventory.json backup/storage-manifest.json > backup/core.sha256
+          (cd backup && sha256sum roles.sql schema.sql data.sql source-inventory.json storage-manifest.json history-schema.sql history-data.sql source-migration-manifest.json > core.sha256)
+
+      - name: Create encrypted off-site artifact
+        shell: bash
+        env:
+          GIT_SHA: ${{ github.sha }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+          NAME="queuego-backup-${STAMP}"
+
+          node - <<'NODE' > backup/backup-summary.json
+          const fs=require('fs');
+          const storage=JSON.parse(fs.readFileSync('backup/storage-manifest.json','utf8'));
+          const source=JSON.parse(fs.readFileSync('backup/source-inventory.json','utf8'));
+          console.log(JSON.stringify({
+            version:1,
+            createdAt:new Date().toISOString(),
+            gitSha:process.env.GIT_SHA,
+            githubRunId:process.env.RUN_ID,
+            storageObjects:storage.objects.length,
+            storageBytes:storage.objects.reduce((n,o)=>n+o.bytes,0),
+            sourceInventory:source
+          },null,2));
+          NODE
+
+          (cd backup && sha256sum --check --strict core.sha256)
+          tar -C backup -czf "${NAME}.tar.gz" .
+          openssl enc -aes-256-cbc -salt -pbkdf2 -iter 250000 -md sha256 \
+            -in "${NAME}.tar.gz" \
+            -out "${NAME}.tar.gz.enc" \
+            -pass env:QG_BACKUP_PASSPHRASE
+
+          sha256sum "${NAME}.tar.gz.enc" > "${NAME}.tar.gz.enc.sha256"
+          echo "QG_BACKUP_ARTIFACT=${NAME}" >> "$GITHUB_ENV"
+
+          rm -rf -- backup "${NAME}.tar.gz"
+
+      - name: Verify and unpack the encrypted artifact for restore
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          sha256sum --check "${QG_BACKUP_ARTIFACT}.tar.gz.enc.sha256"
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 250000 -md sha256 \
+            -in "${QG_BACKUP_ARTIFACT}.tar.gz.enc" \
+            -out verify-backup.tar.gz \
+            -pass env:QG_BACKUP_PASSPHRASE
+          python3 ops/unpack-backup-drill.py verify-backup.tar.gz restore-input
+          rm -- verify-backup.tar.gz
 
       - name: Start clean local Supabase
         shell: bash
@@ -89,9 +154,8 @@ jobs:
           set -euo pipefail
           LOCAL_DB_URL='postgresql://postgres:postgres@127.0.0.1:54322/postgres'
 
-          sha256sum --check backup/core.sha256
-          for dump in roles schema data; do
-            sed 's/^SET transaction_timeout/-- &/' "backup/${dump}.sql" > "restore-lab/${dump}.sql"
+          for dump in roles schema data history-schema history-data; do
+            sed 's/^SET transaction_timeout/-- &/' "restore-input/${dump}.sql" > "restore-lab/${dump}.sql"
           done
 
           psql \
@@ -101,11 +165,23 @@ jobs:
             --file restore-lab/roles.sql \
             --file restore-lab/schema.sql \
             --command 'SET session_replication_role = replica' \
-            --file restore-lab/data.sql
+            --file restore-lab/data.sql \
+            --file restore-lab/history-schema.sql \
+            --file restore-lab/history-data.sql >/dev/null 2>&1 || {
+              echo '::error::Isolated database restore failed'
+              exit 1
+            }
+
+          psql "$LOCAL_DB_URL" -X -At -v ON_ERROR_STOP=1 -f ops/backup-migration-manifest.sql > restore-lab/restored-migration-manifest.json
+          test -s restore-lab/restored-migration-manifest.json
+          cmp -s restore-input/source-migration-manifest.json restore-lab/restored-migration-manifest.json || {
+            echo '::error::Isolated restore migration history differs from the source manifest'
+            exit 1
+          }
 
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f ops/restore-verify.sql
-          psql "$LOCAL_DB_URL" -X -A -t -v ON_ERROR_STOP=1 -f ops/backup-inventory.sql > backup/restored-inventory.json
-          node ops/compare-inventory.mjs backup/source-inventory.json backup/restored-inventory.json
+          psql "$LOCAL_DB_URL" -X -A -t -v ON_ERROR_STOP=1 -f ops/backup-inventory.sql > restore-input/restored-inventory.json
+          node ops/compare-inventory.mjs restore-input/source-inventory.json restore-input/restored-inventory.json
 
       - name: Restore and verify Storage objects
         shell: bash
@@ -115,56 +191,16 @@ jobs:
           source local-supabase.env
           set +a
 
-          export QG_RESTORE_SUPABASE_URL="$API_URL"
+          export QG_RESTORE_SUPABASE_URL="http://127.0.0.1:54321"
+          export QG_STORAGE_BACKUP_DIR=restore-input/storage
           export QG_RESTORE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
           node ops/restore-storage.mjs
 
-      - name: Create encrypted off-site artifact
+      - name: Verify encrypted artifact checksum before upload
         shell: bash
-        env:
-          GIT_SHA: ${{ github.sha }}
-          RUN_ID: ${{ github.run_id }}
         run: |
           set -euo pipefail
-          STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
-          NAME="queuego-backup-${STAMP}"
-
-          node - <<'NODE' > backup/backup-summary.json
-          const fs=require('fs');
-          const storage=JSON.parse(fs.readFileSync('backup/storage-manifest.json','utf8'));
-          const source=JSON.parse(fs.readFileSync('backup/source-inventory.json','utf8'));
-          const restored=JSON.parse(fs.readFileSync('backup/restored-inventory.json','utf8'));
-          console.log(JSON.stringify({
-            version:1,
-            createdAt:new Date().toISOString(),
-            gitSha:process.env.GIT_SHA,
-            githubRunId:process.env.RUN_ID,
-            databaseRestoreDrill:true,
-            storageRestoreDrill:true,
-            storageObjects:storage.objects.length,
-            storageBytes:storage.objects.reduce((n,o)=>n+o.bytes,0),
-            sourceInventory:source,
-            restoredInventory:restored
-          },null,2));
-          NODE
-
-          sha256sum --check backup/core.sha256
-          tar -C backup -czf "${NAME}.tar.gz" .
-          openssl enc -aes-256-cbc -salt -pbkdf2 -iter 250000 -md sha256 \
-            -in "${NAME}.tar.gz" \
-            -out "${NAME}.tar.gz.enc" \
-            -pass env:QG_BACKUP_PASSPHRASE
-
-          openssl enc -d -aes-256-cbc -pbkdf2 -iter 250000 -md sha256 \
-            -in "${NAME}.tar.gz.enc" \
-            -out verify-backup.tar.gz \
-            -pass env:QG_BACKUP_PASSPHRASE
-          tar -tzf verify-backup.tar.gz >/dev/null
-
-          sha256sum "${NAME}.tar.gz.enc" > "${NAME}.tar.gz.enc.sha256"
-          echo "QG_BACKUP_ARTIFACT=${NAME}" >> "$GITHUB_ENV"
-
-          rm -rf backup restore-lab local-supabase.env "${NAME}.tar.gz" verify-backup.tar.gz
+          sha256sum --check "${QG_BACKUP_ARTIFACT}.tar.gz.enc.sha256"
 
       - name: Upload encrypted backup
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -184,3 +220,11 @@ jobs:
             cd restore-lab
             npx --yes supabase@2.120.0 stop --no-backup || true
           fi
+
+      - name: Remove plaintext drill files on failure or cancellation
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf -- backup restore-input restore-lab local-supabase.env verify-backup.tar.gz
+          find . -maxdepth 1 -type f -name 'queuego-backup-*.tar.gz' -delete
