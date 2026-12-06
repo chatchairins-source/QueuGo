@@ -15,6 +15,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -151,6 +152,10 @@ internal fun CustomerCheckoutScreen(
     address: String,
     note: String,
     busy: Boolean,
+    deliveryQuote: CustomerDeliveryQuote?,
+    quoteLoading: Boolean,
+    quoteError: String?,
+    onRetryQuote: () -> Unit,
     resolveAddress: suspend (Double, Double) -> String?,
     onBack: () -> Unit,
     onGps: () -> Unit,
@@ -213,10 +218,7 @@ internal fun CustomerCheckoutScreen(
     val fee = if (checkoutPending) {
         pendingBody?.optDouble("p_expected_delivery_fee")?.takeIf { it.isFinite() }
     } else {
-        runCatching {
-            if (shop != null && selected != null) CustomerApi().deliveryFee(shop, selected!!.copy(address = address))
-            else null
-        }.getOrNull()
+        deliveryQuote?.customerDeliveryFee
     }
     val pendingMessage = if (checkoutPending) {
         "คำขอนี้ยังไม่ได้รับผลยืนยัน ระบบจะใช้รายการและที่อยู่เดิมเพื่อป้องกันออเดอร์ซ้ำ"
@@ -328,8 +330,57 @@ internal fun CustomerCheckoutScreen(
                 ),
                 totalLabel = "ยอดรวม",
                 total = if (fee == null) subtotal else subtotal + fee,
-                nullAmountLabel = "เลือกตำแหน่งจัดส่ง"
+                nullAmountLabel = when {
+                    quoteLoading -> "กำลังคำนวณ..."
+                    quoteError != null -> "ตรวจสอบอีกครั้ง"
+                    else -> "เลือกตำแหน่งจัดส่ง"
+                }
             )
+            if (!checkoutPending) {
+                when {
+                    quoteLoading -> {
+                        Spacer(Modifier.height(6.dp))
+                        Text("กำลังตรวจสอบค่าจัดส่งและสิทธิ์สนับสนุนจากร้าน...", color = QgMuted, fontSize = 11.sp)
+                    }
+                    quoteError != null -> {
+                        Spacer(Modifier.height(6.dp))
+                        Text(quoteError, color = QgRed, fontSize = 11.sp, lineHeight = 16.sp)
+                        TextButton(onClick = onRetryQuote) {
+                            Text("คำนวณค่าส่งอีกครั้ง")
+                        }
+                    }
+                    deliveryQuote != null -> {
+                        when {
+                            deliveryQuote.freeDeliveryApplied -> {
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    "ร้านสนับสนุนค่าส่ง ฿" + "%.2f".format(deliveryQuote.storeSubsidyAmount) +
+                                        " · คุณจ่ายค่าจัดส่ง ฿0",
+                                    color = Color(0xFF16834A),
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                            deliveryQuote.freeDeliveryReason == "minimum_order_not_met" -> {
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    "ส่งฟรีเมื่อสั่งสินค้าครบ ฿" + "%.2f".format(deliveryQuote.minimumOrderAmount),
+                                    color = QgMuted,
+                                    fontSize = 11.sp
+                                )
+                            }
+                            deliveryQuote.freeDeliveryReason == "subsidy_cap_below_base_fee" -> {
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    "ค่าส่งเกินวงเงินสนับสนุนที่ร้านกำหนด จึงคิดค่าส่งตามปกติ",
+                                    color = QgMuted,
+                                    fontSize = 11.sp
+                                )
+                            }
+                        }
+                    }
+                }
+            }
             Spacer(Modifier.height(28.dp))
         }
 
@@ -339,7 +390,7 @@ internal fun CustomerCheckoutScreen(
                 checkoutPending -> "ตรวจผลคำสั่งซื้อเดิม"
                 else -> "ยืนยันสั่งซื้อ"
             },
-            enabled = !busy && (checkoutPending || (selected != null && address.isNotBlank() && fee != null && cart.isNotEmpty())),
+            enabled = !busy && (checkoutPending || (selected != null && address.isNotBlank() && deliveryQuote != null && !quoteLoading && cart.isNotEmpty())),
             onClick = onPlace
         )
     }
