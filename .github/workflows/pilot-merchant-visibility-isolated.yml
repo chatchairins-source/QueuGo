@@ -6,6 +6,7 @@ on:
     paths:
       - 'ops/testing/*merchant*'
       - 'tests/backend/*merchant*'
+      - 'scripts/*merchant*reader*.py'
       - package.json
       - package-lock.json
       - .github/workflows/pilot-merchant-visibility-isolated.yml
@@ -23,6 +24,8 @@ jobs:
         with:
           node-version: '22'
           cache: npm
+      - name: Test private reader staging and rollback-only rehearsal (synthetic inputs)
+        run: python3 -m unittest discover -s scripts -p 'test_*merchant*reader*.py'
       - name: Test both Merchant reader contracts with mocked responses
         run: node --test tests/backend/merchant-order-reader-acceptance.cjs tests/backend/merchant-direct-order-acceptance.cjs
       - run: npm ci --no-audit --no-fund
