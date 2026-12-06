@@ -453,11 +453,19 @@ jobs:
           echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  $jar" | sha256sum -c -
           echo "QG_BUNDLETOOL_JAR=$jar" >> "$GITHUB_ENV"
           mkdir -p artifacts/play-pack-runtime
+          mkdir -p artifacts/play-pack-runtime/aab
+          : > artifacts/play-pack-runtime/debug-aab.sha256
+          : > artifacts/play-pack-runtime/aab/debug-aab-files.sha256
           for role in customer merchant rider; do
             bundle="native-android/$role/build/outputs/bundle/debug/$role-debug.aab"
             java -jar "$jar" validate --bundle="$bundle"
             sha256sum "$bundle" >> artifacts/play-pack-runtime/debug-aab.sha256
+            retained="artifacts/play-pack-runtime/aab/$role-debug.aab"
+            cp "$bundle" "$retained"
+            sha256sum "$retained" >> artifacts/play-pack-runtime/aab/debug-aab-files.sha256
+            stat --printf='%n %s bytes\n' "$retained" >> artifacts/play-pack-runtime/aab/FILES.txt
           done
+          printf '%s\n' 'DEBUG AABs only; not signed release artifacts and not for public Play upload.' > artifacts/play-pack-runtime/aab/NOTICE.txt
           # Install-time packs ship as real APK splits. This app does not use
           # fast-follow/on-demand delivery or its external-storage simulation.
           java -jar "$jar" build-apks --bundle=native-android/rider/build/outputs/bundle/debug/rider-debug.aab --output="$RUNNER_TEMP/rider-play-debug.apks" --ks="$QG_QA_DEBUG_KEYSTORE" --ks-key-alias="$QG_QA_DEBUG_ALIAS" --ks-pass=pass:android --key-pass=pass:android
