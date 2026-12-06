@@ -89,6 +89,12 @@
 - Queue semantics are workflow-only; YAML/expression scope validation is local evidence, not proof that hosted GitHub cancellation has happened. Require exact-head CI before merge; once merged, verify the newest Integration run progresses and only obsolete same-group Pilot runs are cancelled.
 - No Production mutation, main promotion or signed Release AAB. Backup credentials, SQL-body reconciliation and controlled P0 rollout/physical/Play evidence remain unresolved.
 
+## 2026-12-02 Verify migration recovery input before staging (#1444)
+
+- The private review-staging CLI requires an independently exported SQL-body SHA-256 manifest. It compares all versions and exact UTF-8 SQL bytes before creating the staging directory. A same-count body edit or substituted version fails without staging any SQL.
+- Read-only Production digest fingerprint matched the frozen 392-row manifest. At main 374daeb4, Git has 259 migrations: 59 strict matches, 92 digest differences, 241 Production-only and 108 source-only. SQL-aware review, private export, encrypted backup and isolated restore remain pending.
+- #1268 remains open. Production read-only observation found zero unassigned searching orders and the cash terminalizer and its Cron were absent. The 10-minute pilot rule requires a verified pre-merchant release boundary for new eligible cash orders. Do not shorten the global timeout for existing searches.
+
 ## 2026-11-21 Require live SQL-body parity during certification
 
 - Fresh read-only Production export: 392 migrations, each with exactly one stored SQL statement. Byte-exact comparison with current Integration source: 59 matched, 92 differing, 241 Production-only, 108 source-only. Do not repair history or apply old migrations automatically.

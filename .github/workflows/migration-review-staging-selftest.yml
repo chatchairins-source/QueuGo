@@ -1,9 +1,10 @@
 name: QueueGo Historical Migration Review Staging Self-test
 on:
   pull_request:
-    branches: [work-native-reconcile-main-20261114]
+    branches: [work-native-reconcile-main-20261114, main]
     paths:
       - scripts/stage_missing_production_migrations.py
+      - scripts/verify_migration_sql_digests.py
       - .github/workflows/migration-review-staging-selftest.yml
   workflow_dispatch:
 permissions:
