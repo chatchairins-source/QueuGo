@@ -73,5 +73,57 @@ BEGIN
 END
 $test$;
 
+-- An older paid, reserved or incomplete Pilot order must not consume the
+-- only slot in a bounded cash batch. Keep their financial state unchanged.
+SELECT public.qg_test_seed_timeout('00000000-0000-4000-8000-000000001240',20);
+SELECT public.qg_test_seed_timeout('00000000-0000-4000-8000-000000001241',19);
+SELECT public.qg_test_seed_timeout('00000000-0000-4000-8000-000000001242',18);
+SELECT public.qg_test_seed_timeout('00000000-0000-4000-8000-000000001243',12);
+UPDATE public.orders SET fulfillment_vertical='food' WHERE id IN (
+ '00000000-0000-4000-8000-000000001240',
+ '00000000-0000-4000-8000-000000001241',
+ '00000000-0000-4000-8000-000000001242',
+ '00000000-0000-4000-8000-000000001243'
+);
+SELECT qg_private.enroll_pilot_rider_search(id,'queuego_before_merchant')
+FROM public.orders WHERE id IN (
+ '00000000-0000-4000-8000-000000001240',
+ '00000000-0000-4000-8000-000000001241',
+ '00000000-0000-4000-8000-000000001242',
+ '00000000-0000-4000-8000-000000001243'
+);
+SELECT set_config('qg.test_actor_role','admin',true);
+UPDATE public.payments SET status='paid',paid_at=now()
+ WHERE order_id='00000000-0000-4000-8000-000000001240';
+INSERT INTO public.grocery_stock_reservations(order_id)
+ VALUES('00000000-0000-4000-8000-000000001241');
+DELETE FROM public.deliveries WHERE order_id='00000000-0000-4000-8000-000000001242';
+SELECT set_config('qg.test_actor_role','',true);
+DO $batch$
+DECLARE
+ paid uuid := '00000000-0000-4000-8000-000000001240';
+ reserved uuid := '00000000-0000-4000-8000-000000001241';
+ incomplete uuid := '00000000-0000-4000-8000-000000001242';
+ eligible uuid := '00000000-0000-4000-8000-000000001243';
+BEGIN
+ IF qg_private.cancel_rider_timeout_cash(1)<>1
+ THEN RAISE EXCEPTION 'ineligible older Pilot rows must not starve the eligible batch'; END IF;
+ IF NOT EXISTS(SELECT 1 FROM public.orders o JOIN public.payments p ON p.order_id=o.id
+ JOIN public.deliveries d ON d.order_id=o.id WHERE o.id=eligible AND o.status='cancelled'
+ AND p.status='cancelled' AND d.status='cancelled')
+ THEN RAISE EXCEPTION 'eligible Pilot order and dependents must close atomically'; END IF;
+ IF (SELECT count(*) FROM public.orders WHERE id IN (paid,reserved,incomplete)
+ AND status='searching_rider')<>3
+ OR NOT EXISTS(SELECT 1 FROM public.payments WHERE order_id=paid AND status='paid' AND paid_at IS NOT NULL)
+ OR NOT EXISTS(SELECT 1 FROM public.grocery_stock_reservations WHERE order_id=reserved)
+ OR EXISTS(SELECT 1 FROM public.deliveries WHERE order_id=incomplete)
+ OR EXISTS(SELECT 1 FROM public.audit_logs WHERE entity_id IN (paid,reserved,incomplete) AND action='no_rider_timeout')
+ THEN RAISE EXCEPTION 'ineligible Pilot orders must preserve money, stock and incomplete dependents'; END IF;
+ IF (SELECT count(*) FROM public.audit_logs WHERE entity_id=eligible AND action='no_rider_timeout')<>1
+ OR (SELECT count(*) FROM public.notifications WHERE reference_id=eligible)<>1
+ THEN RAISE EXCEPTION 'eligible order must have exactly one timeout audit and customer alert'; END IF;
+END
+$batch$;
+
 ROLLBACK;
 SELECT 'PILOT_RIDER_DEADLINE_ALL_CONSUMERS_PASS' AS evidence;
