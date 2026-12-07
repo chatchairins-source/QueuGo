@@ -153,11 +153,14 @@ $batch$;
 SELECT public.qg_test_seed_timeout('00000000-0000-4000-8000-000000001251',11);
 SELECT public.qg_test_seed_timeout('00000000-0000-4000-8000-000000001252',31);
 SELECT public.qg_test_seed_timeout('00000000-0000-4000-8000-000000001253',1);
+-- Fixture coordinates are established by the existing test-only admin actor.
+SELECT set_config('qg.test_actor_role','admin',true);
 UPDATE public.orders SET fulfillment_vertical='food',pickup_latitude=15,pickup_longitude=103,
  delivery_latitude=15.01,delivery_longitude=103.01 WHERE id IN (
  '00000000-0000-4000-8000-000000001251',
  '00000000-0000-4000-8000-000000001252',
  '00000000-0000-4000-8000-000000001253');
+SELECT set_config('qg.test_actor_role','',true);
 SELECT qg_private.enroll_pilot_rider_search(id,'queuego_before_merchant')
  FROM public.orders WHERE id IN ('00000000-0000-4000-8000-000000001251',
  '00000000-0000-4000-8000-000000001253');
