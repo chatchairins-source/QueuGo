@@ -14,13 +14,13 @@ import zipfile
 
 VERSION = '13.7.1-qg4625.1'
 SOURCE = '4cf121e515d8d065b57cd555a0b231ea27ff0e5d'
-BUILDER = '5859c94d69d3b67f26638b3a75847f63bc42a0d8'
+BUILDER = '626ae7628077bf0df92243e8887f5c23de8c5333'
 PATCH = '9d3ff4ac5d6ae1c6e74b0f5dead516d9e32d540b6ed7f5d8cb63fd2b76bc8af0'
 BASELINE_AAR = '4a6762e878ae8f392a27d89138c19196a519121d1449f824e542058147a8a072'
 BASELINE_POM = '56349b4aae6f886c5a2befeaeb375e28c91cd457791555fd3a5851692d897de9'
 ZIP_HASHES = {
-    'x86_64': 'd26a429791c6e1b08ff0e738f225fd990f767e42646519b62c90ee62791c3b8a',
-    'arm64-v8a': '81c79af1e06cd29a32c1a54cf5042a31c1ad4ecc6cb9f57eac9f8e2d277da63d',
+    'x86_64': 'd8364696dafa7e59ee86922e946141a352298c384bd493ac6d044093678fea46',
+    'arm64-v8a': '3fff5c4652683383de58b3dba80c0d3f9f113ced1236e3098e7afb391f347299',
 }
 
 
@@ -87,7 +87,7 @@ def prepare(args):
     for file in (aar, pom_target):
         Path(str(file) + '.sha256').write_text(digest(file.read_bytes()) + '\n')
     manifest = {'version': VERSION, 'source_commit': SOURCE, 'patch_sha256': PATCH,
-                'builder_commit': BUILDER, 'builder_run': 42177808701,
+                'builder_commit': BUILDER, 'builder_run': 47742893815,
                 'baseline_aar_sha256': BASELINE_AAR, 'baseline_pom_sha256': BASELINE_POM,
                 'aar_sha256': digest(aar.read_bytes()), 'components': components,
                 'unchanged': 'Official Java classes/resources and unpatched 32-bit ABI libraries',
