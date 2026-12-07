@@ -12,7 +12,7 @@ from pathlib import Path
 import subprocess
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "")
-BUILDER = "5859c94d69d3b67f26638b3a75847f63bc42a0d8"
+BUILDER = "626ae7628077bf0df92243e8887f5c23de8c5333"
 WORKFLOW = "rider-maplibre-compat.yml"
 ABIS = ("x86_64", "arm64-v8a")
 
