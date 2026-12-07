@@ -14,6 +14,7 @@ on:
       - 'native-android/qa/capture-merchant-authenticated-review.py'
       - 'native-android/qa/test_merchant_authenticated_review_tabs.py'
       - 'native-android/qa/fetch-rider-offline-candidate.py'
+      - 'native-android/qa/fetch-maplibre-producer-artifacts.py'
       - 'native-android/qa/rider_offline_candidate_gate.py'
       - 'native-android/qa/test_rider_offline_candidate_gate.py'
       - 'native-android/qa/gh_api_retry.py'
@@ -405,8 +406,7 @@ jobs:
           repository="$RUNNER_TEMP/maplibre-compat-repository"
           mkdir -p "$inputs"
           if [ "$MAPLIBRE_INPUT_CACHE_HIT" != 'true' ]; then
-            timeout 180s gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/13484815852/zip" > "$inputs/x86_64.zip"
-            timeout 180s gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/13485115419/zip" > "$inputs/arm64-v8a.zip"
+            python3 native-android/qa/fetch-maplibre-producer-artifacts.py
             base='https://repo.maven.apache.org/maven2/org/maplibre/gl/android-sdk-opengl/13.7.1/android-sdk-opengl-13.7.1'
             curl --fail --location --retry 3 --retry-delay 15 --retry-max-time 120 --connect-timeout 15 --max-time 90 "$base.aar" -o "$inputs/baseline.aar"
             curl --fail --location --retry 3 --retry-delay 15 --retry-max-time 120 --connect-timeout 15 --max-time 60 "$base.pom" -o "$inputs/baseline.pom"
