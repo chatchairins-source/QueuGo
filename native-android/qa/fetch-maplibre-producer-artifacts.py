@@ -5,11 +5,11 @@ GitHub artifact IDs are ephemeral. Selection is by workflow file, exact producer
 commit, successful run, exact artifact name, non-expired status, then the
 consumer's independent SHA-256/provenance/ELF checks.
 """
+import hashlib
 import json
 import os
 from pathlib import Path
 import subprocess
-import sys
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "")
 BUILDER = "5859c94d69d3b67f26638b3a75847f63bc42a0d8"
@@ -65,12 +65,18 @@ def main():
         target = output / f"{abi}.zip"
         if target.exists():
             target.unlink()
-        subprocess.run(
-            ["gh", "api", f"repos/{REPO}/actions/artifacts/{artifact['id']}/zip"],
-            check=True, stdout=target.open("wb"), timeout=180,
-        )
+        with target.open("wb") as destination:
+            subprocess.run(
+                ["gh", "api", f"repos/{REPO}/actions/artifacts/{artifact['id']}/zip"],
+                check=True, stdout=destination, timeout=180,
+            )
         if not target.is_file() or target.stat().st_size == 0:
             raise SystemExit(f"Producer artifact download was empty: {abi}")
+        expected_digest = artifact.get("digest")
+        if expected_digest:
+            actual_digest = "sha256:" + hashlib.sha256(target.read_bytes()).hexdigest()
+            if actual_digest != expected_digest:
+                raise SystemExit(f"GitHub artifact digest mismatch: {abi}")
         print(json.dumps({
             "producer_run_id": run["id"],
             "producer_head_sha": run["head_sha"],
