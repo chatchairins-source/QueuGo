@@ -15,13 +15,13 @@ ALTER TABLE public.rider_profiles ADD COLUMN IF NOT EXISTS latitude float8,
  ADD COLUMN IF NOT EXISTS updated_at timestamptz;
 CREATE TABLE public.laundry_rider_jobs(rider_id uuid,status text);
 CREATE TABLE qg_private.rider_destination_preferences(rider_id uuid,enabled boolean,latitude float8,longitude float8);
-CREATE FUNCTION public.queuego_feature_enabled(text,timestamptz) RETURNS boolean LANGUAGE sql AS $ SELECT false $;
-CREATE FUNCTION qg_private.rider_work_allows(uuid,uuid) RETURNS boolean LANGUAGE sql AS $
+CREATE FUNCTION public.queuego_feature_enabled(text,timestamptz) RETURNS boolean LANGUAGE sql AS $fixture$ SELECT false $fixture$;
+CREATE FUNCTION qg_private.rider_work_allows(uuid,uuid) RETURNS boolean LANGUAGE sql AS $fixture$
  SELECT $2='00000000-0000-4000-8000-000000001253'::uuid
-$;
-CREATE FUNCTION qg_private.approx_distance_km(float8,float8,float8,float8) RETURNS float8 LANGUAGE sql AS $
+$fixture$;
+CREATE FUNCTION qg_private.approx_distance_km(float8,float8,float8,float8) RETURNS float8 LANGUAGE sql AS $fixture$
  SELECT sqrt(power($1-$3,2)+power($2-$4,2))*111
-$;
+$fixture$;
 \ir ../fixtures/rider-dispatch-prod-snapshot-20261119.sql
 \ir ../../ops/p0/pilot-rider-nearest-fallback-review-only.sql
 
