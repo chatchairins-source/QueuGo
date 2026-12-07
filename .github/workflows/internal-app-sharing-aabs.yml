@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches:
+      - main
       - work-native-reconcile-main-20261114
     paths:
       - '.github/workflows/internal-app-sharing-aabs.yml'
@@ -21,7 +22,7 @@ concurrency:
 
 jobs:
   build-internal-sharing-aab:
-    if: github.ref == 'refs/heads/work-native-reconcile-main-20261114'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/work-native-reconcile-main-20261114'
     strategy:
       fail-fast: false
       matrix:
@@ -31,6 +32,7 @@ jobs:
     env:
       QG_ROLE: ${{ matrix.role }}
       QG_FIREBASE_CONFIG_B64: ${{ secrets.QG_FIREBASE_GOOGLE_SERVICES_JSON_B64 }}
+      QG_EXPECTED_TEST_FIREBASE_PROJECT_ID: ${{ secrets.QG_TEST_FIREBASE_PROJECT_ID }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -40,7 +42,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$GITHUB_REF" = 'refs/heads/work-native-reconcile-main-20261114'
+          case "$GITHUB_REF" in refs/heads/main|refs/heads/work-native-reconcile-main-20261114) ;; *) echo '::error::Untrusted ref'; exit 1 ;; esac
           case "$QG_ROLE" in customer|merchant|rider) ;; *) exit 1 ;; esac
           echo "::notice::Internal App Sharing candidate only, NOT a certified Play release"
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
@@ -74,8 +76,12 @@ jobs:
               matches = [c for c in clients if c.get("client_info", {}).get("android_client_info", {}).get("package_name") == pkg]
               if len(matches) != 1 or not matches[0].get("client_info", {}).get("mobilesdk_app_id"):
                   raise SystemExit(f"::error::Firebase config missing complete {pkg} client")
-          if not data.get("project_info", {}).get("project_id"):
-              raise SystemExit("::error::Missing Firebase project identity")
+          actual = data.get("project_info", {}).get("project_id", "")
+          expected = os.environ.get("QG_EXPECTED_TEST_FIREBASE_PROJECT_ID", "")
+          if not expected:
+              raise SystemExit("::error::Missing QG_TEST_FIREBASE_PROJECT_ID allowlist")
+          if not actual or actual != expected:
+              raise SystemExit("::error::Firebase project does not match QueueGo-Testing allowlist")
           dest = Path("native-android") / os.environ["QG_ROLE"] / "google-services.json"
           dest.write_bytes(cfg)
           dest.chmod(0o600)
