@@ -42,7 +42,8 @@ BEGIN
        $old$SELECT o.id,o.customer_id,o.shop_id,o.total_amount$old$,
        $old$AND now()>=o.rider_search_started_at+make_interval(mins=>v_minutes)$old$,
        $old$'minutes',v_minutes$old$,
-       $old$FROM public.shop_profiles s WHERE s.id=v.shop_id;$old$
+       $old$FROM public.shop_profiles s WHERE s.id=v.shop_id;$old$,
+       $old$ORDER BY o.rider_search_started_at,o.id LIMIT p_limit FOR UPDATE OF o SKIP LOCKED$old$
      ],
      ARRAY[
        $new$SELECT o.id,o.customer_id,o.shop_id,o.total_amount,o.pilot_rider_search_deadline_at$new$,
@@ -52,7 +53,30 @@ BEGIN
    END$new$,
        $new$'minutes',CASE WHEN v.pilot_rider_search_deadline_at IS NOT NULL THEN 10 ELSE v_minutes END$new$,
        $new$FROM public.shop_profiles s
-    WHERE s.id=v.shop_id AND v.pilot_rider_search_deadline_at IS NULL;$new$
+    WHERE s.id=v.shop_id AND v.pilot_rider_search_deadline_at IS NULL;$new$,
+       $new$-- Skip known ineligible Pilot cash orders before the bounded batch.
+   -- The original financial checks after the dependent row locks remain authoritative.
+   AND (o.pilot_rider_search_deadline_at IS NULL OR NOT (
+     NOT EXISTS(SELECT 1 FROM public.queuego_cash_order_locks l WHERE l.order_id=o.id)
+     OR (SELECT count(*) FROM public.payments p WHERE p.order_id=o.id)<>1
+     OR (SELECT count(*) FROM public.deliveries d WHERE d.order_id=o.id)<>1
+     OR NOT EXISTS(SELECT 1 FROM public.payments p WHERE p.order_id=o.id
+       AND p.payment_method='cash' AND p.status='pending'
+       AND p.paid_at IS NULL AND nullif(btrim(p.transaction_reference),'') IS NULL
+       AND p.amount=o.total_amount AND p.amount>0
+       AND p.amount::text NOT IN ('NaN','Infinity','-Infinity'))
+     OR NOT EXISTS(SELECT 1 FROM public.deliveries d WHERE d.order_id=o.id
+       AND d.status='pending' AND d.rider_id IS NULL)
+     OR EXISTS(SELECT 1 FROM public.merchant_cash_receipts x WHERE x.order_id=o.id)
+     OR EXISTS(SELECT 1 FROM public.rider_cash_advances x WHERE x.order_id=o.id)
+     OR EXISTS(SELECT 1 FROM public.qg_rider_cash_return_refunds x WHERE x.order_id=o.id)
+     OR EXISTS(SELECT 1 FROM public.grocery_stock_reservations x WHERE x.order_id=o.id)
+     OR EXISTS(SELECT 1 FROM public.pos_inventory_reservations x WHERE x.order_id=o.id)
+     OR EXISTS(SELECT 1 FROM public.orders current_order WHERE current_order.id=o.id AND
+        (current_order.paid_at IS NOT NULL OR current_order.cancelled_at IS NOT NULL OR
+         (current_order.payment_status IS NOT NULL AND lower(current_order.payment_status) NOT IN ('unpaid','pending'))))
+   ))
+ ORDER BY (o.pilot_rider_search_deadline_at IS NULL),o.rider_search_started_at,o.id LIMIT p_limit FOR UPDATE OF o SKIP LOCKED$new$
      ])
   ) AS patches(signature,expected_sha,anchors,replacements)
   LOOP
