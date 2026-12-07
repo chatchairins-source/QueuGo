@@ -21,6 +21,7 @@ concurrency:
 
 jobs:
   build-internal-sharing-aab:
+    environment: queuego-testing
     if: github.ref == 'refs/heads/main'
     strategy:
       fail-fast: false
