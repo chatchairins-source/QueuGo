@@ -12,6 +12,8 @@ on:
       - ops/p0/pilot-rider-search-deadline-review-only.sql
       - ops/p0/rider-offer-deadline-guard.sql
       - ops/p0/pilot-rider-deadline-consumers-review-only.sql
+      - ops/p0/pilot-rider-nearest-fallback-review-only.sql
+      - tests/fixtures/rider-dispatch-prod-snapshot-20261119.sql
       - tests/backend/pilot-rider-deadline-consumers-runtime.sql
       - tests/fixtures/rider-claims-production-20261121.sql
       - tests/backend/no-rider-timeout-cash-postgres.sql

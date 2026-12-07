@@ -4,6 +4,27 @@
 \ir ../../ops/p0/rider-offer-deadline-guard.sql
 \ir ../../ops/p0/pilot-rider-deadline-consumers-review-only.sql
 
+-- Extend the disposable cash fixture only with the dispatcher's referenced
+-- relations/columns. Eligibility helpers below are explicitly synthetic.
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS pickup_latitude float8,
+ ADD COLUMN IF NOT EXISTS pickup_longitude float8,
+ ADD COLUMN IF NOT EXISTS delivery_latitude float8,
+ ADD COLUMN IF NOT EXISTS delivery_longitude float8;
+ALTER TABLE public.rider_profiles ADD COLUMN IF NOT EXISTS latitude float8,
+ ADD COLUMN IF NOT EXISTS longitude float8,
+ ADD COLUMN IF NOT EXISTS updated_at timestamptz;
+CREATE TABLE public.laundry_rider_jobs(rider_id uuid,status text);
+CREATE TABLE qg_private.rider_destination_preferences(rider_id uuid,enabled boolean,latitude float8,longitude float8);
+CREATE FUNCTION public.queuego_feature_enabled(text,timestamptz) RETURNS boolean LANGUAGE sql AS $ SELECT false $;
+CREATE FUNCTION qg_private.rider_work_allows(uuid,uuid) RETURNS boolean LANGUAGE sql AS $
+ SELECT $2='00000000-0000-4000-8000-000000001253'::uuid
+$;
+CREATE FUNCTION qg_private.approx_distance_km(float8,float8,float8,float8) RETURNS float8 LANGUAGE sql AS $
+ SELECT sqrt(power($1-$3,2)+power($2-$4,2))*111
+$;
+\ir ../fixtures/rider-dispatch-prod-snapshot-20261119.sql
+\ir ../../ops/p0/pilot-rider-nearest-fallback-review-only.sql
+
 BEGIN;
 UPDATE public.system_settings SET value='{"orderTimeout":"10"}' WHERE key='app';
 SELECT public.qg_test_seed_timeout('00000000-0000-4000-8000-000000001230',9);
@@ -124,6 +145,60 @@ BEGIN
  THEN RAISE EXCEPTION 'eligible order must have exactly one timeout audit and customer alert'; END IF;
 END
 $batch$;
+
+-- Real composed dispatcher and real cash terminalizer, one server tick.
+-- The old unenrolled order must not be cancelled by the new Pilot tick even
+-- if its legacy timeout is exceeded. An available synthetic Rider is
+-- eligible only for the live Pilot order.
+SELECT public.qg_test_seed_timeout('00000000-0000-4000-8000-000000001251',11);
+SELECT public.qg_test_seed_timeout('00000000-0000-4000-8000-000000001252',31);
+SELECT public.qg_test_seed_timeout('00000000-0000-4000-8000-000000001253',1);
+UPDATE public.orders SET fulfillment_vertical='food',pickup_latitude=15,pickup_longitude=103,
+ delivery_latitude=15.01,delivery_longitude=103.01 WHERE id IN (
+ '00000000-0000-4000-8000-000000001251',
+ '00000000-0000-4000-8000-000000001252',
+ '00000000-0000-4000-8000-000000001253');
+SELECT qg_private.enroll_pilot_rider_search(id,'queuego_before_merchant')
+ FROM public.orders WHERE id IN ('00000000-0000-4000-8000-000000001251',
+ '00000000-0000-4000-8000-000000001253');
+INSERT INTO public.users VALUES ('00000000-0000-4000-8000-000000001254',
+ '00000000-0000-4000-8000-000000001255','rider','active');
+INSERT INTO public.rider_profiles(id,user_id,status,metadata,latitude,longitude,updated_at)
+ VALUES ('00000000-0000-4000-8000-000000001256','00000000-0000-4000-8000-000000001254',
+ 'active','{"online":true,"available":true}',15,103,now());
+
+DO $tick_test$
+DECLARE
+ expired uuid := '00000000-0000-4000-8000-000000001251';
+ legacy uuid := '00000000-0000-4000-8000-000000001252';
+ live uuid := '00000000-0000-4000-8000-000000001253';
+ result jsonb;
+BEGIN
+ IF EXISTS (SELECT 1 FROM unnest(ARRAY['anon','authenticated','service_role']) AS r(role)
+ WHERE has_function_privilege(r.role,'qg_private.run_pilot_rider_dispatch_tick()','EXECUTE')
+ OR has_function_privilege(r.role,'qg_private.cancel_pilot_rider_timeout_cash(integer)','EXECUTE'))
+ THEN RAISE EXCEPTION 'Pilot tick must remain private'; END IF;
+ result:=qg_private.run_pilot_rider_dispatch_tick();
+ IF result <> '{"cancelled":1,"offered":1}'::jsonb
+ THEN RAISE EXCEPTION 'first Pilot tick must cancel and dispatch once: %',result; END IF;
+ IF (SELECT status FROM public.orders WHERE id=expired)<>'cancelled'
+ OR (SELECT status FROM public.payments WHERE order_id=expired)<>'cancelled'
+ OR (SELECT status FROM public.deliveries WHERE order_id=expired)<>'cancelled'
+ OR (SELECT status FROM public.orders WHERE id=legacy)<>'searching_rider'
+ OR (SELECT status FROM public.payments WHERE order_id=legacy)<>'pending'
+ OR EXISTS(SELECT 1 FROM public.qg_rider_order_offers WHERE order_id=expired)
+ OR NOT EXISTS(SELECT 1 FROM public.qg_rider_order_offers WHERE order_id=live)
+ THEN RAISE EXCEPTION 'Pilot tick changed protected state or failed to offer'; END IF;
+ IF current_setting('queuego.timeout_cancel',true) IS DISTINCT FROM ''
+ OR current_setting('queuego.v22_transition',true) IS DISTINCT FROM ''
+ THEN RAISE EXCEPTION 'timeout context leaked into dispatcher'; END IF;
+ result:=qg_private.run_pilot_rider_dispatch_tick();
+ IF result <> '{"cancelled":0,"offered":0}'::jsonb
+ OR (SELECT count(*) FROM public.notifications WHERE reference_id=expired)<>1
+ OR (SELECT count(*) FROM public.notifications WHERE reference_id=live)<>1
+ THEN RAISE EXCEPTION 'repeated tick must not resurrect or notify twice: %',result; END IF;
+END
+$tick_test$;
 
 ROLLBACK;
 SELECT 'PILOT_RIDER_DEADLINE_ALL_CONSUMERS_PASS' AS evidence;
