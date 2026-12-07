@@ -96,4 +96,57 @@ BEGIN
 END
 $patch$;
 
+-- Derive a private Pilot-only terminalizer from the just-reviewed composition.
+-- Keep the existing helper unchanged for legacy callers; no scheduler is
+-- installed by this review candidate.
+DO $pilot_scope$
+DECLARE
+  definition text;
+  name_anchor constant text := 'CREATE OR REPLACE FUNCTION qg_private.cancel_rider_timeout_cash(';
+  scope_anchor constant text := $old$WHERE o.order_type='shopping' AND o.sales_channel='QUEUEGO_DELIVERY'$old$;
+BEGIN
+  SELECT pg_get_functiondef('qg_private.cancel_rider_timeout_cash(integer)'::regprocedure)
+    INTO definition;
+  IF length(definition)-length(replace(definition,name_anchor,'')) <> length(name_anchor)
+     OR length(definition)-length(replace(definition,scope_anchor,'')) <> length(scope_anchor)
+  THEN RAISE EXCEPTION 'Pilot-only timeout composition anchor drift'; END IF;
+  definition := replace(definition,name_anchor,
+    'CREATE OR REPLACE FUNCTION qg_private.cancel_pilot_rider_timeout_cash(');
+  definition := replace(definition,scope_anchor,
+    scope_anchor || ' AND o.pilot_rider_search_deadline_at IS NOT NULL');
+  EXECUTE definition;
+END
+$pilot_scope$;
+
+REVOKE ALL ON FUNCTION qg_private.cancel_pilot_rider_timeout_cash(integer)
+ FROM PUBLIC, anon, authenticated, service_role;
+
+-- Proposed command for the existing trusted dispatcher cron, after separate
+-- rollout approval. Never schedule or replace the live job in this file.
+CREATE FUNCTION qg_private.run_pilot_rider_dispatch_tick()
+RETURNS jsonb
+LANGUAGE plpgsql SECURITY INVOKER SET search_path TO ''
+AS $tick$
+DECLARE
+  cancelled integer;
+  offered integer;
+BEGIN
+  IF session_user IS DISTINCT FROM 'postgres' OR current_user IS DISTINCT FROM 'postgres'
+  THEN RAISE EXCEPTION 'private cron session required' USING ERRCODE='42501'; END IF;
+  -- #1690 exact reviewed dispatcher body: original baseline + selection/ranking patch.
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_proc p
+    WHERE p.oid=pg_catalog.to_regprocedure('public.qg_dispatch_rider_offers()')
+      AND pg_catalog.md5(p.prosrc)='24364c1c1c74ec88293060fe71fc2114')
+  THEN RAISE EXCEPTION 'Pilot dispatcher tick source drift'; END IF;
+  cancelled := qg_private.cancel_pilot_rider_timeout_cash(30);
+  -- Do not allow timeout-only trigger context to leak into dispatch.
+  PERFORM pg_catalog.set_config('queuego.timeout_cancel','',true);
+  PERFORM pg_catalog.set_config('queuego.v22_transition','',true);
+  offered := public.qg_dispatch_rider_offers();
+  RETURN pg_catalog.jsonb_build_object('cancelled',cancelled,'offered',offered);
+END
+$tick$;
+REVOKE ALL ON FUNCTION qg_private.run_pilot_rider_dispatch_tick()
+ FROM PUBLIC, anon, authenticated, service_role;
+
 COMMIT;
