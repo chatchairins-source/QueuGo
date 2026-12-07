@@ -120,6 +120,21 @@ async function main(){
    await assertSelection(809,2.2,2.8,false,true,12);
    await assertSelection(810,1.2,1.8,true,true,12);
 
+   // Admin still allows 120 minutes. The dispatcher itself must not select an
+   // expired enrolled order, even before the separate stored-deadline INSERT
+   // guard is composed. Preserve the existing route for an unenrolled order.
+   await seed(811,'11 minutes');
+   await db.query("UPDATE orders SET pilot_rider_search_deadline_at=rider_search_started_at+interval '10 minutes' WHERE id=$1",[id(811)]);
+   eq(await run(),0,'expired Pilot order excluded from actual dispatcher selection');
+   eq(await count('qg_rider_order_offers',811),0,'expired Pilot order has no offer');
+   eq(await count('notifications',811),0,'expired Pilot order sends no Rider notification');
+   await seed(812,'11 minutes');
+   eq(await run(),1,'unenrolled order keeps existing configured timeout');
+   eq(await count('qg_rider_order_offers',812),1,'unenrolled order remains eligible');
+   eq(await count('notifications',812),1,'unenrolled offer still notifies its Rider');
+   eq(await count('notifications',811),0,'eligible legacy dispatch does not revive expired Pilot order');
+   eq((await db.query('SELECT status FROM orders WHERE id=$1',[id(811)])).rows[0].status,'searching_rider','dispatcher never impersonates the cash terminalizer');
+
    assert(!/\b(?:update|delete)\s+public\.orders\b/i.test(guard),'guard cannot modify order state');checks++;
    assert(!/\b(?:update|delete|insert\s+into)\s+public\.(?:payments|settlements)\b/i.test(guard),'guard cannot modify money');checks++;
  }finally{await db.close();}
