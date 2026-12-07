@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - work-native-reconcile-main-20261114
+      - main
     paths:
       - '.github/workflows/internal-app-sharing-aabs.yml'
       - 'native-android/**'
@@ -21,7 +21,9 @@ concurrency:
 
 jobs:
   build-internal-sharing-aab:
-    if: github.ref == 'refs/heads/work-native-reconcile-main-20261114'
+    # Only the protected testing environment may supply Firebase configuration.
+    if: github.ref == 'refs/heads/main'
+    environment: queuego-testing
     strategy:
       fail-fast: false
       matrix:
@@ -31,16 +33,17 @@ jobs:
     env:
       QG_ROLE: ${{ matrix.role }}
       QG_FIREBASE_CONFIG_B64: ${{ secrets.QG_FIREBASE_GOOGLE_SERVICES_JSON_B64 }}
+      QG_EXPECTED_FIREBASE_PROJECT_ID: ${{ secrets.QG_TEST_FIREBASE_PROJECT_ID }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - name: Require trusted exact-source Integration SHA
+      - name: Require trusted exact-source Main SHA
         shell: bash
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$GITHUB_REF" = 'refs/heads/work-native-reconcile-main-20261114'
+          test "$GITHUB_REF" = 'refs/heads/main'
           case "$QG_ROLE" in customer|merchant|rider) ;; *) exit 1 ;; esac
           echo "::notice::Internal App Sharing candidate only, NOT a certified Play release"
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
@@ -56,7 +59,7 @@ jobs:
           set -euo pipefail
           { yes || true; } | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
             "platforms;android-36" "build-tools;36.0.0" >/dev/null
-      - name: Validate exact three-role Firebase clients without exposing secrets
+      - name: Validate exact three-role Firebase clients and QueueGo-Testing project
         shell: bash
         run: |
           set -euo pipefail
@@ -65,21 +68,23 @@ jobs:
           import base64, json, os
           from pathlib import Path
           raw = os.environ.get("QG_FIREBASE_CONFIG_B64", "")
-          if not raw:
-              raise SystemExit("::error::Missing QG_FIREBASE_GOOGLE_SERVICES_JSON_B64")
+          expected_project = os.environ.get("QG_EXPECTED_FIREBASE_PROJECT_ID", "").strip()
+          if not raw or not expected_project:
+              raise SystemExit("::error::Missing isolated QueueGo-Testing Firebase environment configuration")
           cfg = base64.b64decode(raw, validate=True)
           data = json.loads(cfg)
+          actual_project = data.get("project_info", {}).get("project_id", "")
+          if not actual_project or actual_project != expected_project:
+              raise SystemExit("::error::Firebase project identity does not match the protected QueueGo-Testing allowlist")
           clients = data.get("client") or []
           for pkg in ("com.queuego.customer", "com.queuego.merchant", "com.queuego.rider"):
               matches = [c for c in clients if c.get("client_info", {}).get("android_client_info", {}).get("package_name") == pkg]
               if len(matches) != 1 or not matches[0].get("client_info", {}).get("mobilesdk_app_id"):
                   raise SystemExit(f"::error::Firebase config missing complete {pkg} client")
-          if not data.get("project_info", {}).get("project_id"):
-              raise SystemExit("::error::Missing Firebase project identity")
           dest = Path("native-android") / os.environ["QG_ROLE"] / "google-services.json"
           dest.write_bytes(cfg)
           dest.chmod(0o600)
-          print("One validated Firebase client per role; no secret contents logged")
+          print("QueueGo-Testing project and one Firebase client per role validated; no secret contents logged")
           PY
       - name: Recover exactly source-tested Rider offline assets
         if: matrix.role == 'rider'
@@ -131,6 +136,7 @@ jobs:
           (output / "SOURCE.json").write_text(json.dumps({
               "role": role, "source_sha": source, "sha256": sha,
               "distribution": "Google Play Internal App Sharing ONLY",
+              "firebase_project": "QueueGo-Testing",
               "certified_release": False, "production_approved": False,
               "not_for_play_internal_testing_track": True,
               "warning": "Debug AAB, not an upload-key-certified Release AAB. Do not use for live orders."
