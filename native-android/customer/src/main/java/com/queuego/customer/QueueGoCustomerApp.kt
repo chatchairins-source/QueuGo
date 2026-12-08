@@ -62,6 +62,7 @@ import kotlinx.coroutines.sync.withLock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -393,6 +394,58 @@ private fun CustomerShell(
     val checkoutRecovery = remember(checkoutJournal) { CustomerCheckoutRecovery<PendingCustomerCheckout, CustomerOrder>(checkoutJournal) }
     var pendingCheckoutRecord by remember(auth.user.id) { mutableStateOf<PendingCustomerCheckout?>(null) }
     var checkoutPending by remember(auth.user.id) { mutableStateOf(false) }
+    var deliveryQuote by remember(auth.user.id) { mutableStateOf<CustomerDeliveryQuote?>(null) }
+    var deliveryQuoteKey by remember(auth.user.id) { mutableStateOf<String?>(null) }
+    var deliveryQuoteLoading by remember(auth.user.id) { mutableStateOf(false) }
+    var deliveryQuoteError by remember(auth.user.id) { mutableStateOf<String?>(null) }
+    var deliveryQuoteRefresh by remember(auth.user.id) { mutableStateOf(0) }
+    val checkoutQuoteShop = shops.find { it.id == cart.firstOrNull()?.product?.shopId }
+    val checkoutQuoteLocation = location?.takeIf {
+        it.latitude.isFinite() && it.longitude.isFinite() &&
+            it.latitude in 5.0..21.0 && it.longitude in 97.0..106.0 &&
+            !(it.latitude == 0.0 && it.longitude == 0.0)
+    }
+    val checkoutQuoteItemsKey = cart.sortedBy { it.product.id }
+        .joinToString(",") { "${it.product.id}:${it.quantity}:${it.product.deliveryPrice}" }
+    val currentDeliveryQuoteKey = if (
+        screen == "checkout" && !checkoutPending && checkoutQuoteShop != null &&
+        cart.isNotEmpty() && checkoutQuoteLocation != null
+    ) {
+        "${checkoutQuoteShop.id}|$checkoutQuoteItemsKey|${checkoutQuoteLocation.latitude}|${checkoutQuoteLocation.longitude}"
+    } else null
+    val visibleDeliveryQuote = deliveryQuote.takeIf { deliveryQuoteKey == currentDeliveryQuoteKey }
+    val visibleDeliveryQuoteError = deliveryQuoteError.takeIf { deliveryQuoteKey == currentDeliveryQuoteKey }
+    val visibleDeliveryQuoteLoading = deliveryQuoteLoading && deliveryQuoteKey == currentDeliveryQuoteKey
+    val latestDeliveryQuoteKey by rememberUpdatedState(currentDeliveryQuoteKey)
+
+    LaunchedEffect(auth.user.id, auth.session.accessToken, currentDeliveryQuoteKey, deliveryQuoteRefresh) {
+        val requestKey = currentDeliveryQuoteKey
+        if (requestKey == null || checkoutQuoteShop == null || checkoutQuoteLocation == null || cart.isEmpty()) {
+            deliveryQuote = null
+            deliveryQuoteKey = null
+            deliveryQuoteError = null
+            deliveryQuoteLoading = false
+            return@LaunchedEffect
+        }
+        deliveryQuote = null
+        deliveryQuoteError = null
+        deliveryQuoteKey = requestKey
+        deliveryQuoteLoading = true
+        try {
+            val quote = withContext(Dispatchers.IO) {
+                api.quoteCashOrder(auth, checkoutQuoteShop, cart.toList(), checkoutQuoteLocation)
+            }
+            if (requestKey == latestDeliveryQuoteKey) deliveryQuote = quote
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (requestKey == latestDeliveryQuoteKey) {
+                deliveryQuoteError = e.message ?: "คำนวณค่าจัดส่งไม่สำเร็จ กรุณาลองอีกครั้ง"
+            }
+        } finally {
+            if (requestKey == latestDeliveryQuoteKey) deliveryQuoteLoading = false
+        }
+    }
 
     LaunchedEffect(auth.user.id, cartStore, guestCartStore, checkoutJournal) {
         val restored = withContext(Dispatchers.IO) {
@@ -1209,6 +1262,10 @@ private fun CustomerShell(
                     address = address,
                     note = note,
                     busy = busy,
+                    deliveryQuote = visibleDeliveryQuote,
+                    quoteLoading = visibleDeliveryQuoteLoading,
+                    quoteError = visibleDeliveryQuoteError,
+                    onRetryQuote = { deliveryQuoteRefresh++ },
                     resolveAddress = { latitude, longitude -> api.reverseGeocode(latitude, longitude) },
                     onBack = { screen = "cart" },
                     onGps = ::requestGps,
@@ -1227,6 +1284,8 @@ private fun CustomerShell(
                             val submittedLocation = location?.copy(address = address.trim())
                             val submittedShop = shops.find { it.id == submittedCart.firstOrNull()?.product?.shopId }
                             val submittedNote = note
+                            val submittedQuoteKey = currentDeliveryQuoteKey
+                            val submittedVisibleQuote = visibleDeliveryQuote
                             scope.launch {
                                 try {
                                     withContext(Dispatchers.IO) { cartStore.save(submittedCart) }
@@ -1242,10 +1301,27 @@ private fun CustomerShell(
                                     }
                                     val order = checkoutRecovery.submit(
                                         create = {
+                                            require(submittedShop != null && submittedLocation != null && submittedLocation.address.isNotBlank()) {
+                                                "กรุณาเลือกตำแหน่งและกรอกที่อยู่จัดส่ง"
+                                            }
+                                            val quoteKey = requireNotNull(submittedQuoteKey) {
+                                                "กรุณารอระบบคำนวณค่าจัดส่งก่อนยืนยันคำสั่งซื้อ"
+                                            }
+                                            val displayedQuote = requireNotNull(submittedVisibleQuote) {
+                                                "กรุณารอใบเสนอราคาค่าจัดส่งก่อนยืนยันคำสั่งซื้อ"
+                                            }
+                                            // Re-fetch the authoritative quote immediately before journaling the
+                                            // idempotent order request. Never silently charge a changed quote.
+                                            val freshQuote = withContext(Dispatchers.IO) {
+                                                api.quoteCashOrder(auth, submittedShop, submittedCart, submittedLocation)
+                                            }
+                                            require(latestDeliveryQuoteKey == quoteKey) {
+                                                "ตะกร้าหรือที่อยู่จัดส่งเปลี่ยนแปลง กรุณาคำนวณค่าจัดส่งอีกครั้ง"
+                                            }
+                                            require(customerDeliveryQuoteMatches(displayedQuote, freshQuote)) {
+                                                "DELIVERY_QUOTE_CHANGED"
+                                            }
                                             withContext(Dispatchers.IO) {
-                                                require(submittedShop != null && submittedLocation != null && submittedLocation.address.isNotBlank()) {
-                                                    "กรุณาเลือกตำแหน่งและกรอกที่อยู่จัดส่ง"
-                                                }
                                                 cartStore.pending(
                                                     api.checkoutBody(
                                                         auth,
@@ -1253,7 +1329,8 @@ private fun CustomerShell(
                                                         submittedShop,
                                                         submittedCart,
                                                         submittedLocation,
-                                                        submittedNote
+                                                        submittedNote,
+                                                        freshQuote.customerDeliveryFee
                                                     ),
                                                     submittedCart
                                                 )
@@ -1289,6 +1366,10 @@ private fun CustomerShell(
                                     message = when {
                                         checkoutPending ->
                                             "ยังยืนยันผลไม่ได้ กรุณาตรวจผลคำขอเดิมอีกครั้ง ระบบจะใช้รายการเดิมเพื่อป้องกันออเดอร์ซ้ำ"
+                                        e.message?.contains("DELIVERY_QUOTE_CHANGED") == true -> {
+                                            deliveryQuoteRefresh++
+                                            "ค่าจัดส่งหรือนโยบายส่งฟรีของร้านเปลี่ยนแปลง กรุณาตรวจสอบราคาใหม่ก่อนยืนยัน"
+                                        }
                                         e.message?.contains("OUTSIDE_SERVICE_AREA") == true ->
                                             "ตำแหน่งอยู่นอกพื้นที่ให้บริการ QueueGo"
                                         e.message?.contains("DELIVERY_DISTANCE_EXCEEDED") == true ->

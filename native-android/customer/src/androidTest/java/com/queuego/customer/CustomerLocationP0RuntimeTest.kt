@@ -23,6 +23,9 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
@@ -78,7 +81,9 @@ class CustomerLocationP0RuntimeTest {
         compose.setContent {
             com.queuego.shared.QgLocationPickerMap(
                 initialPoint = null, recenterPoint = target.value, recenterToken = token.value,
-                modifier = Modifier.fillMaxSize().testTag("camera-owner-map"),
+                // Match the real Customer picker map viewport (~34% of screen), not a full-screen MapView.
+                // API26 SwiftShader can exhaust native renderer allocations on a 1080x1920 test surface.
+                modifier = Modifier.fillMaxWidth().height(300.dp).testTag("camera-owner-map"),
                 onPointSelected = { selections.incrementAndGet() },
                 onReady = { ready.set(it); if (!it) invalidations.incrementAndGet() })
         }
@@ -193,14 +198,24 @@ class CustomerLocationP0RuntimeTest {
                         as android.view.inputmethod.InputMethodManager
                     keyboard.hideSoftInputFromWindow(activity.window.decorView.windowToken, 0)
                 }
-                compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "แผนที่พร้อมใช้งาน"))
-                    .performScrollTo()
-                assertRenderedRoadDetail(index)
+                // IME dismissal can resize the map and briefly invalidate readiness.
+                // Locate the same map in either state; readiness is still mandatory
+                // after scrolling, before capturing actual geographic detail.
+                val readyMap = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "แผนที่พร้อมใช้งาน")
+                val loadingMap = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "กำลังโหลดแผนที่")
+                compose.onNode(readyMap or loadingMap).performScrollTo()
+                compose.waitUntil(30_000) {
+                    compose.onAllNodes(readyMap).fetchSemanticsNodes().size == 1
+                }
+                // Preserve the user-visible MapView frame before the independent
+                // MapLibre snapshot assertion. If the GL snapshot path fails, the
+                // artifact still shows whether the on-screen basemap actually rendered.
                 val directory = File(compose.activity.filesDir, "p0-evidence").apply { mkdirs() }
                 requireNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()) { "Android screenshot was unavailable" }.let { bitmap ->
                     File(directory, "picker-$index.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
                     bitmap.recycle()
                 }
+                assertRenderedRoadDetail(index)
             }
             compose.onNodeWithText("บันทึกที่อยู่นี้").performScrollTo().performClick()
             compose.runOnIdle {

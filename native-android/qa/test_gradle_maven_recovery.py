@@ -115,6 +115,18 @@ class RecoveryTest(unittest.TestCase):
                 "org.jetbrains.kotlin.plugin.compose.gradle.plugin:2.4.10)\nReceived status code 429")
         self.assertEqual(len(retry_coordinates(text)), 2)
 
+    def test_observed_maplibre_artifact_429_keeps_exact_tasks(self):
+        coordinate = "org.maplibre.gl:android-sdk-opengl:13.7.1"
+        output = ("Could not download android-sdk-opengl-13.7.1.aar (" + coordinate + ")\n"
+                  "Received status code 429 from server: Too Many Requests")
+        code, calls, probes, waits = self.exercise(output, [1, 0])
+        self.assertEqual((code, probes, waits), (0, [coordinate], [15]))
+        self.assertEqual(calls[1], calls[0] + ["--refresh-dependencies"])
+        self.assertTrue(metadata_url(coordinate).endswith(
+            "/org/maplibre/gl/android-sdk-opengl/13.7.1/android-sdk-opengl-13.7.1.pom"))
+        self.assertEqual(retry_coordinates(output.replace("13.7.1", "13.7.2")), [])
+        self.assertEqual(retry_coordinates(output + "\nAssertionError"), [])
+
     def test_url_is_canonical_and_version_pinned(self):
         self.assertEqual(metadata_url(COORD), "https://repo.maven.apache.org/maven2/"
                          "com/google/code/findbugs/jsr305/2.0.2/jsr305-2.0.2.pom")

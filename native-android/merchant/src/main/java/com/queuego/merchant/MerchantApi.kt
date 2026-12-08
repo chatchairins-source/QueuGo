@@ -301,7 +301,7 @@ class MerchantApi(private val http: QueueGoNativeApi = QueueGoNativeApi()) {
     suspend fun loadShop(auth: NativeAuth): MerchantShop? {
         val rows = http.array(http.get(
             "shop_profiles?select=id,shop_name,public_category,public_subcategories,public_logo,public_cover,public_description,phone,address,latitude,longitude,public_open_time,public_close_time,status,onboarding_status,delivery_enabled,metadata" +
-                "&user_id=eq." + http.enc(auth.user.id) + "&archived_at=is.null&order=created_at.desc&limit=1",
+                "&user_id=eq." + http.enc(auth.user.id) + "&archived_at=is.null&order=created_at.desc,id.desc&limit=1",
             auth.session.accessToken
         ))
         val r = rows.optJSONObject(0) ?: return null
