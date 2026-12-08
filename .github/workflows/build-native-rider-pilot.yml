@@ -118,6 +118,7 @@ on:
       - 'ops/pos-edit-idempotency-schema-baseline-*.sql'
       # Internal Sharing pipeline changes create a new release-candidate SHA.
       - '.github/workflows/internal-app-sharing-aabs.yml'
+      - '.github/workflows/signed-pilot-testing-aabs.yml'
       - 'ops/play/**'
       - '.github/workflows/build-native-rider-pilot.yml'
 
