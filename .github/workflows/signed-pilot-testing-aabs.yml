@@ -1,0 +1,327 @@
+name: QueueGo Signed Pilot Testing AABs (NOT certified)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: Release versionName (x.y.z)
+        required: true
+        type: string
+      customer_version_code:
+        description: Customer new Play versionCode
+        required: true
+        type: string
+      merchant_version_code:
+        description: Merchant new Play versionCode
+        required: true
+        type: string
+      rider_version_code:
+        description: Rider new Play versionCode
+        required: true
+        type: string
+      customer_play_max_version_code:
+        description: Highest Customer versionCode in Play Console
+        required: true
+        type: string
+      merchant_play_max_version_code:
+        description: Highest Merchant versionCode in Play Console
+        required: true
+        type: string
+      rider_play_max_version_code:
+        description: Highest Rider versionCode in Play Console
+        required: true
+        type: string
+      signing_certificate_sha256:
+        description: Expected Play upload certificate SHA-256 (all three apps)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: qg-signed-pilot-testing-aab-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  build-signed-pilot-testing-aab:
+    environment: queuego-testing
+    if: github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        role: [customer, merchant, rider]
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      QG_ROLE: ${{ matrix.role }}
+      QG_NATIVE_VERSION_NAME: ${{ inputs.version_name }}
+      QG_CUSTOMER_VERSION_CODE: ${{ inputs.customer_version_code }}
+      QG_MERCHANT_VERSION_CODE: ${{ inputs.merchant_version_code }}
+      QG_RIDER_VERSION_CODE: ${{ inputs.rider_version_code }}
+      QG_CUSTOMER_PLAY_MAX_VERSION_CODE: ${{ inputs.customer_play_max_version_code }}
+      QG_MERCHANT_PLAY_MAX_VERSION_CODE: ${{ inputs.merchant_play_max_version_code }}
+      QG_RIDER_PLAY_MAX_VERSION_CODE: ${{ inputs.rider_play_max_version_code }}
+      QG_ANDROID_SIGNING_CERT_SHA256: ${{ inputs.signing_certificate_sha256 }}
+      QG_FIREBASE_CONFIG_B64: ${{ secrets.QG_PLAY_TESTING_FIREBASE_GOOGLE_SERVICES_JSON_B64 }}
+      QG_TEST_FIREBASE_PROJECT_ID: ${{ vars.QG_PLAY_TESTING_FIREBASE_PROJECT_ID || 'queuego-testing' }}
+      QG_DEBUG_BACKEND_URL: https://ddauuodnxnclabevwmgu.supabase.co
+      QG_MAP_SERVICE_BASE_URL: https://queuego-map-testing.onrender.com
+      QG_DEBUG_BACKEND_PUBLISHABLE_KEY: ${{ secrets.QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Require trusted exact-source Main SHA
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$GITHUB_REF" = 'refs/heads/main'
+          test -n "${QG_TEST_FIREBASE_PROJECT_ID:-}" || { echo '::error::Missing Testing Firebase project allowlist'; exit 1; }
+          test "$QG_DEBUG_BACKEND_URL" = 'https://ddauuodnxnclabevwmgu.supabase.co'
+          test "$QG_MAP_SERVICE_BASE_URL" = 'https://queuego-map-testing.onrender.com'
+          test -n "${QG_FIREBASE_CONFIG_B64:-}" || { echo '::error::Missing Testing Firebase configuration'; exit 1; }
+          test -n "${QG_DEBUG_BACKEND_PUBLISHABLE_KEY:-}" || { echo '::error::Missing Testing backend public key'; exit 1; }
+          case "$QG_ROLE" in customer|merchant|rider) ;; *) exit 1 ;; esac
+          echo "::notice::Signed Pilot Testing candidate only, NOT certified; no Play publish or Production access"
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        with:
+          gradle-version: '9.6.0'
+      - name: Install Android SDK platform
+        shell: bash
+        run: |
+          set -euo pipefail
+          { yes || true; } | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-36" "build-tools;36.0.0" >/dev/null
+      - name: Validate exact three-role Firebase clients without exposing secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 - <<'PY'
+          import base64, json, os
+          from pathlib import Path
+          key = os.environ.get("QG_DEBUG_BACKEND_PUBLISHABLE_KEY", "")
+          if not key.startswith("sb_publishable_") or any(ch.isspace() for ch in key):
+              raise SystemExit("::error::Missing dedicated Testing publishable key")
+          raw = os.environ.get("QG_FIREBASE_CONFIG_B64", "")
+          if not raw:
+              raise SystemExit("::error::Missing QG_PLAY_TESTING_FIREBASE_GOOGLE_SERVICES_JSON_B64")
+          cfg = base64.b64decode(raw, validate=True)
+          data = json.loads(cfg)
+          clients = data.get("client") or []
+          for pkg in ("com.queuego.customer", "com.queuego.merchant", "com.queuego.rider"):
+              matches = [c for c in clients if c.get("client_info", {}).get("android_client_info", {}).get("package_name") == pkg]
+              if len(matches) != 1 or not matches[0].get("client_info", {}).get("mobilesdk_app_id"):
+                  raise SystemExit(f"::error::Firebase config missing complete {pkg} client")
+          actual = data.get("project_info", {}).get("project_id", "")
+          expected = os.environ.get("QG_TEST_FIREBASE_PROJECT_ID", "")
+          if not expected or actual != expected:
+              raise SystemExit("::error::Firebase project does not match QueueGo-Testing allowlist")
+          dest = Path("native-android") / os.environ["QG_ROLE"] / "google-services.json"
+          dest.write_bytes(cfg)
+          dest.chmod(0o600)
+          print("One validated Firebase client per role; no secret contents logged")
+          PY
+      - name: Restore immutable audited MapLibre inputs
+        if: matrix.role == 'rider'
+        id: maplibre_inputs
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ${{ runner.temp }}/maplibre-compat-inputs
+          key: qg-maplibre-audited-13.7.1-${{ hashFiles('native-android/qa/maplibre-swiftshader/prepare-repository.py') }}
+      - name: Reject corrupt cached MapLibre inputs
+        if: matrix.role == 'rider'
+        run: python3 native-android/qa/maplibre-swiftshader/test_cached_inputs.py
+      - name: Prepare audited source-built MapLibre component
+        if: matrix.role == 'rider'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MAPLIBRE_INPUT_CACHE_HIT: ${{ steps.maplibre_inputs.outputs.cache-hit }}
+        run: |
+          set -euo pipefail
+          inputs="$RUNNER_TEMP/maplibre-compat-inputs"
+          repository="$RUNNER_TEMP/maplibre-compat-repository"
+          mkdir -p "$inputs"
+          if [ "$MAPLIBRE_INPUT_CACHE_HIT" != 'true' ]; then
+            python3 native-android/qa/fetch-maplibre-producer-artifacts.py
+            base='https://repo.maven.apache.org/maven2/org/maplibre/gl/android-sdk-opengl/13.7.1/android-sdk-opengl-13.7.1'
+            if curl --fail --location --retry 3 --retry-delay 15 --retry-max-time 120 --connect-timeout 15 --max-time 90 "$base.aar" -o "$inputs/baseline.aar" && \
+               curl --fail --location --retry 3 --retry-delay 15 --retry-max-time 120 --connect-timeout 15 --max-time 60 "$base.pom" -o "$inputs/baseline.pom"; then
+              echo 'Downloaded pinned MapLibre baseline from Maven'
+            else
+              # Only the baseline AAR/POM are reused; the current ABI ZIPs stay untouched.
+              archive="$RUNNER_TEMP/maplibre-baseline-recovery.zip"
+              recovery="$RUNNER_TEMP/maplibre-baseline-recovery"
+              timeout 180s gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15992751194/zip" > "$archive"
+              python3 native-android/qa/maplibre-swiftshader/recover_audited_inputs.py "$archive" "$recovery"
+              cp "$recovery/baseline.aar" "$inputs/baseline.aar"
+              cp "$recovery/baseline.pom" "$inputs/baseline.pom"
+              rm -rf -- "$archive" "$recovery"
+            fi
+          fi
+          # Always validate the fixed ZIP/AAR/POM hashes and source-built ELF,
+          # including on cache hits. Cache content is never acceptance evidence.
+          python3 native-android/qa/maplibre-swiftshader/prepare-repository.py prepare \
+            --baseline-aar "$inputs/baseline.aar" --baseline-pom "$inputs/baseline.pom" \
+            --x86-zip "$inputs/x86_64.zip" --arm64-zip "$inputs/arm64-v8a.zip" --repository "$repository"
+          echo "QG_MAPLIBRE_COMPAT_REPOSITORY=$repository" >> "$GITHUB_ENV"
+      - name: Save only SHA-verified immutable MapLibre inputs
+        if: matrix.role == 'rider' && steps.maplibre_inputs.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ${{ runner.temp }}/maplibre-compat-inputs
+          key: ${{ steps.maplibre_inputs.outputs.cache-primary-key }}
+      - name: Recover exactly source-tested Rider offline assets
+        if: matrix.role == 'rider'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 native-android/qa/fetch-rider-offline-candidate.py
+          rid="$(python3 -c 'import json; print(json.load(open("artifacts/rider-authenticated-review/candidate.json"))["offline_run_id"])')"
+          QG_REQUIRED_OFFLINE_RUN_ID="$rid" python3 native-android/qa/stage-play-rider-assets.py \
+            native-android/rider/build/outputs/apk/debug/rider-debug.apk
+          echo "QG_REQUIRED_OFFLINE_RUN_ID=$rid" >> "$GITHUB_ENV"
+          echo "QG_OFFLINE_MAP_ASSETS=$GITHUB_WORKSPACE/native-android/rider_country_map/src/main/assets" >> "$GITHUB_ENV"
+          echo "QG_OFFLINE_ROUTING_ASSETS=$GITHUB_WORKSPACE/native-android/rider_country_routing/src/main/assets" >> "$GITHUB_ENV"
+      - name: Verify upload-key readiness and build signed non-debuggable Testing AAB
+        env:
+          QG_PILOT_TESTING_RELEASE: '1'
+          QG_RIDER_PLAY_ASSET_PACKS: ${{ matrix.role == 'rider' && '1' || '0' }}
+          QG_ANDROID_KEYSTORE_B64: ${{ secrets.QG_ANDROID_KEYSTORE_B64 }}
+          QG_ANDROID_STORE_PASSWORD: ${{ secrets.QG_ANDROID_STORE_PASSWORD }}
+          QG_ANDROID_KEY_ALIAS: ${{ secrets.QG_ANDROID_KEY_ALIAS }}
+          QG_ANDROID_KEY_PASSWORD: ${{ secrets.QG_ANDROID_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          missing=0
+          for name in QG_ANDROID_KEYSTORE_B64 QG_ANDROID_STORE_PASSWORD QG_ANDROID_KEY_ALIAS QG_ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name:-}" ]; then echo "::error::Missing Testing environment signing secret: $name"; missing=1; fi
+          done
+          test "$missing" = 0
+          python3 - <<'PY'
+          import os, re
+          for role in ("CUSTOMER","MERCHANT","RIDER"):
+              code = os.environ["QG_"+role+"_VERSION_CODE"]
+              maximum = os.environ["QG_"+role+"_PLAY_MAX_VERSION_CODE"]
+              if not code.isascii() or not maximum.isascii() or not code.isdigit() or not maximum.isdigit() or not 0 <= int(maximum) < int(code) <= 2100000000:
+                  raise SystemExit("Invalid or non-increasing Play versionCode for " + role)
+          if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+",os.environ["QG_NATIVE_VERSION_NAME"]):
+              raise SystemExit("Invalid versionName")
+          cert = os.environ["QG_ANDROID_SIGNING_CERT_SHA256"].replace(":","")
+          if not re.fullmatch(r"[0-9a-fA-F]{64}", cert):
+              raise SystemExit("Invalid upload certificate SHA-256")
+          PY
+          export QG_ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/qg-pilot-upload.jks"
+          trap 'rm -f "$QG_ANDROID_KEYSTORE_PATH"' EXIT
+          printf '%s' "$QG_ANDROID_KEYSTORE_B64" | base64 --decode > "$QG_ANDROID_KEYSTORE_PATH"
+          test -s "$QG_ANDROID_KEYSTORE_PATH"
+          actual="$(keytool -J-Duser.language=en -J-Duser.country=US -list -v -keystore "$QG_ANDROID_KEYSTORE_PATH" -storepass:env QG_ANDROID_STORE_PASSWORD -alias "$QG_ANDROID_KEY_ALIAS" | awk '/SHA256:/{print $2; exit}' | tr -d ':' | tr 'A-F' 'a-f')"
+          expected="$(printf '%s' "$QG_ANDROID_SIGNING_CERT_SHA256" | tr -d ':' | tr 'A-F' 'a-f')"
+          test "$actual" = "$expected" || { echo '::error::Upload certificate mismatch'; exit 1; }
+          unset QG_ANDROID_KEYSTORE_B64
+          gradle -p native-android ":$QG_ROLE:testDebugUnitTest" ":$QG_ROLE:bundlePilotTesting" --no-daemon --no-build-cache
+      - name: Verify bundletool and package AAB with source SHA-256
+        shell: bash
+        run: |
+          set -euo pipefail
+          tool="$RUNNER_TEMP/bundletool-all-1.18.3.jar"
+          curl --fail --location --retry 3 --connect-timeout 15 --max-time 180 \
+            "https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar" -o "$tool"
+          echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  $tool" | sha256sum -c -
+          aab="native-android/$QG_ROLE/build/outputs/bundle/pilotTesting/$QG_ROLE-pilotTesting.aab"
+          test -s "$aab"
+          java -jar "$tool" validate --bundle="$aab"
+          jarsigner -J-Duser.language=en -J-Duser.country=US -verify "$aab" > "$RUNNER_TEMP/qg-signature-check.txt"
+          grep -q 'jar verified' "$RUNNER_TEMP/qg-signature-check.txt"
+          if grep -qi 'unsigned entries' "$RUNNER_TEMP/qg-signature-check.txt"; then echo '::error::Unsigned AAB entries'; exit 1; fi
+          actual="$(keytool -J-Duser.language=en -J-Duser.country=US -printcert -jarfile "$aab" | awk '/SHA256:/{print $2; exit}' | tr -d ':' | tr 'A-F' 'a-f')"
+          expected="$(printf '%s' "$QG_ANDROID_SIGNING_CERT_SHA256" | tr -d ':' | tr 'A-F' 'a-f')"
+          test "$actual" = "$expected" || { echo '::error::AAB upload certificate mismatch'; exit 1; }
+          manifest="$RUNNER_TEMP/queuego-aab-manifest.xml"
+          java -jar "$tool" dump manifest --bundle="$aab" --module=base > "$manifest"
+          python3 - "$manifest" "$QG_ROLE" <<'PY'
+          import os, sys
+          import xml.etree.ElementTree as ET
+          root = ET.parse(sys.argv[1]).getroot()
+          android = "{http://schemas.android.com/apk/res/android}"
+          role = sys.argv[2]
+          apps = root.findall("application")
+          if root.tag != "manifest" or root.get("package") != "com.queuego." + role:
+              raise SystemExit("::error::AAB applicationId mismatch")
+          if len(apps) != 1 or apps[0].get(android + "debuggable", "false") not in ("false", "0"):
+              raise SystemExit("::error::Testing release AAB must not be debuggable")
+          if root.get(android + "versionCode") != os.environ["QG_"+role.upper()+"_VERSION_CODE"]:
+              raise SystemExit("::error::AAB Play versionCode mismatch")
+          if root.get(android + "versionName") != os.environ["QG_NATIVE_VERSION_NAME"]:
+              raise SystemExit("::error::AAB versionName mismatch")
+          print("AAB package, non-debuggable manifest and version verified")
+          PY
+          python3 - "$aab" "$QG_ROLE" "$GITHUB_SHA" <<'PY'
+          import hashlib, json, os, sys, zipfile
+          from pathlib import Path
+          aab, role, source = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
+          with zipfile.ZipFile(aab) as z:
+              names = z.namelist()
+              if len(names) != len(set(names)) or not {"BundleConfig.pb", "base/manifest/AndroidManifest.xml"}.issubset(names):
+                  raise SystemExit("::error::Malformed or duplicate AAB modules")
+              modules = {}
+              for entry in z.infolist():
+                  module = entry.filename.split("/")[0]
+                  row = modules.setdefault(module, {"compressed_bytes": 0, "uncompressed_bytes": 0})
+                  row["compressed_bytes"] += entry.compress_size
+                  row["uncompressed_bytes"] += entry.file_size
+          with aab.open("rb") as stream:
+              sha = hashlib.file_digest(stream, "sha256").hexdigest()
+          output = Path("signed-pilot-testing-aab")
+          output.mkdir(exist_ok=True)
+          name = f"QueueGo-{role}-SignedPilotTesting-{source[:8]}.aab"
+          target = output / name
+          aab.replace(target)
+          (output / "SHA256SUMS.txt").write_text(f"{sha}  {name}\n")
+          (output / "SOURCE.json").write_text(json.dumps({
+              "role": role, "source_sha": source, "sha256": sha,
+              "distribution": "Play internal/closed testing candidate only; no publishing performed",
+              "version_code": int(os.environ["QG_"+role.upper()+"_VERSION_CODE"]),
+              "version_name": os.environ["QG_NATIVE_VERSION_NAME"],
+              "signer_sha256": os.environ["QG_ANDROID_SIGNING_CERT_SHA256"].replace(":","").lower(),
+              "non_debuggable": True, "module_sizes": modules,
+              "backend_environment": "QueueGo-Testing",
+              "backend_origin": "https://ddauuodnxnclabevwmgu.supabase.co",
+              "map_origin": "https://queuego-map-testing.onrender.com",
+              "certified_release": False, "production_approved": False,
+              "warning": "Signed Testing release only; NOT certified, do not use for live orders."
+          }, indent=2) + "\n")
+          print(f"SIGNED_PILOT_TESTING_AAB_CREATED role={role} bytes={target.stat().st_size} sha256={sha}")
+          PY
+          (cd signed-pilot-testing-aab && sha256sum -c SHA256SUMS.txt)
+      - name: Verify Rider exact tested nationwide Play asset pack bytes
+        if: matrix.role == 'rider'
+        run: |
+          python3 native-android/qa/stage-play-rider-assets.py --verify-bundle \
+            "signed-pilot-testing-aab/QueueGo-rider-SignedPilotTesting-${GITHUB_SHA:0:8}.aab"
+      - name: Retain real AAB and provenance
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: queuego-signed-pilot-testing-${{ matrix.role }}-${{ github.sha }}
+          path: signed-pilot-testing-aab/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Clean Firebase and offline asset staging
+        if: always()
+        shell: bash
+        run: |
+          rm -f "native-android/$QG_ROLE/google-services.json"
+          rm -rf "$RUNNER_TEMP/exact-rider-candidate" artifacts/rider-authenticated-review
+          rm -rf native-android/rider_country_map/src/main/assets/maps
+          rm -rf native-android/rider_country_routing/src/main/assets/routing

@@ -36,11 +36,19 @@ fun backendBuildConfigLiteral(value: String): String = "\"" + value
     .replace("\\", "\\\\").replace("\"", "\\\"")
     .replace("\n", "\\n").replace("\r", "\\r") + "\""
 
+val pilotTestingRelease = providers.environmentVariable("QG_PILOT_TESTING_RELEASE").orNull == "1"
+if (pilotTestingRelease) {
+    require(debugBackendUrl == "https://ddauuodnxnclabevwmgu.supabase.co" && debugBackendPublicKey.isNotEmpty()) {
+        "Pilot Testing requires the dedicated Testing backend and its public key"
+    }
+}
+
 android {
     namespace = "com.queuego.shared"
     compileSdk = 36
     defaultConfig {
         minSdk = 26
+        buildConfigField("boolean", "QG_PILOT_TESTING", "false")
         buildConfigField("String", "QG_DEBUG_BACKEND_URL", "\"\"")
         buildConfigField("String", "QG_DEBUG_BACKEND_PUBLISHABLE_KEY", "\"\"")
     }
@@ -48,6 +56,15 @@ android {
         getByName("debug") {
             buildConfigField("String", "QG_DEBUG_BACKEND_URL", backendBuildConfigLiteral(debugBackendUrl))
             buildConfigField("String", "QG_DEBUG_BACKEND_PUBLISHABLE_KEY", backendBuildConfigLiteral(debugBackendPublicKey))
+        }
+        if (pilotTestingRelease) {
+            create("pilotTesting") {
+                initWith(getByName("release"))
+                matchingFallbacks += listOf("release")
+                buildConfigField("boolean", "QG_PILOT_TESTING", "true")
+                buildConfigField("String", "QG_DEBUG_BACKEND_URL", backendBuildConfigLiteral(debugBackendUrl))
+                buildConfigField("String", "QG_DEBUG_BACKEND_PUBLISHABLE_KEY", backendBuildConfigLiteral(debugBackendPublicKey))
+            }
         }
     }
     buildFeatures { compose = true; buildConfig = true }

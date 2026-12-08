@@ -52,7 +52,11 @@ internal fun queueGoBackendConfiguration(
 
 object QueueGoBackendEnvironment {
     private val configuration by lazy {
-        queueGoBackendConfiguration(BuildConfig.DEBUG, BuildConfig.QG_DEBUG_BACKEND_URL, BuildConfig.QG_DEBUG_BACKEND_PUBLISHABLE_KEY)
+        queueGoBackendConfiguration(
+            BuildConfig.DEBUG || BuildConfig.QG_PILOT_TESTING,
+            BuildConfig.QG_DEBUG_BACKEND_URL,
+            BuildConfig.QG_DEBUG_BACKEND_PUBLISHABLE_KEY
+        )
     }
     val baseUrl: String get() = configuration.baseUrl
     val publishableKey: String get() = configuration.publishableKey

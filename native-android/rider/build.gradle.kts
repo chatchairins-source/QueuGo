@@ -261,5 +261,6 @@ val verifyRiderReleaseOfflineAssets = tasks.register("verifyRiderReleaseOfflineA
 
 // The gate is also applied to bundleRelease for Play AAB delivery, not only APKs.
 // It does not interfere with debug emulator builds that inject test assets.
-tasks.matching { it.name == "bundleRelease" || it.name == "assembleRelease" }
+tasks.matching { it.name == "bundleRelease" || it.name == "assembleRelease" ||
+    it.name == "bundlePilotTesting" || it.name == "assemblePilotTesting" }
     .configureEach { dependsOn(verifyRiderReleaseOfflineAssets) }

@@ -1,0 +1,9 @@
+# Signed Pilot Testing AAB (not certified)
+
+The workflow is manual, main-only, uses the existing Testing Firebase/backend/map and explicitly enables the non-debuggable pilotTesting build type initialized from release. It is not the certified Release variant, cannot publish to Play or substitute for its gate, and does not connect to Production in CI. The ordinary release configuration and its existing gate are unchanged. Use upload key inputs only; do not add Production credentials. The existing public Testing configuration must remain available in queuego-testing.
+
+Observed existing run 48023340938, Rider artifact 16151478509, Actions artifact archive size 883685213 bytes (not the individual AAB or device download size). That run already verified two install-time Play asset packs. The repository stages a nationwide PMTiles archive and a separate Valhalla tiles.tar graph. Do not remove either; preserve the exact-source offline asset hashes and install-time delivery. The new workflow records compressed/uncompressed per-module byte totals and verifies the payloads are not duplicated in base. Play Console compressed device delivery sizes and per-pack limits still need verification after upload, with actual offline route test on an installed Play build. No fast-follow migration without proving first-launch offline availability.
+
+Required owner inputs: the four existing Android upload-key secret names in queuego-testing; highest Play versionCode and next unused versionCode for each package; expected upload SHA-256 fingerprint (the same for all three apps, or adapt to per-role keys if Play shows different keys); versionName. Existing Testing Firebase and public backend key are prerequisites already used by the debug workflow; they are not Production credentials. Do not provide secret values in issues or chat.
+
+No certification, Production deployment, Play publishing, or device acceptance is implied by this change.
