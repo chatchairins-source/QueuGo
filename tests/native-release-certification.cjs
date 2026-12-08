@@ -11,10 +11,14 @@ ok(!/\n\s*push:/.test(cert),'release certification must never run from push');
 ok(cert.includes('refs/heads/main'),'certification must be restricted to reviewed main source');
 ok(read('.github/workflows/build-native-rider-pilot.yml').includes('  push:\n    branches:\n      - main'),
   'main must trigger the exact-HEAD Native Pilot attestation');
-const pilotWorkflow=read('.github/workflows/build-native-rider-pilot.yml');
-for(const path of ['.github/workflows/internal-app-sharing-aabs.yml','ops/play/**']){
-  ok(pilotWorkflow.split('\n').includes(`      - '${path}'`),
-    `Internal Sharing changes must trigger exact-HEAD Native Pilot attestation: ${path}`);
+const mainPushBlock=p=>read(p).split('\n  push:\n')[1]?.split(/\n  [a-z_]+:\s*\n|\n[a-z_]+:/)[0] || '';
+const pilotPush=mainPushBlock('.github/workflows/build-native-rider-pilot.yml');
+const offlinePush=mainPushBlock('.github/workflows/rider-offline-routing.yml');
+for(const path of ['.github/workflows/internal-app-sharing-aabs.yml','.github/workflows/signed-pilot-testing-aabs.yml','ops/play/**']){
+  ok(pilotPush.split('\n').includes(`      - '${path}'`),
+    `Testing packaging changes must trigger exact-HEAD Native Pilot attestation: ${path}`);
+  ok(offlinePush.split('\n').includes(`      - '${path}'`),
+    `Testing packaging changes must trigger exact-HEAD Rider offline producer: ${path}`);
 }
 ok(read('.github/workflows/build-native-rider-pilot.yml').includes('      - work-release-main-source-20261109'),
   'release source review branch must receive exact-head Pilot validation');
