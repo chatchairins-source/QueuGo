@@ -198,8 +198,15 @@ class CustomerLocationP0RuntimeTest {
                         as android.view.inputmethod.InputMethodManager
                     keyboard.hideSoftInputFromWindow(activity.window.decorView.windowToken, 0)
                 }
-                compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "แผนที่พร้อมใช้งาน"))
-                    .performScrollTo()
+                // IME dismissal can resize the map and briefly invalidate readiness.
+                // Locate the same map in either state; readiness is still mandatory
+                // after scrolling, before capturing actual geographic detail.
+                val readyMap = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "แผนที่พร้อมใช้งาน")
+                val loadingMap = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "กำลังโหลดแผนที่")
+                compose.onNode(readyMap or loadingMap).performScrollTo()
+                compose.waitUntil(30_000) {
+                    compose.onAllNodes(readyMap).fetchSemanticsNodes().size == 1
+                }
                 // Preserve the user-visible MapView frame before the independent
                 // MapLibre snapshot assertion. If the GL snapshot path fails, the
                 // artifact still shows whether the on-screen basemap actually rendered.
