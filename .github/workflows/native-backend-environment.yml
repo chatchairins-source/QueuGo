@@ -77,7 +77,24 @@ jobs:
             -storepass:env QG_ANDROID_STORE_PASSWORD -keypass:env QG_ANDROID_KEY_PASSWORD \
             -alias "$QG_ANDROID_KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 1 \
             -dname 'CN=Disposable CI build only' >/dev/null 2>&1
-          gradle -p native-android :shared:testPilotTestingUnitTest :customer:bundlePilotTesting :merchant:bundlePilotTesting --no-build-cache --stacktrace
+          # Explicitly discover the enabled host test and bundle tasks before compiling.
+          gradle -p native-android :shared:tasks :customer:tasks :merchant:tasks --all --no-daemon --no-configuration-cache > "$RUNNER_TEMP/pilot-tasks.txt"
+          grep -Eq '^testPilotTestingUnitTest( |$)' "$RUNNER_TEMP/pilot-tasks.txt"
+          grep -Eq '^bundlePilotTesting( |$)' "$RUNNER_TEMP/pilot-tasks.txt"
+          gradle -p native-android :shared:testPilotTestingUnitTest :customer:bundlePilotTesting :merchant:bundlePilotTesting --no-daemon --no-configuration-cache --no-build-cache --stacktrace
+          python3 - <<'PY'
+          import pathlib
+          import re
+          import xml.etree.ElementTree as ET
+          root = pathlib.Path("native-android/shared/build/test-results/testPilotTestingUnitTest")
+          matches = [c for f in root.glob("TEST-*.xml") for c in ET.parse(f).getroot().iter("testcase")
+                     if c.attrib.get("name", "").startswith("compiledPilotVariantUsesTestingBackendWithoutDebugFlag")]
+          assert len(matches) == 1 and not any(matches[0].find(t) is not None for t in ("failure", "error", "skipped")), "Pilot host test evidence missing"
+          configs = list(pathlib.Path("native-android/shared/build/generated").rglob("BuildConfig.java"))
+          pilot = [p.read_text() for p in configs if "pilottesting" in str(p).lower()]
+          assert any(re.search(r"QG_PILOT_TESTING\s*=\s*true", s) for s in pilot), "Pilot BuildConfig evidence missing"
+          print("Pilot host test and generated variant marker verified")
+          PY
           for role in customer merchant; do
             aab="native-android/$role/build/outputs/bundle/pilotTesting/$role-pilotTesting.aab"
             test -s "$aab"

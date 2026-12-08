@@ -1,3 +1,4 @@
+import com.android.build.api.variant.HostTestBuilder
 import java.net.URI
 import java.util.Base64
 
@@ -71,6 +72,15 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+if (pilotTestingRelease) {
+    androidComponents {
+        beforeVariants(selector().withBuildType("pilotTesting")) { variant ->
+            requireNotNull(variant.hostTests[HostTestBuilder.UNIT_TEST_TYPE]) {
+                "Pilot Testing requires a JVM host test component"
+            }.enable = true
+        }
     }
 }
 dependencies {

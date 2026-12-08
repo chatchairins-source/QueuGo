@@ -225,7 +225,7 @@ jobs:
           trap 'rm -f "$QG_ANDROID_KEYSTORE_PATH"' EXIT
           printf '%s' "$QG_ANDROID_KEYSTORE_B64" | base64 --decode > "$QG_ANDROID_KEYSTORE_PATH"
           test -s "$QG_ANDROID_KEYSTORE_PATH"
-          actual="$(keytool -J-Duser.language=en -J-Duser.country=US -list -v -keystore "$QG_ANDROID_KEYSTORE_PATH" -storepass:env QG_ANDROID_STORE_PASSWORD -alias "$QG_ANDROID_KEY_ALIAS" | awk '/SHA256:/{print $2; exit}' | tr -d ':' | tr 'A-F' 'a-f')"
+          actual="$(keytool -J-Duser.language=en -J-Duser.country=US -list -v -keystore "$QG_ANDROID_KEYSTORE_PATH" -storepass:env QG_ANDROID_STORE_PASSWORD -alias "$QG_ANDROID_KEY_ALIAS" | awk '/SHA256:/ && !seen {print $2; seen=1}' | tr -d ':' | tr 'A-F' 'a-f')"
           expected="$(printf '%s' "$QG_ANDROID_SIGNING_CERT_SHA256" | tr -d ':' | tr 'A-F' 'a-f')"
           test "$actual" = "$expected" || { echo '::error::Upload certificate mismatch'; exit 1; }
           unset QG_ANDROID_KEYSTORE_B64
@@ -244,7 +244,7 @@ jobs:
           jarsigner -J-Duser.language=en -J-Duser.country=US -verify "$aab" > "$RUNNER_TEMP/qg-signature-check.txt"
           grep -q 'jar verified' "$RUNNER_TEMP/qg-signature-check.txt"
           if grep -qi 'unsigned entries' "$RUNNER_TEMP/qg-signature-check.txt"; then echo '::error::Unsigned AAB entries'; exit 1; fi
-          actual="$(keytool -J-Duser.language=en -J-Duser.country=US -printcert -jarfile "$aab" | awk '/SHA256:/{print $2; exit}' | tr -d ':' | tr 'A-F' 'a-f')"
+          actual="$(keytool -J-Duser.language=en -J-Duser.country=US -printcert -jarfile "$aab" | awk '/SHA256:/ && !seen {print $2; seen=1}' | tr -d ':' | tr 'A-F' 'a-f')"
           expected="$(printf '%s' "$QG_ANDROID_SIGNING_CERT_SHA256" | tr -d ':' | tr 'A-F' 'a-f')"
           test "$actual" = "$expected" || { echo '::error::AAB upload certificate mismatch'; exit 1; }
           manifest="$RUNNER_TEMP/queuego-aab-manifest.xml"
