@@ -1,0 +1,59 @@
+-- Metadata only. Run with a read-only transaction and search_path=pg_catalog.
+-- Never select migration statements, customer rows or un-hashed definitions.
+WITH rel AS (
+ SELECT c.*, n.nspname FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+ WHERE n.nspname IN ('public','qg_private','queuego_private')
+ AND c.relkind IN ('r','p','v','m','f','S')
+ AND c.relname ~* '(order|payment|credit|cash|refund|receipt|stock|dispatch|rider_offer|deliver|ledger|wallet|settlement|gp_|notification|rider_profile)'
+), fn AS (
+ SELECT p.*, n.nspname FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+ WHERE n.nspname IN ('public','qg_private','queuego_private') AND p.prokind IN ('f','p')
+ AND (p.proname ~* '(order|payment|credit|cash|refund|receipt|stock|dispatch|rider_offer|deliver|ledger|wallet|settlement|gp_|notification|rider_claim|timeout|no_rider)'
+ OR EXISTS(SELECT 1 FROM pg_trigger t JOIN rel r ON r.oid=t.tgrelid WHERE t.tgfoid=p.oid AND NOT t.tgisinternal))
+), objects AS (
+ SELECT 'rls'::text kind, nspname||'.'||relname AS object_key,
+ jsonb_build_array(relrowsecurity,relforcerowsecurity,pg_get_userbyid(relowner)) AS payload FROM rel WHERE relkind IN ('r','p')
+ UNION ALL
+ SELECT 'rls',r.nspname||'.'||r.relname||':'||p.polname,
+ jsonb_build_array(p.polcmd,p.polpermissive,
+ (SELECT jsonb_agg(CASE WHEN x=0 THEN 'PUBLIC' ELSE pg_get_userbyid(x) END ORDER BY CASE WHEN x=0 THEN 'PUBLIC' ELSE pg_get_userbyid(x) END) FROM unnest(p.polroles) x),
+ pg_get_expr(p.polqual,p.polrelid),pg_get_expr(p.polwithcheck,p.polrelid))
+ FROM pg_policy p JOIN rel r ON r.oid=p.polrelid
+ UNION ALL
+ SELECT 'privileges',r.nspname||'.'||r.relname,
+ jsonb_build_array(pg_get_userbyid(r.relowner),
+ (SELECT jsonb_agg(jsonb_build_array(pg_get_userbyid(a.grantor),CASE WHEN a.grantee=0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee) END,a.privilege_type,a.is_grantable)
+ ORDER BY pg_get_userbyid(a.grantor),CASE WHEN a.grantee=0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee) END,a.privilege_type,a.is_grantable)
+ FROM aclexplode(coalesce(r.relacl,acldefault(CASE WHEN r.relkind='S' THEN 's'::"char" ELSE 'r'::"char" END,r.relowner))) a))
+ FROM rel r
+ UNION ALL
+ SELECT 'privileges',r.nspname||'.'||r.relname||':column:'||a.attname,
+ (SELECT jsonb_agg(jsonb_build_array(pg_get_userbyid(x.grantor),CASE WHEN x.grantee=0 THEN 'PUBLIC' ELSE pg_get_userbyid(x.grantee) END,x.privilege_type,x.is_grantable)
+ ORDER BY pg_get_userbyid(x.grantor),CASE WHEN x.grantee=0 THEN 'PUBLIC' ELSE pg_get_userbyid(x.grantee) END,x.privilege_type,x.is_grantable) FROM aclexplode(a.attacl) x)
+ FROM pg_attribute a JOIN rel r ON r.oid=a.attrelid WHERE a.attnum>0 AND NOT a.attisdropped AND a.attacl IS NOT NULL
+ UNION ALL
+ SELECT 'privileges','schema:'||n.nspname,
+ jsonb_build_array(pg_get_userbyid(n.nspowner),
+ (SELECT jsonb_agg(jsonb_build_array(pg_get_userbyid(a.grantor),CASE WHEN a.grantee=0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee) END,a.privilege_type,a.is_grantable)
+ ORDER BY pg_get_userbyid(a.grantor),CASE WHEN a.grantee=0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee) END,a.privilege_type,a.is_grantable)
+ FROM aclexplode(coalesce(n.nspacl,acldefault('n',n.nspowner))) a))
+ FROM pg_namespace n WHERE n.nspname IN ('public','qg_private','queuego_private')
+ UNION ALL
+ SELECT 'functions',f.nspname||'.'||f.proname||'('||pg_get_function_identity_arguments(f.oid)||')',
+ jsonb_build_array(pg_get_functiondef(f.oid),pg_get_userbyid(f.proowner),f.prosecdef,f.proconfig)
+ FROM fn f
+ UNION ALL
+ SELECT 'privileges','function:'||f.nspname||'.'||f.proname||'('||pg_get_function_identity_arguments(f.oid)||')',
+ jsonb_build_array(pg_get_userbyid(f.proowner),
+ (SELECT jsonb_agg(jsonb_build_array(pg_get_userbyid(a.grantor),CASE WHEN a.grantee=0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee) END,a.privilege_type,a.is_grantable)
+ ORDER BY pg_get_userbyid(a.grantor),CASE WHEN a.grantee=0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee) END,a.privilege_type,a.is_grantable)
+ FROM aclexplode(coalesce(f.proacl,acldefault('f',f.proowner))) a))
+ FROM fn f
+ UNION ALL
+ SELECT 'triggers',r.nspname||'.'||r.relname||':'||t.tgname,
+ jsonb_build_array(t.tgenabled,pg_get_triggerdef(t.oid,false))
+ FROM pg_trigger t JOIN rel r ON r.oid=t.tgrelid WHERE NOT t.tgisinternal
+)
+SELECT kind,encode(sha256(convert_to(object_key,'UTF8')),'hex') AS object_digest,
+encode(sha256(convert_to(coalesce(payload::text,'null'),'UTF8')),'hex') AS definition_digest
+FROM objects ORDER BY kind,object_digest;
