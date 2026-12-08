@@ -60,5 +60,21 @@ jobs:
           set -euo pipefail
           apk="native-android/merchant/build/outputs/apk/debug/merchant-debug.apk"
           test -s "$apk"
-          sha256sum "$apk"
-          echo "SOURCE_SHA=$GITHUB_SHA"
+          sha256sum "$apk" | tee merchant-debug.apk.sha256
+          {
+            echo "SOURCE_SHA=$GITHUB_SHA"
+            echo "APK_SHA256=$(cut -d' ' -f1 merchant-debug.apk.sha256)"
+            echo "APPLICATION_ID=$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")"
+            echo "ARTIFACT_TYPE=debug-only"
+            echo "BACKEND_ENVIRONMENT=not-configured-by-this-workflow"
+          } > merchant-debug.provenance.txt
+      - name: Upload Merchant debug APK and provenance
+        uses: actions/upload-artifact@0b7f8abb1508181956e8e162db84b466c27e18ce
+        with:
+          name: queuego-merchant-debug-${{ github.sha }}
+          path: |
+            native-android/merchant/build/outputs/apk/debug/merchant-debug.apk
+            merchant-debug.apk.sha256
+            merchant-debug.provenance.txt
+          if-no-files-found: error
+          retention-days: 7
