@@ -332,7 +332,7 @@ internal class MerchantShopDeliveryApi(
                 "&order_type=eq.shopping&sales_channel=eq.QUEUEGO_DELIVERY" +
                 "&fulfillment_vertical=in.(food,grocery)" +
                 "&delivery_assignment_source=eq.central&market_order_id=is.null&route_bundle_id=is.null" +
-                "&rider_id=is.null&status=eq.searching_rider&order=created_at.asc,id.asc",
+                "&rider_id=is.null&status=eq.ready&order=created_at.asc,id.asc",
             token
         )
         val readyOrders = buildList {
