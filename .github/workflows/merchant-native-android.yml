@@ -1,0 +1,64 @@
+name: QueueGo Merchant Native Android
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'native-android/merchant/**'
+      - 'native-android/shared/**'
+      - 'native-android/build.gradle.kts'
+      - 'native-android/settings.gradle.kts'
+      - '.github/workflows/merchant-native-android.yml'
+  push:
+    branches:
+      - integration/merchant-native-on-main-20261208
+    paths:
+      - 'native-android/merchant/**'
+      - 'native-android/shared/**'
+      - 'native-android/build.gradle.kts'
+      - 'native-android/settings.gradle.kts'
+      - '.github/workflows/merchant-native-android.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: queuego-merchant-native-${{ github.event.pull_request.number || github.ref }}-${{ github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  merchant-native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
+        with:
+          gradle-version: '9.6.0'
+      - name: Install Android SDK platform
+        shell: bash
+        run: |
+          set -euo pipefail
+          { yes || true; } | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-36" "build-tools;36.0.0" >/dev/null
+      - name: Verify exact source and compile Merchant tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          gradle -p native-android :merchant:testDebugUnitTest :merchant:assembleDebug \
+            --no-daemon --stacktrace
+      - name: Record Merchant APK provenance
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="native-android/merchant/build/outputs/apk/debug/merchant-debug.apk"
+          test -s "$apk"
+          sha256sum "$apk"
+          echo "SOURCE_SHA=$GITHUB_SHA"
