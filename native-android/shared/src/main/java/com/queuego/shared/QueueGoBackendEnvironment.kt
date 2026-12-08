@@ -13,7 +13,7 @@ internal data class QueueGoBackendConfiguration(val baseUrl: String, val publish
     val websocketOrigin: String get() = baseUrl.replaceFirst("https://", "wss://").replaceFirst("http://", "ws://")
 }
 
-/** Release uses Production; unconfigured Debug builds are pinned to emulator-local Supabase. */
+/** Release uses Production; unconfigured Debug builds are pinned to device loopback. */
 internal fun queueGoBackendConfiguration(
     debug: Boolean,
     overrideUrl: String?,
@@ -24,7 +24,7 @@ internal fun queueGoBackendConfiguration(
     val url = overrideUrl.orEmpty().trim()
     val key = overrideKey.orEmpty().trim()
     if (url.isEmpty() && key.isEmpty()) {
-        // Never let a Debug APK silently inherit Production when CI omits its isolated backend; keep this endpoint emulator-local.
+        // Never let a Debug APK silently inherit Production when CI omits its isolated backend.
         return QueueGoBackendConfiguration(QUEUEGO_DEBUG_FALLBACK_BACKEND, QUEUEGO_DEBUG_FALLBACK_PUBLISHABLE_KEY)
     }
     require(url.isNotEmpty() && key.isNotEmpty()) { "Debug backend URL and public key must be supplied together" }
@@ -50,9 +50,44 @@ internal fun queueGoBackendConfiguration(
     return QueueGoBackendConfiguration(origin, key)
 }
 
+// Play Testing is deliberately separate from the existing certified Release path.
+// A missing/incorrect isolated configuration must never fall back to Production.
+internal const val QUEUEGO_PLAY_TESTING_BACKEND = "https://ddauuodnxnclabevwmgu.supabase.co"
+
+internal fun queueGoPlayTestingBackendConfiguration(
+    overrideUrl: String?,
+    overrideKey: String?
+): QueueGoBackendConfiguration {
+    val url = overrideUrl.orEmpty().trim().trimEnd('/')
+    val key = overrideKey.orEmpty().trim()
+    require(url == QUEUEGO_PLAY_TESTING_BACKEND) {
+        "Play Testing requires the dedicated QueueGo-Testing HTTPS origin"
+    }
+    require(key.startsWith("sb_publishable_") && key.length in 24..4096 &&
+        key.none(Char::isWhitespace) && key != QUEUEGO_PRODUCTION_PUBLISHABLE_KEY) {
+        "Play Testing requires its own public publishable key"
+    }
+    return QueueGoBackendConfiguration(url, key)
+}
+
+internal fun queueGoBackendConfigurationForBuild(
+    debug: Boolean,
+    debugUrl: String?,
+    debugKey: String?,
+    playTesting: Boolean,
+    testingUrl: String?,
+    testingKey: String?
+): QueueGoBackendConfiguration =
+    if (playTesting) queueGoPlayTestingBackendConfiguration(testingUrl, testingKey)
+    else queueGoBackendConfiguration(debug, debugUrl, debugKey)
+
 object QueueGoBackendEnvironment {
     private val configuration by lazy {
-        queueGoBackendConfiguration(BuildConfig.DEBUG, BuildConfig.QG_DEBUG_BACKEND_URL, BuildConfig.QG_DEBUG_BACKEND_PUBLISHABLE_KEY)
+        queueGoBackendConfigurationForBuild(
+            BuildConfig.DEBUG, BuildConfig.QG_DEBUG_BACKEND_URL, BuildConfig.QG_DEBUG_BACKEND_PUBLISHABLE_KEY,
+            BuildConfig.QG_PLAY_TESTING, BuildConfig.QG_PLAY_TESTING_BACKEND_URL,
+            BuildConfig.QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY
+        )
     }
     val baseUrl: String get() = configuration.baseUrl
     val publishableKey: String get() = configuration.publishableKey

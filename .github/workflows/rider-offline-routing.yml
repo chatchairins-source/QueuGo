@@ -1,6 +1,13 @@
 name: Rider in-process Thailand routing
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/internal-app-sharing-aabs.yml'
+      - 'native-android/**'
+      - 'ops/play/**'
+      - '.github/workflows/rider-offline-routing.yml'
   pull_request:
     paths:
       - '.github/workflows/rider-android-authenticated-review.yml'
@@ -62,8 +69,19 @@ jobs:
           if [ "$MAPLIBRE_INPUT_CACHE_HIT" != 'true' ]; then
             python3 native-android/qa/fetch-maplibre-producer-artifacts.py
             base='https://repo.maven.apache.org/maven2/org/maplibre/gl/android-sdk-opengl/13.7.1/android-sdk-opengl-13.7.1'
-            curl --fail --location --retry 3 --retry-delay 15 --retry-max-time 120 --connect-timeout 15 --max-time 90 "$base.aar" -o "$inputs/baseline.aar"
-            curl --fail --location --retry 3 --retry-delay 15 --retry-max-time 120 --connect-timeout 15 --max-time 60 "$base.pom" -o "$inputs/baseline.pom"
+            if curl --fail --location --retry 3 --retry-delay 15 --retry-max-time 120 --connect-timeout 15 --max-time 90 "$base.aar" -o "$inputs/baseline.aar" && \
+               curl --fail --location --retry 3 --retry-delay 15 --retry-max-time 120 --connect-timeout 15 --max-time 60 "$base.pom" -o "$inputs/baseline.pom"; then
+              echo 'Downloaded pinned MapLibre baseline from Maven'
+            else
+              # Only the baseline AAR/POM are reused; the current ABI ZIPs stay untouched.
+              archive="$RUNNER_TEMP/maplibre-baseline-recovery.zip"
+              recovery="$RUNNER_TEMP/maplibre-baseline-recovery"
+              timeout 180s gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15992751194/zip" > "$archive"
+              python3 native-android/qa/maplibre-swiftshader/recover_audited_inputs.py "$archive" "$recovery"
+              cp "$recovery/baseline.aar" "$inputs/baseline.aar"
+              cp "$recovery/baseline.pom" "$inputs/baseline.pom"
+              rm -rf -- "$archive" "$recovery"
+            fi
           fi
           # Always validate the fixed ZIP/AAR/POM hashes and source-built ELF,
           # including on cache hits. Cache content is never acceptance evidence.
@@ -150,6 +168,8 @@ jobs:
           path: ${{ runner.temp }}/country-map-assets
           key: ${{ steps.map_cache.outputs.cache-primary-key }}
       - name: Prepare Rider Firebase configuration when available
+        # Main push is an account-free offline producer, not a Firebase test.
+        if: github.event_name != 'push'
         env:
           QG_FIREBASE_GOOGLE_SERVICES_JSON_B64: ${{ secrets.QG_FIREBASE_GOOGLE_SERVICES_JSON_B64 }}
         run: |

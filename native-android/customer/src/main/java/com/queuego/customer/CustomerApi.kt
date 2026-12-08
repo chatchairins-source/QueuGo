@@ -8,6 +8,7 @@ import com.queuego.shared.QueueGoPlaceSearchResult
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
+import kotlin.math.abs
 
 data class CustomerShop(
     val id: String,
@@ -96,6 +97,114 @@ data class CustomerOrderItem(
 )
 
 data class CustomerLocation(val latitude: Double, val longitude: Double, val address: String)
+
+internal data class CustomerDeliveryQuote(
+    val shopId: String,
+    val subtotal: Double,
+    val baseDeliveryFee: Double,
+    val customerDeliveryFee: Double,
+    val storeSubsidyAmount: Double,
+    val riderDeliveryPayout: Double,
+    val freeDeliveryEnabled: Boolean,
+    val freeDeliveryEligible: Boolean,
+    val freeDeliveryApplied: Boolean,
+    val freeDeliveryReason: String?,
+    val minimumOrderAmount: Double,
+    val maxSubsidyAmount: Double?
+)
+
+/**
+ * Checkout may only journal an order with the same authoritative price/policy
+ * that the customer reviewed. A refreshed server quote that changes any
+ * customer-facing amount or eligibility must be shown before the next attempt.
+ */
+internal fun customerDeliveryQuoteMatches(
+    displayed: CustomerDeliveryQuote,
+    fresh: CustomerDeliveryQuote
+): Boolean {
+    fun sameMoney(left: Double, right: Double): Boolean = abs(left - right) < 0.02
+    fun sameOptionalMoney(left: Double?, right: Double?): Boolean =
+        if (left == null || right == null) left == right else sameMoney(left, right)
+
+    return displayed.shopId == fresh.shopId &&
+        sameMoney(displayed.subtotal, fresh.subtotal) &&
+        sameMoney(displayed.baseDeliveryFee, fresh.baseDeliveryFee) &&
+        sameMoney(displayed.customerDeliveryFee, fresh.customerDeliveryFee) &&
+        sameMoney(displayed.storeSubsidyAmount, fresh.storeSubsidyAmount) &&
+        sameMoney(displayed.riderDeliveryPayout, fresh.riderDeliveryPayout) &&
+        displayed.freeDeliveryEnabled == fresh.freeDeliveryEnabled &&
+        displayed.freeDeliveryEligible == fresh.freeDeliveryEligible &&
+        displayed.freeDeliveryApplied == fresh.freeDeliveryApplied &&
+        displayed.freeDeliveryReason == fresh.freeDeliveryReason &&
+        sameMoney(displayed.minimumOrderAmount, fresh.minimumOrderAmount) &&
+        sameOptionalMoney(displayed.maxSubsidyAmount, fresh.maxSubsidyAmount)
+}
+
+internal fun customerDeliveryQuoteFromJson(row: JSONObject): CustomerDeliveryQuote {
+    require(row.optString("quote_kind") == "queuego_delivery_checkout_quote_v1") {
+        "รูปแบบใบเสนอราคาค่าจัดส่งไม่ถูกต้อง"
+    }
+    require(row.optString("quote_mode") == "checkout_authoritative" && row.optBoolean("checkout_integrated")) {
+        "ใบเสนอราคานี้ยังไม่ใช่ราคายืนยันจากระบบ"
+    }
+    val shopId = row.optString("shop_id").takeIf { it.isNotBlank() && it != "null" }
+        ?: error("ใบเสนอราคาไม่มีรหัสร้านค้า")
+    val subtotal = row.optDouble("subtotal", Double.NaN)
+    val baseFee = row.optDouble("base_delivery_fee", Double.NaN)
+    val customerFee = row.optDouble("customer_delivery_fee", Double.NaN)
+    val subsidy = row.optDouble("store_subsidy_amount", Double.NaN)
+    val riderPayout = row.optDouble("rider_delivery_payout", Double.NaN)
+    val total = row.optDouble("total_amount", Double.NaN)
+    val minimum = row.optDouble("minimum_order_amount", Double.NaN)
+    val maxSubsidy = if (row.isNull("max_subsidy_amount")) null
+        else row.optDouble("max_subsidy_amount", Double.NaN)
+    val enabled = row.optBoolean("free_delivery_enabled")
+    val eligible = row.optBoolean("free_delivery_eligible")
+    val applied = row.optBoolean("free_delivery_applied")
+    val reason = row.opt("free_delivery_reason")
+        ?.takeIf { it != JSONObject.NULL }
+        ?.toString()
+        ?.takeIf { it.isNotBlank() && it != "null" }
+
+    require(listOf(subtotal, baseFee, customerFee, subsidy, riderPayout, total, minimum).all { it.isFinite() }) {
+        "ใบเสนอราคามียอดเงินไม่ถูกต้อง"
+    }
+    require(subtotal > 0.0 && baseFee >= 0.0 && customerFee >= 0.0 &&
+        subsidy >= 0.0 && riderPayout >= 0.0 && minimum >= 0.0) {
+        "ใบเสนอราคามียอดเงินติดลบหรือว่างเปล่า"
+    }
+    require(maxSubsidy == null || (maxSubsidy.isFinite() && maxSubsidy >= 0.0)) {
+        "วงเงินสนับสนุนค่าส่งไม่ถูกต้อง"
+    }
+    require(abs(total - subtotal - customerFee) < 0.02 && abs(riderPayout - baseFee) < 0.02) {
+        "ยอดรวมและค่าจัดส่งไรเดอร์ไม่ตรงกับใบเสนอราคา"
+    }
+    require(eligible == applied) { "สถานะสิทธิ์ส่งฟรีไม่สอดคล้องกัน" }
+    if (applied) {
+        require(enabled && customerFee == 0.0 && subsidy > 0.0 && abs(subsidy - riderPayout) < 0.02) {
+            "ยอดสนับสนุนค่าส่งจากร้านไม่ครบตามค่าจัดส่งไรเดอร์"
+        }
+    } else {
+        require(subsidy == 0.0 && abs(customerFee - baseFee) < 0.02) {
+            "ค่าส่งที่ลูกค้าต้องชำระไม่ตรงกับนโยบายร้าน"
+        }
+    }
+
+    return CustomerDeliveryQuote(
+        shopId = shopId,
+        subtotal = subtotal,
+        baseDeliveryFee = baseFee,
+        customerDeliveryFee = customerFee,
+        storeSubsidyAmount = subsidy,
+        riderDeliveryPayout = riderPayout,
+        freeDeliveryEnabled = enabled,
+        freeDeliveryEligible = eligible,
+        freeDeliveryApplied = applied,
+        freeDeliveryReason = reason,
+        minimumOrderAmount = minimum,
+        maxSubsidyAmount = maxSubsidy
+    )
+}
 data class HomeBanner(
     val image: String,
     val title: String?,
@@ -113,19 +222,6 @@ data class ServiceBanner(
     val link: String? = null
 )
 data class CartLine(val product: CustomerProduct, val quantity: Int)
-
-data class CustomerDeliveryQuote(
-    val subtotal: Double,
-    val baseDeliveryFee: Double,
-    val customerDeliveryFee: Double,
-    val storeSubsidyAmount: Double,
-    val riderDeliveryPayout: Double,
-    val totalAmount: Double,
-    val freeDeliveryEligible: Boolean,
-    val freeDeliveryApplied: Boolean,
-    val minimumOrderAmount: Double,
-    val freeDeliveryReason: String?
-)
 
 class CustomerApi(private val http: QueueGoNativeApi = QueueGoNativeApi()) {
     suspend fun loadShops(auth: NativeAuth): List<CustomerShop> =
@@ -492,60 +588,31 @@ class CustomerApi(private val http: QueueGoNativeApi = QueueGoNativeApi()) {
             .put("p_delivery_lng", location.longitude)
     }
 
-    suspend fun quoteCashOrder(
+    internal suspend fun quoteCashOrder(
         auth: NativeAuth,
-        shopId: String,
+        shop: CustomerShop,
         lines: List<CartLine>,
         location: CustomerLocation
     ): CustomerDeliveryQuote {
-        val raw = http.rpc(
-            "queuego_quote_cash_order",
-            auth.session.accessToken,
-            quoteRequestBody(shopId, lines, location)
-        )
-        val quote = when (raw) {
+        require(lines.isNotEmpty()) { "ตะกร้าว่าง" }
+        require(lines.all { it.product.shopId == shop.id && it.quantity in 1..99 }) {
+            "รายการสินค้าไม่ตรงกับร้านค้าหรือจำนวนไม่ถูกต้อง"
+        }
+        val subtotal = lines.sumOf { it.product.deliveryPrice * it.quantity }
+        require(subtotal.isFinite() && subtotal > 0.0) { "ยอดสินค้าไม่ถูกต้อง" }
+        val body = quoteRequestBody(shop.id, lines, location)
+        val raw = http.rpc("queuego_quote_cash_order", auth.session.accessToken, body)
+        val row = when (raw) {
             is JSONObject -> raw
-            is JSONArray -> raw.optJSONObject(0) ?: JSONObject()
-            else -> JSONObject()
+            is JSONArray -> raw.optJSONObject(0) ?: error("ระบบไม่ส่งใบเสนอราคากลับมา")
+            else -> error("ระบบไม่ส่งใบเสนอราคากลับมา")
         }
-        require(quote.optString("quote_kind") == "queuego_delivery_checkout_quote_v1") {
-            "รูปแบบราคาเสนอไม่ถูกต้อง"
+        val quote = customerDeliveryQuoteFromJson(row)
+        require(quote.shopId == shop.id) { "ใบเสนอราคาตอบกลับมาจากร้านอื่น" }
+        require(abs(quote.subtotal - subtotal) < 0.02) {
+            "ราคาสินค้าเปลี่ยนแปลง กรุณากลับไปตรวจสอบตะกร้าก่อนสั่งซื้อ"
         }
-        require(quote.optString("quote_mode") == "checkout_authoritative" &&
-            quote.optBoolean("checkout_integrated")) {
-            "ราคาเสนอไม่ได้รับการรับรองจากระบบ"
-        }
-        fun amount(key: String): Double {
-            val value = quote.optDouble(key, Double.NaN)
-            require(value.isFinite() && value >= 0.0) { "ข้อมูลราคาไม่ครบ: $key" }
-            return value
-        }
-        val result = CustomerDeliveryQuote(
-            subtotal = amount("subtotal"),
-            baseDeliveryFee = amount("base_delivery_fee"),
-            customerDeliveryFee = amount("customer_delivery_fee"),
-            storeSubsidyAmount = amount("store_subsidy_amount"),
-            riderDeliveryPayout = amount("rider_delivery_payout"),
-            totalAmount = amount("total_amount"),
-            freeDeliveryEligible = quote.optBoolean("free_delivery_eligible"),
-            freeDeliveryApplied = quote.optBoolean("free_delivery_applied"),
-            minimumOrderAmount = amount("minimum_order_amount"),
-            freeDeliveryReason = quote.optString("free_delivery_reason").takeIf {
-                it.isNotBlank() && it != "null"
-            }
-        )
-        require(kotlin.math.abs(result.totalAmount -
-            (result.subtotal + result.customerDeliveryFee)) <= 0.01) {
-            "ยอดรวมจากระบบไม่ตรงกับรายละเอียดราคา"
-        }
-        require(kotlin.math.abs(result.storeSubsidyAmount + result.customerDeliveryFee -
-            result.baseDeliveryFee) <= 0.01) {
-            "ยอดสนับสนุนค่าส่งจากร้านไม่ถูกต้อง"
-        }
-        require(result.riderDeliveryPayout + 0.01 >= result.baseDeliveryFee) {
-            "ยอดค่าจัดส่งของไรเดอร์ไม่ถูกต้อง"
-        }
-        return result
+        return quote
     }
 
     fun checkoutBody(
@@ -554,13 +621,14 @@ class CustomerApi(private val http: QueueGoNativeApi = QueueGoNativeApi()) {
         shop: CustomerShop,
         lines: List<CartLine>,
         location: CustomerLocation,
-        note: String?
+        note: String?,
+        expectedDeliveryFee: Double
     ): JSONObject {
         require(lines.isNotEmpty()) { "ตะกร้าว่าง" }
         val subtotal = lines.sumOf { it.product.deliveryPrice * it.quantity }
-        val fee = deliveryFee(shop, location)
-        val items = JSONArray()
-        lines.forEach { items.put(JSONObject().put("product_id", it.product.id).put("qty", it.quantity)) }
+        require(subtotal.isFinite() && subtotal > 0.0) { "ยอดสินค้าไม่ถูกต้อง" }
+        require(expectedDeliveryFee.isFinite() && expectedDeliveryFee >= 0.0) { "ค่าจัดส่งจากใบเสนอราคาไม่ถูกต้อง" }
+        val items = quoteRequestBody(shop.id, lines, location).getJSONArray("p_items")
         val body = JSONObject()
             .put("p_order_id", requestId)
             .put("p_shop_id", shop.id)
@@ -569,7 +637,7 @@ class CustomerApi(private val http: QueueGoNativeApi = QueueGoNativeApi()) {
             .put("p_delivery_lng", location.longitude)
             .put("p_delivery_address", location.address)
             .put("p_expected_subtotal", subtotal)
-            .put("p_expected_delivery_fee", fee)
+            .put("p_expected_delivery_fee", expectedDeliveryFee)
             .put("p_note", note?.trim()?.takeIf { it.isNotBlank() } ?: JSONObject.NULL)
         return body
     }
