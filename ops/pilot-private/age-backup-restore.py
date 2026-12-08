@@ -33,6 +33,28 @@ def private_dir(path):
     require(not p.is_relative_to(ROOT) and not ROOT.is_relative_to(p), "Private storage must be outside checkout")
     return p
 
+def fsync_path(path):
+    # Flush both regular files and directory entries on the private POSIX disk.
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+def publish_backup(tmp, target):
+    require(not target.exists() and not target.is_symlink(), "Backup label already exists")
+    require({p.name for p in tmp.iterdir()} == {"database.dump.age", "inventory.json.age"},
+            "Incomplete encrypted backup set")
+    for file in tmp.iterdir():
+        require(file.is_file() and not file.is_symlink() and file.stat().st_size > 0,
+                "Invalid encrypted backup file")
+        fsync_path(file)
+    fsync_path(tmp)
+    # Both directories are on the same private filesystem. A single rename
+    # exposes the complete pair; a competing nonempty label cannot be replaced.
+    tmp.rename(target)
+    fsync_path(target.parent)
+
 def sha(path):
     with path.open("rb") as f:
         return hashlib.file_digest(f, "sha256").hexdigest()
@@ -88,15 +110,20 @@ def backup(args, private):
                                "counts": counts}, sort_keys=True).encode()
         with (tmp / "inventory.json.age").open("xb") as out:
             run(["age", "-r", args.recipient], input=manifest, stdout=out)
-        # Publish only complete encrypted files in the owner-controlled directory.
-        target.mkdir(mode=0o700)
-        for file in tmp.iterdir():
-            file.rename(target / file.name)
+        publish_backup(tmp, target)
     print("Encrypted backup and snapshot-bound inventory created in private storage.")
 
 def restore(args, private):
     source = (private / args.label).resolve(strict=True)
     require(source.parent == private and source.is_dir(), "Invalid backup directory")
+    require(stat.S_IMODE(source.stat().st_mode) == 0o700 and source.stat().st_uid == os.getuid(),
+            "Backup directory must remain private")
+    for name in ("database.dump.age", "inventory.json.age"):
+        file = source / name
+        require(file.is_file() and not file.is_symlink() and file.stat().st_uid == os.getuid() and
+                stat.S_IMODE(file.stat().st_mode) & 0o077 == 0, "Backup file must remain private")
+    result_path = source / "restore-counts.json"
+    require(not result_path.exists() and not result_path.is_symlink(), "Restore report already exists; use a fresh drill")
     ident = Path(args.identity).expanduser().resolve(strict=True)
     require(ident.is_file() and ident.stat().st_uid == os.getuid() and
             stat.S_IMODE(ident.stat().st_mode) & 0o077 == 0, "age identity must be owner-only")
@@ -131,9 +158,11 @@ def restore(args, private):
     report = {"expected": expected, "restored": restored,
               "equal": restored == expected, "encrypted_dump_sha256": manifest["encrypted_dump_sha256"]}
     # Private local file only; never display counts in console or CI.
-    result_path = source / "restore-counts.json"
     with result_path.open("x") as out:
         json.dump(report, out, sort_keys=True)
+        out.flush()
+        os.fsync(out.fileno())
+    fsync_path(source)
     require(report["equal"], "Row inventory mismatch; inspect private report")
     print("Private restore count comparison matched.")
 
