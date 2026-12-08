@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/internal-app-sharing-aabs.yml'
+      - '.github/workflows/signed-pilot-testing-aabs.yml'
       - 'native-android/**'
       - 'ops/play/**'
       - '.github/workflows/rider-offline-routing.yml'
