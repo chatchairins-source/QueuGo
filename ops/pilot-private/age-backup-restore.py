@@ -1,0 +1,165 @@
+#!/usr/bin/env python3
+"""Run only on an isolated, owner-controlled private machine, never CI."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import subprocess
+import sys
+import tempfile
+
+import psycopg
+
+ROOT = Path(__file__).resolve().parents[2]
+SOURCE = "service=queuego_production_readonly"
+TARGET = "service=queuego_staging_restore"
+PRODUCTION_HOST = "db.pkypiqhlrmzocysgeqew.supabase.co"
+INVENTORY = (ROOT / "ops/backup-inventory.sql").read_text()
+READONLY = "-c default_transaction_read_only=on -c row_security=off"
+
+def require(ok, message):
+    if not ok:
+        raise RuntimeError(message)
+
+def private_dir(path):
+    require(not os.environ.get("CI") and not os.environ.get("GITHUB_ACTIONS"), "CI forbidden")
+    p = Path(path).expanduser().resolve(strict=True)
+    s = p.stat()
+    require(p.is_dir() and s.st_uid == os.getuid() and stat.S_IMODE(s.st_mode) == 0o700,
+            "Private directory must be owner-only mode 0700")
+    require(not p.is_relative_to(ROOT) and not ROOT.is_relative_to(p), "Private storage must be outside checkout")
+    return p
+
+def sha(path):
+    with path.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+def run(args, **kwargs):
+    return subprocess.run(args, check=True, stderr=subprocess.DEVNULL, **kwargs)
+
+def stream(left, right, output=None, env=None):
+    with subprocess.Popen(left, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=env) as a:
+        try:
+            with subprocess.Popen(right, stdin=a.stdout, stdout=output or subprocess.DEVNULL,
+                                  stderr=subprocess.DEVNULL, env=env) as b:
+                a.stdout.close()
+                bcode = b.wait()
+            acode = a.wait()
+        finally:
+            if a.poll() is None:
+                a.kill()
+                a.wait()
+        require(acode == 0 and bcode == 0, "Encrypted pipeline failed")
+
+def inventory(conn):
+    with conn.cursor() as cur:
+        cur.execute(INVENTORY)
+        result = cur.fetchone()[0]
+    require(isinstance(result, dict) and result and all(type(v) is int and v >= 0 for v in result.values()),
+            "Inventory is missing required counts")
+    return result
+
+def backup(args, private):
+    require(re.fullmatch(r"age1[0-9a-z]+", args.recipient), "Require an age public recipient")
+    target = private / args.label
+    require(not target.exists(), "Backup label already exists")
+    with tempfile.TemporaryDirectory(prefix=".backup-", dir=private) as temp:
+        tmp = Path(temp)
+        encrypted = tmp / "database.dump.age"
+        with psycopg.connect(SOURCE, options=READONLY, sslmode="verify-full") as conn:
+            require(conn.info.host == PRODUCTION_HOST, "Production direct host identity mismatch")
+            with conn.cursor() as cur:
+                cur.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+                cur.execute("SHOW transaction_read_only")
+                require(cur.fetchone()[0] == "on", "Source not read-only")
+                cur.execute("SELECT pg_export_snapshot()")
+                snapshot = cur.fetchone()[0]
+            counts = inventory(conn)
+            env = dict(os.environ, PGOPTIONS=READONLY, PGSSLMODE="verify-full")
+            with encrypted.open("xb") as out:
+                stream(["pg_dump", "--dbname="+SOURCE+" sslmode=verify-full", "--format=custom",
+                        "--snapshot="+snapshot, "--no-password"],
+                       ["age", "-r", args.recipient], output=out, env=env)
+        require(encrypted.stat().st_size > 0, "Empty encrypted backup")
+        manifest = json.dumps({"format": 1, "encrypted_dump_sha256": sha(encrypted),
+                               "counts": counts}, sort_keys=True).encode()
+        with (tmp / "inventory.json.age").open("xb") as out:
+            run(["age", "-r", args.recipient], input=manifest, stdout=out)
+        # Publish only complete encrypted files in the owner-controlled directory.
+        target.mkdir(mode=0o700)
+        for file in tmp.iterdir():
+            file.rename(target / file.name)
+    print("Encrypted backup and snapshot-bound inventory created in private storage.")
+
+def restore(args, private):
+    source = (private / args.label).resolve(strict=True)
+    require(source.parent == private and source.is_dir(), "Invalid backup directory")
+    ident = Path(args.identity).expanduser().resolve(strict=True)
+    require(ident.is_file() and ident.stat().st_uid == os.getuid() and
+            stat.S_IMODE(ident.stat().st_mode) & 0o077 == 0, "age identity must be owner-only")
+    require(not ident.is_relative_to(ROOT), "Never store age identity in checkout")
+    manifest = json.loads(run(["age", "-d", "-i", str(ident), str(source / "inventory.json.age")],
+                              stdout=subprocess.PIPE).stdout)
+    encrypted = source / "database.dump.age"
+    require(manifest["format"] == 1 and sha(encrypted) == manifest["encrypted_dump_sha256"], "Backup digest mismatch")
+    require(args.confirm_isolated == "OFFLINE-DISPOSABLE-STAGING", "Explicit offline staging confirmation required")
+    with psycopg.connect(TARGET, autocommit=True) as conn:
+        require(conn.info.host.startswith("/") and
+                re.fullmatch(r"queuego_restore_[a-z0-9_]+", conn.info.dbname),
+                "Restore requires a local Unix socket and disposable staging database name")
+        with conn.cursor() as cur:
+            cur.execute("SELECT inet_server_addr() IS NULL, current_database(), current_setting('shared_preload_libraries')")
+            local, name, preload = cur.fetchone()
+            require(local and name == conn.info.dbname and "pg_cron" not in preload.lower(), "Staging is not isolated from cron")
+            cur.execute("""SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+                           WHERE n.nspname NOT IN ('pg_catalog','information_schema') AND n.nspname NOT LIKE 'pg_toast%'
+                           AND c.relkind IN ('r','p','v','m','S','f')""")
+            require(cur.fetchone()[0] == 0, "Staging database is not empty")
+    # No --clean, --create, or --disable-triggers. Preserve grants; required roles/extensions
+    # must already be available on the isolated staging PostgreSQL cluster.
+    stream(["age", "-d", "-i", str(ident), str(encrypted)],
+           ["pg_restore", "--dbname="+TARGET, "--no-password", "--exit-on-error",
+            "--single-transaction", "--no-owner"])
+    with psycopg.connect(TARGET, options=READONLY) as conn:
+        require(conn.info.host.startswith("/") and re.fullmatch(r"queuego_restore_[a-z0-9_]+", conn.info.dbname),
+                "Staging identity changed")
+        restored = inventory(conn)
+    expected = manifest["counts"]
+    report = {"expected": expected, "restored": restored,
+              "equal": restored == expected, "encrypted_dump_sha256": manifest["encrypted_dump_sha256"]}
+    # Private local file only; never display counts in console or CI.
+    result_path = source / "restore-counts.json"
+    with result_path.open("x") as out:
+        json.dump(report, out, sort_keys=True)
+    require(report["equal"], "Row inventory mismatch; inspect private report")
+    print("Private restore count comparison matched.")
+
+def main():
+    os.umask(0o077)
+    p = argparse.ArgumentParser()
+    p.add_argument("--private-dir", required=True)
+    p.add_argument("--label", required=True)
+    sub = p.add_subparsers(dest="command", required=True)
+    b = sub.add_parser("backup")
+    b.add_argument("--recipient", required=True)
+    r = sub.add_parser("restore")
+    r.add_argument("--identity", required=True)
+    r.add_argument("--confirm-isolated", required=True)
+    args = p.parse_args()
+    require(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,79}", args.label), "Invalid backup label")
+    private = private_dir(args.private_dir)
+    if args.command == "backup":
+        backup(args, private)
+    else:
+        restore(args, private)
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception:
+        # Database errors can embed data/credentials. Do not log them.
+        print("Private backup/restore failed; inspect locally without exporting database details.", file=sys.stderr)
+        sys.exit(1)
