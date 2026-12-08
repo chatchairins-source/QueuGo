@@ -34,6 +34,7 @@ jobs:
       QG_FIREBASE_CONFIG_B64: ${{ secrets.QG_PLAY_TESTING_FIREBASE_GOOGLE_SERVICES_JSON_B64 }}
       QG_TEST_FIREBASE_PROJECT_ID: ${{ vars.QG_PLAY_TESTING_FIREBASE_PROJECT_ID }}
       QG_DEBUG_BACKEND_URL: https://ddauuodnxnclabevwmgu.supabase.co
+      QG_MAP_SERVICE_BASE_URL: https://queuego-map-testing.onrender.com
       QG_DEBUG_BACKEND_PUBLISHABLE_KEY: ${{ secrets.QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -178,6 +179,9 @@ jobs:
           (output / "SOURCE.json").write_text(json.dumps({
               "role": role, "source_sha": source, "sha256": sha,
               "distribution": "Google Play Internal App Sharing ONLY",
+              "backend_environment": "QueueGo-Testing",
+              "backend_origin": "https://ddauuodnxnclabevwmgu.supabase.co",
+              "map_origin": "https://queuego-map-testing.onrender.com",
               "certified_release": False, "production_approved": False,
               "not_for_play_internal_testing_track": True,
               "warning": "Debug AAB, not an upload-key-certified Release AAB. Do not use for live orders."
