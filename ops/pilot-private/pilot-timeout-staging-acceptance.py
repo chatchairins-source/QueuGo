@@ -1,0 +1,173 @@
+#!/usr/bin/env python3
+"""Read-only acceptance checks for synthetic Pilot orders in QueueGo-Testing.
+
+No fixture creation by direct SQL, no Production access, no CI, no customer data.
+The operator creates orders via the actual Testing app and captures snapshots.
+"""
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import sys
+import uuid
+from datetime import datetime
+import psycopg
+from psycopg.rows import dict_row
+
+ROOT = Path(__file__).resolve().parents[2]
+HOST = "db.ddauuodnxnclabevwmgu.supabase.co"
+SCENARIOS = {"cash", "transfer_unpaid", "transfer_paid", "stock", "claim_wins", "timeout_wins"}
+PREFLIGHT = """
+SELECT to_regprocedure('qg_private.enroll_pilot_rider_search(uuid,text)') IS NOT NULL AS enroll,
+       to_regprocedure('qg_private.run_pilot_rider_dispatch_tick()') IS NOT NULL AS tick,
+       to_regprocedure('qg_private.cancel_pilot_rider_timeout_cash(integer)') IS NOT NULL AS cash,
+       to_regprocedure('public.rider_claim_order(uuid)') IS NOT NULL AS claim,
+       EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public'
+       AND table_name='orders' AND column_name='pilot_rider_search_deadline_at') AS deadline
+"""
+SNAPSHOT = """
+SELECT o.status,o.rider_id IS NOT NULL AS assigned,o.payment_method,o.rider_search_started_at,
+       o.pilot_rider_search_deadline_at,
+       extract(epoch FROM (o.pilot_rider_search_deadline_at-o.rider_search_started_at))::int AS deadline_seconds,
+       extract(epoch FROM (clock_timestamp()-o.pilot_rider_search_deadline_at))::float8 AS since_deadline,
+       (SELECT count(*) FROM public.qg_rider_order_offers f WHERE f.order_id=o.id) AS offers,
+       (SELECT count(*) FROM public.qg_rider_order_offers f WHERE f.order_id=o.id AND f.expires_at>o.pilot_rider_search_deadline_at) AS offers_beyond_deadline,
+       (SELECT count(*) FROM public.qg_rider_offer_history h WHERE h.order_id=o.id) AS offer_history,
+       (SELECT count(*) FROM public.notifications n WHERE n.reference_id=o.id) AS alerts,
+       (SELECT count(*) FROM public.audit_logs a WHERE a.entity_id=o.id AND a.action='no_rider_timeout') AS timeouts,
+       (SELECT coalesce(jsonb_agg(jsonb_build_object('status',p.status,'paid',p.paid_at IS NOT NULL,'amount',p.amount) ORDER BY p.id),'[]')
+          FROM public.payments p WHERE p.order_id=o.id) AS payments,
+       (SELECT coalesce(jsonb_agg(d.status ORDER BY d.id),'[]') FROM public.deliveries d WHERE d.order_id=o.id) AS deliveries,
+       (SELECT coalesce(jsonb_agg(jsonb_build_object('product',r.product_id,'quantity',r.quantity,'released',r.released,'stock',p.stock)
+          ORDER BY r.item_id) ,'[]') FROM public.grocery_stock_reservations r JOIN public.products p ON p.id=r.product_id WHERE r.order_id=o.id) AS stock
+FROM public.orders o WHERE o.id=%s
+"""
+def require(ok, msg):
+    if not ok:
+        raise RuntimeError(msg)
+
+def private_dir(path):
+    require(not os.environ.get("CI") and not os.environ.get("GITHUB_ACTIONS"), "CI forbidden")
+    p = Path(path).expanduser().resolve(strict=True)
+    info = p.stat()
+    require(p.is_dir() and info.st_uid == os.getuid() and stat.S_IMODE(info.st_mode) == 0o700, "Private mode 0700 required")
+    require(not p.is_relative_to(ROOT) and not ROOT.is_relative_to(p), "Outside checkout only")
+    return p
+
+def connect():
+    c = psycopg.connect("service=queuego_testing_readonly", sslmode="verify-full",
+                         options="-c default_transaction_read_only=on", row_factory=dict_row)
+    require(c.info.host == HOST, "Testing host mismatch")
+    return c
+
+def preflight(c):
+    with c.cursor() as cur:
+        cur.execute(PREFLIGHT)
+        caps = cur.fetchone()
+        require(all(caps.values()), "Missing Pilot deadline/terminalizer/tick/claim in Testing")
+        cur.execute("SELECT to_regclass('cron.job') IS NOT NULL AS present")
+        require(cur.fetchone()["present"], "Cron catalog missing")
+        cur.execute("""SELECT count(*) AS n FROM cron.job
+                       WHERE active AND command LIKE '%run_pilot_rider_dispatch_tick%'""")
+        require(cur.fetchone()["n"] == 1, "Require exactly one active Pilot cron")
+        cur.execute("""SELECT count(*) AS n FROM cron.job
+                       WHERE active AND command LIKE '%qg_dispatch_rider_offers%'
+                       AND command NOT LIKE '%run_pilot_rider_dispatch_tick%'""")
+        require(cur.fetchone()["n"] == 0, "Legacy standalone dispatch cron must be reviewed")
+    return caps
+
+def capture(c, orders):
+    out = {}
+    with c.cursor() as cur:
+        for name, oid in sorted(orders.items()):
+            cur.execute(SNAPSHOT, (uuid.UUID(oid),))
+            row = cur.fetchone()
+            require(row is not None, "Synthetic fixture missing")
+            require(row["deadline_seconds"] == 600, "Not immutable 600-second Pilot deadline")
+            require(row["offers_beyond_deadline"] == 0, "Offer extends beyond deadline")
+            out[name] = row
+    return out
+
+def write(path, payload):
+    with path.open("x") as f:
+        json.dump(payload, f, default=str, sort_keys=True, indent=2)
+
+def read(path):
+    require(path.is_file() and not path.is_symlink() and stat.S_IMODE(path.stat().st_mode) & 0o077 == 0, "Private file required")
+    return json.loads(path.read_text())
+
+def verify(before, after, repeat):
+    require(set(before) == set(after) == set(repeat) == SCENARIOS, "All six synthetic scenarios required")
+    for name in SCENARIOS:
+        a, b, c = before[name], after[name], repeat[name]
+        require(a["deadline_seconds"] == b["deadline_seconds"] == c["deadline_seconds"] == 600, "Deadline not 600 seconds")
+        require(a["pilot_rider_search_deadline_at"] == b["pilot_rider_search_deadline_at"] == c["pilot_rider_search_deadline_at"], "Deadline changed")
+        require(a["since_deadline"] < 0 and b["since_deadline"] >= 0 and c["since_deadline"] >= b["since_deadline"] + 10, "Capture before deadline, after deadline and at least two 5s ticks later")
+        require(a["status"] == "searching_rider" and not a["assigned"], "Fixture was not searching before deadline")
+        require(b["offers"] == c["offers"] == 0, "Offer survived after deadline")
+        require(b["offer_history"] == c["offer_history"] and b["alerts"] == c["alerts"] and b["timeouts"] == c["timeouts"], "Cron resurrected offer or duplicated event")
+        if name == "claim_wins":
+            require(b["status"] == c["status"] == "rider_assigned" and b["assigned"] and c["assigned"] and b["timeouts"] == a["timeouts"], "Valid claim lost to timeout")
+        else:
+            require(b["status"] == c["status"] == "cancelled" and not b["assigned"] and not c["assigned"], "Timed-out order not terminal")
+            require(b["timeouts"] == a["timeouts"] + 1, "Expected exactly one timeout audit")
+            require(b["deliveries"] and all(s == "cancelled" for s in b["deliveries"]), "Delivery not atomically cancelled")
+            if name != "transfer_paid":
+                require(a["payments"] and all(not p["paid"] for p in a["payments"]), "Unpaid fixture required")
+                require(b["payments"] and all(p["status"] == "cancelled" and not p["paid"] for p in b["payments"]), "Unpaid payment not cancelled")
+            else:
+                require(any(p["paid"] for p in a["payments"]), "Paid transfer fixture required")
+                # A captured transfer needs real refund/ledger verification, not status-only cancellation.
+                # This intentionally cannot certify paid transfers until a reviewed refund adapter exists.
+                require(any(p["paid"] for p in b["payments"]), "Paid transfer evidence erased")
+            if name == "stock":
+                require(a["stock"] and all(not r["released"] for r in a["stock"]), "Stock reservation fixture missing")
+                require(b["stock"] and all(r["released"] for r in b["stock"]), "Stock not released")
+                old, new = {}, {}
+                for r in a["stock"]:
+                    product = str(r["product"])
+                    if product not in old:
+                        old[product] = [r["stock"], 0]
+                    old[product][1] += r["quantity"]
+                for r in b["stock"]:
+                    new[str(r["product"])] = r["stock"]
+                require(set(old) == set(new) and all(new[k] == s+q for k,(s,q) in old.items()), "Stock not returned exactly")
+                require(b["stock"] == c["stock"], "Stock released more than once")
+    # Keep acceptance fail-closed until the actual paid-transfer refund ledger and
+    # competing claim RPC/cron transaction evidence are independently verified.
+    return {"snapshot_checks": "PASS", "paid_transfer_refund_ledger": "NOT_VERIFIED",
+            "actual_concurrent_claim_transaction": "NOT_VERIFIED",
+            "pilot_acceptance": "BLOCKED"}
+
+def main():
+    os.umask(0o077)
+    p = argparse.ArgumentParser()
+    p.add_argument("--private-dir", required=True)
+    sub = p.add_subparsers(dest="command", required=True)
+    sub.add_parser("preflight")
+    c = sub.add_parser("capture")
+    c.add_argument("--phase", choices=("before","after","repeat"), required=True)
+    v = sub.add_parser("verify")
+    args = p.parse_args()
+    root = private_dir(args.private_dir)
+    if args.command == "verify":
+        result = verify(*(read(root/(phase+".json")) for phase in ("before","after","repeat")))
+        write(root/"acceptance.json", result)
+        print("Snapshot checks passed; Pilot acceptance remains blocked pending refund and real race evidence.")
+        sys.exit(2)
+    with connect() as conn:
+        preflight(conn)
+        if args.command == "capture":
+            orders = read(root/"synthetic-orders.json")
+            require(set(orders) == SCENARIOS and len(set(orders.values())) == 6, "Six separate synthetic test orders required")
+            write(root/(args.phase+".json"), capture(conn, orders))
+    print("Testing preflight/capture completed; results private.")
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception:
+        print("Testing acceptance blocked or failed; inspect locally, never export order details.", file=sys.stderr)
+        sys.exit(1)
