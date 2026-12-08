@@ -31,19 +31,23 @@ jobs:
     timeout-minutes: 120
     env:
       QG_ROLE: ${{ matrix.role }}
-      QG_FIREBASE_CONFIG_B64: ${{ secrets.QG_FIREBASE_GOOGLE_SERVICES_JSON_B64 }}
-      QG_TEST_FIREBASE_PROJECT_ID: ${{ secrets.QG_TEST_FIREBASE_PROJECT_ID }}
+      QG_FIREBASE_CONFIG_B64: ${{ secrets.QG_PLAY_TESTING_FIREBASE_GOOGLE_SERVICES_JSON_B64 }}
+      QG_TEST_FIREBASE_PROJECT_ID: ${{ vars.QG_PLAY_TESTING_FIREBASE_PROJECT_ID }}
+      QG_DEBUG_BACKEND_URL: https://ddauuodnxnclabevwmgu.supabase.co
+      QG_DEBUG_BACKEND_PUBLISHABLE_KEY: ${{ secrets.QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - name: Require trusted exact-source Integration SHA
+      - name: Require trusted exact-source Main SHA
         shell: bash
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$GITHUB_REF" = 'refs/heads/main'
-          test -n "${QG_TEST_FIREBASE_PROJECT_ID:-}" || { echo '::error::Missing QG_TEST_FIREBASE_PROJECT_ID'; exit 1; }
+          test -n "${QG_TEST_FIREBASE_PROJECT_ID:-}" || { echo '::error::Missing Testing variable QG_PLAY_TESTING_FIREBASE_PROJECT_ID'; exit 1; }
+          test -n "${QG_FIREBASE_CONFIG_B64:-}" || { echo '::error::Missing Testing Firebase configuration'; exit 1; }
+          test -n "${QG_DEBUG_BACKEND_PUBLISHABLE_KEY:-}" || { echo '::error::Missing Testing backend public key'; exit 1; }
           case "$QG_ROLE" in customer|merchant|rider) ;; *) exit 1 ;; esac
           echo "::notice::Internal App Sharing candidate only, NOT a certified Play release"
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
@@ -69,7 +73,7 @@ jobs:
           from pathlib import Path
           raw = os.environ.get("QG_FIREBASE_CONFIG_B64", "")
           if not raw:
-              raise SystemExit("::error::Missing QG_FIREBASE_GOOGLE_SERVICES_JSON_B64")
+              raise SystemExit("::error::Missing QG_PLAY_TESTING_FIREBASE_GOOGLE_SERVICES_JSON_B64")
           cfg = base64.b64decode(raw, validate=True)
           data = json.loads(cfg)
           clients = data.get("client") or []
@@ -86,6 +90,44 @@ jobs:
           dest.chmod(0o600)
           print("One validated Firebase client per role; no secret contents logged")
           PY
+      - name: Restore immutable audited MapLibre inputs
+        if: matrix.role == 'rider'
+        id: maplibre_inputs
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ${{ runner.temp }}/maplibre-compat-inputs
+          key: qg-maplibre-audited-13.7.1-${{ hashFiles('native-android/qa/maplibre-swiftshader/prepare-repository.py') }}
+      - name: Reject corrupt cached MapLibre inputs
+        if: matrix.role == 'rider'
+        run: python3 native-android/qa/maplibre-swiftshader/test_cached_inputs.py
+      - name: Prepare audited source-built MapLibre component
+        if: matrix.role == 'rider'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MAPLIBRE_INPUT_CACHE_HIT: ${{ steps.maplibre_inputs.outputs.cache-hit }}
+        run: |
+          set -euo pipefail
+          inputs="$RUNNER_TEMP/maplibre-compat-inputs"
+          repository="$RUNNER_TEMP/maplibre-compat-repository"
+          mkdir -p "$inputs"
+          if [ "$MAPLIBRE_INPUT_CACHE_HIT" != 'true' ]; then
+            python3 native-android/qa/fetch-maplibre-producer-artifacts.py
+            base='https://repo.maven.apache.org/maven2/org/maplibre/gl/android-sdk-opengl/13.7.1/android-sdk-opengl-13.7.1'
+            curl --fail --location --retry 3 --retry-delay 15 --retry-max-time 120 --connect-timeout 15 --max-time 90 "$base.aar" -o "$inputs/baseline.aar"
+            curl --fail --location --retry 3 --retry-delay 15 --retry-max-time 120 --connect-timeout 15 --max-time 60 "$base.pom" -o "$inputs/baseline.pom"
+          fi
+          # Always validate the fixed ZIP/AAR/POM hashes and source-built ELF,
+          # including on cache hits. Cache content is never acceptance evidence.
+          python3 native-android/qa/maplibre-swiftshader/prepare-repository.py prepare \
+            --baseline-aar "$inputs/baseline.aar" --baseline-pom "$inputs/baseline.pom" \
+            --x86-zip "$inputs/x86_64.zip" --arm64-zip "$inputs/arm64-v8a.zip" --repository "$repository"
+          echo "QG_MAPLIBRE_COMPAT_REPOSITORY=$repository" >> "$GITHUB_ENV"
+      - name: Save only SHA-verified immutable MapLibre inputs
+        if: matrix.role == 'rider' && steps.maplibre_inputs.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ${{ runner.temp }}/maplibre-compat-inputs
+          key: ${{ steps.maplibre_inputs.outputs.cache-primary-key }}
       - name: Recover exactly source-tested Rider offline assets
         if: matrix.role == 'rider'
         env:

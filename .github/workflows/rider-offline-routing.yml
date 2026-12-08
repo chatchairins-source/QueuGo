@@ -1,6 +1,13 @@
 name: Rider in-process Thailand routing
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/internal-app-sharing-aabs.yml'
+      - 'native-android/**'
+      - 'ops/play/**'
+      - '.github/workflows/rider-offline-routing.yml'
   pull_request:
     paths:
       - '.github/workflows/rider-android-authenticated-review.yml'
@@ -150,6 +157,8 @@ jobs:
           path: ${{ runner.temp }}/country-map-assets
           key: ${{ steps.map_cache.outputs.cache-primary-key }}
       - name: Prepare Rider Firebase configuration when available
+        # Main push is an account-free offline producer, not a Firebase test.
+        if: github.event_name != 'push'
         env:
           QG_FIREBASE_GOOGLE_SERVICES_JSON_B64: ${{ secrets.QG_FIREBASE_GOOGLE_SERVICES_JSON_B64 }}
         run: |
