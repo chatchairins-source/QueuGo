@@ -82,7 +82,16 @@ ok(
 ok(
   customerApp.includes('pendingCheckoutRecord = withContext(Dispatchers.IO)') &&
   customerApp.includes('withContext(Dispatchers.IO) { cartStore.save(submittedCart) }') &&
-  customerApp.includes('create = {\n                                            withContext(Dispatchers.IO) {') &&
+  (() => {
+    // Quote validation now precedes snapshot creation; keep the snapshot itself on IO.
+    const start = customerApp.indexOf('val order = checkoutRecovery.submit(');
+    const end = customerApp.indexOf('send = { pending ->', start);
+    if (start < 0 || end < 0) return false;
+    const create = customerApp.slice(start, end);
+    return /withContext\(Dispatchers\.IO\)\s*\{\s*cartStore\.pending\(\s*api\.checkoutBody\(/.test(create) &&
+      (create.match(/cartStore\.pending\(/g) || []).length === 1 &&
+      (create.match(/api\.checkoutBody\(/g) || []).length === 1;
+  })() &&
   !customerApp.includes('mutableStateOf(runCatching { checkoutJournal.read() }.getOrNull())'),
   'Customer checkout journal reads, submitted-cart persistence and checkout JSON snapshot creation must stay off Main'
 );
