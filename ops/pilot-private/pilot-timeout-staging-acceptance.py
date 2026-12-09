@@ -30,7 +30,7 @@ SELECT to_regprocedure('qg_private.enroll_pilot_rider_search(uuid,text)') IS NOT
 SNAPSHOT = """
 SELECT o.status,o.rider_id IS NOT NULL AS assigned,o.payment_method,o.rider_search_started_at,
        o.pilot_rider_search_deadline_at,
-       extract(epoch FROM (o.pilot_rider_search_deadline_at-o.rider_search_started_at))::int AS deadline_seconds,
+       extract(epoch FROM (o.pilot_rider_search_deadline_at-o.rider_search_started_at)) AS deadline_seconds,
        extract(epoch FROM (clock_timestamp()-o.pilot_rider_search_deadline_at))::float8 AS since_deadline,
        (SELECT count(*) FROM public.qg_rider_order_offers f WHERE f.order_id=o.id) AS offers,
        (SELECT count(*) FROM public.qg_rider_order_offers f WHERE f.order_id=o.id AND f.expires_at>o.pilot_rider_search_deadline_at) AS offers_beyond_deadline,
@@ -85,7 +85,8 @@ def capture(c, orders):
             cur.execute(SNAPSHOT, (uuid.UUID(oid),))
             row = cur.fetchone()
             require(row is not None, "Synthetic fixture missing")
-            require(row["deadline_seconds"] == 600, "Not immutable 600-second Pilot deadline")
+            require(row["deadline_seconds"] == 600, "Not exact immutable 600-second Pilot deadline")
+            row["deadline_seconds"] = int(row["deadline_seconds"])
             require(row["offers_beyond_deadline"] == 0, "Offer extends beyond deadline")
             out[name] = row
     return out
@@ -104,7 +105,7 @@ def verify(before, after, repeat):
         a, b, c = before[name], after[name], repeat[name]
         require(a["deadline_seconds"] == b["deadline_seconds"] == c["deadline_seconds"] == 600, "Deadline not 600 seconds")
         require(a["pilot_rider_search_deadline_at"] == b["pilot_rider_search_deadline_at"] == c["pilot_rider_search_deadline_at"], "Deadline changed")
-        require(a["since_deadline"] < 0 and b["since_deadline"] >= 0 and c["since_deadline"] >= b["since_deadline"] + 10, "Capture before deadline, after deadline and at least two 5s ticks later")
+        require(-1 <= a["since_deadline"] < 0 and 0 <= b["since_deadline"] <= 6 and c["since_deadline"] >= b["since_deadline"] + 10, "Capture at 599-600s, by 606s (next 5s tick plus 1s), and at least two ticks later")
         require(a["status"] == "searching_rider" and not a["assigned"], "Fixture was not searching before deadline")
         require(b["offers"] == c["offers"] == 0, "Offer survived after deadline")
         require(b["offer_history"] == c["offer_history"] and b["alerts"] == c["alerts"] and b["timeouts"] == c["timeouts"], "Cron resurrected offer or duplicated event")
@@ -114,6 +115,7 @@ def verify(before, after, repeat):
             require(b["status"] == c["status"] == "cancelled" and not b["assigned"] and not c["assigned"], "Timed-out order not terminal")
             require(b["timeouts"] == a["timeouts"] + 1, "Expected exactly one timeout audit")
             require(b["deliveries"] and all(s == "cancelled" for s in b["deliveries"]), "Delivery not atomically cancelled")
+            require(b["deliveries"] == c["deliveries"] and b["payments"] == c["payments"], "Terminal delivery/payment state changed on repeat tick")
             if name != "transfer_paid":
                 require(a["payments"] and all(not p["paid"] for p in a["payments"]), "Unpaid fixture required")
                 require(b["payments"] and all(p["status"] == "cancelled" and not p["paid"] for p in b["payments"]), "Unpaid payment not cancelled")
