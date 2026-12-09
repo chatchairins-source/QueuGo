@@ -1,18 +1,21 @@
 """Unit checks of snapshot verifier only; no database connection or acceptance claim."""
 import ast
 import copy
+import json
+import tempfile
 from pathlib import Path
 import unittest
 import uuid
 
 source = Path(__file__).with_name('pilot-timeout-staging-acceptance.py')
 nodes = [n for n in ast.parse(source.read_text()).body
-         if isinstance(n, ast.FunctionDef) and n.name in {'require', 'verify'}]
-assert {n.name for n in nodes} == {'require', 'verify'}
+         if isinstance(n, ast.FunctionDef) and n.name in {'require', 'verify', 'read_phases'}]
+assert {n.name for n in nodes} == {'require', 'verify', 'read_phases'}
 SCENARIOS = {'cash', 'transfer_unpaid', 'transfer_paid', 'stock', 'claim_wins', 'timeout_wins'}
-ns = {'uuid': uuid, 'SCENARIOS': SCENARIOS}
+ns = {'uuid': uuid, 'SCENARIOS': SCENARIOS, 'read': lambda p: json.loads(p.read_text())}
 exec(compile(ast.Module(body=nodes, type_ignores=[]), str(source), 'exec'), ns)
 verify = ns['verify']
+read_phases = ns['read_phases']
 
 
 def fixture():
@@ -44,6 +47,19 @@ def fixture():
 class SnapshotTests(unittest.TestCase):
     def test_good_snapshot_still_blocks_pilot(self):
         self.assertEqual(verify(*fixture())['pilot_acceptance'], 'BLOCKED')
+
+    def test_individual_capture_assembly(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            data = fixture()
+            for phase, rows in zip(('before', 'after', 'repeat'), data):
+                for name, row in rows.items():
+                    (root / f'{phase}.{name}.json').write_text(json.dumps({name: row}))
+            self.assertEqual(read_phases(root), list(data))
+            self.assertEqual(verify(*read_phases(root))['pilot_acceptance'], 'BLOCKED')
+            (root / 'before.json').write_text('{}')
+            with self.assertRaisesRegex(RuntimeError, 'Do not mix'):
+                read_phases(root)
 
     def test_order_substitution(self):
         a, b, c = fixture()

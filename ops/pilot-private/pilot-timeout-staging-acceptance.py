@@ -101,6 +101,25 @@ def read(path):
     require(path.is_file() and not path.is_symlink() and stat.S_IMODE(path.stat().st_mode) & 0o077 == 0, "Private file required")
     return json.loads(path.read_text())
 
+def read_phases(root):
+    phases = ("before", "after", "repeat")
+    individual = [root / f"{phase}.{name}.json"
+                  for phase in phases for name in sorted(SCENARIOS)]
+    if any(path.exists() or path.is_symlink() for path in individual):
+        require(not any((root / (phase + ".json")).exists() or
+                        (root / (phase + ".json")).is_symlink() for phase in phases),
+                "Do not mix batch and individual capture files")
+        result = []
+        for phase in phases:
+            combined = {}
+            for name in sorted(SCENARIOS):
+                row = read(root / f"{phase}.{name}.json")
+                require(set(row) == {name}, "Capture file scenario mismatch")
+                combined.update(row)
+            result.append(combined)
+        return result
+    return [read(root / (phase + ".json")) for phase in phases]
+
 def verify(before, after, repeat):
     require(set(before) == set(after) == set(repeat) == SCENARIOS, "All six synthetic scenarios required")
     identities = {str(uuid.UUID(before[name]["order_id"])) for name in SCENARIOS}
@@ -162,11 +181,12 @@ def main():
     sub.add_parser("preflight")
     c = sub.add_parser("capture")
     c.add_argument("--phase", choices=("before","after","repeat"), required=True)
+    c.add_argument("--scenario", choices=sorted(SCENARIOS), help="Capture one independently timed order")
     v = sub.add_parser("verify")
     args = p.parse_args()
     root = private_dir(args.private_dir)
     if args.command == "verify":
-        result = verify(*(read(root/(phase+".json")) for phase in ("before","after","repeat")))
+        result = verify(*read_phases(root))
         write(root/"acceptance.json", result)
         print("Snapshot checks passed; Pilot acceptance remains blocked pending refund and real race evidence.")
         sys.exit(2)
@@ -175,7 +195,18 @@ def main():
         if args.command == "capture":
             orders = read(root/"synthetic-orders.json")
             require(set(orders) == SCENARIOS and len({uuid.UUID(oid) for oid in orders.values()}) == 6, "Six separate synthetic test orders required")
-            write(root/(args.phase+".json"), capture(conn, orders))
+            if args.scenario:
+                require(not any((root / (phase + ".json")).exists() for phase in ("before", "after", "repeat")),
+                        "Do not mix batch and individual capture files")
+                selected = {args.scenario: orders[args.scenario]}
+                filename = f"{args.phase}.{args.scenario}.json"
+            else:
+                require(not any(root.glob("before.*.json")) and
+                        not any(root.glob("after.*.json")) and
+                        not any(root.glob("repeat.*.json")), "Do not mix capture modes")
+                selected = orders
+                filename = args.phase + ".json"
+            write(root / filename, capture(conn, selected))
     print("Testing preflight/capture completed; results private.")
 
 if __name__ == "__main__":
