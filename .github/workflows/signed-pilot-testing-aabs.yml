@@ -90,6 +90,52 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Fail fast on Testing upload-key and Play metadata readiness
+        env:
+          QG_ANDROID_KEYSTORE_B64: ${{ secrets.QG_ANDROID_KEYSTORE_B64 }}
+          QG_ANDROID_STORE_PASSWORD: ${{ secrets.QG_ANDROID_STORE_PASSWORD }}
+          QG_ANDROID_KEY_ALIAS: ${{ secrets.QG_ANDROID_KEY_ALIAS }}
+          QG_ANDROID_KEY_PASSWORD: ${{ secrets.QG_ANDROID_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          missing=0
+          for name in QG_ANDROID_KEYSTORE_B64 QG_ANDROID_STORE_PASSWORD QG_ANDROID_KEY_ALIAS QG_ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name:-}" ]; then echo "::error::Missing Testing environment signing secret: $name"; missing=1; fi
+          done
+          test "$missing" = 0
+          python3 - <<'PY'
+          import os, re
+          for role in ("CUSTOMER","MERCHANT","RIDER"):
+              code = os.environ["QG_"+role+"_VERSION_CODE"]
+              maximum = os.environ["QG_"+role+"_PLAY_MAX_VERSION_CODE"]
+              if not code.isascii() or not maximum.isascii() or not code.isdigit() or not maximum.isdigit() or not 0 <= int(maximum) < int(code) <= 2100000000:
+                  raise SystemExit("Invalid or non-increasing Play versionCode for " + role)
+          if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+",os.environ["QG_NATIVE_VERSION_NAME"]):
+              raise SystemExit("Invalid versionName")
+          cert = os.environ["QG_ANDROID_SIGNING_CERT_SHA256"].replace(":","")
+          if not re.fullmatch(r"[0-9a-fA-F]{64}", cert):
+              raise SystemExit("Invalid upload certificate SHA-256")
+          PY
+          export QG_ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/qg-pilot-upload.jks"
+          validation="$RUNNER_TEMP/qg-pilot-validation.p12"
+          trap 'rm -f "$QG_ANDROID_KEYSTORE_PATH" "$validation"' EXIT
+          printf '%s' "$QG_ANDROID_KEYSTORE_B64" | base64 --decode > "$QG_ANDROID_KEYSTORE_PATH"
+          test -s "$QG_ANDROID_KEYSTORE_PATH"
+          actual="$(keytool -J-Duser.language=en -J-Duser.country=US -list -v -keystore "$QG_ANDROID_KEYSTORE_PATH" -storepass:env QG_ANDROID_STORE_PASSWORD -alias "$QG_ANDROID_KEY_ALIAS" | awk '/SHA256:/ && !seen {print $2; seen=1}' | tr -d ':' | tr 'A-F' 'a-f')"
+          expected="$(printf '%s' "$QG_ANDROID_SIGNING_CERT_SHA256" | tr -d ':' | tr 'A-F' 'a-f')"
+          test "$actual" = "$expected" || { echo '::error::Upload certificate mismatch'; exit 1; }
+          QG_VALIDATION_PASSWORD="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"
+          export QG_VALIDATION_PASSWORD
+          keytool -importkeystore -srckeystore "$QG_ANDROID_KEYSTORE_PATH" \
+            -srcstorepass:env QG_ANDROID_STORE_PASSWORD -srcalias "$QG_ANDROID_KEY_ALIAS" \
+            -srckeypass:env QG_ANDROID_KEY_PASSWORD -destkeystore "$validation" \
+            -deststoretype PKCS12 -deststorepass:env QG_VALIDATION_PASSWORD \
+            -destkeypass:env QG_VALIDATION_PASSWORD -noprompt >/dev/null 2>&1 || {
+              echo '::error::Testing upload private key or password is invalid'; exit 1;
+            }
+          echo 'Testing upload key, fingerprint and Play version inputs verified'
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
         with:
           gradle-version: '9.6.0'
@@ -361,6 +407,7 @@ jobs:
         shell: bash
         run: |
           rm -f "native-android/$QG_ROLE/google-services.json"
+          rm -f "$RUNNER_TEMP/qg-pilot-upload.jks" "$RUNNER_TEMP/qg-pilot-validation.p12"
           rm -rf "$RUNNER_TEMP/exact-rider-candidate" artifacts/rider-authenticated-review
           rm -rf native-android/rider_country_map/src/main/assets/maps
           rm -rf native-android/rider_country_routing/src/main/assets/routing
