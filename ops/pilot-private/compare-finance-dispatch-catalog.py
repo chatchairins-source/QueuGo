@@ -11,7 +11,7 @@ import psycopg
 
 ROOT = Path(__file__).resolve().parents[2]
 SQL = Path(__file__).with_name("finance-dispatch-catalog-digests.sql").read_text()
-KINDS = {"rls", "privileges", "functions", "triggers"}
+KINDS = {"rls", "privileges", "functions", "triggers", "columns", "constraints", "indexes"}
 SERVICES = {
     "production": ("queuego_production_readonly", "db.pkypiqhlrmzocysgeqew.supabase.co"),
     "testing": ("queuego_testing_readonly", "db.ddauuodnxnclabevwmgu.supabase.co"),

@@ -50,6 +50,23 @@ WITH rel AS (
  FROM aclexplode(coalesce(f.proacl,acldefault('f',f.proowner))) a))
  FROM fn f
  UNION ALL
+ SELECT 'columns',r.nspname||'.'||r.relname||':'||a.attname,
+ jsonb_build_array(a.attnum,format_type(a.atttypid,a.atttypmod),a.attnotnull,a.attidentity,a.attgenerated,
+ CASE WHEN a.attcollation=0 THEN NULL ELSE (SELECT jsonb_build_array(n.nspname,c.collname)
+ FROM pg_collation c JOIN pg_namespace n ON n.oid=c.collnamespace WHERE c.oid=a.attcollation) END,
+ pg_get_expr(d.adbin,d.adrelid,false))
+ FROM pg_attribute a JOIN rel r ON r.oid=a.attrelid
+ LEFT JOIN pg_attrdef d ON d.adrelid=a.attrelid AND d.adnum=a.attnum
+ WHERE a.attnum>0 AND NOT a.attisdropped
+ UNION ALL
+ SELECT 'constraints',r.nspname||'.'||r.relname||':'||c.conname,
+ jsonb_build_array(c.contype,c.convalidated,c.condeferrable,c.condeferred,pg_get_constraintdef(c.oid,false))
+ FROM pg_constraint c JOIN rel r ON r.oid=c.conrelid
+ UNION ALL
+ SELECT 'indexes',r.nspname||'.'||r.relname||':'||idx.relname,
+ jsonb_build_array(i.indisunique,i.indisprimary,i.indisvalid,i.indisready,i.indislive,i.indisreplident,pg_get_indexdef(i.indexrelid))
+ FROM pg_index i JOIN rel r ON r.oid=i.indrelid JOIN pg_class idx ON idx.oid=i.indexrelid
+ UNION ALL
  SELECT 'triggers',r.nspname||'.'||r.relname||':'||t.tgname,
  jsonb_build_array(t.tgenabled,pg_get_triggerdef(t.oid,false))
  FROM pg_trigger t JOIN rel r ON r.oid=t.tgrelid WHERE NOT t.tgisinternal
