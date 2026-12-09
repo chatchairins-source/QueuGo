@@ -13,11 +13,17 @@ from pathlib import Path
 # Load only the actual filesystem helper definitions. Do not import the
 # operational script (which requires psycopg and reads private inventory SQL).
 SOURCE = Path(__file__).with_name("age-backup-restore.py")
-wanted = {"require", "fsync_path", "publish_backup", "sha"}
+wanted = {"require", "fsync_path", "publish_backup", "sha",
+          "pinned_backup_parameters", "backup_child_env"}
 definitions = [node for node in ast.parse(SOURCE.read_text()).body
                if isinstance(node, ast.FunctionDef) and node.name in wanted]
 assert {node.name for node in definitions} == wanted
-namespace = {"os": os, "hashlib": hashlib}
+constants = {n.targets[0].id: ast.literal_eval(n.value)
+             for n in ast.parse(SOURCE.read_text()).body
+             if isinstance(n, ast.Assign) and len(n.targets) == 1
+             and isinstance(n.targets[0], ast.Name)
+             and n.targets[0].id in {"PRODUCTION_HOST", "READONLY"}}
+namespace = {"os": os, "hashlib": hashlib, **constants}
 exec(compile(ast.Module(body=definitions, type_ignores=[]), str(SOURCE), "exec"), namespace)
 publish_backup = namespace["publish_backup"]
 sha = namespace["sha"]
@@ -75,6 +81,49 @@ class PublishTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             publish_backup(self.pending, self.target)
         self.assertFalse(self.target.exists())
+
+
+
+class BackupEndpointTests(unittest.TestCase):
+    class Info:
+        host = constants["PRODUCTION_HOST"]
+        port = 5432
+        dbname = "fixture"
+        user = "fixture_reader"
+
+        def get_parameters(self):
+            return {"service": "other", "hostaddr": "127.0.0.1",
+                    "password": "test-placeholder", "options": "-c unsafe=on",
+                    "sslmode": "disable", "passfile": "/private/fixture-pass",
+                    "sslrootcert": "/private/fixture-ca"}
+
+    def test_pins_verified_endpoint_and_safe_options(self):
+        endpoint = namespace["pinned_backup_parameters"](self.Info())
+        self.assertEqual(endpoint["host"], constants["PRODUCTION_HOST"])
+        self.assertEqual(endpoint["port"], "5432")
+        self.assertEqual(endpoint["dbname"], "fixture")
+        self.assertEqual(endpoint["user"], "fixture_reader")
+        self.assertEqual(endpoint["sslmode"], "verify-full")
+        self.assertEqual(endpoint["options"], constants["READONLY"])
+        self.assertEqual(endpoint["passfile"], "/private/fixture-pass")
+        self.assertEqual(endpoint["sslrootcert"], "/private/fixture-ca")
+        self.assertFalse({"service", "hostaddr", "password"} & endpoint.keys())
+
+    def test_rejects_other_host_and_multiple_ports(self):
+        info = self.Info()
+        info.host = "example.invalid"
+        with self.assertRaises(RuntimeError):
+            namespace["pinned_backup_parameters"](info)
+        info.host = constants["PRODUCTION_HOST"]
+        info.port = "5432,5433"
+        with self.assertRaises(RuntimeError):
+            namespace["pinned_backup_parameters"](info)
+
+    def test_removes_libpq_environment_overrides(self):
+        self.assertEqual(namespace["backup_child_env"]({
+            "PGHOST": "other", "PGHOSTADDR": "127.0.0.1", "PGSERVICE": "other",
+            "PGOPTIONS": "other", "PGPASSWORD": "test-placeholder",
+            "PGPASSFILE": "/private/fixture", "PATH": "/usr/bin"}), {"PATH": "/usr/bin"})
 
 
 if __name__ == "__main__":

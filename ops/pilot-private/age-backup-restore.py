@@ -84,6 +84,27 @@ def inventory(conn):
             "Inventory is missing required counts")
     return result
 
+def pinned_backup_parameters(info):
+    require(info.host == PRODUCTION_HOST, "Production direct host identity mismatch")
+    port = str(info.port)
+    require(port.isascii() and port.isdigit() and 0 < int(port) <= 65535,
+            "Require a single verified Production port")
+    require(info.dbname and info.user, "Require verified database and user")
+    endpoint = dict(host=info.host, port=port, dbname=info.dbname, user=info.user,
+                    sslmode="verify-full", options=READONLY)
+    # Preserve private certificate/passfile paths from the verified connection,
+    # but never copy a password, service alias, hostaddr override, or raw options.
+    params = info.get_parameters()
+    for name in ("passfile", "sslrootcert", "sslcert", "sslkey", "sslcrl", "sslcrldir"):
+        if params.get(name):
+            endpoint[name] = params[name]
+    return endpoint
+
+def backup_child_env(environ):
+    # pg_dump must not resolve a different service or inherit libpq overrides.
+    # The owner uses a private passfile; do not propagate PGPASSWORD.
+    return {k: v for k, v in environ.items() if not k.startswith("PG")}
+
 def backup(args, private):
     require(re.fullmatch(r"age1[0-9a-z]+", args.recipient), "Require an age public recipient")
     target = private / args.label
@@ -100,9 +121,15 @@ def backup(args, private):
                 cur.execute("SELECT pg_export_snapshot()")
                 snapshot = cur.fetchone()[0]
             counts = inventory(conn)
-            env = dict(os.environ, PGOPTIONS=READONLY, PGSSLMODE="verify-full")
+            endpoint = pinned_backup_parameters(conn.info)
+            # A private PGPASSFILE used by the parent is pinned into the child
+            # DSN if libpq omits it from the non-default parameter list.
+            if not endpoint.get("passfile") and os.environ.get("PGPASSFILE"):
+                endpoint["passfile"] = os.environ["PGPASSFILE"]
+            dump_dsn = psycopg.conninfo.make_conninfo(**endpoint)
+            env = backup_child_env(os.environ)
             with encrypted.open("xb") as out:
-                stream(["pg_dump", "--dbname="+SOURCE+" sslmode=verify-full", "--format=custom",
+                stream(["pg_dump", "--dbname="+dump_dsn, "--format=custom",
                         "--snapshot="+snapshot, "--no-password"],
                        ["age", "-r", args.recipient], output=out, env=env)
         require(encrypted.stat().st_size > 0, "Empty encrypted backup")
