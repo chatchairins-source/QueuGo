@@ -72,10 +72,6 @@ fun RiderProfileScreen(
     var shopDeliveryLoading by remember(auth.user.id) { mutableStateOf(true) }
     var shopDeliveryBusy by remember(auth.user.id) { mutableStateOf(false) }
     var shopDeliveryError by remember(auth.user.id) { mutableStateOf<String?>(null) }
-    var shopDeliveryState by remember(auth.user.id) { mutableStateOf<RiderShopDeliveryState?>(null) }
-    var shopDeliveryLoading by remember(auth.user.id) { mutableStateOf(true) }
-    var shopDeliveryBusy by remember(auth.user.id) { mutableStateOf(false) }
-    var shopDeliveryError by remember(auth.user.id) { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     var showAccountDetails by remember { mutableStateOf(false) }
     var showExtraTools by remember { mutableStateOf(false) }
@@ -105,23 +101,6 @@ fun RiderProfileScreen(
                 } finally {
                     busy = false
                 }
-            }
-        }
-    }
-    LaunchedEffect(auth.user.id, auth.session.accessToken, lifecycle) {
-        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            while (true) {
-                try {
-                    shopDeliveryState = api.shopDeliveryState(auth)
-                    shopDeliveryError = null
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    if (shopDeliveryState == null) shopDeliveryError = e.message ?: "โหลดคำเชิญจากร้านค้าไม่สำเร็จ"
-                } finally {
-                    shopDeliveryLoading = false
-                }
-                delay(15_000)
             }
         }
     }
