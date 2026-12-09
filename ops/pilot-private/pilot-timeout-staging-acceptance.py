@@ -37,11 +37,11 @@ SELECT o.status,o.rider_id IS NOT NULL AS assigned,o.payment_method,o.rider_sear
        (SELECT count(*) FROM public.qg_rider_offer_history h WHERE h.order_id=o.id) AS offer_history,
        (SELECT count(*) FROM public.notifications n WHERE n.reference_id=o.id) AS alerts,
        (SELECT count(*) FROM public.audit_logs a WHERE a.entity_id=o.id AND a.action='no_rider_timeout') AS timeouts,
-       (SELECT coalesce(jsonb_agg(jsonb_build_object('status',p.status,'paid',p.paid_at IS NOT NULL,'amount',p.amount) ORDER BY p.id),'[]')
+       (SELECT coalesce(jsonb_agg(jsonb_build_object('id',p.id,'method',p.payment_method,'status',p.status,'paid',p.paid_at IS NOT NULL,'paid_at',p.paid_at,'amount',p.amount::text) ORDER BY p.id),'[]')
           FROM public.payments p WHERE p.order_id=o.id) AS payments,
        (SELECT coalesce(jsonb_agg(d.status ORDER BY d.id),'[]') FROM public.deliveries d WHERE d.order_id=o.id) AS deliveries,
-       (SELECT coalesce(jsonb_agg(jsonb_build_object('product',r.product_id,'quantity',r.quantity,'released',r.released,'stock',p.stock)
-          ORDER BY r.item_id) ,'[]') FROM public.grocery_stock_reservations r JOIN public.products p ON p.id=r.product_id WHERE r.order_id=o.id) AS stock
+       (SELECT coalesce(jsonb_agg(jsonb_build_object('item',r.item_id,'product',r.product_id,'quantity',r.quantity,'released',r.released,'stock',p.stock)
+          ORDER BY r.item_id) ,'[]') FROM public.grocery_stock_reservations r LEFT JOIN public.products p ON p.id=r.product_id WHERE r.order_id=o.id) AS stock
 FROM public.orders o WHERE o.id=%s
 """
 def require(ok, msg):
@@ -146,6 +146,13 @@ def verify(before, after, repeat):
             require(b["timeouts"] == a["timeouts"] + 1, "Expected exactly one timeout audit")
             require(b["deliveries"] and all(s == "cancelled" for s in b["deliveries"]), "Delivery not atomically cancelled")
             require(b["deliveries"] == c["deliveries"] and b["payments"] == c["payments"], "Terminal delivery/payment state changed on repeat tick")
+            # A terminal status alone is not evidence that the original ledger survived.
+            def payment_identity(rows):
+                ids = {p["id"] for p in rows}
+                require(len(ids) == len(rows), "Duplicate payment identity")
+                return {p["id"]: (p["method"], p["amount"], p["paid_at"]) for p in rows}
+            require(a["payments"] and payment_identity(a["payments"]) == payment_identity(b["payments"]),
+                    "Payment identity, amount, method or capture timestamp changed")
             if name != "transfer_paid":
                 require(a["payments"] and all(not p["paid"] for p in a["payments"]), "Unpaid fixture required")
                 require(b["payments"] and all(p["status"] == "cancelled" and not p["paid"] for p in b["payments"]), "Unpaid payment not cancelled")
@@ -157,14 +164,26 @@ def verify(before, after, repeat):
             if name == "stock":
                 require(a["stock"] and all(not r["released"] for r in a["stock"]), "Stock reservation fixture missing")
                 require(b["stock"] and all(r["released"] for r in b["stock"]), "Stock not released")
+                def reservation_identity(rows):
+                    ids = {r["item"] for r in rows}
+                    require(len(ids) == len(rows), "Duplicate reservation identity")
+                    require(all(type(r["quantity"]) is int and r["quantity"] > 0
+                                and type(r["stock"]) is int and r["stock"] >= 0 for r in rows),
+                            "Invalid reservation quantity or missing stock")
+                    return {r["item"]: (r["product"], r["quantity"]) for r in rows}
+                require(reservation_identity(a["stock"]) == reservation_identity(b["stock"]),
+                        "Reservation identity or quantity changed")
                 old, new = {}, {}
                 for r in a["stock"]:
                     product = str(r["product"])
                     if product not in old:
                         old[product] = [r["stock"], 0]
+                    require(old[product][0] == r["stock"], "Inconsistent initial product stock")
                     old[product][1] += r["quantity"]
                 for r in b["stock"]:
-                    new[str(r["product"])] = r["stock"]
+                    product = str(r["product"])
+                    require(product not in new or new[product] == r["stock"], "Inconsistent final product stock")
+                    new[product] = r["stock"]
                 require(set(old) == set(new) and all(new[k] == s+q for k,(s,q) in old.items()), "Stock not returned exactly")
                 require(b["stock"] == c["stock"], "Stock released more than once")
     # Keep acceptance fail-closed until the actual paid-transfer refund ledger and

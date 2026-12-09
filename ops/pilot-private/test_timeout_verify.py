@@ -27,7 +27,7 @@ def fixture():
                  since_deadline=-0.5, payment_method='transfer' if name.startswith('transfer') else 'cash',
                  status='searching_rider', assigned=False, offers=1, offer_history=1,
                  alerts=1, timeouts=0, deliveries=['pending'],
-                 payments=[{'paid': paid, 'status': 'paid' if paid else 'pending'}], stock=[])
+                 payments=[{'id': str(uuid.UUID(int=i+100)), 'method': 'transfer' if name.startswith('transfer') else 'cash', 'amount': '100.00', 'paid_at': 'capture' if paid else None, 'paid': paid, 'status': 'paid' if paid else 'pending'}], stock=[])
         b = copy.deepcopy(a)
         b.update(since_deadline=5, offers=0, status='cancelled', timeouts=1, deliveries=['cancelled'])
         if not paid:
@@ -35,8 +35,8 @@ def fixture():
         if name == 'claim_wins':
             b.update(status='rider_assigned', assigned=True, timeouts=0)
         if name == 'stock':
-            a['stock'] = [dict(product='x', stock=2, released=False, quantity=1)]
-            b['stock'] = [dict(product='x', stock=3, released=True, quantity=1)]
+            a['stock'] = [dict(item='item-x', product='x', stock=2, released=False, quantity=1)]
+            b['stock'] = [dict(item='item-x', product='x', stock=3, released=True, quantity=1)]
         before[name], after[name] = a, b
     repeat = copy.deepcopy(after)
     for r in repeat.values():
@@ -95,6 +95,41 @@ class SnapshotTests(unittest.TestCase):
         a, b, c = fixture()
         b['cash']['since_deadline'] = 7
         with self.assertRaisesRegex(RuntimeError, 'Capture at 599'):
+            verify(a, b, c)
+
+    def test_payment_substitution(self):
+        a, b, c = fixture()
+        for phase in (b, c):
+            phase['cash']['payments'][0]['id'] = 'replacement'
+        with self.assertRaisesRegex(RuntimeError, 'Payment identity'):
+            verify(a, b, c)
+
+    def test_amount_changed(self):
+        a, b, c = fixture()
+        for phase in (b, c):
+            phase['transfer_paid']['payments'][0]['amount'] = '1.00'
+        with self.assertRaisesRegex(RuntimeError, 'Payment identity'):
+            verify(a, b, c)
+
+    def test_reservation_substitution(self):
+        a, b, c = fixture()
+        for phase in (b, c):
+            phase['stock']['stock'][0]['item'] = 'replacement'
+        with self.assertRaisesRegex(RuntimeError, 'Reservation identity'):
+            verify(a, b, c)
+
+    def test_reservation_quantity_changed(self):
+        a, b, c = fixture()
+        for phase in (b, c):
+            phase['stock']['stock'][0]['quantity'] = 2
+        with self.assertRaisesRegex(RuntimeError, 'Reservation identity'):
+            verify(a, b, c)
+
+    def test_missing_product_stock(self):
+        a, b, c = fixture()
+        for phase in (b, c):
+            phase['stock']['stock'][0]['stock'] = None
+        with self.assertRaisesRegex(RuntimeError, 'missing stock'):
             verify(a, b, c)
 
     def test_paid_evidence_erased(self):
