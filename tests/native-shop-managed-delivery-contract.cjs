@@ -44,7 +44,8 @@ const watchedPaths = [
   'tests/fixtures/rider-dispatch-schema.cjs',
   'tests/food-delivery-flow-runtime.cjs',
   'tests/native-shop-managed-delivery-contract.cjs',
-  '.github/workflows/native-shop-managed-delivery.yml'
+  '.github/workflows/native-shop-managed-delivery.yml',
+  '.github/workflows/rider-android-authenticated-review.yml'
 ];
 const pushBlock = eventBlock('push');
 const pullRequestBlock = eventBlock('pull_request');
