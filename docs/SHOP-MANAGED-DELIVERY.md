@@ -101,43 +101,79 @@ The earlier statement above that the Customer Native checkout UI still needs a s
 These results establish source presence and the named CI runs only. They do not establish a hosted end-to-end Customer → Merchant → Rider test, hosted two-shop/two-Rider RLS isolation, revocation/re-invitation behavior against the isolated hosted database, or signed Play artifacts. Keep PR #1702 in draft until those hosted checks and release checks are independently evidenced. Production remains NO-GO under #1268 and #1444; no Production migration or financial settlement is authorized by this documentation update.
 
 
-## Repository source reconciliation — 2026-12-09
+## Repository and isolated database reconciliation — 2026-12-09
 
-A read-only GitHub source audit was performed against the integration branch at
-`3a5d23c8165116286e0198b3f77214ae52ab98a2`.
+A read-only source audit was performed against integration HEAD
+`3a5d23c8165116286e0198b3f77214ae52ab98a2`, followed by read-only catalog
+inspection of the separate Supabase project `QueueGo-Testing`
+(project ref `ddauuodnxnclabevwmgu`). Production was not queried or changed.
 
-The following claims in this contract are **not currently backed by matching
-tracked source files at the paths named here**:
+### Git source evidence
+
+The following exact paths cited by this contract are not present at those
+locations in the integration branch:
 
 - `supabase/migrations/20261201005000_shop_rider_membership_epoch_rls.sql`
-- `tests/shop-managed-delivery.cjs`
+  (GitHub Contents API 404)
+- `tests/shop-managed-delivery.cjs` (GitHub Contents API 404)
 
-The exact migration path returns GitHub Contents API 404. The exact test path
-also returns 404. The checked `package.json` test script does not reference
-`tests/shop-managed-delivery.cjs`, and does not contain the migration filename.
-The tracked `supabase/migrations` directory listing did not contain a
-shop-managed delivery migration with the referenced 20261201005000 name.
+The full tracked `supabase/migrations` directory contains 259 entries; it does
+not contain the exact migration filename above. The tracked `tests` directory
+contains 326 entries; it does not contain the exact test filename above.
+The checked `package.json` does not reference either exact filename.
 
-This finding does **not** prove that equivalent SQL was never applied to the
-isolated QueueGo-Testing project, nor that no equivalent implementation exists
-under another filename or outside this repository. It does mean that this
-repository cannot currently provide reproducible source-level evidence for the
-specific migration and regression suite cited by this document.
+### QueueGo-Testing database evidence
 
-Until the canonical SQL source and tests are recovered and committed:
+The isolated project's migration ledger does contain corresponding applied
+migration entries under different ledger versions/names, including:
 
-- Treat membership/RLS, invitation/revocation epoch isolation, batch assignment,
-  store-funded subsidy guards, and per-order GP idempotency as **unverified from
-  repository source**.
-- Do not generate a replacement migration from this prose contract or apply
-  anything to Supabase Production.
-- Reconcile the isolated project's migration ledger and retrieve the exact
-  migration bodies read-only; verify digests before adding source files.
-- Add the recovered regression suite to the actual `npm test` chain and prove
-  it runs against synthetic PGlite identities/orders.
-- Keep the existing central Rider dispatch, Laundry workflow, POS pricing and
-  existing GP trigger semantics unchanged unless a reviewed migration proves
-  an additive, safe modification is required.
+- `20261130062536` — `20261130121700_shop_managed_delivery_v1`
+- `20261130163827` — `shop_managed_delivery_canonical_backend_20261130`
+- `20261130184158` — `shop_rider_membership_epoch_rls_20261201`
+- `20261201054133` — `queuego_delivery_fixed_ten_percent_gp_20261201`
+- `20261201072714` — `queuego_delivery_checkout_integration_20261201`
+- `20261201144154` — `shop_managed_delivery_current_shop_selection`
+- `20261202094510` — `20261202122100_shop_managed_multi_shop_rider_memberships`
 
-This audit note is a documentation correction only. It does not claim a backend
-implementation, hosted RLS pass, migration application, or financial settlement.
+Read-only PostgreSQL catalog inspection on QueueGo-Testing also found the
+canonical shop invitation, invitation action, membership roster, revoke,
+delivery settings, capacity and batch assignment RPCs. The
+`shop_rider_memberships`, `orders`, `order_items`, `deliveries` and
+`payments` tables all report RLS enabled. The order RLS policy uses the
+membership acceptance snapshot and revocation boundary for merchant-source
+assignments. The existing `orders_set_gp_trg` trigger is present and enabled;
+this catalog check alone does not prove every GP calculation or replay path.
+
+### Correct interpretation and remaining evidence gap
+
+The earlier source-audit finding must not be interpreted as saying the
+merchant-managed backend is absent from QueueGo-Testing. The isolated database
+has substantial applied schema and RPC implementation. The actual gap is
+reproducible Git source: the exact migration body files and the named PGlite
+regression test are not tracked at the cited paths, so the database state cannot
+yet be rebuilt and independently regression-tested from this repository.
+
+Catalog presence and RLS policy definitions are not equivalent to an
+authenticated two-shop/two-rider RLS test. No test identities or orders were
+written in this audit. No live invitation, assignment, subsidy, GP settlement,
+or other business operation was executed.
+
+### Required follow-up
+
+- Recover exact migration SQL bodies from the approved isolated project or
+  authoritative backup using a read-only export; preserve migration ordering
+  and verify digests before committing.
+- Recover or recreate a source-level PGlite regression suite from the reviewed
+  SQL, covering two-shop/two-rider isolation, invitation acceptance,
+  revocation/re-invitation epoch behavior, batch replay, store-funded subsidy,
+  and per-order GP idempotency.
+- Wire the suite into the actual `npm test` chain and record exact-head CI.
+- Run authenticated hosted tests only with isolated synthetic identities and
+  synthetic orders; do not use Production.
+- Keep #1268 and #1444 as Production gates. Do not invent or apply a replacement
+  migration from this prose contract.
+
+This reconciliation PR is documentation-only. It records the distinction
+between the applied QueueGo-Testing database state and missing reproducible
+repository SQL/test source. It does not claim hosted end-to-end tests passed,
+does not apply migrations, and does not perform financial settlement.
