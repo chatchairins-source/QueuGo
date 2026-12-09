@@ -145,15 +145,30 @@ def restore(args, private):
                            WHERE n.nspname NOT IN ('pg_catalog','information_schema') AND n.nspname NOT LIKE 'pg_toast%'
                            AND c.relkind IN ('r','p','v','m','S','f')""")
             require(cur.fetchone()[0] == 0, "Staging database is not empty")
-    # No --clean, --create, or --disable-triggers. Preserve grants; required roles/extensions
-    # must already be available on the isolated staging PostgreSQL cluster.
-    stream(["age", "-d", "-i", str(ident), str(encrypted)],
-           ["pg_restore", "--dbname="+TARGET, "--no-password", "--exit-on-error",
-            "--single-transaction", "--no-owner"])
-    with psycopg.connect(TARGET, options=READONLY) as conn:
-        require(conn.info.host.startswith("/") and re.fullmatch(r"queuego_restore_[a-z0-9_]+", conn.info.dbname),
-                "Staging identity changed")
-        restored = inventory(conn)
+        # Pin the restore to the exact socket, port, database and user validated
+        # above. Never resolve the mutable service alias again for pg_restore.
+        # Authentication uses the owner's local pgpass; no password in argv.
+        params = conn.info.get_parameters()
+        endpoint = dict(host=conn.info.host, port=str(conn.info.port),
+                        dbname=conn.info.dbname, user=conn.info.user)
+        require("," not in endpoint["host"] and "," not in endpoint["port"],
+                "Restore requires a single local endpoint")
+        if params.get("passfile"):
+            endpoint["passfile"] = params["passfile"]
+        restore_dsn = psycopg.conninfo.make_conninfo(**endpoint)
+        # Remove inherited libpq overrides, especially PGSERVICE/PGHOSTADDR.
+        restore_env = {k: v for k, v in os.environ.items()
+                       if not k.startswith("PG") or k == "PGPASSFILE"}
+        # No --clean, --create, or --disable-triggers. Preserve grants.
+        stream(["age", "-d", "-i", str(ident), str(encrypted)],
+               ["pg_restore", "--dbname="+restore_dsn, "--no-password", "--exit-on-error",
+                "--single-transaction", "--no-owner"], env=restore_env)
+        # Compare on the original validated connection, not another service lookup.
+        with conn.transaction():
+            with conn.cursor() as cur:
+                cur.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+                cur.execute("SET LOCAL row_security = off")
+            restored = inventory(conn)
     expected = manifest["counts"]
     report = {"expected": expected, "restored": restored,
               "equal": restored == expected, "encrypted_dump_sha256": manifest["encrypted_dump_sha256"]}
