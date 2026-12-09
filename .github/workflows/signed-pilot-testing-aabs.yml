@@ -309,6 +309,45 @@ jobs:
         run: |
           python3 native-android/qa/stage-play-rider-assets.py --verify-bundle \
             "signed-pilot-testing-aab/QueueGo-rider-SignedPilotTesting-${GITHUB_SHA:0:8}.aab"
+      - name: Verify Rider install-time delivery and bind offline provenance
+        if: matrix.role == 'rider'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, re, subprocess, xml.etree.ElementTree as ET
+          from pathlib import Path
+          source = os.environ["GITHUB_SHA"]
+          directory = Path("signed-pilot-testing-aab")
+          aab = directory / f"QueueGo-rider-SignedPilotTesting-{source[:8]}.aab"
+          tool = Path(os.environ["RUNNER_TEMP"]) / "bundletool-all-1.18.3.jar"
+          dist = "{http://schemas.android.com/apk/distribution}"
+          for pack in ("rider_country_map", "rider_country_routing"):
+              raw = subprocess.check_output(["java", "-jar", str(tool), "dump", "manifest",
+                                             f"--bundle={aab}", f"--module={pack}"])
+              root = ET.fromstring(raw)
+              modules = root.findall(dist + "module")
+              if len(modules) != 1:
+                  raise SystemExit("Missing unique asset module declaration: " + pack)
+              deliveries = modules[0].findall(dist + "delivery")
+              if len(deliveries) != 1 or [x.tag for x in deliveries[0]] != [dist + "install-time"]:
+                  raise SystemExit("Asset pack must be delivered at install time: " + pack)
+          candidate = json.loads(Path("artifacts/rider-authenticated-review/candidate.json").read_text())
+          if (candidate.get("source_head") != source
+              or str(candidate.get("offline_run_id")) != os.environ["QG_REQUIRED_OFFLINE_RUN_ID"]
+              or candidate.get("same_offline_tested_apk") is not True
+              or not re.fullmatch(r"[0-9a-f]{64}", candidate.get("apk_sha256", ""))):
+              raise SystemExit("Offline asset provenance mismatch")
+          manifest = directory / "SOURCE.json"
+          metadata = json.loads(manifest.read_text())
+          metadata["rider_offline_asset_provenance"] = {
+              "source_sha": source, "offline_run_id": candidate["offline_run_id"],
+              "offline_tested_debug_apk_sha256": candidate["apk_sha256"],
+              "pack_payload_bytes_verified": True, "delivery": "install-time",
+              "signed_bundle_device_acceptance": False
+          }
+          manifest.write_text(json.dumps(metadata, indent=2) + "\n")
+          PY
       - name: Retain real AAB and provenance
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
