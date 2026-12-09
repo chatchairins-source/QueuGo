@@ -96,6 +96,32 @@ BEGIN
 END
 $patch$;
 
+-- Last-write fence for enrolled orders: even a different existing claim path
+-- must not assign a Rider after the persisted deadline. UPDATE holds the
+-- order row lock, so recheck wall time here rather than transaction start.
+-- Existing RPC auth/eligibility/finance checks remain mandatory.
+CREATE FUNCTION qg_private.guard_pilot_rider_assignment_deadline()
+RETURNS trigger
+LANGUAGE plpgsql SECURITY INVOKER SET search_path TO ''
+AS $assignment$
+BEGIN
+  IF OLD.pilot_rider_search_deadline_at IS NOT NULL
+     AND OLD.status = 'searching_rider'
+     AND OLD.rider_id IS NULL
+     AND (NEW.rider_id IS NOT NULL OR NEW.status = 'rider_assigned')
+     AND pg_catalog.clock_timestamp() >= OLD.pilot_rider_search_deadline_at
+  THEN
+    RAISE EXCEPTION 'pilot rider assignment deadline elapsed' USING ERRCODE='P0001';
+  END IF;
+  RETURN NEW;
+END
+$assignment$;
+REVOKE ALL ON FUNCTION qg_private.guard_pilot_rider_assignment_deadline()
+ FROM PUBLIC, anon, authenticated, service_role;
+CREATE TRIGGER aa_pilot_rider_assignment_deadline
+ BEFORE UPDATE OF rider_id,status ON public.orders
+ FOR EACH ROW EXECUTE FUNCTION qg_private.guard_pilot_rider_assignment_deadline();
+
 -- Derive a private Pilot-only terminalizer from the just-reviewed composition.
 -- Keep the existing helper unchanged for legacy callers; no scheduler is
 -- installed by this review candidate.

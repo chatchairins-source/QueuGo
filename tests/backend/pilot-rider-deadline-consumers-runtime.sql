@@ -62,6 +62,21 @@ BEGIN
    WHERE f.order_id=live AND f.expires_at=o.pilot_rider_search_deadline_at
  ) THEN RAISE EXCEPTION 'offer must respect the original deadline after settings change'; END IF;
 
+ -- Exercise the database write fence separately from the reviewed RPC.
+ -- A direct assignment attempt in the disposable fixture must not evade
+ -- the persisted clock, even if it comes through another trusted path.
+ PERFORM set_config('qg.test_actor_role','admin',true);
+ BEGIN
+   UPDATE public.orders SET rider_id=rider,status='rider_assigned'
+   WHERE id=expired;
+   RAISE EXCEPTION 'late assignment write unexpectedly succeeded';
+ EXCEPTION WHEN OTHERS THEN
+   IF SQLERRM <> 'pilot rider assignment deadline elapsed' THEN RAISE; END IF;
+ END;
+ IF NOT EXISTS(SELECT 1 FROM public.orders WHERE id=expired
+               AND status='searching_rider' AND rider_id IS NULL)
+ THEN RAISE EXCEPTION 'late assignment changed the expired order'; END IF;
+
  PERFORM set_config('qg.test_actor_role','rider',true);
  PERFORM set_config('qg.test_auth_uid','00000000-0000-4000-8000-000000001299',true);
  BEGIN
