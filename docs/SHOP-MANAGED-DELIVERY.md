@@ -99,3 +99,45 @@ Native Merchant and all seven shop-managed delivery RPCs resolve the same curren
 The earlier statement above that the Customer Native checkout UI still needs a separate client change is historical and is superseded by the current Native integration branch `integration/merchant-native-on-main-20261208`, PR #1702. That branch adds the Customer API quote call and checkout presentation, with `CustomerCheckoutRpcContractTest.kt`; it also adds Merchant Compose delivery management and Queue Rider invitation/membership surfaces. Exact-head CI for PR head `2058d6119832e5e958f5a6ae21d9614e4cb20243` passed the five recorded workflows: Backend Environment/Debug Builds, RC Tests, Rider Authenticated Review, Thailand Routing, and Customer P0 Runtime Matrix.
 
 These results establish source presence and the named CI runs only. They do not establish a hosted end-to-end Customer → Merchant → Rider test, hosted two-shop/two-Rider RLS isolation, revocation/re-invitation behavior against the isolated hosted database, or signed Play artifacts. Keep PR #1702 in draft until those hosted checks and release checks are independently evidenced. Production remains NO-GO under #1268 and #1444; no Production migration or financial settlement is authorized by this documentation update.
+
+
+## Repository source reconciliation — 2026-12-09
+
+A read-only GitHub source audit was performed against the integration branch at
+`3a5d23c8165116286e0198b3f77214ae52ab98a2`.
+
+The following claims in this contract are **not currently backed by matching
+tracked source files at the paths named here**:
+
+- `supabase/migrations/20261201005000_shop_rider_membership_epoch_rls.sql`
+- `tests/shop-managed-delivery.cjs`
+
+The exact migration path returns GitHub Contents API 404. The exact test path
+also returns 404. The checked `package.json` test script does not reference
+`tests/shop-managed-delivery.cjs`, and does not contain the migration filename.
+The tracked `supabase/migrations` directory listing did not contain a
+shop-managed delivery migration with the referenced 20261201005000 name.
+
+This finding does **not** prove that equivalent SQL was never applied to the
+isolated QueueGo-Testing project, nor that no equivalent implementation exists
+under another filename or outside this repository. It does mean that this
+repository cannot currently provide reproducible source-level evidence for the
+specific migration and regression suite cited by this document.
+
+Until the canonical SQL source and tests are recovered and committed:
+
+- Treat membership/RLS, invitation/revocation epoch isolation, batch assignment,
+  store-funded subsidy guards, and per-order GP idempotency as **unverified from
+  repository source**.
+- Do not generate a replacement migration from this prose contract or apply
+  anything to Supabase Production.
+- Reconcile the isolated project's migration ledger and retrieve the exact
+  migration bodies read-only; verify digests before adding source files.
+- Add the recovered regression suite to the actual `npm test` chain and prove
+  it runs against synthetic PGlite identities/orders.
+- Keep the existing central Rider dispatch, Laundry workflow, POS pricing and
+  existing GP trigger semantics unchanged unless a reviewed migration proves
+  an additive, safe modification is required.
+
+This audit note is a documentation correction only. It does not claim a backend
+implementation, hosted RLS pass, migration application, or financial settlement.
