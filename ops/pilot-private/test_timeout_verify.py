@@ -9,8 +9,8 @@ import uuid
 
 source = Path(__file__).with_name('pilot-timeout-staging-acceptance.py')
 nodes = [n for n in ast.parse(source.read_text()).body
-         if isinstance(n, ast.FunctionDef) and n.name in {'require', 'verify', 'read_phases'}]
-assert {n.name for n in nodes} == {'require', 'verify', 'read_phases'}
+         if isinstance(n, ast.FunctionDef) and n.name in {'require', 'verify', 'read_phases', 'require_inventory_ready'}]
+assert {n.name for n in nodes} == {'require', 'verify', 'read_phases', 'require_inventory_ready'}
 SCENARIOS = {'cash', 'transfer_unpaid', 'transfer_paid', 'stock', 'claim_wins', 'timeout_wins'}
 ns = {'uuid': uuid, 'SCENARIOS': SCENARIOS, 'read': lambda p: json.loads(p.read_text())}
 exec(compile(ast.Module(body=nodes, type_ignores=[]), str(source), 'exec'), ns)
@@ -42,6 +42,23 @@ def fixture():
     for r in repeat.values():
         r['since_deadline'] = 15
     return before, after, repeat
+
+
+class InventoryReadinessTests(unittest.TestCase):
+    def test_complete_catalog(self):
+        ns['require_inventory_ready']([dict(name=str(i), ready=True) for i in range(9)])
+
+    def test_missing_or_duplicate_trigger(self):
+        for rows in ([dict(name=str(i), ready=True) for i in range(8)],
+                     [dict(name='duplicate', ready=True) for i in range(9)]):
+            with self.assertRaisesRegex(RuntimeError, 'Incomplete inventory'):
+                ns['require_inventory_ready'](rows)
+
+    def test_disabled_or_unsafe_trigger(self):
+        rows = [dict(name=str(i), ready=True) for i in range(9)]
+        rows[0] = dict(name='grocery_cancel_stock', ready=False)
+        with self.assertRaisesRegex(RuntimeError, 'grocery_cancel_stock'):
+            ns['require_inventory_ready'](rows)
 
 
 class SnapshotTests(unittest.TestCase):

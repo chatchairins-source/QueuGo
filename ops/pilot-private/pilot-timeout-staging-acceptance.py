@@ -27,6 +27,38 @@ SELECT to_regprocedure('qg_private.enroll_pilot_rider_search(uuid,text)') IS NOT
        EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public'
        AND table_name='orders' AND column_name='pilot_rider_search_deadline_at') AS deadline
 """
+INVENTORY_PREFLIGHT = """
+WITH expected(relation,trigger_name,function_name,trigger_type,columns) AS (
+ VALUES
+ ('orders','grocery_cancel_stock','qg_grocery_cancel_stock',17,ARRAY['status']::text[]),
+ ('order_items','grocery_item_stock','qg_grocery_item_stock',29,ARRAY['order_id','product_id','quantity']::text[]),
+ ('orders','qg_pos_generic_cancel_stock','qg_pos_generic_cancel_stock',17,ARRAY['status']::text[]),
+ ('order_items','qg_pos_generic_item_stock','qg_pos_generic_item_stock',29,ARRAY['order_id','product_id','quantity']::text[]),
+ ('products','qg_inventory_tracking_guard','qg_inventory_tracking_guard',23,ARRAY['grocery_master_id','inventory_stock_tracking']::text[]),
+ ('products','qg_pos_inventory_stock_guard','qg_pos_inventory_stock_guard',19,ARRAY['stock']::text[]),
+ ('products','qg_pos_inventory_stock_audit','qg_pos_inventory_stock_audit',21,ARRAY['stock']::text[]),
+ ('products','qg_pos_inventory_tracking_audit','qg_pos_inventory_tracking_audit',17,ARRAY['inventory_stock_tracking']::text[]),
+ ('market_products','qg_market_inventory_owner_guard','qg_market_inventory_owner_guard',31,ARRAY['product_id','shop_id']::text[])
+)
+SELECT e.trigger_name AS name,
+ coalesce(t.tgenabled IN ('O','A') AND t.tgtype=e.trigger_type
+   AND t.tgqual IS NULL
+   AND p.oid=to_regprocedure('public.'||e.function_name||'()')
+   AND p.prosecdef
+   AND NOT has_function_privilege('anon',p.oid,'EXECUTE')
+   AND NOT has_function_privilege('authenticated',p.oid,'EXECUTE')
+   AND (SELECT array_agg(a.attname::text ORDER BY a.attname::text)
+        FROM pg_attribute a WHERE a.attrelid=t.tgrelid AND a.attnum=ANY(t.tgattr))
+        =e.columns
+   AND (SELECT count(*) FROM pg_trigger d WHERE d.tgrelid=t.tgrelid
+        AND d.tgfoid=t.tgfoid AND NOT d.tgisinternal
+        AND d.tgenabled IN ('O','A'))=1,false) AS ready
+FROM expected e
+LEFT JOIN pg_trigger t ON t.tgrelid=to_regclass('public.'||e.relation)
+  AND t.tgname=e.trigger_name AND NOT t.tgisinternal
+LEFT JOIN pg_proc p ON p.oid=t.tgfoid
+ORDER BY e.trigger_name
+"""
 SNAPSHOT = """
 SELECT o.status,o.rider_id IS NOT NULL AS assigned,o.payment_method,o.rider_search_started_at,
        o.pilot_rider_search_deadline_at,
@@ -62,10 +94,18 @@ def connect():
     require(c.info.host == HOST, "Testing host mismatch")
     return c
 
+def require_inventory_ready(rows):
+    require(len(rows) == 9 and len({r["name"] for r in rows}) == 9,
+            "Incomplete inventory trigger catalog")
+    missing = sorted(r["name"] for r in rows if r["ready"] is not True)
+    require(not missing, "Inventory trigger readiness failed: " + ", ".join(missing))
+
 def preflight(c):
     with c.cursor() as cur:
         cur.execute(PREFLIGHT)
         caps = cur.fetchone()
+        cur.execute(INVENTORY_PREFLIGHT)
+        require_inventory_ready(cur.fetchall())
         require(all(caps.values()), "Missing Pilot deadline/terminalizer/tick/claim in Testing")
         cur.execute("SELECT to_regclass('cron.job') IS NOT NULL AS present")
         require(cur.fetchone()["present"], "Cron catalog missing")
