@@ -16,6 +16,7 @@ on:
       - 'tests/food-delivery-flow-runtime.cjs'
       - 'tests/native-shop-managed-delivery-contract.cjs'
       - '.github/workflows/native-shop-managed-delivery.yml'
+      - '.github/workflows/rider-android-authenticated-review.yml'
   pull_request:
     branches:
       - main
@@ -33,6 +34,7 @@ on:
       - 'tests/food-delivery-flow-runtime.cjs'
       - 'tests/native-shop-managed-delivery-contract.cjs'
       - '.github/workflows/native-shop-managed-delivery.yml'
+      - '.github/workflows/rider-android-authenticated-review.yml'
 permissions:
   contents: read
 concurrency:
