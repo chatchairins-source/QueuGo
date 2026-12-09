@@ -1,7 +1,7 @@
 name: Native Merchant-managed Delivery
 on:
   push:
-    branches: [work-native-shop-managed-delivery-stack-v6-20261201]
+    branches: [work/native-shop-managed-delivery-mainline-20261210]
     paths:
       - 'native-android/merchant/**'
       - 'native-android/rider/**'
@@ -19,8 +19,7 @@ on:
       - '.github/workflows/native-shop-managed-delivery.yml'
   pull_request:
     branches:
-      - fix/shop-managed-clear-central-offers-20261201
-      - work-native-shop-managed-delivery-stack-v6-20261201
+      - main
     paths:
       - 'native-android/merchant/**'
       - 'native-android/rider/**'
