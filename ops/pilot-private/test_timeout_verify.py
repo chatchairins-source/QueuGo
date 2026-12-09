@@ -1,0 +1,93 @@
+"""Unit checks of snapshot verifier only; no database connection or acceptance claim."""
+import ast
+import copy
+from pathlib import Path
+import unittest
+import uuid
+
+source = Path(__file__).with_name('pilot-timeout-staging-acceptance.py')
+nodes = [n for n in ast.parse(source.read_text()).body
+         if isinstance(n, ast.FunctionDef) and n.name in {'require', 'verify'}]
+assert {n.name for n in nodes} == {'require', 'verify'}
+SCENARIOS = {'cash', 'transfer_unpaid', 'transfer_paid', 'stock', 'claim_wins', 'timeout_wins'}
+ns = {'uuid': uuid, 'SCENARIOS': SCENARIOS}
+exec(compile(ast.Module(body=nodes, type_ignores=[]), str(source), 'exec'), ns)
+verify = ns['verify']
+
+
+def fixture():
+    before, after = {}, {}
+    for i, name in enumerate(sorted(SCENARIOS), 1):
+        paid = name == 'transfer_paid'
+        a = dict(order_id=str(uuid.UUID(int=i)), rider_search_started_at='start',
+                 pilot_rider_search_deadline_at='deadline', deadline_seconds=600,
+                 since_deadline=-0.5, payment_method='transfer' if name.startswith('transfer') else 'cash',
+                 status='searching_rider', assigned=False, offers=1, offer_history=1,
+                 alerts=1, timeouts=0, deliveries=['pending'],
+                 payments=[{'paid': paid, 'status': 'paid' if paid else 'pending'}], stock=[])
+        b = copy.deepcopy(a)
+        b.update(since_deadline=5, offers=0, status='cancelled', timeouts=1, deliveries=['cancelled'])
+        if not paid:
+            b['payments'][0]['status'] = 'cancelled'
+        if name == 'claim_wins':
+            b.update(status='rider_assigned', assigned=True, timeouts=0)
+        if name == 'stock':
+            a['stock'] = [dict(product='x', stock=2, released=False, quantity=1)]
+            b['stock'] = [dict(product='x', stock=3, released=True, quantity=1)]
+        before[name], after[name] = a, b
+    repeat = copy.deepcopy(after)
+    for r in repeat.values():
+        r['since_deadline'] = 15
+    return before, after, repeat
+
+
+class SnapshotTests(unittest.TestCase):
+    def test_good_snapshot_still_blocks_pilot(self):
+        self.assertEqual(verify(*fixture())['pilot_acceptance'], 'BLOCKED')
+
+    def test_order_substitution(self):
+        a, b, c = fixture()
+        b['cash']['order_id'] = b['stock']['order_id']
+        with self.assertRaisesRegex(RuntimeError, 'Fixture identity changed'):
+            verify(a, b, c)
+
+    def test_duplicate_order(self):
+        a, b, c = fixture()
+        a['cash']['order_id'] = a['stock']['order_id']
+        with self.assertRaisesRegex(RuntimeError, 'distinct orders'):
+            verify(a, b, c)
+
+    def test_fractional_deadline(self):
+        a, b, c = fixture()
+        a['cash']['deadline_seconds'] = 599.9
+        with self.assertRaisesRegex(RuntimeError, 'Deadline not 600'):
+            verify(a, b, c)
+
+    def test_repeat_notification(self):
+        a, b, c = fixture()
+        c['cash']['alerts'] += 1
+        with self.assertRaisesRegex(RuntimeError, 'duplicated event'):
+            verify(a, b, c)
+
+    def test_repeat_payment(self):
+        a, b, c = fixture()
+        c['cash']['payments'][0]['status'] = 'pending'
+        with self.assertRaisesRegex(RuntimeError, 'Terminal delivery/payment'):
+            verify(a, b, c)
+
+    def test_late_terminalization(self):
+        a, b, c = fixture()
+        b['cash']['since_deadline'] = 7
+        with self.assertRaisesRegex(RuntimeError, 'Capture at 599'):
+            verify(a, b, c)
+
+    def test_paid_evidence_erased(self):
+        a, b, c = fixture()
+        for phase in (b, c):
+            phase['transfer_paid']['payments'][0]['paid'] = False
+        with self.assertRaisesRegex(RuntimeError, 'Paid transfer evidence erased'):
+            verify(a, b, c)
+
+
+if __name__ == '__main__':
+    unittest.main()
