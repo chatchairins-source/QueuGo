@@ -88,6 +88,8 @@ def capture(c, orders):
             require(row["deadline_seconds"] == 600, "Not exact immutable 600-second Pilot deadline")
             row["deadline_seconds"] = int(row["deadline_seconds"])
             require(row["offers_beyond_deadline"] == 0, "Offer extends beyond deadline")
+            # Private snapshot identity: reject substituted fixtures across phases.
+            row["order_id"] = str(uuid.UUID(oid))
             out[name] = row
     return out
 
@@ -101,8 +103,17 @@ def read(path):
 
 def verify(before, after, repeat):
     require(set(before) == set(after) == set(repeat) == SCENARIOS, "All six synthetic scenarios required")
+    identities = {str(uuid.UUID(before[name]["order_id"])) for name in SCENARIOS}
+    require(len(identities) == len(SCENARIOS), "Scenarios must use distinct orders")
     for name in SCENARIOS:
         a, b, c = before[name], after[name], repeat[name]
+        require(uuid.UUID(a["order_id"]) == uuid.UUID(b["order_id"]) == uuid.UUID(c["order_id"]), "Fixture identity changed across phases")
+        require(a["rider_search_started_at"] == b["rider_search_started_at"] == c["rider_search_started_at"], "Search start changed across phases")
+        require(a["payment_method"] == b["payment_method"] == c["payment_method"], "Payment method changed across phases")
+        if name == "cash":
+            require(a["payment_method"] == "cash", "Cash scenario requires cash payment")
+        if name in {"transfer_unpaid", "transfer_paid"}:
+            require(a["payment_method"] in {"transfer", "bank_transfer"}, "Transfer scenario requires transfer payment")
         require(a["deadline_seconds"] == b["deadline_seconds"] == c["deadline_seconds"] == 600, "Deadline not 600 seconds")
         require(a["pilot_rider_search_deadline_at"] == b["pilot_rider_search_deadline_at"] == c["pilot_rider_search_deadline_at"], "Deadline changed")
         require(-1 <= a["since_deadline"] < 0 and 0 <= b["since_deadline"] <= 6 and c["since_deadline"] >= b["since_deadline"] + 10, "Capture at 599-600s, by 606s (next 5s tick plus 1s), and at least two ticks later")
@@ -163,7 +174,7 @@ def main():
         preflight(conn)
         if args.command == "capture":
             orders = read(root/"synthetic-orders.json")
-            require(set(orders) == SCENARIOS and len(set(orders.values())) == 6, "Six separate synthetic test orders required")
+            require(set(orders) == SCENARIOS and len({uuid.UUID(oid) for oid in orders.values()}) == 6, "Six separate synthetic test orders required")
             write(root/(args.phase+".json"), capture(conn, orders))
     print("Testing preflight/capture completed; results private.")
 
