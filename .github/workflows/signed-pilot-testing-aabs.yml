@@ -275,7 +275,22 @@ jobs:
           expected="$(printf '%s' "$QG_ANDROID_SIGNING_CERT_SHA256" | tr -d ':' | tr 'A-F' 'a-f')"
           test "$actual" = "$expected" || { echo '::error::Upload certificate mismatch'; exit 1; }
           unset QG_ANDROID_KEYSTORE_B64
-          gradle -p native-android ":$QG_ROLE:testDebugUnitTest" ":$QG_ROLE:bundlePilotTesting" --no-daemon --no-build-cache
+          gradle -p native-android ":$QG_ROLE:testDebugUnitTest" :shared:testPilotTestingUnitTest ":$QG_ROLE:bundlePilotTesting" --no-daemon --no-build-cache --no-configuration-cache
+          # Verify the host test actually ran for the non-debuggable Pilot
+          # variant; a passing Debug test or a skipped Pilot test is insufficient.
+          python3 - <<'PY'
+          import pathlib, re, xml.etree.ElementTree as ET
+          root = pathlib.Path("native-android/shared/build/test-results/testPilotTestingUnitTest")
+          matches = [c for f in root.glob("TEST-*.xml") for c in ET.parse(f).getroot().iter("testcase")
+                     if c.attrib.get("name", "").startswith("compiledPilotVariantUsesTestingBackendWithoutDebugFlag")]
+          if len(matches) != 1 or any(matches[0].find(t) is not None for t in ("failure", "error", "skipped")):
+              raise SystemExit("Missing successful Pilot variant backend test")
+          configs = list(pathlib.Path("native-android/shared/build/generated").rglob("BuildConfig.java"))
+          pilot = [p.read_text() for p in configs if "pilottesting" in str(p).lower()]
+          if not any(re.search(r"QG_PILOT_TESTING\s*=\s*true", v) for v in pilot):
+              raise SystemExit("Missing compiled Pilot marker")
+          print("Compiled Pilot backend and non-debug variant host check passed")
+          PY
       - name: Verify bundletool and package AAB with source SHA-256
         shell: bash
         run: |
@@ -310,7 +325,10 @@ jobs:
               raise SystemExit("::error::AAB Play versionCode mismatch")
           if root.get(android + "versionName") != os.environ["QG_NATIVE_VERSION_NAME"]:
               raise SystemExit("::error::AAB versionName mismatch")
-          print("AAB package, non-debuggable manifest and version verified")
+          sdk = root.findall("uses-sdk")
+          if len(sdk) != 1 or sdk[0].get(android + "targetSdkVersion") != "36":
+              raise SystemExit("::error::AAB target SDK mismatch (expected project target 36)")
+          print("AAB package, non-debuggable manifest, version and target SDK verified")
           PY
           python3 - "$aab" "$QG_ROLE" "$GITHUB_SHA" <<'PY'
           import hashlib, json, os, sys, zipfile
@@ -336,6 +354,9 @@ jobs:
           (output / "SHA256SUMS.txt").write_text(f"{sha}  {name}\n")
           (output / "SOURCE.json").write_text(json.dumps({
               "role": role, "source_sha": source, "sha256": sha,
+              "workflow_run_id": os.environ["GITHUB_RUN_ID"],
+              "workflow_run_attempt": int(os.environ["GITHUB_RUN_ATTEMPT"]),
+              "target_sdk": 36, "compiled_pilot_backend_test": True,
               "distribution": "Play internal/closed testing candidate only; no publishing performed",
               "version_code": int(os.environ["QG_"+role.upper()+"_VERSION_CODE"]),
               "version_name": os.environ["QG_NATIVE_VERSION_NAME"],
