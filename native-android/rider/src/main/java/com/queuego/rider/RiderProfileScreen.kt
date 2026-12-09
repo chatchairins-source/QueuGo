@@ -104,21 +104,19 @@ fun RiderProfileScreen(
             }
         }
     }
-    LaunchedEffect(auth.user.id, auth.session.accessToken, lifecycle) {
-        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            while (true) {
-                try {
-                    shopDeliveryState = api.shopDeliveryState(auth)
-                    shopDeliveryError = null
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    if (shopDeliveryState == null) shopDeliveryError = e.message ?: "โหลดคำเชิญจากร้านค้าไม่สำเร็จ"
-                } finally {
-                    shopDeliveryLoading = false
-                }
-                delay(15_000)
+    LaunchedEffect(auth.user.id, auth.session.accessToken) {
+        while (true) {
+            try {
+                shopDeliveryState = api.shopDeliveryState(auth)
+                shopDeliveryError = null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (shopDeliveryState == null) shopDeliveryError = e.message ?: "โหลดคำเชิญจากร้านค้าไม่สำเร็จ"
+            } finally {
+                shopDeliveryLoading = false
             }
+            delay(15_000)
         }
     }
     LaunchedEffect(message) {
