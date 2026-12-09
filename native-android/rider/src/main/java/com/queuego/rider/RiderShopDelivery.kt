@@ -79,14 +79,6 @@ internal fun RiderShopDeliverySection(
 ) {
     val shopInvites = state?.invites.orEmpty()
     val inviteById = shopInvites.associateBy { it.inviteId }
-    // Share the same Queue Rider invitation cards and accept/reject interaction as Laundry.
-    val inviteCards = shopInvites.map { invite ->
-        RiderInviteCardModel(
-            inviteId = invite.inviteId,
-            shopName = invite.shopName,
-            title = "คำเชิญจัดส่งโดยร้านค้า"
-        )
-    }
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
@@ -107,13 +99,31 @@ internal fun RiderShopDeliverySection(
                 Spacer(Modifier.height(8.dp))
                 Text("กำลังโหลดคำเชิญจากร้านค้า…", color = QgMuted)
             }
-            RiderInviteCards(
-                invites = inviteCards,
-                busy = busy,
-                onAction = { invite, accept ->
-                    inviteById[invite.inviteId]?.let { onInviteAction(it, accept) }
+            shopInvites.forEach { invite ->
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                        Text(invite.shopName, fontWeight = FontWeight.SemiBold)
+                        Text("คำเชิญจัดส่งโดยร้านค้า", color = QgMuted, style = MaterialTheme.typography.bodySmall)
+                        Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                            Button(
+                                onClick = { onInviteAction(invite, true) },
+                                enabled = !busy,
+                                modifier = Modifier.weight(1f)
+                            ) { Text("ตอบรับ") }
+                            Spacer(Modifier.height(0.dp).width(8.dp))
+                            OutlinedButton(
+                                onClick = { onInviteAction(invite, false) },
+                                enabled = !busy,
+                                modifier = Modifier.weight(1f)
+                            ) { Text("ปฏิเสธ") }
+                        }
+                    }
                 }
-            )
+            }
             if (state?.shops.orEmpty().isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
                 Text("ร้านที่คุณตอบรับแล้ว", fontWeight = FontWeight.SemiBold)
