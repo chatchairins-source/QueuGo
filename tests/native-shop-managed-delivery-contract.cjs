@@ -117,10 +117,12 @@ assert(backendDeliveryTest.includes("const gpSnapshotMigration=read('supabase/mi
   backendDeliveryTest.includes('GP is recorded per order, not as a deferred batch aggregate') &&
   backendDeliveryTest.includes('POS storefront order GP fields are not rewritten by the QueueGo Delivery snapshot trigger'),
   'backend PGlite executes the QueueGo Delivery GP snapshot migration and verifies per-order GP plus POS isolation');
-assert(foodDeliveryRuntimeTest.includes("20261017113000_passenger_ride_production_enable.sql") &&
-  foodDeliveryRuntimeTest.includes('orders_set_gp_trg') &&
-  foodDeliveryRuntimeTest.includes('eq(placed.gp_amount,9.09)'),
-  'ordinary checkout uses the canonical GP trigger and replays an individual 10% snapshot');
+assert(foodDeliveryRuntimeTest.includes("const placed=await checkout(80)") &&
+  foodDeliveryRuntimeTest.includes("eq(placed.id,id(80));eq(await state(),'searching_rider')") &&
+  foodDeliveryRuntimeTest.includes("eq(replay.replayed,true)") &&
+  foodDeliveryRuntimeTest.includes("delivery_assignment_source from public.orders") &&
+  foodDeliveryRuntimeTest.includes("'central'"),
+  'ordinary checkout preserves central Rider dispatch, central assignment source and idempotent replay');
 assert(centralOfferCleanupMigration.includes('delete from public.qg_rider_order_offers') &&
   centralOfferCleanupMigration.includes("new.delivery_assignment_source='merchant'") &&
   centralOfferCleanupMigration.includes("old.status='searching_rider'"),
