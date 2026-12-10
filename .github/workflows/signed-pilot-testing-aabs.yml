@@ -415,6 +415,45 @@ jobs:
           }
           manifest.write_text(json.dumps(metadata, indent=2) + "\n")
           PY
+      - name: Measure device-targeted compressed download estimates
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import csv, json, os, subprocess, tempfile
+          from pathlib import Path
+          directory = Path("signed-pilot-testing-aab")
+          aab = directory / f"QueueGo-{os.environ['QG_ROLE']}-SignedPilotTesting-{os.environ['GITHUB_SHA'][:8]}.aab"
+          tool = Path(os.environ["RUNNER_TEMP"]) / "bundletool-all-1.18.3.jar"
+          profiles = {
+              "arm64-api26-mdpi": {"supportedAbis": ["arm64-v8a"], "supportedLocales": ["th", "en"], "screenDensity": 160, "sdkVersion": 26},
+              "arm64-api36-xxhdpi": {"supportedAbis": ["arm64-v8a"], "supportedLocales": ["th", "en"], "screenDensity": 480, "sdkVersion": 36},
+          }
+          results = {}
+          with tempfile.TemporaryDirectory(dir=os.environ["RUNNER_TEMP"]) as tmp:
+              for name, spec in profiles.items():
+                  device = Path(tmp) / (name + ".json")
+                  device.write_text(json.dumps(spec))
+                  apks = Path(tmp) / (name + ".apks")
+                  # Local APK-set signing is only for size estimation; never distribute it.
+                  subprocess.run(["java", "-jar", str(tool), "build-apks",
+                                  f"--bundle={aab}", f"--output={apks}",
+                                  f"--device-spec={device}"], check=True)
+                  raw = subprocess.check_output(["java", "-jar", str(tool), "get-size", "total",
+                                                 f"--apks={apks}", f"--device-spec={device}"], text=True)
+                  rows = list(csv.DictReader(raw.splitlines()))
+                  if not rows or any(not 0 < int(row["MIN"]) <= int(row["MAX"]) for row in rows):
+                      raise SystemExit("Invalid bundletool download estimate: " + name)
+                  results[name] = {"device_spec": spec, "compressed_download_estimate_bytes": rows}
+                  apks.unlink()
+          manifest = directory / "SOURCE.json"
+          metadata = json.loads(manifest.read_text())
+          metadata["device_download_estimates"] = {
+              "bundletool_version": "1.18.3", "profiles": results,
+              "limitations": "Synthetic device specs; local APK-set estimates, not Play Console or physical-device acceptance."
+          }
+          manifest.write_text(json.dumps(metadata, indent=2) + "\\n")
+          PY
       - name: Retain real AAB and provenance
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
