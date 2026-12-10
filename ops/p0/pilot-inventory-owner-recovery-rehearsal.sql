@@ -39,7 +39,7 @@ language sql
 stable
 security definer
 set search_path = public, pg_temp
-as $
+as $$
   select
     (
       p_permission not in ('send_kitchen', 'cook_order', 'ready_order', 'serve_order')
@@ -71,14 +71,14 @@ as $
           end
       )
     );
-$;
+$$;
 REVOKE ALL ON FUNCTION public.pos_allowed(text) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.pos_allowed(text) TO authenticated;
 
 -- Existing Git source: supabase/migrations/20261022141117_pos_inventory_adjustments.sql
 create function public.pos_inventory_stock_adjust(
   p_product_id uuid,p_delta integer,p_reason text,p_note text,p_request_key uuid
-) returns jsonb language plpgsql security definer set search_path=public,pg_temp as $
+) returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
 declare v_shop uuid; v_actor uuid; v_product public.products%rowtype; v_existing public.pos_inventory_adjustments%rowtype; v_row public.pos_inventory_adjustments%rowtype;
 begin
   v_actor:=(select auth.uid());
@@ -107,13 +107,13 @@ begin
   update public.products set stock=v_row.stock_after where id=v_product.id;
   perform set_config('queuego.pos_inventory_adjustment_id','',true);
   return to_jsonb(v_row)||jsonb_build_object('replayed',false);
-end $;
+end $$;
 REVOKE ALL ON FUNCTION public.pos_inventory_stock_adjust(uuid,integer,text,text,uuid) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.pos_inventory_stock_adjust(uuid,integer,text,text,uuid) TO authenticated;
 
 -- Existing Git source: QueueGo-Market-Base-Migration.sql
 create function public.market_item_stock_guard()
-returns trigger language plpgsql security definer set search_path=public,pg_temp as $
+returns trigger language plpgsql security definer set search_path=public,pg_temp as $$
 declare v_product uuid;v_order public.orders%rowtype;v_row public.market_products%rowtype;
   v_delta numeric;v_after numeric;v_type text;v_reference uuid;
 begin
@@ -148,12 +148,12 @@ begin
       then 'grocery' else 'market' end where id=v_order.id;
   end if;
   return case when tg_op='DELETE' then old else new end;
-end $;
+end $$;
 REVOKE ALL ON FUNCTION public.market_item_stock_guard() FROM PUBLIC, anon, authenticated, service_role;
 
 -- Existing Git source: supabase/migrations/20261022145405_pos_market_inventory_owner_guard.sql
 create function public.market_restore_cancelled_order() returns trigger
-language plpgsql security definer set search_path=public,pg_temp as $
+language plpgsql security definer set search_path=public,pg_temp as $$
 declare v_item record;v_row public.market_products%rowtype;v_amount numeric;
 begin
   if new.status<>'cancelled' or old.status='cancelled' then return new; end if;
@@ -167,7 +167,7 @@ begin
       values(v_item.product_id,v_row.shop_id,'cancel',v_amount,v_row.stock_quantity,v_row.stock_quantity+v_amount,v_row.cost_price,'order_item',v_item.id,auth.uid());
   end loop;
   return new;
-end $;
+end $$;
 REVOKE ALL ON FUNCTION public.market_restore_cancelled_order() FROM PUBLIC, anon, authenticated, service_role;
 
 create trigger market_item_stock after insert or update of quantity,product_id or delete on public.order_items
