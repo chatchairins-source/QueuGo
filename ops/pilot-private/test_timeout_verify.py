@@ -1,7 +1,8 @@
-"""Unit checks of snapshot verifier only; no database connection or acceptance claim."""
+"""Unit checks of scheduler and snapshot verification; no database connection or acceptance claim."""
 import ast
 import copy
 import json
+import re
 import tempfile
 from pathlib import Path
 import unittest
@@ -9,10 +10,10 @@ import uuid
 
 source = Path(__file__).with_name('pilot-timeout-staging-acceptance.py')
 nodes = [n for n in ast.parse(source.read_text()).body
-         if isinstance(n, ast.FunctionDef) and n.name in {'require', 'verify', 'read_phases', 'require_inventory_ready'}]
-assert {n.name for n in nodes} == {'require', 'verify', 'read_phases', 'require_inventory_ready'}
+         if isinstance(n, ast.FunctionDef) and n.name in {'require', 'verify', 'read_phases', 'require_inventory_ready', 'require_pilot_cron'}]
+assert {n.name for n in nodes} == {'require', 'verify', 'read_phases', 'require_inventory_ready', 'require_pilot_cron'}
 SCENARIOS = {'cash', 'transfer_unpaid', 'transfer_paid', 'stock', 'claim_wins', 'timeout_wins'}
-ns = {'uuid': uuid, 'SCENARIOS': SCENARIOS, 'read': lambda p: json.loads(p.read_text())}
+ns = {'re': re, 'uuid': uuid, 'SCENARIOS': SCENARIOS, 'read': lambda p: json.loads(p.read_text())}
 exec(compile(ast.Module(body=nodes, type_ignores=[]), str(source), 'exec'), ns)
 verify = ns['verify']
 read_phases = ns['read_phases']
@@ -59,6 +60,32 @@ class InventoryReadinessTests(unittest.TestCase):
         rows[0] = dict(name='grocery_cancel_stock', ready=False)
         with self.assertRaisesRegex(RuntimeError, 'grocery_cancel_stock'):
             ns['require_inventory_ready'](rows)
+
+
+class CronReadinessTests(unittest.TestCase):
+    def setUp(self):
+        self.job = dict(command="SELECT qg_private.run_pilot_rider_dispatch_tick();",
+                        schedule="5 seconds", username="postgres", same_database=True)
+
+    def test_direct_tick(self):
+        ns["require_pilot_cron"]([self.job])
+
+    def test_absent_tick_and_extra_dispatch(self):
+        standalone = dict(self.job, command="SELECT public.qg_dispatch_rider_offers()")
+        for rows in ([], [self.job, standalone]):
+            with self.subTest(rows=rows), self.assertRaisesRegex(RuntimeError, "exactly one"):
+                ns["require_pilot_cron"](rows)
+
+    def test_wrong_destination_role_cadence_or_sql(self):
+        for overrides, reason in (
+            (dict(same_database=False), "Testing database"),
+            (dict(username="authenticator"), "as postgres"),
+            (dict(schedule="* * * * *"), "5 seconds"),
+            (dict(command="SELECT 1; -- run_pilot_rider_dispatch_tick"), "tick directly"),
+            (dict(command=self.job["command"] + " SELECT public.qg_dispatch_rider_offers()"), "tick directly"),
+        ):
+            with self.subTest(overrides=overrides), self.assertRaisesRegex(RuntimeError, reason):
+                ns["require_pilot_cron"]([dict(self.job, **overrides)])
 
 
 class SnapshotTests(unittest.TestCase):

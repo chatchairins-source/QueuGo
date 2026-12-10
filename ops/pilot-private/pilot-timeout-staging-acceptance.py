@@ -100,6 +100,17 @@ def require_inventory_ready(rows):
     missing = sorted(r["name"] for r in rows if r["ready"] is not True)
     require(not missing, "Inventory trigger readiness failed: " + ", ".join(missing))
 
+def require_pilot_cron(rows):
+    require(len(rows) == 1, "Require exactly one active Pilot cron and no standalone dispatch cron")
+    job = rows[0]
+    require(job["same_database"] and job["username"] == "postgres",
+            "Pilot cron must run as postgres in the Testing database")
+    require(job["schedule"] == "5 seconds", "Pilot cron must run every 5 seconds")
+    require(re.fullmatch(r"select\s+qg_private\.run_pilot_rider_dispatch_tick\(\)\s*;?",
+                         job["command"].strip(), re.IGNORECASE) is not None,
+            "Pilot cron must execute the reviewed dispatch tick directly")
+
+
 def preflight(c):
     with c.cursor() as cur:
         cur.execute(PREFLIGHT)
@@ -109,13 +120,12 @@ def preflight(c):
         require(all(caps.values()), "Missing Pilot deadline/terminalizer/tick/claim in Testing")
         cur.execute("SELECT to_regclass('cron.job') IS NOT NULL AS present")
         require(cur.fetchone()["present"], "Cron catalog missing")
-        cur.execute("""SELECT count(*) AS n FROM cron.job
-                       WHERE active AND command LIKE '%run_pilot_rider_dispatch_tick%'""")
-        require(cur.fetchone()["n"] == 1, "Require exactly one active Pilot cron")
-        cur.execute("""SELECT count(*) AS n FROM cron.job
-                       WHERE active AND command LIKE '%qg_dispatch_rider_offers%'
-                       AND command NOT LIKE '%run_pilot_rider_dispatch_tick%'""")
-        require(cur.fetchone()["n"] == 0, "Legacy standalone dispatch cron must be reviewed")
+        cur.execute("""SELECT command, schedule, username, database = current_database() AS same_database
+                       FROM cron.job WHERE active AND (
+                           strpos(lower(command), 'run_pilot_rider_dispatch_tick') > 0
+                           OR strpos(lower(command), 'qg_dispatch_rider_offers') > 0
+                       )""")
+        require_pilot_cron(cur.fetchall())
     return caps
 
 def capture(c, orders):
