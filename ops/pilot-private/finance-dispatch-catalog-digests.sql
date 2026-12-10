@@ -4,7 +4,11 @@ WITH rel AS (
  SELECT c.*, n.nspname FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
  WHERE n.nspname IN ('public','qg_private','queuego_private')
  AND c.relkind IN ('r','p','v','m','f','S')
- AND c.relname ~* '(order|payment|credit|cash|refund|receipt|stock|dispatch|rider_offer|deliver|ledger|wallet|settlement|gp_|notification|rider_profile)'
+ AND (
+   c.relname ~* '(order|payment|credit|cash|refund|receipt|stock|dispatch|rider_offer|deliver|ledger|wallet|settlement|gp_|notification|rider_profile)'
+   -- Shared stock and the generic reservation ledger used by Pilot cancellation.
+   OR (n.nspname = 'public' AND c.relname IN ('products','pos_inventory_reservations'))
+ )
 ), fn AS (
  SELECT p.*, n.nspname FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
  WHERE n.nspname IN ('public','qg_private','queuego_private') AND p.prokind IN ('f','p')
