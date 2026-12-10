@@ -2059,12 +2059,21 @@ async function qgLoadAdminCash(day){
       else try{renderAdminDashboard(currentUser())}catch(e){console.warn('admin account post-commit dashboard render failed',e)}
     }).catch(e=>console.warn('admin account post-commit hydrate failed',e));
   }
+  async function refreshAfterShopReview(){
+    try{
+      await qtHydrateAdminDirectory();
+      if(location.hash==='#admin-governance'){
+        renderAdminGovernance();
+        setTimeout(()=>qtAdminTab('qt-sec-approval'),0);
+      }
+    }catch(e){console.warn('admin shop review refresh failed',e)}
+  }
   window.adminApproveUser=async id=>{
     const local=dbGet('qt_users',[]).find(x=>String(x.id)===String(id));
     if(local?.type!=='shop')return accountAction('approve',id);
     if(busy.has(id)||local.onboardingStatus!=='pending_approval')return;
     busy.add(id);
-    try{const token=await qtGetAccessToken();if(!token)throw Error('กรุณาเข้าสู่ระบบ Admin ใหม่');await qtSupabaseTable('rpc/queuego_admin_approve_shop',{method:'POST',accessToken:token,body:{p_shop_id:local.shopProfileId}});toast('อนุมัติร้านค้าแล้ว');await qtHydrateAdminDirectory();if(location.hash==='#admin-governance'){renderAdminGovernance();setTimeout(()=>qtAdminTab('qt-sec-approval'),0)}}
+    try{const token=await qtGetAccessToken();if(!token)throw Error('กรุณาเข้าสู่ระบบ Admin ใหม่');await qtSupabaseTable('rpc/queuego_admin_approve_shop',{method:'POST',accessToken:token,body:{p_shop_id:local.shopProfileId}});toast('อนุมัติร้านค้าแล้ว');await refreshAfterShopReview();}
     catch(e){toast('อนุมัติร้านไม่สำเร็จ: '+(e.message||e))}
     finally{busy.delete(id)}
   };
@@ -2074,7 +2083,7 @@ async function qgLoadAdminCash(day){
     if(busy.has(id)||local.onboardingStatus!=='pending_approval')return;
     const note=await qgAdminInput({title:'ส่งกลับให้ร้านแก้ไข',label:'สิ่งที่ต้องแก้ไข'});if(note===null)return;
     busy.add(id);
-    try{const token=await qtGetAccessToken();await qtSupabaseTable('rpc/queuego_admin_request_shop_changes',{method:'POST',accessToken:token,body:{p_shop_id:local.shopProfileId,p_reason:note.trim()||null}});toast('ส่งกลับให้ร้านแก้ไขแล้ว');await qtHydrateAdminDirectory();if(location.hash==='#admin-governance'){renderAdminGovernance();setTimeout(()=>qtAdminTab('qt-sec-approval'),0)}}
+    try{const token=await qtGetAccessToken();await qtSupabaseTable('rpc/queuego_admin_request_shop_changes',{method:'POST',accessToken:token,body:{p_shop_id:local.shopProfileId,p_reason:note.trim()||null}});toast('ส่งกลับให้ร้านแก้ไขแล้ว');await refreshAfterShopReview();}
     catch(e){toast('ดำเนินการไม่สำเร็จ: '+(e.message||e))}
     finally{busy.delete(id)}
   };
@@ -2085,7 +2094,7 @@ async function qgLoadAdminCash(day){
     const note=await qgAdminInput({title:'ปฏิเสธร้านค้า',label:'เหตุผลที่ปฏิเสธ'});if(note===null)return;
     if(!note.trim())return toast('กรุณาระบุเหตุผล');
     busy.add(id);
-    try{const token=await qtGetAccessToken();await qtSupabaseTable('rpc/queuego_admin_reject_shop',{method:'POST',accessToken:token,body:{p_shop_id:local.shopProfileId,p_reason:note.trim()}});toast('ปฏิเสธร้านค้าแล้ว');await qtHydrateAdminDirectory();if(location.hash==='#admin-governance'){renderAdminGovernance();setTimeout(()=>qtAdminTab('qt-sec-approval'),0)}}
+    try{const token=await qtGetAccessToken();await qtSupabaseTable('rpc/queuego_admin_reject_shop',{method:'POST',accessToken:token,body:{p_shop_id:local.shopProfileId,p_reason:note.trim()}});toast('ปฏิเสธร้านค้าแล้ว');await refreshAfterShopReview();}
     catch(e){toast('ปฏิเสธร้านไม่สำเร็จ: '+(e.message||e))}
     finally{busy.delete(id)}
   };
