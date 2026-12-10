@@ -1,6 +1,36 @@
 const fs=require('fs'),assert=require('assert/strict'),{JSDOM}=require('jsdom');
 const tick=async()=>{for(let i=0;i<6;i++)await new Promise(r=>setImmediate(r))};
 const uid=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
+async function verifyShopReviewRefresh(html){
+ const refreshStart=html.indexOf('  async function refreshAfterShopReview(){');
+ const start=refreshStart>=0?refreshStart:html.indexOf('  window.adminApproveUser=async id=>');
+ const end=html.indexOf('  window.adminSecurityAction=',start);
+ assert(start>=0&&end>start,'shop review handlers missing');
+ const review=html.slice(start,end);
+ const {runInNewContext}=require('node:vm');
+ for(const action of ['adminApproveUser','adminRequestShopChanges','adminRejectUser']){
+  for(const failure of ['directory','render','rpc',null]){
+   const shop={id:uid(3),type:'shop',onboardingStatus:'pending_approval',shopProfileId:uid(303)};
+   const window={},toasts=[],warnings=[];
+   let requests=0;
+   runInNewContext(review,{
+    window, busy:new Set(), dbGet:()=>[shop], location:{hash:'#admin-governance'},
+    qgAdminInput:async()=> 'เหตุผลทดสอบ', qtGetAccessToken:async()=> 'fixture',
+    qtSupabaseTable:async()=>{requests++;if(failure==='rpc')throw Error('fixture rejection')},
+    qtHydrateAdminDirectory:async()=>{if(failure==='directory')throw Error('fixture read failure')},
+    renderAdminGovernance:()=>{if(failure==='render')throw Error('fixture render failure')},
+    toast:message=>toasts.push(message), console:{warn:message=>warnings.push(message)},
+    setTimeout:()=>{}
+   });
+   await window[action](shop.id);
+   const context=action+' '+failure;
+   assert.equal(requests,1,context);
+   assert.equal(toasts.length,1,context);
+   assert.equal(toasts[0].includes('ไม่สำเร็จ'),failure==='rpc',context);
+   assert.equal(warnings.length,Number(failure==='directory'||failure==='render'),context);
+  }
+ }
+}
 (async()=>{
  const html=fs.readFileSync('admin/index.html','utf8');
  const start=html.indexOf('async function qgAdminDeleteUnopenedShop(userId)');
@@ -35,6 +65,7 @@ const uid=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
  failArchive=true;const before=directoryHydrates;await w.qgAdminArchiveShop(live.id);await tick();
  assert.equal(directoryHydrates,before);assert.equal(fullHydrates,0);assert(toasts.some(x=>x.includes('ดำเนินการไม่สำเร็จ')));checks+=3;
  assert(!code.includes('qtHydrateDatabase({light:false})'));assert.equal((code.match(/qtHydrateAdminDirectory\(\)/g)||[]).length,2);checks+=2;
+ await verifyShopReviewRefresh(html);checks+=48;
  d.window.close();
- console.log(JSON.stringify({checks,failures:0,scope:'Admin unopened-shop delete and shop archive keep authoritative RPC mutations but refresh only scoped Admin directory; failed mutations do not refresh; full hydrate forbidden'}));
+ console.log(JSON.stringify({checks,failures:0,scope:'Admin unopened-shop delete and shop archive keep authoritative RPC mutations but refresh only scoped Admin directory; failed mutations do not refresh; full hydrate forbidden; successful shop review survives refresh errors'}));
 })().catch(e=>{console.error(e);process.exit(1)});
