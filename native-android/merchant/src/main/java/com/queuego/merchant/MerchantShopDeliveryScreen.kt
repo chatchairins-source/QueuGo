@@ -46,6 +46,8 @@ import java.util.Locale
 import java.util.UUID
 import kotlin.math.abs
 
+internal const val MERCHANT_SHOP_DELIVERY_BATCH_LIMIT = 20
+
 internal data class MerchantShopRiderMember(
     val membershipId: String,
     val riderId: String,
@@ -137,7 +139,7 @@ internal fun merchantShopDeliveryBatches(
     }
     val normalizedOrderIds = orderIds.distinct().sorted()
     require(normalizedOrderIds.isNotEmpty()) { "กรุณาเลือกออเดอร์อย่างน้อยหนึ่งรายการ" }
-    return normalizedOrderIds.chunked(500).mapIndexed { index, chunk ->
+    return normalizedOrderIds.chunked(MERCHANT_SHOP_DELIVERY_BATCH_LIMIT).mapIndexed { index, chunk ->
         MerchantShopDeliveryBatch(
             requestId = UUID.nameUUIDFromBytes(
                 "$requestId:$index".toByteArray(Charsets.UTF_8)
@@ -291,7 +293,7 @@ internal class MerchantShopDeliveryApi(
             readyOrders = readyOrders,
             assignedOrders = assignedOrders,
             settings = settings,
-            batchLimit = 500,
+            batchLimit = MERCHANT_SHOP_DELIVERY_BATCH_LIMIT,
             deliveryEnabled = shop.deliveryEnabled
         )
     }
@@ -624,7 +626,7 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
             Column(Modifier.padding(14.dp)) {
                 Text("มอบหมายออเดอร์เป็นชุด", fontWeight = FontWeight.Bold)
                 Text(
-                    "เลือกได้ตามกำลังร้าน · ระบบแบ่งคำขออัตโนมัติชุดละไม่เกิน " + (state?.batchLimit ?: 500) + " ออเดอร์",
+                    "เลือกได้ตามกำลังร้าน · ระบบแบ่งคำขออัตโนมัติชุดละไม่เกิน " + (state?.batchLimit ?: MERCHANT_SHOP_DELIVERY_BATCH_LIMIT) + " ออเดอร์",
                     color = QgMuted,
                     style = MaterialTheme.typography.bodySmall
                 )
