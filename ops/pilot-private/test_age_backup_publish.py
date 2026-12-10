@@ -1,4 +1,4 @@
-"""Local filesystem regression checks only; no database, encryption or secrets.
+"""Local helper regression checks only; no database, encryption or secrets.
 
 Run from the checkout with:
 python3 -m unittest discover -s ops/pilot-private -p test_age_backup_publish.py -v
@@ -9,12 +9,13 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import MagicMock, call
 
-# Load only the actual filesystem helper definitions. Do not import the
+# Load only the actual helper definitions. Do not import the
 # operational script (which requires psycopg and reads private inventory SQL).
 SOURCE = Path(__file__).with_name("age-backup-restore.py")
 wanted = {"require", "fsync_path", "publish_backup", "sha",
-          "pinned_backup_parameters", "backup_child_env"}
+          "pinned_backup_parameters", "backup_child_env", "inventory"}
 definitions = [node for node in ast.parse(SOURCE.read_text()).body
                if isinstance(node, ast.FunctionDef) and node.name in wanted]
 assert {node.name for node in definitions} == wanted
@@ -23,7 +24,7 @@ constants = {n.targets[0].id: ast.literal_eval(n.value)
              if isinstance(n, ast.Assign) and len(n.targets) == 1
              and isinstance(n.targets[0], ast.Name)
              and n.targets[0].id in {"PRODUCTION_HOST", "READONLY"}}
-namespace = {"os": os, "hashlib": hashlib, **constants}
+namespace = {"os": os, "hashlib": hashlib, "INVENTORY": "base inventory fixture", **constants}
 exec(compile(ast.Module(body=definitions, type_ignores=[]), str(SOURCE), "exec"), namespace)
 publish_backup = namespace["publish_backup"]
 sha = namespace["sha"]
@@ -124,6 +125,33 @@ class BackupEndpointTests(unittest.TestCase):
             "PGHOST": "other", "PGHOSTADDR": "127.0.0.1", "PGSERVICE": "other",
             "PGOPTIONS": "other", "PGPASSWORD": "test-placeholder",
             "PGPASSFILE": "/private/fixture", "PATH": "/usr/bin"}), {"PATH": "/usr/bin"})
+
+
+class BackupInventoryTests(unittest.TestCase):
+    def test_includes_generic_stock_count_in_backup_and_restore_inventory(self):
+        connection = MagicMock()
+        cursor = connection.cursor.return_value.__enter__.return_value
+        for reservation_count in (0, 3):
+            with self.subTest(reservation_count=reservation_count):
+                cursor.reset_mock()
+                cursor.fetchone.side_effect = [({"public.products": 7},), (reservation_count,)]
+                self.assertEqual(namespace["inventory"](connection), {
+                    "public.products": 7,
+                    "public.pos_inventory_reservations": reservation_count,
+                })
+                self.assertEqual(cursor.execute.call_args_list, [
+                    call(namespace["INVENTORY"]),
+                    call("SELECT count(*) FROM public.pos_inventory_reservations"),
+                ])
+
+    def test_rejects_invalid_generic_stock_count(self):
+        connection = MagicMock()
+        cursor = connection.cursor.return_value.__enter__.return_value
+        for invalid_count in (None, -1):
+            with self.subTest(invalid_count=invalid_count):
+                cursor.fetchone.side_effect = [({"public.products": 7},), (invalid_count,)]
+                with self.assertRaises(RuntimeError):
+                    namespace["inventory"](connection)
 
 
 if __name__ == "__main__":
