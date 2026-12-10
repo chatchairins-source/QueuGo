@@ -72,8 +72,15 @@ SELECT o.status,o.rider_id IS NOT NULL AS assigned,o.payment_method,o.rider_sear
        (SELECT coalesce(jsonb_agg(jsonb_build_object('id',p.id,'method',p.payment_method,'status',p.status,'paid',p.paid_at IS NOT NULL,'paid_at',p.paid_at,'amount',p.amount::text) ORDER BY p.id),'[]')
           FROM public.payments p WHERE p.order_id=o.id) AS payments,
        (SELECT coalesce(jsonb_agg(d.status ORDER BY d.id),'[]') FROM public.deliveries d WHERE d.order_id=o.id) AS deliveries,
-       (SELECT coalesce(jsonb_agg(jsonb_build_object('item',r.item_id,'product',r.product_id,'quantity',r.quantity,'released',r.released,'stock',p.stock)
-          ORDER BY r.item_id) ,'[]') FROM public.grocery_stock_reservations r LEFT JOIN public.products p ON p.id=r.product_id WHERE r.order_id=o.id) AS stock
+       (SELECT coalesce(jsonb_agg(jsonb_build_object('owner',r.owner,'item',r.item_id,'product',r.product_id,
+          'quantity',r.quantity,'released',r.released,'stock',p.stock) ORDER BY r.owner,r.item_id),'[]')
+        FROM (
+          SELECT 'grocery' AS owner,item_id,product_id,quantity,released
+          FROM public.grocery_stock_reservations WHERE order_id=o.id
+          UNION ALL
+          SELECT 'generic' AS owner,item_id,product_id,quantity,released
+          FROM public.pos_inventory_reservations WHERE order_id=o.id
+        ) r LEFT JOIN public.products p ON p.id=r.product_id) AS stock
 FROM public.orders o WHERE o.id=%s
 """
 def require(ok, msg):
@@ -219,12 +226,14 @@ def verify(before, after, repeat):
                 def reservation_identity(rows):
                     ids = {r["item"] for r in rows}
                     require(len(ids) == len(rows), "Duplicate reservation identity")
+                    require(all(r.get("owner") in {"grocery", "generic"} for r in rows),
+                            "Missing or invalid reservation owner")
                     require(all(type(r["quantity"]) is int and r["quantity"] > 0
                                 and type(r["stock"]) is int and r["stock"] >= 0 for r in rows),
                             "Invalid reservation quantity or missing stock")
-                    return {r["item"]: (r["product"], r["quantity"]) for r in rows}
+                    return {r["item"]: (r["owner"], r["product"], r["quantity"]) for r in rows}
                 require(reservation_identity(a["stock"]) == reservation_identity(b["stock"]),
-                        "Reservation identity or quantity changed")
+                        "Reservation identity, owner or quantity changed")
                 old, new = {}, {}
                 for r in a["stock"]:
                     product = str(r["product"])

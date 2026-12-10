@@ -36,8 +36,8 @@ def fixture():
         if name == 'claim_wins':
             b.update(status='rider_assigned', assigned=True, timeouts=0)
         if name == 'stock':
-            a['stock'] = [dict(item='item-x', product='x', stock=2, released=False, quantity=1)]
-            b['stock'] = [dict(item='item-x', product='x', stock=3, released=True, quantity=1)]
+            a['stock'] = [dict(owner='grocery', item='item-x', product='x', stock=2, released=False, quantity=1)]
+            b['stock'] = [dict(owner='grocery', item='item-x', product='x', stock=3, released=True, quantity=1)]
         before[name], after[name] = a, b
     repeat = copy.deepcopy(after)
     for r in repeat.values():
@@ -156,6 +156,26 @@ class SnapshotTests(unittest.TestCase):
         for phase in (b, c):
             phase['transfer_paid']['payments'][0]['amount'] = '1.00'
         with self.assertRaisesRegex(RuntimeError, 'Payment identity'):
+            verify(a, b, c)
+
+    def test_generic_reservation(self):
+        phases = fixture()
+        for phase in phases:
+            phase['stock']['stock'][0]['owner'] = 'generic'
+        self.assertEqual(verify(*phases)['snapshot_checks'], 'PASS')
+
+    def test_missing_reservation_owner(self):
+        phases = fixture()
+        for phase in phases:
+            del phase['stock']['stock'][0]['owner']
+        with self.assertRaisesRegex(RuntimeError, 'Missing or invalid reservation owner'):
+            verify(*phases)
+
+    def test_reservation_owner_changed(self):
+        a, b, c = fixture()
+        for phase in (b, c):
+            phase['stock']['stock'][0]['owner'] = 'generic'
+        with self.assertRaisesRegex(RuntimeError, 'Reservation identity'):
             verify(a, b, c)
 
     def test_reservation_substitution(self):
