@@ -49,6 +49,41 @@ internal fun riderShopMembershipsFromRows(rows: List<RiderShopMembershipRow>): L
     }
 }
 
+internal data class RiderInviteCardModel(
+    val id: String,
+    val title: String,
+    val subtitle: String
+)
+
+@Composable
+internal fun RiderInviteCards(
+    invites: List<RiderInviteCardModel>,
+    busy: Boolean,
+    onAction: (String, Boolean) -> Unit
+) {
+    invites.forEach { invite ->
+        Card(
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            shape = RoundedCornerShape(12.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+        ) {
+            Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                Text(invite.title, fontWeight = FontWeight.SemiBold)
+                Text(invite.subtitle, color = QgMuted, style = MaterialTheme.typography.bodySmall)
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                    Button(onClick = { onAction(invite.id, true) }, enabled = !busy, modifier = Modifier.weight(1f)) {
+                        Text("ตอบรับ")
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    OutlinedButton(onClick = { onAction(invite.id, false) }, enabled = !busy, modifier = Modifier.weight(1f)) {
+                        Text("ปฏิเสธ")
+                    }
+                }
+            }
+        }
+    }
+}
+
 internal data class RiderShopDeliveryInvite(
     val inviteId: String,
     val shopName: String,
@@ -102,31 +137,13 @@ internal fun RiderShopDeliverySection(
                 Spacer(Modifier.height(8.dp))
                 Text("กำลังโหลดคำเชิญจากร้านค้า…", color = QgMuted)
             }
-            shopInvites.forEach { invite ->
-                Card(
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-                ) {
-                    Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                        Text(invite.shopName, fontWeight = FontWeight.SemiBold)
-                        Text("คำเชิญจัดส่งโดยร้านค้า", color = QgMuted, style = MaterialTheme.typography.bodySmall)
-                        Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                            Button(
-                                onClick = { onInviteAction(invite, true) },
-                                enabled = !busy,
-                                modifier = Modifier.weight(1f)
-                            ) { Text("ตอบรับ") }
-                            Spacer(Modifier.height(0.dp).width(8.dp))
-                            OutlinedButton(
-                                onClick = { onInviteAction(invite, false) },
-                                enabled = !busy,
-                                modifier = Modifier.weight(1f)
-                            ) { Text("ปฏิเสธ") }
-                        }
-                    }
+            RiderInviteCards(
+                invites = shopInvites.map { RiderInviteCardModel(it.inviteId, it.shopName, "คำเชิญจัดส่งโดยร้านค้า") },
+                busy = busy,
+                onAction = { inviteId, accept ->
+                    shopInvites.firstOrNull { it.inviteId == inviteId }?.let { onInviteAction(it, accept) }
                 }
-            }
+            )
             if (state?.shops.orEmpty().isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
                 Text("ร้านที่คุณตอบรับแล้ว", fontWeight = FontWeight.SemiBold)
