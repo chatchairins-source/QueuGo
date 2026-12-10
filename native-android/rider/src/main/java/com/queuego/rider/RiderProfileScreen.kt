@@ -104,19 +104,22 @@ fun RiderProfileScreen(
             }
         }
     }
-    LaunchedEffect(auth.user.id, auth.session.accessToken) {
-        while (true) {
-            try {
-                shopDeliveryState = api.shopDeliveryState(auth)
-                shopDeliveryError = null
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                if (shopDeliveryState == null) shopDeliveryError = e.message ?: "โหลดคำเชิญจากร้านค้าไม่สำเร็จ"
-            } finally {
-                shopDeliveryLoading = false
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(auth.user.id, auth.session.accessToken, lifecycle) {
+        lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+            while (true) {
+                try {
+                    shopDeliveryState = api.shopDeliveryState(auth)
+                    shopDeliveryError = null
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    if (shopDeliveryState == null) shopDeliveryError = e.message ?: "โหลดคำเชิญจากร้านค้าไม่สำเร็จ"
+                } finally {
+                    shopDeliveryLoading = false
+                }
+                delay(15_000)
             }
-            delay(15_000)
         }
     }
     LaunchedEffect(message) {
@@ -218,34 +221,6 @@ fun RiderProfileScreen(
                 onOpenHome = onOpenHome
             )
             Spacer(Modifier.height(10.dp))
-            RiderShopDeliverySection(
-                state = shopDeliveryState,
-                loading = shopDeliveryLoading,
-                busy = shopDeliveryBusy,
-                error = shopDeliveryError,
-                onInviteAction = { invite, accept ->
-                    if (!shopDeliveryBusy) {
-                        shopDeliveryBusy = true
-                        scope.launch {
-                            try {
-                                api.respondShopDeliveryInvite(auth, invite.inviteId, accept)
-                                shopDeliveryState = api.shopDeliveryState(auth)
-                                shopDeliveryError = null
-                                message = if (accept) "รับคำเชิญเป็นไรเดอร์ประจำร้านแล้ว" else "ปฏิเสธคำเชิญแล้ว"
-                            } catch (e: CancellationException) {
-                                throw e
-                            } catch (e: Exception) {
-                                message = e.message ?: "ตอบคำเชิญจากร้านค้าไม่สำเร็จ"
-                                runCatching { api.shopDeliveryState(auth) }
-                                    .onSuccess { shopDeliveryState = it }
-                            } finally {
-                                shopDeliveryBusy = false
-                            }
-                        }
-                    }
-                },
-                onOpenHome = onOpenHome
-            )
             Spacer(Modifier.height(10.dp))
             RiderProfileSection("รูปแบบและประเภทงาน") { workSettings() }
             Spacer(Modifier.height(10.dp))
