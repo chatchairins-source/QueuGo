@@ -57,11 +57,11 @@ for (const path of watchedPaths) {
 assert(riderReviewWorkflow.includes('QG_DEBUG_BACKEND_URL: https://ddauuodnxnclabevwmgu.supabase.co'), 'Native Debug AABs must use the isolated QueueGo-Testing Supabase origin');
 assert(riderReviewWorkflow.includes('QG_DEBUG_BACKEND_PUBLISHABLE_KEY: ${{ secrets.QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY }}'), 'Native Debug AABs must use the dedicated Testing publishable key');
 assert(riderReviewWorkflow.includes('QG_MAP_SERVICE_BASE_URL: https://queuego-map-testing.onrender.com'), 'Native Debug AABs must use the dedicated Testing map service');
-assert(riderReviewWorkflow.includes('config.get("project_info", {}).get("project_id") != "queuego-testing"'), 'Native Debug AABs must reject a non-Testing Firebase project');
-assert(riderReviewWorkflow.includes('Retain actual Debug Test AAB binaries separately'), 'validated feature-branch Debug AAB binaries must be retained for QA');
-assert(riderReviewWorkflow.includes('queuego-debug-test-aabs-not-for-play-upload-'), 'retained AAB artifact must be explicitly Debug-only');
-assert(riderReviewWorkflow.includes('queuego-debug-test-aabs-not-for-play-upload-') && riderReviewWorkflow.includes('Do NOT upload these files to Google Play') && riderReviewWorkflow.includes('if-no-files-found: error'), 'AAB artifact must be labeled and fail closed when a bundle is missing');
-assert(riderReviewWorkflow.includes('Remove decoded Testing Firebase configuration') && riderReviewWorkflow.includes('if: always()'), 'temporary Testing Firebase configuration must be removed even after a failed job');
+assert(riderReviewWorkflow.includes('capture:\n') && riderReviewWorkflow.includes('if: ${{ false }}') && riderReviewWorkflow.includes('FAIL CLOSED: authenticated capture remains disabled until a separate, reviewed guard'), 'authenticated Firebase capture must remain fail-closed until Testing project pinning is reviewed');
+assert(riderReviewWorkflow.includes('play-pack-runtime:') && riderReviewWorkflow.includes('QG_DEBUG_BACKEND_URL: https://ddauuodnxnclabevwmgu.supabase.co') && riderReviewWorkflow.includes('QG_DEBUG_BACKEND_PUBLISHABLE_KEY: ${{ secrets.QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY }}'), 'account-free Debug AAB build must use the isolated QueueGo-Testing backend');
+assert(riderReviewWorkflow.includes('DEBUG AABs only; not signed release artifacts and not for public Play upload.'), 'retained AABs must be explicitly Debug-only and excluded from public Play upload');
+assert(riderReviewWorkflow.includes('play-debug-pack-runtime-') && riderReviewWorkflow.includes('DEBUG AABs only; not signed release artifacts'), 'retained artifact must identify the exact source commit and Debug-only status');
+assert(riderReviewWorkflow.includes('if-no-files-found: error'), 'required native Debug AAB and QA artifact upload must fail closed when files are missing');
 
 assert(migration.includes('create table if not exists public.shop_rider_memberships'), 'one canonical shop/Rider membership table must exist');
 assert(riderRosterMigration.includes('create or replace function public.qg_rider_shop_memberships'), 'Rider shop labels and membership states use a dedicated read-only scoped RPC');
