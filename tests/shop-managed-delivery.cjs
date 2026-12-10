@@ -58,7 +58,8 @@ async function testCentralOfferCleanup(){
       before update on public.orders
       for each row execute function public.test_shop_assignment_guard();
     `);
-    await db.exec(read('supabase/migrations/20261201050000_shop_managed_assignment_clears_central_offers.sql'));
+    const centralOfferCleanupMigration=read('supabase/migrations/20261201050000_shop_managed_assignment_clears_central_offers.sql');
+    await db.exec(centralOfferCleanupMigration);
     const assigned='00000000-0000-4000-8000-000000000101';
     const unrelated='00000000-0000-4000-8000-000000000102';
     const rider='00000000-0000-4000-8000-000000000201';
