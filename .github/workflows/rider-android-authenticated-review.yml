@@ -526,5 +526,5 @@ jobs:
         with:
           name: play-debug-pack-runtime-${{ github.event.pull_request.head.sha || github.sha }}
           path: artifacts/play-pack-runtime/
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 7
