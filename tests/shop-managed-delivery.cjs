@@ -32,6 +32,50 @@ function fnSchema(source,schema,name){
   return tail.slice(0,match.index+match[0].length);
 }
 
+
+async function testCentralOfferCleanup(){
+  // Isolated PGlite fixture for the additive trigger migration. It proves
+  // only the transitioning order loses its central offers; unrelated shops
+  // and orders retain their offers. No hosted Supabase or Production access.
+  const db=new PGlite();
+  try{
+    await db.exec("create role anon; create role authenticated;");
+    await db.exec("create schema qg_private;");
+    await db.exec(`
+      create table public.orders(
+        id uuid primary key,
+        delivery_assignment_source text,
+        status text not null,
+        rider_id uuid
+      );
+      create table public.qg_rider_order_offers(
+        order_id uuid not null,
+        rider_id uuid
+      );
+      create function public.test_shop_assignment_guard()
+      returns trigger language plpgsql as $ begin return new; end $;
+      create trigger orders_shop_managed_delivery_snapshot_guard
+      before update on public.orders
+      for each row execute function public.test_shop_assignment_guard();
+    `);
+    await db.exec(read('supabase/migrations/20261201050000_shop_managed_assignment_clears_central_offers.sql'));
+    const assigned='00000000-0000-4000-8000-000000000101';
+    const unrelated='00000000-0000-4000-8000-000000000102';
+    const rider='00000000-0000-4000-8000-000000000201';
+    await db.query("insert into public.orders(id,delivery_assignment_source,status,rider_id) values($1,'central','searching_rider',null),($2,'central','searching_rider',null)",[assigned,unrelated]);
+    await db.query("insert into public.qg_rider_order_offers(order_id,rider_id) values($1,$3),($2,$3)",[assigned,unrelated,rider]);
+    await db.query("update public.orders set delivery_assignment_source='merchant',status='rider_assigned',rider_id=$2 where id=$1",[assigned,rider]);
+    const remaining=(await db.query("select order_id from public.qg_rider_order_offers order by order_id")).rows;
+    assert.deepEqual(remaining,[{order_id:unrelated}],"The unrelated second-shop central offer must remain untouched.");
+    assert.equal((await db.query("select count(*)::int n from public.qg_rider_order_offers where order_id=$1",[assigned])).rows[0].n,0,"merchant-assigned order must not retain stale central offers");
+    assert.equal((await db.query("select count(*)::int n from public.qg_rider_order_offers where order_id=$1",[unrelated])).rows[0].n,1,"The unrelated second-shop central offer must remain untouched.");
+    await testCentralOfferCleanup();
+    console.log(JSON.stringify({checks:3,failures:0,scope:"isolated PGlite trigger migration removes only the assigned order central offers and preserves unrelated shop offers"}));
+  }finally{
+    await db.close();
+  }
+}
+
 (async()=>{
   const db=new PGlite();
   let checks=0;
