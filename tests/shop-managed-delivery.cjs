@@ -70,7 +70,6 @@ async function testCentralOfferCleanup(){
     assert.deepEqual(remaining,[{order_id:unrelated}],"The unrelated second-shop central offer must remain untouched.");
     assert.equal((await db.query("select count(*)::int n from public.qg_rider_order_offers where order_id=$1",[assigned])).rows[0].n,0,"merchant-assigned order must not retain stale central offers");
     assert.equal((await db.query("select count(*)::int n from public.qg_rider_order_offers where order_id=$1",[unrelated])).rows[0].n,1,"The unrelated second-shop central offer must remain untouched.");
-    await testCentralOfferCleanup();
     console.log(JSON.stringify({checks:3,failures:0,scope:"isolated PGlite trigger migration removes only the assigned order central offers and preserves unrelated shop offers"}));
   }finally{
     await db.close();
@@ -78,6 +77,7 @@ async function testCentralOfferCleanup(){
 }
 
 (async()=>{
+  await testCentralOfferCleanup();
   const db=new PGlite();
   let checks=0;
   const eq=(a,b,message)=>{assert.deepEqual(a,b,message);checks++};
