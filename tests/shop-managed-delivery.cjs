@@ -53,7 +53,7 @@ async function testCentralOfferCleanup(){
         rider_id uuid
       );
       create function public.test_shop_assignment_guard()
-      returns trigger language plpgsql as $ begin return new; end $;
+      returns trigger language plpgsql as $function$ begin return new; end $function$;
       create trigger orders_shop_managed_delivery_snapshot_guard
       before update on public.orders
       for each row execute function public.test_shop_assignment_guard();
