@@ -12,10 +12,13 @@ BEGIN
  THEN RAISE EXCEPTION 'Local isolated rehearsal only'; END IF;
  IF current_setting('shared_preload_libraries') ILIKE '%pg_cron%'
  THEN RAISE EXCEPTION 'Cron must be disabled on isolated clone'; END IF;
- IF to_regprocedure('public.pos_allowed(text)') IS NULL
- OR to_regprocedure('public.pos_inventory_stock_adjust(uuid,integer,text,text,uuid)') IS NULL
- OR to_regprocedure('public.market_restore_cancelled_order()') IS NULL
- THEN RAISE EXCEPTION 'Restore and review existing POS permission, adjustment and Market cancellation prerequisites first'; END IF;
+ IF to_regprocedure('public.pos_my_shop()') IS NULL
+ OR to_regprocedure('public.pos_is_owner()') IS NULL
+ OR to_regprocedure('public.is_active_admin()') IS NULL
+ THEN RAISE EXCEPTION 'Existing authorization prerequisites must be reviewed first'; END IF;
+ IF EXISTS(SELECT 1 FROM unnest(ARRAY['pos_allowed(text)','pos_inventory_stock_adjust(uuid,integer,text,text,uuid)','market_item_stock_guard()','market_restore_cancelled_order()']) AS sig
+ WHERE to_regprocedure('public.'||sig) IS NOT NULL)
+ THEN RAISE EXCEPTION 'Existing prerequisite routine present; refuse overwrite'; END IF;
  SELECT string_agg(n,', ' ORDER BY n) INTO missing FROM unnest(ARRAY['qg_grocery_item_stock','qg_grocery_cancel_stock','qg_pos_generic_item_stock','qg_pos_generic_cancel_stock','qg_inventory_tracking_guard','qg_pos_inventory_stock_guard','qg_pos_inventory_stock_audit','qg_pos_inventory_tracking_audit','qg_market_inventory_owner_guard']) AS n
  WHERE to_regprocedure('public.'||n||'()') IS NOT NULL;
  IF missing IS NOT NULL THEN RAISE EXCEPTION 'Existing inventory function(s) present; refuse overwrite: %',missing; END IF;
@@ -24,11 +27,153 @@ BEGIN
  JOIN pg_namespace ns ON ns.oid=c.relnamespace JOIN pg_proc p ON p.oid=t.tgfoid
  WHERE ns.nspname='public' AND c.relname IN ('orders','order_items','products','market_products')
  AND NOT t.tgisinternal AND t.tgenabled IN ('O','A')
- AND (t.tgname ~* 'stock|inventory|grocery' OR p.proname ~* 'stock|inventory|grocery')
- AND p.oid IS DISTINCT FROM to_regprocedure('public.market_restore_cancelled_order()'))
+ AND (t.tgname ~* 'stock|inventory|grocery|market' OR p.proname ~* 'stock|inventory|grocery|market'))
  THEN RAISE EXCEPTION 'Existing inventory owner requires manual reconciliation'; END IF;
 END
 $gate$;
+
+-- Existing Git source: supabase/migrations/20261022105255_pos_kitchen_staff_capability_guard.sql
+create function public.pos_allowed(p_permission text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $
+  select
+    (
+      p_permission not in ('send_kitchen', 'cook_order', 'ready_order', 'serve_order')
+      or exists (
+        select 1
+        from public.shop_profiles sp
+        where sp.id = public.pos_my_shop()
+          and coalesce(
+            lower(coalesce(nullif(trim(sp.public_category), ''), nullif(trim(sp.metadata->>'category'), ''), ''))
+              in ('food', 'cafe'),
+            false
+          )
+      )
+    )
+    and (
+      public.pos_is_owner()
+      or exists (
+        select 1
+        from public.pos_staff s
+        where s.user_id = (select auth.uid())
+          and s.shop_id = public.pos_my_shop()
+          and s.active
+          and case
+            when s.permissions ? p_permission then s.permissions->>p_permission = 'true'
+            when p_permission in ('receive_order', 'send_kitchen', 'serve_order') then s.staff_role = 'WAITER'
+            when p_permission in ('cook_order', 'ready_order') then s.staff_role = 'KITCHEN'
+            when p_permission = 'close_bill' then s.staff_role = 'CASHIER'
+            else false
+          end
+      )
+    );
+$;
+REVOKE ALL ON FUNCTION public.pos_allowed(text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.pos_allowed(text) TO authenticated;
+
+-- Existing Git source: supabase/migrations/20261022141117_pos_inventory_adjustments.sql
+create function public.pos_inventory_stock_adjust(
+  p_product_id uuid,p_delta integer,p_reason text,p_note text,p_request_key uuid
+) returns jsonb language plpgsql security definer set search_path=public,pg_temp as $
+declare v_shop uuid; v_actor uuid; v_product public.products%rowtype; v_existing public.pos_inventory_adjustments%rowtype; v_row public.pos_inventory_adjustments%rowtype;
+begin
+  v_actor:=(select auth.uid());
+  if v_actor is null or not public.pos_allowed('manage_staff') then raise exception 'inventory adjustment permission denied'; end if;
+  v_shop:=public.pos_my_shop();
+  if v_shop is null then raise exception 'POS shop required'; end if;
+  if p_product_id is null or p_delta is null or p_delta=0 or abs(p_delta)>100000 then raise exception 'invalid stock delta'; end if;
+  if p_request_key is null then raise exception 'stock adjustment request key required'; end if;
+  if p_reason not in ('receiving','count_correction','damage','loss','return_restock','other') then raise exception 'invalid stock adjustment reason'; end if;
+  if length(btrim(coalesce(p_note,'')))<3 or length(p_note)>300 then raise exception 'stock adjustment note required'; end if;
+  perform pg_advisory_xact_lock(hashtextextended(v_shop::text||':'||v_actor::text||':'||p_request_key::text,0));
+  select * into v_existing from public.pos_inventory_adjustments
+    where shop_id=v_shop and actor_user_id=v_actor and request_key=p_request_key for update;
+  if found then
+    if v_existing.product_id=p_product_id and v_existing.delta=p_delta and v_existing.reason=p_reason and v_existing.note=btrim(p_note)
+      then return to_jsonb(v_existing)||jsonb_build_object('replayed',true); end if;
+    raise exception 'stock adjustment request key was already used';
+  end if;
+  select * into v_product from public.products where id=p_product_id and shop_id=v_shop for update;
+  if not found or not v_product.inventory_stock_tracking or v_product.grocery_master_id is not null then raise exception 'tracked generic product not found'; end if;
+  if v_product.stock+p_delta<0 then raise exception 'stock adjustment would make inventory negative'; end if;
+  insert into public.pos_inventory_adjustments(shop_id,product_id,actor_user_id,event_type,delta,stock_before,stock_after,reason,note,request_key)
+  values(v_shop,p_product_id,v_actor,'manual_adjustment',p_delta,v_product.stock,v_product.stock+p_delta,p_reason,btrim(p_note),p_request_key)
+  returning * into v_row;
+  perform set_config('queuego.pos_inventory_adjustment_id',v_row.id::text,true);
+  update public.products set stock=v_row.stock_after where id=v_product.id;
+  perform set_config('queuego.pos_inventory_adjustment_id','',true);
+  return to_jsonb(v_row)||jsonb_build_object('replayed',false);
+end $;
+REVOKE ALL ON FUNCTION public.pos_inventory_stock_adjust(uuid,integer,text,text,uuid) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.pos_inventory_stock_adjust(uuid,integer,text,text,uuid) TO authenticated;
+
+-- Existing Git source: QueueGo-Market-Base-Migration.sql
+create function public.market_item_stock_guard()
+returns trigger language plpgsql security definer set search_path=public,pg_temp as $
+declare v_product uuid;v_order public.orders%rowtype;v_row public.market_products%rowtype;
+  v_delta numeric;v_after numeric;v_type text;v_reference uuid;
+begin
+  v_product:=case when tg_op='DELETE' then old.product_id else new.product_id end;
+  if tg_op='UPDATE' and new.product_id is distinct from old.product_id and
+     (exists(select 1 from public.market_products where product_id=old.product_id)
+      or exists(select 1 from public.market_products where product_id=new.product_id)) then
+    raise exception 'market item product cannot change';
+  end if;
+  select * into v_row from public.market_products where product_id=v_product for update;
+  if not found then return case when tg_op='DELETE' then old else new end; end if;
+  if current_setting('queuego.market_checkout',true) is distinct from 'on'
+     and current_setting('queuego.pos_rpc',true) is distinct from 'on'
+     and not public.is_active_admin() then raise exception 'market items require server order RPC'; end if;
+  select * into v_order from public.orders where id=case when tg_op='DELETE' then old.order_id else new.order_id end;
+  if not found or v_order.shop_id<>v_row.shop_id then raise exception 'market product/shop mismatch'; end if;
+  if tg_op='INSERT' and v_order.status='cancelled' then raise exception 'cancelled order cannot reserve stock'; end if;
+  if tg_op='DELETE' and v_order.status='cancelled' then return old; end if;
+  v_delta:=(case when tg_op='DELETE' then -old.quantity when tg_op='INSERT' then new.quantity
+    else new.quantity-old.quantity end)*v_row.pack_size;
+  if v_delta<>0 then
+    v_after:=v_row.stock_quantity-v_delta;
+    if v_after<0 then raise exception 'insufficient market stock for %',v_product; end if;
+    update public.market_products set stock_quantity=v_after,updated_at=now() where product_id=v_product;
+    v_type:=case when v_delta>0 then 'sale' else 'return' end;
+    v_reference:=case when tg_op='DELETE' then old.id else new.id end;
+    insert into public.market_stock_movements(product_id,shop_id,type,quantity,before_quantity,after_quantity,cost_price,reference_type,reference_id,actor_id)
+      values(v_product,v_row.shop_id,v_type,abs(v_delta),v_row.stock_quantity,v_after,v_row.cost_price,'order_item',v_reference,auth.uid());
+  end if;
+  if tg_op='INSERT' and v_order.fulfillment_vertical='food' then
+    update public.orders set fulfillment_vertical=case when (select public_category from public.shop_profiles where id=v_row.shop_id)='grocery'
+      then 'grocery' else 'market' end where id=v_order.id;
+  end if;
+  return case when tg_op='DELETE' then old else new end;
+end $;
+REVOKE ALL ON FUNCTION public.market_item_stock_guard() FROM PUBLIC, anon, authenticated, service_role;
+
+-- Existing Git source: supabase/migrations/20261022145405_pos_market_inventory_owner_guard.sql
+create function public.market_restore_cancelled_order() returns trigger
+language plpgsql security definer set search_path=public,pg_temp as $
+declare v_item record;v_row public.market_products%rowtype;v_amount numeric;
+begin
+  if new.status<>'cancelled' or old.status='cancelled' then return new; end if;
+  if old.status='completed' and new.order_type in ('DINE_IN','TAKEAWAY') then return new; end if;
+  for v_item in select i.product_id,i.id,i.quantity from public.order_items i
+    join public.market_products m on m.product_id=i.product_id where i.order_id=new.id loop
+    select * into v_row from public.market_products where product_id=v_item.product_id for update;
+    v_amount:=v_item.quantity*v_row.pack_size;
+    update public.market_products set stock_quantity=stock_quantity+v_amount,updated_at=now() where product_id=v_item.product_id;
+    insert into public.market_stock_movements(product_id,shop_id,type,quantity,before_quantity,after_quantity,cost_price,reference_type,reference_id,actor_id)
+      values(v_item.product_id,v_row.shop_id,'cancel',v_amount,v_row.stock_quantity,v_row.stock_quantity+v_amount,v_row.cost_price,'order_item',v_item.id,auth.uid());
+  end loop;
+  return new;
+end $;
+REVOKE ALL ON FUNCTION public.market_restore_cancelled_order() FROM PUBLIC, anon, authenticated, service_role;
+
+create trigger market_item_stock after insert or update of quantity,product_id or delete on public.order_items
+  for each row execute function public.market_item_stock_guard();
+create trigger market_restore_on_cancel after update of status on public.orders
+  for each row execute function public.market_restore_cancelled_order();
 
 -- Existing Git source: 20261012170449_grocery_master_catalog.sql
 create function public.qg_grocery_item_stock() returns trigger language plpgsql security definer set search_path=public,pg_temp as $$
@@ -327,11 +472,12 @@ create trigger qg_market_inventory_owner_guard
 before insert or update of product_id,shop_id or delete on public.market_products
 for each row execute function public.qg_market_inventory_owner_guard();
 
--- Confirm nine exact routine bodies, privilege boundaries and active trigger count.
+-- Confirm routine presence, privilege boundaries and active trigger count.
+-- Body parity was checked read-only before preparing this Git source package.
 DO $verify$
 DECLARE n text; proc_oid oid;
 BEGIN
- FOREACH n IN ARRAY ARRAY['qg_grocery_item_stock','qg_grocery_cancel_stock','qg_pos_generic_item_stock','qg_pos_generic_cancel_stock','qg_inventory_tracking_guard','qg_pos_inventory_stock_guard','qg_pos_inventory_stock_audit','qg_pos_inventory_tracking_audit','qg_market_inventory_owner_guard']
+ FOREACH n IN ARRAY ARRAY['qg_grocery_item_stock','qg_grocery_cancel_stock','qg_pos_generic_item_stock','qg_pos_generic_cancel_stock','qg_inventory_tracking_guard','qg_pos_inventory_stock_guard','qg_pos_inventory_stock_audit','qg_pos_inventory_tracking_audit','qg_market_inventory_owner_guard','market_item_stock_guard','market_restore_cancelled_order']
  LOOP
   proc_oid := to_regprocedure('public.'||n||'()');
   IF proc_oid IS NULL OR has_function_privilege('anon',proc_oid,'EXECUTE')
@@ -339,6 +485,13 @@ BEGIN
     OR has_function_privilege('service_role',proc_oid,'EXECUTE')
     OR (SELECT count(*) FROM pg_trigger WHERE tgfoid=proc_oid AND NOT tgisinternal AND tgenabled IN ('O','A'))<>1
   THEN RAISE EXCEPTION 'Recovered inventory catalog invalid: %',n; END IF;
+ END LOOP;
+ FOREACH n IN ARRAY ARRAY['pos_allowed(text)','pos_inventory_stock_adjust(uuid,integer,text,text,uuid)']
+ LOOP
+  proc_oid := to_regprocedure('public.'||n);
+  IF proc_oid IS NULL OR has_function_privilege('anon',proc_oid,'EXECUTE')
+    OR NOT has_function_privilege('authenticated',proc_oid,'EXECUTE')
+  THEN RAISE EXCEPTION 'Recovered POS RPC privilege mismatch: %',n; END IF;
  END LOOP;
 END
 $verify$;
