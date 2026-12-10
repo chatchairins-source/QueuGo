@@ -119,7 +119,14 @@ $assignment$;
 REVOKE ALL ON FUNCTION qg_private.guard_pilot_rider_assignment_deadline()
  FROM PUBLIC, anon, authenticated, service_role;
 CREATE TRIGGER aa_pilot_rider_assignment_deadline
- BEFORE UPDATE OF rider_id,status ON public.orders
+ BEFORE UPDATE ON public.orders
+ FOR EACH ROW EXECUTE FUNCTION qg_private.guard_pilot_rider_assignment_deadline();
+
+-- Inspect the final row after every BEFORE trigger. The first fence rejects
+-- ordinary late claims early; this one also rejects assignments introduced by
+-- another trigger during an UPDATE of an unrelated column.
+CREATE TRIGGER zz_pilot_rider_assignment_deadline_final
+ AFTER UPDATE ON public.orders
  FOR EACH ROW EXECUTE FUNCTION qg_private.guard_pilot_rider_assignment_deadline();
 
 -- Derive a private Pilot-only terminalizer from the just-reviewed composition.
