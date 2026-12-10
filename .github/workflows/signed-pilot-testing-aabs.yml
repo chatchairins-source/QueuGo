@@ -31,8 +31,16 @@ on:
         description: Highest Rider versionCode in Play Console
         required: true
         type: string
-      signing_certificate_sha256:
-        description: Expected Play upload certificate SHA-256 (all three apps)
+      customer_signing_certificate_sha256:
+        description: Expected Customer Play upload certificate SHA-256
+        required: true
+        type: string
+      merchant_signing_certificate_sha256:
+        description: Expected Merchant Play upload certificate SHA-256
+        required: true
+        type: string
+      rider_signing_certificate_sha256:
+        description: Expected Rider Play upload certificate SHA-256
         required: true
         type: string
 
@@ -63,7 +71,7 @@ jobs:
       QG_CUSTOMER_PLAY_MAX_VERSION_CODE: ${{ inputs.customer_play_max_version_code }}
       QG_MERCHANT_PLAY_MAX_VERSION_CODE: ${{ inputs.merchant_play_max_version_code }}
       QG_RIDER_PLAY_MAX_VERSION_CODE: ${{ inputs.rider_play_max_version_code }}
-      QG_ANDROID_SIGNING_CERT_SHA256: ${{ inputs.signing_certificate_sha256 }}
+      QG_ANDROID_SIGNING_CERT_SHA256: ${{ matrix.role == 'customer' && inputs.customer_signing_certificate_sha256 || matrix.role == 'merchant' && inputs.merchant_signing_certificate_sha256 || inputs.rider_signing_certificate_sha256 }}
       QG_FIREBASE_CONFIG_B64: ${{ secrets.QG_PLAY_TESTING_FIREBASE_GOOGLE_SERVICES_JSON_B64 }}
       QG_TEST_FIREBASE_PROJECT_ID: ${{ vars.QG_PLAY_TESTING_FIREBASE_PROJECT_ID || 'queuego-testing' }}
       QG_DEBUG_BACKEND_URL: https://ddauuodnxnclabevwmgu.supabase.co
