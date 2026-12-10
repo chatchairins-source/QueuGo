@@ -65,7 +65,8 @@ class InventoryReadinessTests(unittest.TestCase):
 class CronReadinessTests(unittest.TestCase):
     def setUp(self):
         self.job = dict(command="SELECT qg_private.run_pilot_rider_dispatch_tick();",
-                        schedule="5 seconds", username="postgres", same_database=True)
+                        schedule="5 seconds", username="postgres", same_database=True,
+                        local_endpoint=True)
 
     def test_direct_tick(self):
         ns["require_pilot_cron"]([self.job])
@@ -79,6 +80,8 @@ class CronReadinessTests(unittest.TestCase):
     def test_wrong_destination_role_cadence_or_sql(self):
         for overrides, reason in (
             (dict(same_database=False), "Testing database"),
+            (dict(local_endpoint=False), "localhost on the Testing server port"),
+            (dict(local_endpoint=None), "localhost on the Testing server port"),
             (dict(username="authenticator"), "as postgres"),
             (dict(schedule="* * * * *"), "5 seconds"),
             (dict(command="SELECT 1; -- run_pilot_rider_dispatch_tick"), "tick directly"),

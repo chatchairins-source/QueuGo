@@ -105,6 +105,7 @@ def require_pilot_cron(rows):
     job = rows[0]
     require(job["same_database"] and job["username"] == "postgres",
             "Pilot cron must run as postgres in the Testing database")
+    require(job["local_endpoint"] is True, "Pilot cron must target localhost on the Testing server port")
     require(job["schedule"] == "5 seconds", "Pilot cron must run every 5 seconds")
     require(re.fullmatch(r"select\s+qg_private\.run_pilot_rider_dispatch_tick\(\)\s*;?",
                          job["command"].strip(), re.IGNORECASE) is not None,
@@ -120,7 +121,8 @@ def preflight(c):
         require(all(caps.values()), "Missing Pilot deadline/terminalizer/tick/claim in Testing")
         cur.execute("SELECT to_regclass('cron.job') IS NOT NULL AS present")
         require(cur.fetchone()["present"], "Cron catalog missing")
-        cur.execute("""SELECT command, schedule, username, database = current_database() AS same_database
+        cur.execute("""SELECT command, schedule, username, database = current_database() AS same_database,
+                              (nodename = 'localhost' AND nodeport = current_setting('port')::integer) AS local_endpoint
                        FROM cron.job WHERE active AND (
                            strpos(lower(command), 'run_pilot_rider_dispatch_tick') > 0
                            OR strpos(lower(command), 'qg_dispatch_rider_offers') > 0
