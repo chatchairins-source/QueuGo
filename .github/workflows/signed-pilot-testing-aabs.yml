@@ -452,7 +452,7 @@ jobs:
               "bundletool_version": "1.18.3", "profiles": results,
               "limitations": "Synthetic device specs; local APK-set estimates, not Play Console or physical-device acceptance."
           }
-          manifest.write_text(json.dumps(metadata, indent=2) + "\\n")
+          manifest.write_text(json.dumps(metadata, indent=2) + "\n")
           PY
       - name: Retain real AAB and provenance
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
