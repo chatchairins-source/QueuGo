@@ -1,0 +1,347 @@
+-- REVIEW ONLY: recovered inventory routines from checked-in migrations, NOT live SQL.
+-- Run only on a local isolated clone of Testing with the prerequisites present.
+-- This rehearsal ALWAYS rolls back. Do not apply to hosted Testing or Production.
+\set ON_ERROR_STOP on
+BEGIN;
+DO $gate$
+DECLARE missing text;
+BEGIN
+ IF session_user <> 'postgres' OR inet_server_addr() IS NOT NULL
+    OR current_database() !~ '^queuego_restore_[a-z0-9_]+$'
+    OR current_setting('queuego.inventory_recovery_rehearsal',true) IS DISTINCT FROM 'on'
+ THEN RAISE EXCEPTION 'Local isolated rehearsal only'; END IF;
+ IF current_setting('shared_preload_libraries') ILIKE '%pg_cron%'
+ THEN RAISE EXCEPTION 'Cron must be disabled on isolated clone'; END IF;
+ IF to_regprocedure('public.pos_allowed(text)') IS NULL
+ OR to_regprocedure('public.pos_inventory_stock_adjust(uuid,integer,text,text,uuid)') IS NULL
+ OR to_regprocedure('public.market_restore_cancelled_order()') IS NULL
+ THEN RAISE EXCEPTION 'Restore and review existing POS permission, adjustment and Market cancellation prerequisites first'; END IF;
+ SELECT string_agg(n,', ' ORDER BY n) INTO missing FROM unnest(ARRAY['qg_grocery_item_stock','qg_grocery_cancel_stock','qg_pos_generic_item_stock','qg_pos_generic_cancel_stock','qg_inventory_tracking_guard','qg_pos_inventory_stock_guard','qg_pos_inventory_stock_audit','qg_pos_inventory_tracking_audit','qg_market_inventory_owner_guard']) AS n
+ WHERE to_regprocedure('public.'||n||'()') IS NOT NULL;
+ IF missing IS NOT NULL THEN RAISE EXCEPTION 'Existing inventory function(s) present; refuse overwrite: %',missing; END IF;
+ -- No competing active inventory owner can be silently replaced.
+ IF EXISTS (SELECT 1 FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid
+ JOIN pg_namespace ns ON ns.oid=c.relnamespace JOIN pg_proc p ON p.oid=t.tgfoid
+ WHERE ns.nspname='public' AND c.relname IN ('orders','order_items','products','market_products')
+ AND NOT t.tgisinternal AND t.tgenabled IN ('O','A')
+ AND (t.tgname ~* 'stock|inventory|grocery' OR p.proname ~* 'stock|inventory|grocery')
+ AND p.oid IS DISTINCT FROM to_regprocedure('public.market_restore_cancelled_order()'))
+ THEN RAISE EXCEPTION 'Existing inventory owner requires manual reconciliation'; END IF;
+END
+$gate$;
+
+-- Existing Git source: 20261012170449_grocery_master_catalog.sql
+create function public.qg_grocery_item_stock() returns trigger language plpgsql security definer set search_path=public,pg_temp as $$
+declare p public.products;o public.orders;r public.grocery_stock_reservations;item uuid;order_key uuid;product uuid;qty integer;delta integer;
+begin
+ item:=case when tg_op='DELETE' then old.id else new.id end;
+ order_key:=case when tg_op='DELETE' then old.order_id else new.order_id end;
+ product:=case when tg_op='DELETE' then old.product_id else new.product_id end;
+ if tg_op='UPDATE' and (new.product_id is distinct from old.product_id or new.order_id is distinct from old.order_id) and (exists(select 1 from public.grocery_stock_reservations where item_id=item) or exists(select 1 from public.products where id in (new.product_id,old.product_id) and grocery_master_id is not null)) then raise exception 'grocery order item identity is locked';end if;
+ if not exists(select 1 from public.products where id=product and grocery_master_id is not null) then return case when tg_op='DELETE' then old else new end;end if;
+ select * into o from public.orders where id=order_key for update;
+ select * into p from public.products where id=product for update;
+ if not found or p.grocery_master_id is null then return case when tg_op='DELETE' then old else new end;end if;
+ -- Lock order before reservation changes; cancellation holds this same order lock.
+ if o.id is null then raise exception 'order not found';end if;
+ if o.status='completed' then raise exception 'completed grocery item is immutable';end if;
+ if tg_op='INSERT' and not p.available then raise exception 'grocery product unavailable';end if;
+ if o.shop_id<>p.shop_id then raise exception 'grocery product/shop mismatch';end if;
+ select * into r from public.grocery_stock_reservations where item_id=item for update;
+ if o.status in ('cancelled','no_rider_available') then
+  if tg_op='INSERT' then raise exception 'closed order cannot reserve grocery stock';end if;
+  return case when tg_op='DELETE' then old else new end;
+ end if;
+ if tg_op<>'DELETE' and (new.quantity<1 or new.quantity<>trunc(new.quantity)) then raise exception 'grocery quantity must be a positive integer';end if;
+ qty:=case when tg_op='DELETE' then 0 else new.quantity::integer end;
+ -- Existing reservation remains authoritative if tracking is toggled during an order.
+ if not p.grocery_stock_tracking and r.item_id is null then return case when tg_op='DELETE' then old else new end;end if;
+ delta:=qty-case when coalesce(r.released,false) then 0 else coalesce(r.quantity,0) end;
+ if delta<>0 then
+  update public.products set stock=stock-delta where id=product and stock>=delta;
+  if not found then raise exception 'insufficient grocery stock';end if;
+ end if;
+ insert into public.grocery_stock_reservations(item_id,order_id,product_id,quantity,released)
+ values(item,order_key,product,qty,qty=0)
+ on conflict(item_id) do update set quantity=excluded.quantity,released=excluded.released,updated_at=now();
+ return case when tg_op='DELETE' then old else new end;
+end $$;
+REVOKE ALL ON FUNCTION public.qg_grocery_item_stock() FROM PUBLIC, anon, authenticated, service_role;
+create trigger grocery_item_stock after insert or delete or update of quantity,product_id,order_id on public.order_items for each row execute function public.qg_grocery_item_stock();
+
+-- Existing Git source: 20261022141101_pos_generic_inventory_reservations.sql
+create function public.qg_grocery_cancel_stock() returns trigger
+language plpgsql security definer set search_path=public,pg_temp as $$
+declare r record;
+begin
+  if new.status not in ('cancelled','no_rider_available') or old.status in ('cancelled','no_rider_available') then return new; end if;
+  for r in select * from public.grocery_stock_reservations where order_id=new.id and not released order by product_id,item_id for update loop
+    if old.status<>'completed' or new.order_type not in ('DINE_IN','TAKEAWAY') then
+      update public.products set stock=stock+r.quantity where id=r.product_id;
+    end if;
+    update public.grocery_stock_reservations set released=true,updated_at=now() where item_id=r.item_id;
+  end loop;
+  return new;
+end $$;
+REVOKE ALL ON FUNCTION public.qg_grocery_cancel_stock() FROM PUBLIC, anon, authenticated, service_role;
+create trigger grocery_cancel_stock after update of status on public.orders for each row execute function public.qg_grocery_cancel_stock();
+
+-- Existing Git source: 20261022145405_pos_market_inventory_owner_guard.sql
+create function public.qg_pos_generic_item_stock() returns trigger
+language plpgsql security definer set search_path=public,pg_temp as $$
+declare
+  item uuid; order_key uuid; product uuid; p public.products%rowtype;
+  o public.orders%rowtype; r public.pos_inventory_reservations%rowtype;
+  qty integer; delta integer; v_source text; v_order_context text;
+begin
+  item:=case when tg_op='DELETE' then old.id else new.id end;
+  order_key:=case when tg_op='DELETE' then old.order_id else new.order_id end;
+  product:=case when tg_op='DELETE' then old.product_id else new.product_id end;
+  if tg_op='UPDATE' and (new.product_id is distinct from old.product_id or new.order_id is distinct from old.order_id)
+     and (exists(select 1 from public.pos_inventory_reservations where item_id=item)
+       or exists(select 1 from public.products where id in (new.product_id,old.product_id) and inventory_stock_tracking)) then
+    raise exception 'tracked inventory order item identity is locked';
+  end if;
+  if exists(select 1 from public.products where id=product and grocery_master_id is not null) then
+    return case when tg_op='DELETE' then old else new end;
+  end if;
+  select * into o from public.orders where id=order_key for update;
+  if not found then raise exception 'inventory order not found'; end if;
+  select * into p from public.products where id=product for update;
+  if not found or p.grocery_master_id is not null then return case when tg_op='DELETE' then old else new end; end if;
+  if exists(select 1 from public.market_products where product_id=product) then
+    return case when tg_op='DELETE' then old else new end;
+  end if;
+  select * into r from public.pos_inventory_reservations where item_id=item for update;
+  if not p.inventory_stock_tracking and r.item_id is null then return case when tg_op='DELETE' then old else new end; end if;
+  if o.status='completed' then raise exception 'completed inventory item is immutable'; end if;
+  if p.shop_id is distinct from o.shop_id then raise exception 'inventory product/shop mismatch'; end if;
+  if tg_op='INSERT' and not p.available then raise exception 'inventory product unavailable'; end if;
+  if o.status in ('cancelled','no_rider_available') then
+    if tg_op='INSERT' then raise exception 'closed order cannot reserve inventory'; end if;
+    return case when tg_op='DELETE' then old else new end;
+  end if;
+  if tg_op<>'DELETE' and (new.quantity<1 or new.quantity<>trunc(new.quantity)) then raise exception 'inventory quantity must be a positive integer'; end if;
+  qty:=case when tg_op='DELETE' then 0 else new.quantity::integer end;
+  delta:=qty-case when coalesce(r.released,false) then 0 else coalesce(r.quantity,0) end;
+  if delta<>0 then
+    v_source:=current_setting('queuego.pos_inventory_event_type',true);
+    v_order_context:=current_setting('queuego.pos_inventory_order_id',true);
+    perform set_config('queuego.pos_inventory_event_type',case when delta>0 then 'sale_reservation' else 'reservation_release' end,true);
+    perform set_config('queuego.pos_inventory_order_id',order_key::text,true);
+    update public.products set stock=stock-delta where id=product and stock>=delta;
+    if not found then raise exception 'insufficient stock'; end if;
+    perform set_config('queuego.pos_inventory_event_type',coalesce(v_source,''),true);
+    perform set_config('queuego.pos_inventory_order_id',coalesce(v_order_context,''),true);
+  end if;
+  if tg_op='DELETE' then delete from public.pos_inventory_reservations where item_id=item;
+  else insert into public.pos_inventory_reservations(item_id,order_id,product_id,quantity,released)
+    values(item,order_key,product,qty,false)
+    on conflict(item_id) do update set quantity=excluded.quantity,released=false,updated_at=now(); end if;
+  return case when tg_op='DELETE' then old else new end;
+end $$;
+REVOKE ALL ON FUNCTION public.qg_pos_generic_item_stock() FROM PUBLIC, anon, authenticated, service_role;
+create trigger qg_pos_generic_item_stock
+after insert or delete or update of quantity,product_id,order_id on public.order_items
+for each row execute function public.qg_pos_generic_item_stock();
+
+-- Existing Git source: 20261022141117_pos_inventory_adjustments.sql
+create function public.qg_pos_generic_cancel_stock() returns trigger
+language plpgsql security definer set search_path=public,pg_temp as $$
+declare r record; v_source text; v_order_context text;
+begin
+  if new.status not in ('cancelled','no_rider_available') or old.status in ('cancelled','no_rider_available') then return new; end if;
+  for r in select * from public.pos_inventory_reservations where order_id=new.id and not released order by product_id,item_id for update loop
+    if old.status<>'completed' then
+      v_source:=current_setting('queuego.pos_inventory_event_type',true);
+      v_order_context:=current_setting('queuego.pos_inventory_order_id',true);
+      perform set_config('queuego.pos_inventory_event_type','cancellation_release',true);
+      perform set_config('queuego.pos_inventory_order_id',new.id::text,true);
+      update public.products set stock=stock+r.quantity where id=r.product_id;
+      perform set_config('queuego.pos_inventory_event_type',coalesce(v_source,''),true);
+      perform set_config('queuego.pos_inventory_order_id',coalesce(v_order_context,''),true);
+    end if;
+    update public.pos_inventory_reservations set released=true,updated_at=now() where item_id=r.item_id;
+  end loop;
+  return new;
+end $$;
+REVOKE ALL ON FUNCTION public.qg_pos_generic_cancel_stock() FROM PUBLIC, anon, authenticated, service_role;
+create trigger qg_pos_generic_cancel_stock
+after update of status on public.orders for each row execute function public.qg_pos_generic_cancel_stock();
+
+-- Existing Git source: 20261022145405_pos_market_inventory_owner_guard.sql
+create function public.qg_inventory_tracking_guard() returns trigger
+language plpgsql security definer set search_path=public,pg_temp as $$
+begin
+  if new.grocery_master_id is not null and new.inventory_stock_tracking then
+    raise exception 'Grocery Master owns stock tracking for this product';
+  end if;
+  if new.inventory_stock_tracking and exists (
+    select 1 from public.market_products where product_id=new.id
+  ) then
+    raise exception 'Market Master owns stock tracking for this product';
+  end if;
+  if tg_op='INSERT' then
+    if new.inventory_stock_tracking
+       and ((select auth.uid()) is null or not public.pos_allowed('manage_staff')) then
+      raise exception 'inventory tracking permission denied';
+    end if;
+    return new;
+  end if;
+  if new.inventory_stock_tracking is distinct from old.inventory_stock_tracking then
+    if (select auth.uid()) is null or not public.pos_allowed('manage_staff') then
+      raise exception 'inventory tracking permission denied';
+    end if;
+    if exists (
+      select 1 from public.order_items i join public.orders o on o.id=i.order_id
+      where i.product_id=new.id
+        and o.status not in ('completed','cancelled','no_rider_available')
+    ) then
+      raise exception 'finish or cancel open orders before changing inventory tracking';
+    end if;
+  end if;
+  return new;
+end $$;
+REVOKE ALL ON FUNCTION public.qg_inventory_tracking_guard() FROM PUBLIC, anon, authenticated, service_role;
+create trigger qg_inventory_tracking_guard
+before insert or update of inventory_stock_tracking,grocery_master_id on public.products
+for each row execute function public.qg_inventory_tracking_guard();
+
+-- Existing Git source: 20261022141117_pos_inventory_adjustments.sql
+create function public.qg_pos_inventory_stock_guard() returns trigger
+language plpgsql security definer set search_path=public,pg_temp as $$
+declare v_adjustment_id uuid; v_reason text;
+begin
+  if old.grocery_master_id is not null or not old.inventory_stock_tracking or new.stock is not distinct from old.stock then
+    return new;
+  end if;
+  -- Order reservation/cancellation triggers update the sellable count from a nested, checked path.
+  if pg_trigger_depth()>1 then return new; end if;
+  v_reason:=coalesce(nullif(current_setting('queuego.pos_inventory_adjustment_id',true),''),'');
+  if v_reason !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+    raise exception 'tracked stock must be changed through the inventory adjustment RPC';
+  end if;
+  v_adjustment_id:=v_reason::uuid;
+  if not exists (
+    select 1 from public.pos_inventory_adjustments a
+    where a.id=v_adjustment_id and a.shop_id=old.shop_id and a.product_id=old.id
+      and a.actor_user_id=(select auth.uid()) and a.event_type='manual_adjustment'
+      and a.stock_before=old.stock and a.stock_after=new.stock and a.delta=new.stock-old.stock
+  ) then raise exception 'stock adjustment audit receipt is invalid'; end if;
+  return new;
+end $$;
+REVOKE ALL ON FUNCTION public.qg_pos_inventory_stock_guard() FROM PUBLIC, anon, authenticated, service_role;
+create trigger qg_pos_inventory_stock_guard
+before update of stock on public.products
+for each row execute function public.qg_pos_inventory_stock_guard();
+
+-- Existing Git source: 20261022141117_pos_inventory_adjustments.sql
+create function public.qg_pos_inventory_stock_audit() returns trigger
+language plpgsql security definer set search_path=public,pg_temp as $$
+declare
+  v_before integer; v_delta integer; v_type text; v_request text; v_order text;
+  v_request_id uuid; v_order_id uuid;
+begin
+  if new.grocery_master_id is not null or not new.inventory_stock_tracking then return new; end if;
+  if tg_op='UPDATE' then
+    if not old.inventory_stock_tracking then return new; end if;
+  end if;
+  v_request:=coalesce(nullif(current_setting('queuego.pos_inventory_adjustment_id',true),''),'');
+  if v_request ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+     and exists(select 1 from public.pos_inventory_adjustments where id=v_request::uuid and product_id=new.id) then
+    return new; -- RPC inserted the immutable event before applying the validated stock delta.
+  end if;
+  if tg_op='INSERT' then
+    v_before:=0; v_delta:=new.stock; v_type:='opening_balance';
+  else
+    if new.stock is not distinct from old.stock then return new; end if;
+    v_before:=old.stock; v_delta:=new.stock-old.stock;
+    v_type:=coalesce(nullif(current_setting('queuego.pos_inventory_event_type',true),''),'sale_reservation');
+    if v_type not in ('sale_reservation','reservation_release','cancellation_release') then v_type:='sale_reservation'; end if;
+  end if;
+  if v_delta=0 then return new; end if;
+  v_order:=coalesce(nullif(current_setting('queuego.pos_inventory_order_id',true),''),'');
+  if v_order ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then v_order_id:=v_order::uuid; end if;
+  insert into public.pos_inventory_adjustments(
+    shop_id,product_id,order_id,actor_user_id,event_type,delta,stock_before,stock_after,reason
+  ) values(
+    new.shop_id,new.id,v_order_id,(select auth.uid()),v_type,v_delta,v_before,new.stock,
+    case v_type when 'opening_balance' then 'opening_balance' when 'sale_reservation' then 'order_reservation'
+      when 'reservation_release' then 'order_quantity_reduced' else 'order_cancelled' end
+  );
+  return new;
+end $$;
+REVOKE ALL ON FUNCTION public.qg_pos_inventory_stock_audit() FROM PUBLIC, anon, authenticated, service_role;
+create trigger qg_pos_inventory_stock_audit
+after insert or update of stock on public.products
+for each row execute function public.qg_pos_inventory_stock_audit();
+
+-- Existing Git source: 20261022141117_pos_inventory_adjustments.sql
+create function public.qg_pos_inventory_tracking_audit() returns trigger
+language plpgsql security definer set search_path=public,pg_temp as $$
+begin
+  if not old.inventory_stock_tracking and new.inventory_stock_tracking
+     and new.grocery_master_id is null and new.stock>0 then
+    insert into public.pos_inventory_adjustments(
+      shop_id,product_id,actor_user_id,event_type,delta,stock_before,stock_after,reason
+    ) values(new.shop_id,new.id,(select auth.uid()),'opening_balance',new.stock,0,new.stock,'tracking_enabled_opening_balance');
+  end if;
+  return new;
+end $$;
+REVOKE ALL ON FUNCTION public.qg_pos_inventory_tracking_audit() FROM PUBLIC, anon, authenticated, service_role;
+create trigger qg_pos_inventory_tracking_audit
+after update of inventory_stock_tracking on public.products
+for each row execute function public.qg_pos_inventory_tracking_audit();
+
+-- Existing Git source: 20261022145405_pos_market_inventory_owner_guard.sql
+create function public.qg_market_inventory_owner_guard() returns trigger
+language plpgsql security definer set search_path=public,pg_temp as $$
+declare v_tracking boolean; v_product_id uuid;
+begin
+  if tg_op='INSERT' then
+    select p.inventory_stock_tracking into v_tracking
+    from public.products p where p.id=new.product_id and p.shop_id=new.shop_id for update;
+    if not found then raise exception 'market product/shop mismatch'; end if;
+    if v_tracking then raise exception 'disable generic tracking before assigning Market stock ownership'; end if;
+    return new;
+  elsif tg_op='UPDATE' then
+    -- Lock both sides in a stable order so re-mapping cannot race a reservation,
+    -- tracking toggle or another map move on either product.
+    for v_product_id in
+      select p.id from public.products p where p.id in (old.product_id,new.product_id)
+      order by p.id for update
+    loop null; end loop;
+    select p.inventory_stock_tracking into v_tracking
+    from public.products p where p.id=new.product_id and p.shop_id=new.shop_id;
+    if not found then raise exception 'market product/shop mismatch'; end if;
+    if v_tracking then raise exception 'disable generic tracking before assigning Market stock ownership'; end if;
+    return new;
+  else
+    -- Serialize unmapping with the generic tracker being enabled on the old product.
+    perform p.id from public.products p where p.id=old.product_id for update;
+    return old;
+  end if;
+end $$;
+REVOKE ALL ON FUNCTION public.qg_market_inventory_owner_guard() FROM PUBLIC, anon, authenticated, service_role;
+create trigger qg_market_inventory_owner_guard
+before insert or update of product_id,shop_id or delete on public.market_products
+for each row execute function public.qg_market_inventory_owner_guard();
+
+-- Confirm nine exact routine bodies, privilege boundaries and active trigger count.
+DO $verify$
+DECLARE n text; proc_oid oid;
+BEGIN
+ FOREACH n IN ARRAY ARRAY['qg_grocery_item_stock','qg_grocery_cancel_stock','qg_pos_generic_item_stock','qg_pos_generic_cancel_stock','qg_inventory_tracking_guard','qg_pos_inventory_stock_guard','qg_pos_inventory_stock_audit','qg_pos_inventory_tracking_audit','qg_market_inventory_owner_guard']
+ LOOP
+  proc_oid := to_regprocedure('public.'||n||'()');
+  IF proc_oid IS NULL OR has_function_privilege('anon',proc_oid,'EXECUTE')
+    OR has_function_privilege('authenticated',proc_oid,'EXECUTE')
+    OR has_function_privilege('service_role',proc_oid,'EXECUTE')
+    OR (SELECT count(*) FROM pg_trigger WHERE tgfoid=proc_oid AND NOT tgisinternal AND tgenabled IN ('O','A'))<>1
+  THEN RAISE EXCEPTION 'Recovered inventory catalog invalid: %',n; END IF;
+ END LOOP;
+END
+$verify$;
+-- A catalog rehearsal is not stock lifecycle acceptance; replay business tests
+-- in the isolated clone before proposing a real Testing migration.
+ROLLBACK;
