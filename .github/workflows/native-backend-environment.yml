@@ -81,7 +81,8 @@ jobs:
           gradle -p native-android :shared:tasks :customer:tasks :merchant:tasks --all --no-daemon --no-configuration-cache > "$RUNNER_TEMP/pilot-tasks.txt"
           grep -Eq '^testPilotTestingUnitTest( |$)' "$RUNNER_TEMP/pilot-tasks.txt"
           grep -Eq '^bundlePilotTesting( |$)' "$RUNNER_TEMP/pilot-tasks.txt"
-          gradle -p native-android :shared:testPilotTestingUnitTest :customer:bundlePilotTesting :merchant:bundlePilotTesting --no-daemon --no-configuration-cache --no-build-cache --stacktrace
+          # Compile Rider's Pilot sources without invoking its nationwide asset bundle gate.
+          gradle -p native-android :shared:testPilotTestingUnitTest :customer:bundlePilotTesting :merchant:bundlePilotTesting :rider:compilePilotTestingKotlin --no-daemon --no-configuration-cache --no-build-cache --stacktrace
           python3 - <<'PY'
           import pathlib
           import re
