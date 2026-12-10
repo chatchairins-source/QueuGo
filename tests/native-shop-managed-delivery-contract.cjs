@@ -112,10 +112,11 @@ assert(canonicalGpSource.includes('CREATE OR REPLACE FUNCTION public.orders_set_
   canonicalGpSource.includes('public.effective_gp_rate_at') &&
   canonicalGpSource.includes('old.gp_amount/old.subtotal'),
   'the existing Production orders_set_gp trigger remains the sole GP snapshot authority');
-assert(backendDeliveryTest.includes("const productionGpSource=read('supabase/migrations/20261017113000_passenger_ride_production_enable.sql')") &&
-  backendDeliveryTest.includes('exactly one canonical orders_set_gp trigger owns per-order GP snapshots') &&
-  backendDeliveryTest.includes('shop-managed delivery does not install a duplicate GP trigger'),
-  'backend PGlite verifies the canonical GP trigger and rejects a duplicate delivery trigger');
+assert(backendDeliveryTest.includes("const gpSnapshotMigration=read('supabase/migrations/20261201042500_queuego_delivery_gp_snapshot.sql')") &&
+  backendDeliveryTest.includes("await db.exec(gpSnapshotMigration)") &&
+  backendDeliveryTest.includes('GP is recorded per order, not as a deferred batch aggregate') &&
+  backendDeliveryTest.includes('POS storefront order GP fields are not rewritten by the QueueGo Delivery snapshot trigger'),
+  'backend PGlite executes the QueueGo Delivery GP snapshot migration and verifies per-order GP plus POS isolation');
 assert(foodDeliveryRuntimeTest.includes("20261017113000_passenger_ride_production_enable.sql") &&
   foodDeliveryRuntimeTest.includes('orders_set_gp_trg') &&
   foodDeliveryRuntimeTest.includes('eq(placed.gp_amount,9.09)'),
