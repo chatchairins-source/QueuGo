@@ -80,9 +80,13 @@ def inventory(conn):
     with conn.cursor() as cur:
         cur.execute(INVENTORY)
         result = cur.fetchone()[0]
+        cur.execute("SELECT count(*) FROM public.pos_inventory_reservations")
+        generic_stock_reservations = cur.fetchone()[0]
     require(isinstance(result, dict) and result and all(type(v) is int and v >= 0 for v in result.values()),
             "Inventory is missing required counts")
-    return result
+    require(type(generic_stock_reservations) is int and generic_stock_reservations >= 0,
+            "Inventory is missing the generic stock reservation count")
+    return {**result, "public.pos_inventory_reservations": generic_stock_reservations}
 
 def pinned_backup_parameters(info):
     require(info.host == PRODUCTION_HOST, "Production direct host identity mismatch")
