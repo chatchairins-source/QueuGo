@@ -151,7 +151,7 @@ assert(merchant.includes('merchantShopDeliveryRequestPayload(pendingRequestFinge
 assert(merchant.includes('if (pendingRequestId == null) {'), 'periodic refresh must preserve the original selection while a receipt is unresolved');
 assert(merchant.includes('pendingRequestId == null && eligible'), 'order selection must remain locked until the pending receipt is replayed or resolved');
 assert(merchant.includes('ลองยืนยันคำขอเดิม'), 'the Merchant UI must expose an exact-payload retry after an ambiguous network result');
-assert(merchant.includes('merchantShopDeliveryBatches(requestId, orderIds)') && merchant.includes('chunked(500)'), 'Native Merchant must split large selections into retry-safe server batches');
+assert(merchant.includes('internal const val MERCHANT_SHOP_DELIVERY_BATCH_LIMIT = 20') && merchant.includes('merchantShopDeliveryBatches(requestId, orderIds)') && merchant.includes('chunked(MERCHANT_SHOP_DELIVERY_BATCH_LIMIT)'), 'Native Merchant must split large selections into retry-safe server batches of at most 20 orders');
 assert(merchant.includes('UUID.nameUUIDFromBytes'), 'each transport chunk must replay with a deterministic idempotency receipt');
 assert(merchant.includes('offset=$offset'), 'Native Merchant must paginate unassigned and assigned order reads');
 assert(!merchant.includes('selectedOrderIds.intersect(selectableIds).take(20)') && !merchant.includes('selectedOrderIds.size >= (state?.batchLimit'), 'Native Merchant must not impose a 20-order selection cap');
