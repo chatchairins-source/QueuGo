@@ -67,6 +67,11 @@ WITH rel AS (
  jsonb_build_array(i.indisunique,i.indisprimary,i.indisvalid,i.indisready,i.indislive,i.indisreplident,pg_get_indexdef(i.indexrelid))
  FROM pg_index i JOIN rel r ON r.oid=i.indrelid JOIN pg_class idx ON idx.oid=i.indexrelid
  UNION ALL
+ SELECT 'views',r.nspname||'.'||r.relname,
+ jsonb_build_array(r.relkind,pg_get_viewdef(r.oid,false),
+ (SELECT jsonb_agg(opt ORDER BY opt) FROM unnest(r.reloptions) AS options(opt)))
+ FROM rel r WHERE r.relkind IN ('v','m')
+ UNION ALL
  SELECT 'triggers',r.nspname||'.'||r.relname||':'||t.tgname,
  jsonb_build_array(t.tgenabled,pg_get_triggerdef(t.oid,false))
  FROM pg_trigger t JOIN rel r ON r.oid=t.tgrelid WHERE NOT t.tgisinternal

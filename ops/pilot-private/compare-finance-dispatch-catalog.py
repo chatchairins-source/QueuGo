@@ -11,7 +11,8 @@ import psycopg
 
 ROOT = Path(__file__).resolve().parents[2]
 SQL = Path(__file__).with_name("finance-dispatch-catalog-digests.sql").read_text()
-KINDS = {"rls", "privileges", "functions", "triggers", "columns", "constraints", "indexes"}
+REQUIRED_KINDS = {"rls", "privileges", "functions", "triggers", "columns", "constraints", "indexes"}
+KINDS = REQUIRED_KINDS | {"views"}
 SERVICES = {
     "production": ("queuego_production_readonly", "db.pkypiqhlrmzocysgeqew.supabase.co"),
     "testing": ("queuego_testing_readonly", "db.ddauuodnxnclabevwmgu.supabase.co"),
@@ -52,7 +53,7 @@ def capture(target):
         identity = kind+":"+key
         require(identity not in result)
         result[identity] = digest
-    require(result and all(any(key.startswith(k+":") for key in result) for k in KINDS))
+    require(result and all(any(key.startswith(k+":") for key in result) for k in REQUIRED_KINDS))
     return result
 
 def write(path, payload):
