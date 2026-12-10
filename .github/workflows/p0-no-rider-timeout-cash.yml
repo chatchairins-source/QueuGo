@@ -19,6 +19,8 @@ on:
       - ops/pilot-private/pilot-timeout-staging-acceptance.py
       - ops/pilot-private/test_timeout_verify.py
       - tests/backend/pilot-inventory-catalog-preflight.cjs
+      - ops/p0/pilot-stock-timeout-review-only.sql
+      - tests/backend/pilot-cash-stock-timeout.cjs
       - tests/fixtures/rider-claims-production-20261121.sql
       - tests/backend/no-rider-timeout-cash-postgres.sql
       - tests/fixtures/order-transition-v22-prod-20261121.sql
@@ -81,3 +83,7 @@ jobs:
         env:
           QG_CASH_HELPER_TEST_DATABASE_URL: postgres://postgres:isolated-cash-helper-only@127.0.0.1:55440/qg_cash_helper_test_ci
         run: node tests/backend/pilot-inventory-catalog-preflight.cjs
+      - name: Integrate original stock lifecycle with Pilot cash timeout on disposable PostgreSQL
+        env:
+          QG_CASH_HELPER_TEST_DATABASE_URL: postgres://postgres:isolated-cash-helper-only@127.0.0.1:55440/qg_cash_helper_test_ci
+        run: node tests/backend/pilot-cash-stock-timeout.cjs
