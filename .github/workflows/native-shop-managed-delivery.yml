@@ -21,6 +21,7 @@ on:
   pull_request:
     branches:
       - main
+      - work/native-shop-managed-delivery-mainline-20261210
     paths:
       - 'native-android/merchant/**'
       - 'native-android/rider/**'
