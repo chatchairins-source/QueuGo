@@ -11,7 +11,7 @@ data class NativeCustomerRegistration(
 ) {
     fun validate() {
         require(name.trim().isNotBlank() &&
-            (if (email == null) phone.filter(Char::isDigit).length >= 9
+            (if (email == null) phone.replace(Regex("[-\\s]"), "").matches(Regex("0[0-9]{9}"))
             else Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$").matches(email.trim()))) {
             "กรอกข้อมูลสมัครสมาชิกให้ครบ"
         }
