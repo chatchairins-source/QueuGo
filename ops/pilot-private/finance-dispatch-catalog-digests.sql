@@ -13,7 +13,15 @@ WITH rel AS (
  SELECT p.*, n.nspname FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
  WHERE n.nspname IN ('public','qg_private','queuego_private') AND p.prokind IN ('f','p')
  AND (p.proname ~* '(order|payment|credit|cash|refund|receipt|stock|dispatch|rider_offer|deliver|ledger|wallet|settlement|gp_|notification|rider_claim|timeout|no_rider)'
- OR EXISTS(SELECT 1 FROM pg_trigger t JOIN rel r ON r.oid=t.tgrelid WHERE t.tgfoid=p.oid AND NOT t.tgisinternal))
+ OR EXISTS(SELECT 1 FROM pg_trigger t JOIN rel r ON r.oid=t.tgrelid WHERE t.tgfoid=p.oid AND NOT t.tgisinternal)
+ OR EXISTS(
+   SELECT 1 FROM pg_depend d
+   JOIN pg_policy policy ON policy.oid=d.objid
+   JOIN rel r ON r.oid=policy.polrelid
+   WHERE d.classid='pg_policy'::regclass
+     AND d.refclassid='pg_proc'::regclass
+     AND d.refobjid=p.oid
+ ))
 ), objects AS (
  SELECT 'rls'::text kind, nspname||'.'||relname AS object_key,
  jsonb_build_array(relrowsecurity,relforcerowsecurity,pg_get_userbyid(relowner)) AS payload FROM rel WHERE relkind IN ('r','p')
