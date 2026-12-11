@@ -235,6 +235,91 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
+      # The same isolated build must provide direct-install APKs, not only Play bundles.
+      - name: Assemble installable Testing APK with existing verified assets
+        env:
+          QG_RIDER_PLAY_ASSET_PACKS: '0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          gradle -p native-android ":$QG_ROLE:assembleDebug" --no-daemon --stacktrace
+          apk="native-android/$QG_ROLE/build/outputs/apk/debug/$QG_ROLE-debug.apk"
+          test -s "$apk"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$apk"
+          python3 native-android/qa/verify-16kb-page-size.py "$apk"
+          python3 - "$apk" "$QG_ROLE" "$GITHUB_SHA" <<'PY'
+          import hashlib, json, shutil, sys, zipfile
+          from pathlib import Path
+          source, role, commit = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
+          if role not in ("customer", "merchant", "rider"):
+              raise SystemExit("Invalid app role")
+          with zipfile.ZipFile(source) as archive:
+              if role == "rider":
+                  required = {"assets/maps/thailand-shortbread.pmtiles",
+                              "assets/routing/manifest.json",
+                              "assets/routing/tiles.tar",
+                              "assets/routing/valhalla.json"}
+                  if not required.issubset(archive.namelist()):
+                      raise SystemExit("Rider Testing APK is missing offline assets")
+          with source.open("rb") as stream:
+              digest = hashlib.file_digest(stream, "sha256").hexdigest()
+          name = f"QueueGo-{role}-Testing-{commit[:8]}.apk"
+          output = Path("testing-apk")
+          output.mkdir(exist_ok=True)
+          (output / "SOURCE.json").write_text(json.dumps({
+              "role": role, "source_sha": commit, "apk": name,
+              "sha256": digest, "backend_environment": "QueueGo-Testing",
+              "production_approved": False, "installed_e2e_verified": False
+          }, indent=2) + "\n")
+          (output / "SHA256SUMS").write_text(f"{digest}  {name}\n")
+          if role != "rider":
+              shutil.copyfile(source, output / name)
+          else:
+              # Keep each download below the existing connector transport limit.
+              limit = 300 * 1024 * 1024
+              if not 1 < source.stat().st_size <= 2 * limit:
+                  raise SystemExit("Rider APK outside bounded two-part delivery range")
+              joined = hashlib.sha256()
+              with source.open("rb") as stream:
+                  for index in (1, 2):
+                      folder = output / f"part-{index}"
+                      folder.mkdir(exist_ok=True)
+                      data = stream.read(limit) if index == 1 else stream.read()
+                      (folder / f"{name}.part{index}").write_bytes(data)
+                      joined.update(data)
+                      for metadata in ("SOURCE.json", "SHA256SUMS"):
+                          shutil.copyfile(output / metadata, folder / metadata)
+              if joined.hexdigest() != digest:
+                  raise SystemExit("Rider APK reassembly SHA-256 mismatch")
+          print("Testing APK packaging verified; installed E2E remains separate")
+          PY
+      - name: Retain Customer or Merchant Testing APK
+        if: matrix.role != 'rider'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: queuego-testing-apk-${{ matrix.role }}-${{ github.sha }}
+          path: testing-apk/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Retain Rider Testing APK part 1
+        if: matrix.role == 'rider'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: queuego-testing-apk-rider-part1-${{ github.sha }}
+          path: testing-apk/part-1/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Retain Rider Testing APK part 2
+        if: matrix.role == 'rider'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: queuego-testing-apk-rider-part2-${{ github.sha }}
+          path: testing-apk/part-2/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
       - name: Clean Firebase and offline asset staging
         if: always()
         shell: bash
