@@ -6,16 +6,18 @@ python3 -m unittest discover -s ops/pilot-private -p test_age_backup_publish.py 
 import ast
 import hashlib
 import os
+import stat
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import MagicMock, call
 
 # Load only the actual helper definitions. Do not import the
 # operational script (which requires psycopg and reads private inventory SQL).
 SOURCE = Path(__file__).with_name("age-backup-restore.py")
 wanted = {"require", "fsync_path", "publish_backup", "sha",
-          "pinned_backup_parameters", "backup_child_env", "inventory"}
+          "pinned_backup_parameters", "backup_child_env", "inventory", "restore"}
 definitions = [node for node in ast.parse(SOURCE.read_text()).body
                if isinstance(node, ast.FunctionDef) and node.name in wanted]
 assert {node.name for node in definitions} == wanted
@@ -24,7 +26,7 @@ constants = {n.targets[0].id: ast.literal_eval(n.value)
              if isinstance(n, ast.Assign) and len(n.targets) == 1
              and isinstance(n.targets[0], ast.Name)
              and n.targets[0].id in {"PRODUCTION_HOST", "READONLY"}}
-namespace = {"os": os, "hashlib": hashlib, "INVENTORY": "base inventory fixture", **constants}
+namespace = {"os": os, "hashlib": hashlib, "stat": stat, "INVENTORY": "base inventory fixture", **constants}
 exec(compile(ast.Module(body=definitions, type_ignores=[]), str(SOURCE), "exec"), namespace)
 publish_backup = namespace["publish_backup"]
 sha = namespace["sha"]
@@ -83,6 +85,26 @@ class PublishTests(unittest.TestCase):
             publish_backup(self.pending, self.target)
         self.assertFalse(self.target.exists())
 
+
+
+class RestoreLabelTests(unittest.TestCase):
+    def test_symlink_to_another_private_backup_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            backup = root / "first-drill"
+            backup.mkdir(mode=0o700)
+            (root / "second-drill").symlink_to(backup, target_is_directory=True)
+            args = SimpleNamespace(label="second-drill")
+            with self.assertRaisesRegex(RuntimeError, "Invalid backup directory"):
+                namespace["restore"](args, root)
+
+    def test_direct_label_continues_to_file_validation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "first-drill").mkdir(mode=0o700)
+            args = SimpleNamespace(label="first-drill")
+            with self.assertRaisesRegex(RuntimeError, "Backup file must remain private"):
+                namespace["restore"](args, root)
 
 
 class BackupEndpointTests(unittest.TestCase):

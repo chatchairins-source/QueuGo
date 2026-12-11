@@ -145,9 +145,10 @@ def backup(args, private):
     print("Encrypted backup and snapshot-bound inventory created in private storage.")
 
 def restore(args, private):
-    source = (private / args.label).resolve(strict=True)
-    require(source.parent == private and source.is_dir(), "Invalid backup directory")
-    require(stat.S_IMODE(source.stat().st_mode) == 0o700 and source.stat().st_uid == os.getuid(),
+    source = private / args.label
+    source_info = source.lstat()
+    require(source.parent == private and stat.S_ISDIR(source_info.st_mode), "Invalid backup directory")
+    require(stat.S_IMODE(source_info.st_mode) == 0o700 and source_info.st_uid == os.getuid(),
             "Backup directory must remain private")
     for name in ("database.dump.age", "inventory.json.age"):
         file = source / name
