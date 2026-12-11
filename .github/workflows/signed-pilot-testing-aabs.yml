@@ -31,8 +31,16 @@ on:
         description: Highest Rider versionCode in Play Console
         required: true
         type: string
-      signing_certificate_sha256:
-        description: Expected Play upload certificate SHA-256 (all three apps)
+      customer_signing_certificate_sha256:
+        description: Expected Customer Play upload certificate SHA-256
+        required: true
+        type: string
+      merchant_signing_certificate_sha256:
+        description: Expected Merchant Play upload certificate SHA-256
+        required: true
+        type: string
+      rider_signing_certificate_sha256:
+        description: Expected Rider Play upload certificate SHA-256
         required: true
         type: string
 
@@ -51,7 +59,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        role: [customer, merchant, rider]
+        include:
+          - role: customer
+            secret_suffix: CUSTOMER
+          - role: merchant
+            secret_suffix: MERCHANT
+          - role: rider
+            secret_suffix: RIDER
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
@@ -63,7 +77,7 @@ jobs:
       QG_CUSTOMER_PLAY_MAX_VERSION_CODE: ${{ inputs.customer_play_max_version_code }}
       QG_MERCHANT_PLAY_MAX_VERSION_CODE: ${{ inputs.merchant_play_max_version_code }}
       QG_RIDER_PLAY_MAX_VERSION_CODE: ${{ inputs.rider_play_max_version_code }}
-      QG_ANDROID_SIGNING_CERT_SHA256: ${{ inputs.signing_certificate_sha256 }}
+      QG_ANDROID_SIGNING_CERT_SHA256: ${{ matrix.role == 'customer' && inputs.customer_signing_certificate_sha256 || matrix.role == 'merchant' && inputs.merchant_signing_certificate_sha256 || inputs.rider_signing_certificate_sha256 }}
       QG_FIREBASE_CONFIG_B64: ${{ secrets.QG_PLAY_TESTING_FIREBASE_GOOGLE_SERVICES_JSON_B64 }}
       QG_TEST_FIREBASE_PROJECT_ID: ${{ vars.QG_PLAY_TESTING_FIREBASE_PROJECT_ID || 'queuego-testing' }}
       QG_DEBUG_BACKEND_URL: https://ddauuodnxnclabevwmgu.supabase.co
@@ -92,10 +106,10 @@ jobs:
           java-version: '17'
       - name: Fail fast on Testing upload-key and Play metadata readiness
         env:
-          QG_ANDROID_KEYSTORE_B64: ${{ secrets.QG_ANDROID_KEYSTORE_B64 }}
-          QG_ANDROID_STORE_PASSWORD: ${{ secrets.QG_ANDROID_STORE_PASSWORD }}
-          QG_ANDROID_KEY_ALIAS: ${{ secrets.QG_ANDROID_KEY_ALIAS }}
-          QG_ANDROID_KEY_PASSWORD: ${{ secrets.QG_ANDROID_KEY_PASSWORD }}
+          QG_ANDROID_KEYSTORE_B64: ${{ secrets[format('QG_ANDROID_{0}_KEYSTORE_B64', matrix.secret_suffix)] || secrets.QG_ANDROID_KEYSTORE_B64 }}
+          QG_ANDROID_STORE_PASSWORD: ${{ secrets[format('QG_ANDROID_{0}_STORE_PASSWORD', matrix.secret_suffix)] || secrets.QG_ANDROID_STORE_PASSWORD }}
+          QG_ANDROID_KEY_ALIAS: ${{ secrets[format('QG_ANDROID_{0}_KEY_ALIAS', matrix.secret_suffix)] || secrets.QG_ANDROID_KEY_ALIAS }}
+          QG_ANDROID_KEY_PASSWORD: ${{ secrets[format('QG_ANDROID_{0}_KEY_PASSWORD', matrix.secret_suffix)] || secrets.QG_ANDROID_KEY_PASSWORD }}
         shell: bash
         run: |
           set -euo pipefail
@@ -110,7 +124,9 @@ jobs:
           for role in ("CUSTOMER","MERCHANT","RIDER"):
               code = os.environ["QG_"+role+"_VERSION_CODE"]
               maximum = os.environ["QG_"+role+"_PLAY_MAX_VERSION_CODE"]
-              if not code.isascii() or not maximum.isascii() or not code.isdigit() or not maximum.isdigit() or not 0 <= int(maximum) < int(code) <= 2100000000:
+              if not re.fullmatch(r"[1-9][0-9]{0,9}", code) or not re.fullmatch(r"0|[1-9][0-9]{0,9}", maximum):
+                  raise SystemExit("Use decimal Play versionCodes without leading zeros for " + role)
+              if not 0 <= int(maximum) < int(code) <= 2100000000:
                   raise SystemExit("Invalid or non-increasing Play versionCode for " + role)
           if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+",os.environ["QG_NATIVE_VERSION_NAME"]):
               raise SystemExit("Invalid versionName")
@@ -241,10 +257,10 @@ jobs:
         env:
           QG_PILOT_TESTING_RELEASE: '1'
           QG_RIDER_PLAY_ASSET_PACKS: ${{ matrix.role == 'rider' && '1' || '0' }}
-          QG_ANDROID_KEYSTORE_B64: ${{ secrets.QG_ANDROID_KEYSTORE_B64 }}
-          QG_ANDROID_STORE_PASSWORD: ${{ secrets.QG_ANDROID_STORE_PASSWORD }}
-          QG_ANDROID_KEY_ALIAS: ${{ secrets.QG_ANDROID_KEY_ALIAS }}
-          QG_ANDROID_KEY_PASSWORD: ${{ secrets.QG_ANDROID_KEY_PASSWORD }}
+          QG_ANDROID_KEYSTORE_B64: ${{ secrets[format('QG_ANDROID_{0}_KEYSTORE_B64', matrix.secret_suffix)] || secrets.QG_ANDROID_KEYSTORE_B64 }}
+          QG_ANDROID_STORE_PASSWORD: ${{ secrets[format('QG_ANDROID_{0}_STORE_PASSWORD', matrix.secret_suffix)] || secrets.QG_ANDROID_STORE_PASSWORD }}
+          QG_ANDROID_KEY_ALIAS: ${{ secrets[format('QG_ANDROID_{0}_KEY_ALIAS', matrix.secret_suffix)] || secrets.QG_ANDROID_KEY_ALIAS }}
+          QG_ANDROID_KEY_PASSWORD: ${{ secrets[format('QG_ANDROID_{0}_KEY_PASSWORD', matrix.secret_suffix)] || secrets.QG_ANDROID_KEY_PASSWORD }}
         shell: bash
         run: |
           set -euo pipefail
@@ -259,7 +275,9 @@ jobs:
           for role in ("CUSTOMER","MERCHANT","RIDER"):
               code = os.environ["QG_"+role+"_VERSION_CODE"]
               maximum = os.environ["QG_"+role+"_PLAY_MAX_VERSION_CODE"]
-              if not code.isascii() or not maximum.isascii() or not code.isdigit() or not maximum.isdigit() or not 0 <= int(maximum) < int(code) <= 2100000000:
+              if not re.fullmatch(r"[1-9][0-9]{0,9}", code) or not re.fullmatch(r"0|[1-9][0-9]{0,9}", maximum):
+                  raise SystemExit("Use decimal Play versionCodes without leading zeros for " + role)
+              if not 0 <= int(maximum) < int(code) <= 2100000000:
                   raise SystemExit("Invalid or non-increasing Play versionCode for " + role)
           if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+",os.environ["QG_NATIVE_VERSION_NAME"]):
               raise SystemExit("Invalid versionName")
