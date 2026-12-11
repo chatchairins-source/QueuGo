@@ -217,6 +217,23 @@ async function testCentralOfferCleanup(){
        grossSubtotalGpMigration.includes('a394bccf0b423d1840dd2b7f97616ba7') &&
        grossSubtotalGpMigration.includes('10::numeric/100::numeric'),
        'gross-subtotal GP migration source-locks the current canonical trigger and assignment RPC');
+    // Model the canonical GP trigger that already exists on the deployed baseline.
+    // CREATE OR REPLACE FUNCTION in the forward migration must preserve this trigger;
+    // the prior delivery-only trigger from gpSnapshotMigration is removed separately.
+    await db.exec(`
+      create function public.orders_set_gp()
+      returns trigger language plpgsql security definer
+      set search_path to 'public','pg_temp'
+      as $function$ begin return new; end $function$;
+      create trigger orders_set_gp
+      before insert or update on public.orders
+      for each row execute function public.orders_set_gp();
+    `);
+    eq(await count("select count(*)::int n from pg_trigger where tgrelid='public.orders'::regclass and not tgisinternal and tgfoid='public.orders_set_gp()'::regprocedure"),1,
+      'isolated baseline includes the existing canonical GP trigger');
+    eq(await count("select count(*)::int n from pg_trigger where tgrelid='public.orders'::regclass and not tgisinternal and tgname='qg_queuego_delivery_gp_snapshot'"),1,
+      'isolated baseline includes the legacy delivery-only GP trigger');
+
     const grossSubtotalGpForPglite=grossSubtotalGpMigration.replace(/do \$preflight\$[\s\S]*?\$preflight\$;/i,'');
     await db.exec(grossSubtotalGpForPglite);
     eq(await count("select count(*)::int n from pg_trigger where tgrelid='public.orders'::regclass and not tgisinternal and tgfoid='public.orders_set_gp()'::regprocedure"),1,
