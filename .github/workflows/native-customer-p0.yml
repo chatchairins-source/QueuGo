@@ -78,7 +78,7 @@ jobs:
           set -euo pipefail
           python3 native-android/qa/gradle_maven_recovery.py \
             --log artifacts/customer-p0/gradle-first-attempt.log -- \
-            gradle -p native-android :customer:testDebugUnitTest :customer:assembleDebug :customer:assembleDebugAndroidTest --no-daemon --stacktrace
+            gradle -p native-android :customer:testDebugUnitTest :customer:assembleDebug :customer:assembleDebugAndroidTest :shared:testDebugUnitTest --no-daemon --stacktrace
       - name: Android acceleration
         run: |
           test -c /dev/kvm

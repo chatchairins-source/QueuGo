@@ -21,7 +21,9 @@ class NativeCustomerRegistrationTest {
             val api = NativeAuthApi(server.url("/").toString())
             listOf(form().copy(name = " "), form().copy(password = "weak"),
                 form().copy(confirmation = "mismatch"), form().copy(latitude = Double.NaN),
-                form().copy(longitude = 181.0), form(email = "invalid"), form().copy(phone = "123"))
+                form().copy(longitude = 181.0), form(email = "invalid"), form().copy(phone = "123"),
+                form().copy(phone = "812345678"), form().copy(phone = "08123456789"),
+                form().copy(phone = "0812345678@example.com"))
                 .forEach { invalid -> assertTrue(failure { api.registerCustomer(invalid, "device") } is IllegalArgumentException) }
             assertEquals(0, server.requestCount)
         } finally { server.shutdown() }
@@ -35,7 +37,7 @@ class NativeCustomerRegistrationTest {
                 server.enqueue(MockResponse().setBody("""{"access_token":"token","refresh_token":"refresh","user":{"id":"auth-id"}}"""))
                 server.enqueue(MockResponse().setBody("""[{"id":"user-id","role":"customer","status":"active","name":"ลูกค้า"}]"""))
                 server.enqueue(MockResponse().setBody("true"))
-                val result = NativeAuthApi(server.url("/").toString()).registerCustomer(form(email), "device")
+                val result = NativeAuthApi(server.url("/").toString()).registerCustomer(form(email).copy(phone = "081-234 5678"), "device")
                 assertEquals("customer", result.user.role)
                 val signup = server.takeRequest()
                 assertEquals("/auth/v1/signup", signup.path)

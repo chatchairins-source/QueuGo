@@ -11,7 +11,7 @@ data class NativeCustomerRegistration(
 ) {
     fun validate() {
         require(name.trim().isNotBlank() &&
-            (if (email == null) phone.filter(Char::isDigit).length >= 9
+            (if (email == null) isNativeCustomerSignupPhoneValid(phone)
             else Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$").matches(email.trim()))) {
             "กรอกข้อมูลสมัครสมาชิกให้ครบ"
         }
@@ -23,6 +23,9 @@ data class NativeCustomerRegistration(
         }
     }
 }
+
+fun isNativeCustomerSignupPhoneValid(phone: String): Boolean =
+    phone.replace(Regex("[-\\s]"), "").matches(Regex("0[0-9]{9}"))
 
 const val NATIVE_PASSWORD_POLICY_MESSAGE =
     "รหัสผ่านต้องมีอย่างน้อย 12 ตัว และมี A-Z, a-z, ตัวเลข และสัญลักษณ์"
