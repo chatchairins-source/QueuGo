@@ -178,9 +178,10 @@ fun QueueGoRiderApp(pushTarget: NativePushLaunchTarget? = null) {
 
         // Never blank an already-restored UI while the server session check runs.
         if (auth == null) auth = cached
-        registrationOpen = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            store.pendingRegistrationUserId() == cached.session.authUserId
-        }
+        registrationOpen = cached.user.status == "pending" &&
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                store.pendingRegistrationUserId() == cached.session.authUserId
+            }
         restoring = false
 
         val validation = runCatching {
@@ -189,6 +190,7 @@ fun QueueGoRiderApp(pushTarget: NativePushLaunchTarget? = null) {
             validated
         }
         validation.onSuccess { validated ->
+            if (validated.user.status != "pending") registrationOpen = false
             auth = validated
         }.onFailure {
             if (it is CancellationException) throw it
@@ -218,6 +220,7 @@ fun QueueGoRiderApp(pushTarget: NativePushLaunchTarget? = null) {
                     validated
                 }
                 result.onSuccess { validated ->
+                    if (validated.user.status != "pending") registrationOpen = false
                     auth = validated
                 }.onFailure {
                     if (it is CancellationException) throw it

@@ -19,6 +19,11 @@ ok(app.includes('onRegister = { registrationOpen = true'),'Rider login signup ac
 ok(app.includes('api.registerRider(form, password, documents'),'Native Rider registration must submit through QueueGoApi');
 ok(app.includes('store.saveRegistrationCheckpoint')&&app.includes('store.finishRegistration'),'Native Rider registration must preserve/recover its checkpoint safely');
 
+ok(app.includes('registrationOpen = cached.user.status == "pending" &&'),
+   'Only a cached pending Rider may recover a registration draft at launch');
+ok((app.match(/if \(validated\.user\.status != "pending"\) registrationOpen = false/g) || []).length === 2,
+   'Startup and periodic session validation must dismiss a draft once the Rider leaves pending');
+
 for(const label of ['ส่วนตัว','รถและพื้นที่','เอกสาร','ยืนยัน']){
   ok(screen.includes('"'+label+'"'),'Native Rider registration must retain four-step Production flow label: '+label);
 }
