@@ -192,6 +192,7 @@ async function testCentralOfferCleanup(){
     const deliveryRlsMigration=read('supabase/migrations/20261130172400_shop_managed_delivery_detail_rls.sql');
     const membershipEpochMigration=read('supabase/migrations/20261201005000_shop_rider_membership_epoch_rls.sql');
     const assignmentIdentityMigration=read('supabase/migrations/20261201012000_shop_rider_assignment_identity_immutable.sql');
+    const grossSubtotalGpMigration=read('supabase/migrations/20261212042000_queuego_delivery_gross_subtotal_gp.sql');
     ok(migrationSource.includes('faec72ee314f12ef37a2c72005c44bc0') &&
        migrationSource.includes('cd73f6eec0a50bb8fd02fa2684ed685d') &&
        migrationSource.includes('034a0abb8a4743ae46325d1923022126'),
@@ -211,6 +212,17 @@ async function testCentralOfferCleanup(){
        assignmentIdentityMigration.includes('before update of shop_id,customer_id,rider_id,delivery_assignment_source,rider_assigned_at,merchant_rider_membership_accepted_at'),
        'assignment identity migration freezes shop, customer and Rider ownership after merchant assignment');
     await db.exec(assignmentIdentityMigration);
+    ok(grossSubtotalGpMigration.includes('38a122f7703552847a46f47b8d525ac2') &&
+       grossSubtotalGpMigration.includes('2e23f5c053df31907d00c29d477aead3') &&
+       grossSubtotalGpMigration.includes('a394bccf0b423d1840dd2b7f97616ba7') &&
+       grossSubtotalGpMigration.includes('10::numeric/100::numeric'),
+       'gross-subtotal GP migration source-locks the current canonical trigger and assignment RPC');
+    const grossSubtotalGpForPglite=grossSubtotalGpMigration.replace(/do \\$preflight\\$[\\s\\S]*?\\$preflight\\$;/i,'');
+    await db.exec(grossSubtotalGpForPglite);
+    eq(await count("select count(*)::int n from pg_trigger where tgrelid='public.orders'::regclass and not tgisinternal and tgfoid='public.orders_set_gp()'::regprocedure"),1,
+      'gross-subtotal GP retains exactly one canonical GP trigger');
+    eq(await count("select count(*)::int n from pg_trigger where tgrelid='public.orders'::regclass and not tgisinternal and tgname='qg_queuego_delivery_gp_snapshot'"),0,
+      'gross-subtotal GP removes the duplicate delivery-only trigger');
 
     await db.query("insert into public.users(id,auth_user_id,name,phone,role,status) values($1,$2,'Rider Three','0810000003','rider','active')",[id(6),id(106)]);
     await db.query("insert into public.rider_profiles(id,user_id,status,rider_name) values($1,$2,'active','Rider Three')",[id(23),id(6)]);
@@ -282,7 +294,9 @@ async function testCentralOfferCleanup(){
       [[id(31),id(32)]]
     )).rows;
     eq(gpBefore.map(x=>x.gp_rate),[10,10],'existing orders snapshot the configured 10% GP independently');
-    eq(gpBefore.map(x=>x.gp_amount),[9.09,18.18],'GP is recorded per order, not as a deferred batch aggregate');
+    eq(gpBefore.map(x=>x.gp_amount),[10,20],'GP is 10% of each gross merchandise subtotal, not a deferred batch aggregate');
+    const ownerExampleGp=(await db.query("insert into public.orders(id,order_type,fulfillment_vertical,sales_channel,subtotal) values($1,'shopping','food','QUEUEGO_DELIVERY',150) returning gp_rate::float8 gp_rate,gp_amount::float8 gp_amount",[id(9902)])).rows[0];
+    eq(ownerExampleGp,{gp_rate:10,gp_amount:15},'owner example: THB 150 merchandise subtotal produces THB 15 GP on that order');
     const posGp=(await db.query('select gp_rate::float8 gp_rate,gp_amount::float8 gp_amount from public.orders where id=$1',[id(35)])).rows[0];
     eq(posGp,{gp_rate:null,gp_amount:null},'POS storefront order GP fields are not rewritten by the QueueGo Delivery snapshot trigger');
 
@@ -457,7 +471,7 @@ async function testCentralOfferCleanup(){
     eq(order31.merchant_delivery_funded,true,'store-funded free delivery is snapshotted');
     eq(order31.subsidy,30,'subsidy is recorded on this order only');
     eq(order31.gp_rate,10,'per-order GP rate is unchanged');
-    eq(order31.gp_amount,9.09,'per-order GP amount is unchanged');
+    eq(order31.gp_amount,10,'per-order GP is 10% of this order gross merchandise subtotal');
 
     const order32=(await db.query(
       'select delivery_fee::float8 delivery_fee,total_amount::float8 total_amount,rider_delivery_payout::float8 rider_delivery_payout,merchant_delivery_subsidy_amount::float8 subsidy,gp_amount::float8 gp_amount from public.orders where id=$1',
@@ -467,7 +481,7 @@ async function testCentralOfferCleanup(){
     eq(order32.total_amount,200,'second customer total is reduced by its own fee');
     eq(order32.rider_delivery_payout,20,'second Rider payout remains per order');
     eq(order32.subsidy,20,'second subsidy is not merged into an aggregate');
-    eq(order32.gp_amount,18.18,'second GP snapshot remains independent');
+    eq(order32.gp_amount,20,'second GP snapshot remains independent at 10% of its subtotal');
 
     eq((await db.query('select amount::float8 from public.payments where order_id=$1',[id(31)])).rows[0].amount,100,'only pending payment amount is repriced');
     eq((await db.query('select delivery_fee::float8 from public.deliveries where order_id=$1',[id(31)])).rows[0].delivery_fee,0,'delivery record matches customer zero-fee snapshot');
@@ -488,7 +502,7 @@ async function testCentralOfferCleanup(){
     )).rows[0].result;
     eq(largeBatch.assigned_count,25,'shop can assign a 25-order batch without a 20-order business cap');
     eq(await count(
-      "select count(*)::int n from public.orders where id=any($1::uuid[]) and rider_id=$2 and delivery_assignment_source='merchant' and gp_rate=10 and gp_amount=9.09",
+      "select count(*)::int n from public.orders where id=any($1::uuid[]) and rider_id=$2 and delivery_assignment_source='merchant' and gp_rate=10 and gp_amount=10",
       [batchOrderIds,id(21)]
     ),25,'large batch preserves each order independent 10% GP snapshot');
 
