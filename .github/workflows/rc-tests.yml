@@ -28,6 +28,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  private-backup-helper-unit-tests:
+    # Synthetic files and AST-extracted pure helpers only. Never run the
+    # operational backup script, connect to a database or load private secrets.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Verify atomic publication and pinned endpoint helpers
+        run: |
+          if [ -f ops/pilot-private/test_age_backup_publish.py ]; then
+            python3 -m unittest discover -s ops/pilot-private -p test_age_backup_publish.py -v
+          else
+            echo "Private backup helper not present on this branch"
+          fi
   test:
     # Playwright 1.58 WebKit does not support the ubuntu-26.04 image selected by ubuntu-latest.
     # Pin the supported LTS image; keep all browser tests enabled.
