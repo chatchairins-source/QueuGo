@@ -133,6 +133,9 @@ BEGIN
    AND pilot_rider_search_deadline_at IS NULL
  ) THEN RAISE EXCEPTION 'cash timeout must close only the enrolled order and its dependents'; END IF;
  IF (SELECT count(*) FROM public.notifications WHERE reference_id=expired)<>1
+ OR NOT EXISTS (SELECT 1 FROM public.notifications n JOIN public.orders o ON o.id=n.reference_id
+   WHERE o.id=expired AND n.user_id=o.customer_id
+   AND n.message='ขออภัย ไม่พบไรเดอร์ภายใน 10 นาที ระบบจึงยกเลิกคำสั่งซื้อของคุณโดยอัตโนมัติ')
  OR (SELECT count(*) FROM public.audit_logs
    WHERE entity_id=expired AND action='no_rider_timeout' AND metadata->>'minutes'='10')<>1
  THEN RAISE EXCEPTION 'pre-merchant timeout must notify only the customer and audit 10 minutes'; END IF;
