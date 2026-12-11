@@ -80,6 +80,18 @@ ok(workflow.includes('--expected-source-sha "$GITHUB_SHA"'),'Play export must re
 ok(workflow.includes('sha256sum -c SHA256SUMS.txt'),'Play handoff must verify exported file checksums');
 ok(workflow.includes('queuego-play-upload-${{ inputs.version_name }}-${{ github.sha }}'),'Play handoff artifact must identify version and source');
 
+
+const pilotWorkflow=read('.github/workflows/signed-pilot-testing-aabs.yml');
+for(const secret of ['KEYSTORE_B64','STORE_PASSWORD','KEY_ALIAS','KEY_PASSWORD']){
+  const expression=`secrets[format('QG_ANDROID_{0}_${secret}', matrix.secret_suffix)] || secrets.QG_ANDROID_${secret}`;
+  ok(pilotWorkflow.split(expression).length===3,
+    'pilot workflow must prefer per-app signing secret and fall back to shared legacy secret in both validation and signing steps: '+secret);
+}
+ok(pilotWorkflow.includes("environment: queuego-testing"),
+  'signed pilot workflow must remain scoped to QueueGo Testing environment');
+ok(pilotWorkflow.includes("test \"$GITHUB_REF\" = 'refs/heads/main'"),
+  'signed pilot workflow must remain restricted to trusted main');
+
 console.log(JSON.stringify({checks,failures:0,scope:'Fail-closed Native certified release workflow'}));
 
 const manifestRuntime=require('child_process').spawnSync('python3',['tests/test-native-aab-runtime-manifest.py'],{encoding:'utf8',timeout:15000,env:{...process.env,PYTHONDONTWRITEBYTECODE:'1'}});
