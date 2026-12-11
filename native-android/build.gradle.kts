@@ -25,6 +25,25 @@ val releaseKeyPassword = providers.environmentVariable("QG_ANDROID_KEY_PASSWORD"
 val signingAvailable = listOf(releaseKeystore, releaseStorePassword, releaseKeyAlias, releaseKeyPassword)
     .all { !it.isNullOrBlank() }
 
+val pilotTestingRelease = providers.environmentVariable("QG_PILOT_TESTING_RELEASE").orNull == "1"
+if (pilotTestingRelease) {
+    require(signingAvailable) { "Pilot Testing release requires explicit upload-key signing" }
+    require(providers.environmentVariable("QG_DEBUG_BACKEND_URL").orNull ==
+        "https://ddauuodnxnclabevwmgu.supabase.co") { "Pilot Testing must use the dedicated Testing backend" }
+    require(providers.environmentVariable("QG_MAP_SERVICE_BASE_URL").orNull ==
+        "https://queuego-map-testing.onrender.com") { "Pilot Testing must use the dedicated Testing map" }
+    require(providers.environmentVariable("QG_NATIVE_VERSION_NAME").orNull?.matches(Regex("[0-9]+\\.[0-9]+\\.[0-9]+")) == true) {
+        "Pilot Testing requires an explicit versionName"
+    }
+    for (role in listOf("CUSTOMER", "MERCHANT", "RIDER")) {
+        val code = providers.environmentVariable("QG_${role}_VERSION_CODE").orNull?.toIntOrNull()
+        val max = providers.environmentVariable("QG_${role}_PLAY_MAX_VERSION_CODE").orNull?.toIntOrNull()
+        require(code != null && max != null && max >= 0 && code in 1..2100000000 && code > max) {
+            "Pilot Testing requires a fresh Play versionCode for $role"
+        }
+    }
+}
+
 val verifyNativeReleaseGate = tasks.register<Exec>("verifyNativeReleaseGate") {
     workingDir(rootProject.projectDir.parentFile)
     commandLine("python3", rootProject.file("qa/verify-native-release-gate.py").absolutePath)
@@ -63,6 +82,16 @@ subprojects {
             buildTypes.getByName("release") {
                 isDebuggable = false
                 signingConfig = nativeReleaseSigning
+            }
+            // An explicitly enabled, non-debuggable, upload-key-signed testing variant.
+            // Certified release remains unchanged and keeps its original gate.
+            if (pilotTestingRelease) {
+                buildTypes.create("pilotTesting") {
+                    initWith(buildTypes.getByName("release"))
+                    matchingFallbacks += listOf("release")
+                    isDebuggable = false
+                    signingConfig = requireNotNull(nativeReleaseSigning)
+                }
             }
         }
         tasks.configureEach {
