@@ -124,7 +124,9 @@ jobs:
           for role in ("CUSTOMER","MERCHANT","RIDER"):
               code = os.environ["QG_"+role+"_VERSION_CODE"]
               maximum = os.environ["QG_"+role+"_PLAY_MAX_VERSION_CODE"]
-              if not code.isascii() or not maximum.isascii() or not code.isdigit() or not maximum.isdigit() or not 0 <= int(maximum) < int(code) <= 2100000000:
+              if not re.fullmatch(r"[1-9][0-9]{0,9}", code) or not re.fullmatch(r"0|[1-9][0-9]{0,9}", maximum):
+                  raise SystemExit("Use decimal Play versionCodes without leading zeros for " + role)
+              if not 0 <= int(maximum) < int(code) <= 2100000000:
                   raise SystemExit("Invalid or non-increasing Play versionCode for " + role)
           if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+",os.environ["QG_NATIVE_VERSION_NAME"]):
               raise SystemExit("Invalid versionName")
@@ -273,7 +275,9 @@ jobs:
           for role in ("CUSTOMER","MERCHANT","RIDER"):
               code = os.environ["QG_"+role+"_VERSION_CODE"]
               maximum = os.environ["QG_"+role+"_PLAY_MAX_VERSION_CODE"]
-              if not code.isascii() or not maximum.isascii() or not code.isdigit() or not maximum.isdigit() or not 0 <= int(maximum) < int(code) <= 2100000000:
+              if not re.fullmatch(r"[1-9][0-9]{0,9}", code) or not re.fullmatch(r"0|[1-9][0-9]{0,9}", maximum):
+                  raise SystemExit("Use decimal Play versionCodes without leading zeros for " + role)
+              if not 0 <= int(maximum) < int(code) <= 2100000000:
                   raise SystemExit("Invalid or non-increasing Play versionCode for " + role)
           if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+",os.environ["QG_NATIVE_VERSION_NAME"]):
               raise SystemExit("Invalid versionName")
