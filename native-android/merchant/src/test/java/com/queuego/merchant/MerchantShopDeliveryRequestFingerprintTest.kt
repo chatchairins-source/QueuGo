@@ -72,14 +72,15 @@ class MerchantShopDeliveryRequestFingerprintTest {
     @Test
     fun largeBatchUsesStableIndependentReceiptIdsAcrossRetries() {
         val parentRequestId = "7a5e9a8e-6f30-4c70-95d1-0c2b7f7b7d11"
-        val orderIds = (1..501).map { "order-${it.toString().padStart(3, '0')}" }
+        val orderIds = (1..41).map { "order-${it.toString().padStart(3, '0')}" }
 
         val firstAttempt = merchantShopDeliveryBatches(parentRequestId, orderIds + orderIds.first())
         val retry = merchantShopDeliveryBatches(parentRequestId, orderIds.reversed())
 
-        assertEquals(2, firstAttempt.size)
-        assertEquals(500, firstAttempt[0].orderIds.size)
-        assertEquals(listOf("order-501"), firstAttempt[1].orderIds)
+        assertEquals(3, firstAttempt.size)
+        assertEquals(20, firstAttempt[0].orderIds.size)
+        assertEquals(20, firstAttempt[1].orderIds.size)
+        assertEquals(listOf("order-041"), firstAttempt[2].orderIds)
         assertEquals(orderIds.sorted(), firstAttempt.flatMap { it.orderIds })
         assertEquals(firstAttempt, retry)
         assertNotEquals(firstAttempt[0].requestId, firstAttempt[1].requestId)
