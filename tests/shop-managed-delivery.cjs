@@ -217,7 +217,7 @@ async function testCentralOfferCleanup(){
        grossSubtotalGpMigration.includes('a394bccf0b423d1840dd2b7f97616ba7') &&
        grossSubtotalGpMigration.includes('10::numeric/100::numeric'),
        'gross-subtotal GP migration source-locks the current canonical trigger and assignment RPC');
-    const grossSubtotalGpForPglite=grossSubtotalGpMigration.replace(/do \\$preflight\\$[\\s\\S]*?\\$preflight\\$;/i,'');
+    const grossSubtotalGpForPglite=grossSubtotalGpMigration.replace(/do \$preflight\$[\s\S]*?\$preflight\$;/i,'');
     await db.exec(grossSubtotalGpForPglite);
     eq(await count("select count(*)::int n from pg_trigger where tgrelid='public.orders'::regclass and not tgisinternal and tgfoid='public.orders_set_gp()'::regprocedure"),1,
       'gross-subtotal GP retains exactly one canonical GP trigger');
@@ -298,7 +298,7 @@ async function testCentralOfferCleanup(){
     const ownerExampleGp=(await db.query("insert into public.orders(id,order_type,fulfillment_vertical,sales_channel,subtotal) values($1,'shopping','food','QUEUEGO_DELIVERY',150) returning gp_rate::float8 gp_rate,gp_amount::float8 gp_amount",[id(9902)])).rows[0];
     eq(ownerExampleGp,{gp_rate:10,gp_amount:15},'owner example: THB 150 merchandise subtotal produces THB 15 GP on that order');
     const posGp=(await db.query('select gp_rate::float8 gp_rate,gp_amount::float8 gp_amount from public.orders where id=$1',[id(35)])).rows[0];
-    eq(posGp,{gp_rate:null,gp_amount:null},'POS storefront order GP fields are not rewritten by the QueueGo Delivery snapshot trigger');
+    eq(posGp,{gp_rate:0,gp_amount:0},'canonical GP keeps DINE_IN/POS GP at zero without changing storefront pricing');
 
     await as(id(101));
     const invited=(await db.query('select public.qg_shop_invite_rider($1) result',['081-000-0001'])).rows[0].result;
