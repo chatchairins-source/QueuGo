@@ -9,6 +9,9 @@ on:
       - 'native-android/shared/build.gradle.kts'
       - 'native-android/**/build.gradle.kts'
       - '.github/workflows/signed-pilot-testing-aabs.yml'
+      - 'tests/native-release-workflow.cjs'
+      - 'native-android/qa/test-native-aab-runtime-manifest.py'
+      - 'tests/test-native-aab-runtime-manifest.py'
       - 'native-android/gradle/**'
       - 'native-android/gradlew'
   push:
@@ -27,6 +30,8 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - name: Record exact source HEAD
         run: git rev-parse HEAD
+      - name: Run release workflow static regression and AAB manifest verifier
+        run: node tests/native-release-workflow.cjs
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
         with:
           distribution: temurin
