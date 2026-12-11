@@ -38,3 +38,49 @@ const uid=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
  d.window.close();
  console.log(JSON.stringify({checks,failures:0,scope:'Admin unopened-shop delete and shop archive keep authoritative RPC mutations but refresh only scoped Admin directory; failed mutations do not refresh; full hydrate forbidden'}));
 })().catch(e=>{console.error(e);process.exit(1)});
+
+async function verifyShopReviewRefresh() {
+ const html=fs.readFileSync('admin/index.html','utf8');
+ const start=html.indexOf('  const busy=new Set();',html.indexOf('window.qgAdminOpenControl='));
+ const end=html.indexOf('})();',start);
+ assert(start>=0&&end>start,'Admin account action handlers missing');
+ const vm=require('node:vm');
+ const shop={id:uid(3),type:'shop',shopProfileId:uid(303),onboardingStatus:'pending_approval'};
+ for(const [action,rpc,success] of [
+  ['adminApproveUser','approve_shop','อนุมัติร้านค้าแล้ว'],
+  ['adminRequestShopChanges','request_shop_changes','ส่งกลับให้ร้านแก้ไขแล้ว'],
+  ['adminRejectUser','reject_shop','ปฏิเสธร้านค้าแล้ว']
+ ]){
+  for(const failure of ['refresh','render','write',null]){
+   const toasts=[],writes=[];
+   let refreshes=0;
+   const context={
+    window:{},dbGet:()=>[shop],qgAdminInput:async()=> 'ทดสอบ',
+    qtGetAccessToken:async()=> 'fixture',
+    qtSupabaseTable:async(path,options)=>{
+     writes.push([path,options.body.p_shop_id]);
+     if(failure==='write')throw Error('write failed');
+    },
+    qtHydrateAdminDirectory:async()=>{
+     refreshes++;
+     if(failure==='refresh')throw Error('refresh failed');
+    },
+    location:{hash:'#admin-governance'},
+    renderAdminGovernance:()=>{if(failure==='render')throw Error('render failed')},
+    setTimeout:()=>{},toast:message=>toasts.push(message),console:{warn:()=>{}}
+   };
+   vm.runInNewContext(html.slice(start,end),context);
+   await context.window[action](shop.id);
+   assert.deepEqual(writes,[['rpc/queuego_admin_'+rpc,shop.shopProfileId]]);
+   assert.equal(refreshes,failure==='write'?0:1);
+   if(failure==='write'){
+    assert.equal(toasts.length,1);
+    assert.match(toasts[0],/ไม่สำเร็จ.*write failed/);
+   }else{
+    assert.deepEqual(toasts,failure?[success,'บันทึกแล้ว แต่โหลดข้อมูลล่าสุดไม่ได้ กรุณารีเฟรช']: [success]);
+   }
+  }
+ }
+ console.log('Admin shop review: 12 mutation and refresh scenarios passed');
+}
+verifyShopReviewRefresh().catch(e=>{console.error(e);process.exitCode=1});
