@@ -1,11 +1,39 @@
 # Signed Pilot Testing AAB (not certified)
 
-The workflow is manual, main-only, uses the existing Testing Firebase/backend/map and explicitly enables the non-debuggable pilotTesting build type initialized from release. It is not the certified Release variant, cannot publish to Play or substitute for its gate, and does not connect to Production in CI. The ordinary release configuration and its existing gate are unchanged. Use upload key inputs only; do not add Production credentials. The existing public Testing configuration must remain available in queuego-testing.
+The workflow is manual and Main-only. It uses the existing QueueGo-Testing Firebase, backend and map service, and explicitly enables the non-debuggable `pilotTesting` build type initialized from release. It is not the certified Release variant, cannot publish to Play, and cannot substitute for the certified release gate. The ordinary release configuration and its existing gate are unchanged. Do not add Production credentials.
 
-Observed existing run 48023340938, Rider artifact 16151478509, Actions artifact archive size 883685213 bytes (not the individual AAB or device download size). That run already verified two install-time Play asset packs. The repository stages a nationwide PMTiles archive and a separate Valhalla tiles.tar graph. Do not remove either; preserve the exact-source offline asset hashes and install-time delivery. The new workflow records compressed/uncompressed per-module byte totals and verifies the payloads are not duplicated in base. Play Console compressed device delivery sizes and per-pack limits still need verification after upload, with actual offline route test on an installed Play build. No fast-follow migration without proving first-launch offline availability.
+## Required Play metadata
 
-For each app, provide the highest Play versionCode, the next unused versionCode, and the expected Play upload certificate SHA-256. Supply one versionName for the build.
+For each app, provide:
+- The highest versionCode currently present in Play Console.
+- A new, unused versionCode greater than that maximum.
+- The expected Play upload certificate SHA-256 for that specific app.
+- One versionName for this build.
 
-Configure the upload key in `queuego-testing`. Each app can override the four shared signing secrets using `QG_ANDROID_<ROLE>_KEYSTORE_B64`, `QG_ANDROID_<ROLE>_STORE_PASSWORD`, `QG_ANDROID_<ROLE>_KEY_ALIAS`, and `QG_ANDROID_<ROLE>_KEY_PASSWORD`, with `<ROLE>` set to `CUSTOMER`, `MERCHANT`, or `RIDER`. Set all four overrides when an app has a separate key. An unset override uses the corresponding shared `QG_ANDROID_*` secret. The workflow checks each selected key against that app's expected Play fingerprint before building. Keep the existing Testing Firebase configuration and public backend key in the environment.
+The workflow rejects missing, malformed or non-increasing version codes and rejects a certificate fingerprint that does not match the selected app's upload key.
 
-No certification, Production deployment, Play publishing, or device acceptance is implied by this change.
+## Required Testing signing secrets
+
+Configure all four app-specific signing secrets in the GitHub `queuego-testing` Environment for **each** application. There is no shared-secret fallback.
+
+| App | Required secret names |
+|---|---|
+| Customer | `QG_ANDROID_CUSTOMER_KEYSTORE_B64`, `QG_ANDROID_CUSTOMER_STORE_PASSWORD`, `QG_ANDROID_CUSTOMER_KEY_ALIAS`, `QG_ANDROID_CUSTOMER_KEY_PASSWORD` |
+| Merchant | `QG_ANDROID_MERCHANT_KEYSTORE_B64`, `QG_ANDROID_MERCHANT_STORE_PASSWORD`, `QG_ANDROID_MERCHANT_KEY_ALIAS`, `QG_ANDROID_MERCHANT_KEY_PASSWORD` |
+| Rider | `QG_ANDROID_RIDER_KEYSTORE_B64`, `QG_ANDROID_RIDER_STORE_PASSWORD`, `QG_ANDROID_RIDER_KEY_ALIAS`, `QG_ANDROID_RIDER_KEY_PASSWORD` |
+
+All 12 secrets are required across the three apps. Each matrix job reads only the four secrets for its own role. If any required secret is missing, the job fails closed; it does not fall back to a shared key or another app's credentials. Never put secret values in source, PR comments, logs or workflow inputs.
+
+The workflow also requires the Testing Firebase configuration and dedicated Testing backend publishable key in `queuego-testing`. It validates the Firebase project and the three Android package clients without logging credential contents.
+
+## Rider offline assets and size evidence
+
+The workflow restores the exact-source Rider offline candidate and verifies its provenance before packaging the two install-time asset packs. Preserve both the nationwide PMTiles map archive and the separate Valhalla routing graph. Do not replace install-time delivery with fast-follow delivery without proving first-launch offline availability.
+
+Bundletool records module sizes and synthetic device-targeted download estimates. These estimates are not Play Console delivery measurements and are not physical-device acceptance. After uploading to a private Play testing track, verify actual compressed device delivery sizes and per-pack limits, then install the Play-delivered Rider build and test offline routing.
+
+## Acceptance boundary
+
+The workflow creates signed, non-debuggable **Testing candidates only**. It does not certify the app, deploy to Production, publish to a Play track, perform migrations or authorize live orders. A successful CI run is not device acceptance. Retain the AAB, SHA-256 manifest, signer fingerprint, exact source SHA and workflow provenance for QA review.
+
+The historical run `48023340938` verified two install-time Play asset packs, but is not evidence that the current three signed AABs have been built or accepted. Its artifact archive size is not an individual AAB or device download size.
