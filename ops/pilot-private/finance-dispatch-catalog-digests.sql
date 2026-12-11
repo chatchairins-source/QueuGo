@@ -79,6 +79,12 @@ WITH rel AS (
  jsonb_build_array(i.indisunique,i.indisprimary,i.indisvalid,i.indisready,i.indislive,i.indisreplident,pg_get_indexdef(i.indexrelid))
  FROM pg_index i JOIN rel r ON r.oid=i.indrelid JOIN pg_class idx ON idx.oid=i.indexrelid
  UNION ALL
+ -- Compare sequence configuration only. Runtime counters are data.
+ SELECT 'sequences',r.nspname||'.'||r.relname,
+ jsonb_build_array(format_type(s.seqtypid,NULL),s.seqstart,s.seqincrement,
+                   s.seqmax,s.seqmin,s.seqcache,s.seqcycle)
+ FROM rel r JOIN pg_sequence s ON s.seqrelid=r.oid
+ UNION ALL
  SELECT 'views',r.nspname||'.'||r.relname,
  jsonb_build_array(r.relkind,pg_get_viewdef(r.oid,false),
  (SELECT jsonb_agg(opt ORDER BY opt) FROM unnest(r.reloptions) AS options(opt)))
