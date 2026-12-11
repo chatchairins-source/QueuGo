@@ -189,6 +189,7 @@ fun QueueGoRiderApp(pushTarget: NativePushLaunchTarget? = null) {
             validated
         }
         validation.onSuccess { validated ->
+            if (validated.user.status != "pending") registrationOpen = false
             auth = validated
         }.onFailure {
             if (it is CancellationException) throw it
@@ -218,6 +219,7 @@ fun QueueGoRiderApp(pushTarget: NativePushLaunchTarget? = null) {
                     validated
                 }
                 result.onSuccess { validated ->
+                    if (validated.user.status != "pending") registrationOpen = false
                     auth = validated
                 }.onFailure {
                     if (it is CancellationException) throw it
