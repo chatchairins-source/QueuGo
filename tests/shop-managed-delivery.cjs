@@ -228,6 +228,15 @@ async function testCentralOfferCleanup(){
       create trigger orders_set_gp
       before insert or update on public.orders
       for each row execute function public.orders_set_gp();
+
+      -- The pre-correction baseline also has the legacy delivery-only trigger.
+      -- Model it explicitly so the forward migration can remove that exact trigger.
+      create function public.qg_queuego_delivery_gp_snapshot()
+      returns trigger language plpgsql
+      as $legacy$ begin return new; end $legacy$;
+      create trigger qg_queuego_delivery_gp_snapshot
+      before insert or update on public.orders
+      for each row execute function public.qg_queuego_delivery_gp_snapshot();
     `);
     eq(await count("select count(*)::int n from pg_trigger where tgrelid='public.orders'::regclass and not tgisinternal and tgfoid='public.orders_set_gp()'::regprocedure"),1,
       'isolated baseline includes the existing canonical GP trigger');
