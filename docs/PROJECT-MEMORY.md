@@ -1,3 +1,8 @@
+## 2026-12-11 Restore guest storefront reads in QueueGo-Testing
+
+- Applied the Testing migration for existing Customer Web and Android storefront requests. Anonymous REST returned 200 for the shop, delivery menu and opening state. Phone and stock quantity reads remained denied.
+- Cash checkout and claim RPC tests on Testing verified claim before 600 seconds and cancellation by the five-second scheduler at 602.03 seconds. Pending payment and delivery cancelled, with one customer notice and no late offers. Stocked timeout, full POS deployment and native UI acceptance remain open.
+
 ## 2026-12-04 Wire Pilot enrollment to the reviewed server checkout (#1268)
 
 - A private central-only shop opt-in is empty by default. The reviewed checkout cores consult it when they create an eligible central food order and enroll after order, item, payment and delivery writes in the same checkout transaction. Replay returns before enrollment. A database guard prevents a Pilot order switching to Merchant assignment. Existing shops outside the opt-in keep the existing paths.
