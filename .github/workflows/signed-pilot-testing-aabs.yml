@@ -106,10 +106,10 @@ jobs:
           java-version: '17'
       - name: Fail fast on Testing upload-key and Play metadata readiness
         env:
-          QG_ANDROID_KEYSTORE_B64: ${{ secrets[format('QG_ANDROID_{0}_KEYSTORE_B64', matrix.secret_suffix)] || secrets.QG_ANDROID_KEYSTORE_B64 }}
-          QG_ANDROID_STORE_PASSWORD: ${{ secrets[format('QG_ANDROID_{0}_STORE_PASSWORD', matrix.secret_suffix)] || secrets.QG_ANDROID_STORE_PASSWORD }}
-          QG_ANDROID_KEY_ALIAS: ${{ secrets[format('QG_ANDROID_{0}_KEY_ALIAS', matrix.secret_suffix)] || secrets.QG_ANDROID_KEY_ALIAS }}
-          QG_ANDROID_KEY_PASSWORD: ${{ secrets[format('QG_ANDROID_{0}_KEY_PASSWORD', matrix.secret_suffix)] || secrets.QG_ANDROID_KEY_PASSWORD }}
+          QG_ANDROID_KEYSTORE_B64: ${{ secrets[format('QG_ANDROID_{0}_KEYSTORE_B64', matrix.secret_suffix)] }}
+          QG_ANDROID_STORE_PASSWORD: ${{ secrets[format('QG_ANDROID_{0}_STORE_PASSWORD', matrix.secret_suffix)] }}
+          QG_ANDROID_KEY_ALIAS: ${{ secrets[format('QG_ANDROID_{0}_KEY_ALIAS', matrix.secret_suffix)] }}
+          QG_ANDROID_KEY_PASSWORD: ${{ secrets[format('QG_ANDROID_{0}_KEY_PASSWORD', matrix.secret_suffix)] }}
         shell: bash
         run: |
           set -euo pipefail
@@ -257,10 +257,10 @@ jobs:
         env:
           QG_PILOT_TESTING_RELEASE: '1'
           QG_RIDER_PLAY_ASSET_PACKS: ${{ matrix.role == 'rider' && '1' || '0' }}
-          QG_ANDROID_KEYSTORE_B64: ${{ secrets[format('QG_ANDROID_{0}_KEYSTORE_B64', matrix.secret_suffix)] || secrets.QG_ANDROID_KEYSTORE_B64 }}
-          QG_ANDROID_STORE_PASSWORD: ${{ secrets[format('QG_ANDROID_{0}_STORE_PASSWORD', matrix.secret_suffix)] || secrets.QG_ANDROID_STORE_PASSWORD }}
-          QG_ANDROID_KEY_ALIAS: ${{ secrets[format('QG_ANDROID_{0}_KEY_ALIAS', matrix.secret_suffix)] || secrets.QG_ANDROID_KEY_ALIAS }}
-          QG_ANDROID_KEY_PASSWORD: ${{ secrets[format('QG_ANDROID_{0}_KEY_PASSWORD', matrix.secret_suffix)] || secrets.QG_ANDROID_KEY_PASSWORD }}
+          QG_ANDROID_KEYSTORE_B64: ${{ secrets[format('QG_ANDROID_{0}_KEYSTORE_B64', matrix.secret_suffix)] }}
+          QG_ANDROID_STORE_PASSWORD: ${{ secrets[format('QG_ANDROID_{0}_STORE_PASSWORD', matrix.secret_suffix)] }}
+          QG_ANDROID_KEY_ALIAS: ${{ secrets[format('QG_ANDROID_{0}_KEY_ALIAS', matrix.secret_suffix)] }}
+          QG_ANDROID_KEY_PASSWORD: ${{ secrets[format('QG_ANDROID_{0}_KEY_PASSWORD', matrix.secret_suffix)] }}
         shell: bash
         run: |
           set -euo pipefail
