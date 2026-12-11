@@ -26,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        role: [customer, merchant, rider]
+        role: ${{ fromJSON(github.event_name == 'push' && contains(github.event.head_commit.message, '[rider-testing-apk-export]') && '["rider"]' || '["customer","merchant","rider"]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
@@ -237,6 +237,7 @@ jobs:
           retention-days: 14
       # The same isolated build must provide direct-install APKs, not only Play bundles.
       - name: Assemble installable Testing APK with existing verified assets
+        id: testing_apk
         env:
           QG_RIDER_PLAY_ASSET_PACKS: '0'
         shell: bash
@@ -248,7 +249,7 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$apk"
           python3 native-android/qa/verify-16kb-page-size.py "$apk"
           python3 - "$apk" "$QG_ROLE" "$GITHUB_SHA" <<'PY'
-          import hashlib, json, shutil, sys, zipfile
+          import hashlib, json, os, shutil, sys, zipfile
           from pathlib import Path
           source, role, commit = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
           if role not in ("customer", "merchant", "rider"):
@@ -275,22 +276,30 @@ jobs:
           if role != "rider":
               shutil.copyfile(source, output / name)
           else:
-              # Keep each download below the existing connector transport limit.
-              limit = 300 * 1024 * 1024
-              if not 1 < source.stat().st_size <= 2 * limit:
-                  raise SystemExit("Rider APK outside bounded two-part delivery range")
+              # Keep each ZIP under the 512 MiB connector transport limit.
+              limit = 400 * 1024 * 1024
+              count = (source.stat().st_size + limit - 1) // limit
+              if not 1 <= count <= 4:
+                  raise SystemExit("Rider APK outside bounded four-part delivery range")
               joined = hashlib.sha256()
               with source.open("rb") as stream:
-                  for index in (1, 2):
+                  for index in range(1, count + 1):
                       folder = output / f"part-{index}"
                       folder.mkdir(exist_ok=True)
-                      data = stream.read(limit) if index == 1 else stream.read()
+                      data = stream.read(limit)
+                      if not data:
+                          raise SystemExit("Rider APK empty delivery chunk")
                       (folder / f"{name}.part{index}").write_bytes(data)
                       joined.update(data)
                       for metadata in ("SOURCE.json", "SHA256SUMS"):
                           shutil.copyfile(output / metadata, folder / metadata)
+                  if stream.read(1):
+                      raise SystemExit("Rider APK unexpected trailing bytes")
               if joined.hexdigest() != digest:
                   raise SystemExit("Rider APK reassembly SHA-256 mismatch")
+              with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+                  out.write(f"part_count={count}\n")
+              print(f"Verified Rider APK delivery in {count} chunks; bytes={source.stat().st_size}")
           print("Testing APK packaging verified; installed E2E remains separate")
           PY
       - name: Retain Customer or Merchant Testing APK
@@ -303,7 +312,7 @@ jobs:
           compression-level: 0
           retention-days: 14
       - name: Retain Rider Testing APK part 1
-        if: matrix.role == 'rider'
+        if: matrix.role == 'rider' && fromJSON(steps.testing_apk.outputs.part_count || '0') >= 1
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: queuego-testing-apk-rider-part1-${{ github.sha }}
@@ -312,11 +321,29 @@ jobs:
           compression-level: 0
           retention-days: 14
       - name: Retain Rider Testing APK part 2
-        if: matrix.role == 'rider'
+        if: matrix.role == 'rider' && fromJSON(steps.testing_apk.outputs.part_count || '0') >= 2
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: queuego-testing-apk-rider-part2-${{ github.sha }}
           path: testing-apk/part-2/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Retain Rider Testing APK part 3
+        if: matrix.role == 'rider' && fromJSON(steps.testing_apk.outputs.part_count || '0') >= 3
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: queuego-testing-apk-rider-part3-${{ github.sha }}
+          path: testing-apk/part-3/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Retain Rider Testing APK part 4
+        if: matrix.role == 'rider' && fromJSON(steps.testing_apk.outputs.part_count || '0') >= 4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: queuego-testing-apk-rider-part4-${{ github.sha }}
+          path: testing-apk/part-4/
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
