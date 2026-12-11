@@ -45,6 +45,22 @@ FROM public.orders WHERE id IN (
 );
 UPDATE public.system_settings SET value='{"orderTimeout":"30"}' WHERE key='app';
 
+-- Synthetic late BEFORE trigger simulates an indirect assignment in another
+-- existing writer. The final fence must inspect the actual row.
+CREATE FUNCTION public.qg_test_indirect_late_assignment()
+RETURNS trigger LANGUAGE plpgsql AS $fixture$
+BEGIN
+ IF current_setting('qg.test_indirect_assignment',true)='on' THEN
+  NEW.rider_id := '00000000-0000-4000-8000-000000001298';
+  NEW.status := 'rider_assigned';
+ END IF;
+ RETURN NEW;
+END
+$fixture$;
+CREATE TRIGGER zzzz_test_indirect_late_assignment
+ BEFORE UPDATE OF updated_at ON public.orders
+ FOR EACH ROW EXECUTE FUNCTION public.qg_test_indirect_late_assignment();
+
 DO $test$
 DECLARE
  live uuid := '00000000-0000-4000-8000-000000001230';
@@ -61,6 +77,35 @@ BEGIN
    SELECT 1 FROM public.qg_rider_order_offers f JOIN public.orders o ON o.id=f.order_id
    WHERE f.order_id=live AND f.expires_at=o.pilot_rider_search_deadline_at
  ) THEN RAISE EXCEPTION 'offer must respect the original deadline after settings change'; END IF;
+
+ -- Exercise the database write fence separately from the reviewed RPC.
+ -- A direct assignment attempt in the disposable fixture must not evade
+ -- the persisted clock, even if it comes through another trusted path.
+ PERFORM set_config('qg.test_actor_role','admin',true);
+ BEGIN
+   UPDATE public.orders SET rider_id=rider,status='rider_assigned'
+   WHERE id=expired;
+   RAISE EXCEPTION 'late assignment write unexpectedly succeeded';
+ EXCEPTION WHEN OTHERS THEN
+   IF SQLERRM <> 'pilot rider assignment deadline elapsed' THEN RAISE; END IF;
+ END;
+ IF NOT EXISTS(SELECT 1 FROM public.orders WHERE id=expired
+               AND status='searching_rider' AND rider_id IS NULL)
+ THEN RAISE EXCEPTION 'late assignment changed the expired order'; END IF;
+
+ -- Indirect assignment via a later trigger on an unrelated UPDATE must
+ -- also roll back. The early fence sees the original unassigned NEW row.
+ PERFORM set_config('qg.test_indirect_assignment','on',true);
+ BEGIN
+   UPDATE public.orders SET updated_at=clock_timestamp() WHERE id=expired;
+   RAISE EXCEPTION 'indirect late assignment unexpectedly succeeded';
+ EXCEPTION WHEN OTHERS THEN
+   IF SQLERRM <> 'pilot rider assignment deadline elapsed' THEN RAISE; END IF;
+ END;
+ PERFORM set_config('qg.test_indirect_assignment','off',true);
+ IF NOT EXISTS(SELECT 1 FROM public.orders WHERE id=expired
+               AND status='searching_rider' AND rider_id IS NULL)
+ THEN RAISE EXCEPTION 'indirect assignment changed expired order'; END IF;
 
  PERFORM set_config('qg.test_actor_role','rider',true);
  PERFORM set_config('qg.test_auth_uid','00000000-0000-4000-8000-000000001299',true);
@@ -88,6 +133,9 @@ BEGIN
    AND pilot_rider_search_deadline_at IS NULL
  ) THEN RAISE EXCEPTION 'cash timeout must close only the enrolled order and its dependents'; END IF;
  IF (SELECT count(*) FROM public.notifications WHERE reference_id=expired)<>1
+ OR NOT EXISTS (SELECT 1 FROM public.notifications n JOIN public.orders o ON o.id=n.reference_id
+   WHERE o.id=expired AND n.user_id=o.customer_id
+   AND n.message='ขออภัย ไม่พบไรเดอร์ภายใน 10 นาที ระบบจึงยกเลิกคำสั่งซื้อของคุณโดยอัตโนมัติ')
  OR (SELECT count(*) FROM public.audit_logs
    WHERE entity_id=expired AND action='no_rider_timeout' AND metadata->>'minutes'='10')<>1
  THEN RAISE EXCEPTION 'pre-merchant timeout must notify only the customer and audit 10 minutes'; END IF;

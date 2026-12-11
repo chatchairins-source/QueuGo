@@ -42,6 +42,7 @@ BEGIN
        $old$SELECT o.id,o.customer_id,o.shop_id,o.total_amount$old$,
        $old$AND now()>=o.rider_search_started_at+make_interval(mins=>v_minutes)$old$,
        $old$'minutes',v_minutes$old$,
+       $old$VALUES(v.customer_id,'ยกเลิกออเดอร์','ไม่มีไรเดอร์รับงานภายในเวลาที่กำหนด','order',v.id);$old$,
        $old$FROM public.shop_profiles s WHERE s.id=v.shop_id;$old$,
        $old$ORDER BY o.rider_search_started_at,o.id LIMIT p_limit FOR UPDATE OF o SKIP LOCKED$old$
      ],
@@ -52,6 +53,10 @@ BEGIN
      ELSE now()>=o.rider_search_started_at+make_interval(mins=>v_minutes)
    END$new$,
        $new$'minutes',CASE WHEN v.pilot_rider_search_deadline_at IS NOT NULL THEN 10 ELSE v_minutes END$new$,
+       $new$VALUES(v.customer_id,'ยกเลิกออเดอร์',
+       CASE WHEN v.pilot_rider_search_deadline_at IS NOT NULL
+       THEN 'ขออภัย ไม่พบไรเดอร์ภายใน 10 นาที ระบบจึงยกเลิกคำสั่งซื้อของคุณโดยอัตโนมัติ'
+       ELSE 'ไม่มีไรเดอร์รับงานภายในเวลาที่กำหนด' END,'order',v.id);$new$,
        $new$FROM public.shop_profiles s
     WHERE s.id=v.shop_id AND v.pilot_rider_search_deadline_at IS NULL;$new$,
        $new$-- Skip known ineligible Pilot cash orders before the bounded batch.
@@ -95,6 +100,39 @@ BEGIN
   END LOOP;
 END
 $patch$;
+
+-- Last-write fence for enrolled orders: even a different existing claim path
+-- must not assign a Rider after the persisted deadline. UPDATE holds the
+-- order row lock, so recheck wall time here rather than transaction start.
+-- Existing RPC auth/eligibility/finance checks remain mandatory.
+CREATE FUNCTION qg_private.guard_pilot_rider_assignment_deadline()
+RETURNS trigger
+LANGUAGE plpgsql SECURITY INVOKER SET search_path TO ''
+AS $assignment$
+BEGIN
+  IF OLD.pilot_rider_search_deadline_at IS NOT NULL
+     AND OLD.status = 'searching_rider'
+     AND OLD.rider_id IS NULL
+     AND (NEW.rider_id IS NOT NULL OR NEW.status = 'rider_assigned')
+     AND pg_catalog.clock_timestamp() >= OLD.pilot_rider_search_deadline_at
+  THEN
+    RAISE EXCEPTION 'pilot rider assignment deadline elapsed' USING ERRCODE='P0001';
+  END IF;
+  RETURN NEW;
+END
+$assignment$;
+REVOKE ALL ON FUNCTION qg_private.guard_pilot_rider_assignment_deadline()
+ FROM PUBLIC, anon, authenticated, service_role;
+CREATE TRIGGER aa_pilot_rider_assignment_deadline
+ BEFORE UPDATE ON public.orders
+ FOR EACH ROW EXECUTE FUNCTION qg_private.guard_pilot_rider_assignment_deadline();
+
+-- Inspect the final row after every BEFORE trigger. The first fence rejects
+-- ordinary late claims early; this one also rejects assignments introduced by
+-- another trigger during an UPDATE of an unrelated column.
+CREATE TRIGGER zz_pilot_rider_assignment_deadline_final
+ AFTER UPDATE ON public.orders
+ FOR EACH ROW EXECUTE FUNCTION qg_private.guard_pilot_rider_assignment_deadline();
 
 -- Derive a private Pilot-only terminalizer from the just-reviewed composition.
 -- Keep the existing helper unchanged for legacy callers; no scheduler is
