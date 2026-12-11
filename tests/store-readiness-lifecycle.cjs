@@ -115,3 +115,60 @@ for(const token of ["['ready','พร้อมใช้งาน']","['pending_r
 ok(v1.includes('onboarding_status')&&v1.includes('submitted_for_review_at')&&v1.includes('archived_at'),'Lifecycle columns must be tracked in GitHub migrations');
 
 console.log(JSON.stringify({checks,failures:0,scope:'Store readiness, approval, archive, reapplication, unopened cleanup, current-profile resolution, lifecycle restore and public visibility A-G'}));
+
+async function testCoordinateReadiness() {
+  const { PGlite } = require('@electric-sql/pglite');
+  const db = new PGlite();
+  try {
+    await db.exec(`
+      create table users (id uuid primary key, name text, phone text);
+      create table shop_profiles (
+        id uuid primary key, user_id uuid, archived_at timestamptz,
+        created_at timestamptz, public_category text, metadata jsonb,
+        public_logo text, public_cover text, public_open_time text, public_close_time text,
+        shop_name text, phone text, address text, latitude double precision, longitude double precision,
+        onboarding_status text, submitted_for_review_at timestamptz, approved_at timestamptz
+      );
+      create table shop_business_hours (shop_id uuid, is_closed boolean, opens_at time, closes_at time);
+      create table products (id uuid, shop_id uuid, available boolean, name text, price numeric, image text,
+                             sort_order integer, created_at timestamptz);
+      create function get_my_user_id() returns uuid language sql
+        as $$select '00000000-0000-0000-0000-000000000001'::uuid$$;
+      create function is_active_admin() returns boolean language sql as $$select false$$;
+      insert into users values (get_my_user_id(), 'Fixture owner', '0800000000');
+      insert into shop_profiles
+        (id,user_id,public_category,public_logo,public_cover,public_open_time,public_close_time,shop_name,address)
+      values
+        ('00000000-0000-0000-0000-000000000002',get_my_user_id(),'food',
+         'https://example.test/storage/v1/object/front','https://example.test/storage/v1/object/cover',
+         '08:00','18:00','Fixture shop','Fixture address');
+      insert into products (shop_id, available, name, price)
+      values ('00000000-0000-0000-0000-000000000002', true, 'Fixture product', 30);
+    `);
+    await db.exec(read('supabase/migrations/20261211061000_require_coordinates_in_shop_readiness.sql'));
+
+    for (const [latitude, longitude, ready] of [
+      [null, null, false],
+      [null, 103.1, false],
+      [14.9, null, false],
+      [0, 103.1, false],
+      [14.9, 0, false],
+      [14.9, 103.1, true],
+    ]) {
+      await db.query('update shop_profiles set latitude=$1, longitude=$2', [latitude, longitude]);
+      const { rows: [{ readiness }] } = await db.query('select queuego_shop_readiness() as readiness');
+      assert.strictEqual(readiness.checks.location, ready);
+      assert.strictEqual(readiness.complete, ready);
+      assert.strictEqual(readiness.completed_count, ready ? 5 : 4);
+      assert.deepStrictEqual(readiness.missing_codes, ready ? [] : ['location']);
+    }
+    console.log('Store readiness PostgreSQL regression: six coordinate cases passed.');
+  } finally {
+    await db.close();
+  }
+}
+
+testCoordinateReadiness().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
