@@ -1800,6 +1800,9 @@ function riderEarning(o){
   // rider income is the parent delivery fee + multi-shop rider bonus.
   if(Number.isFinite(Number(o?._marketRiderEarning)))return Number(o._marketRiderEarning);
   if(Number.isFinite(Number(o?._poolDeliveryFee)))return Number(o._poolDeliveryFee);
+  // A store-funded free-delivery order has a zero customer delivery fee.
+  // Keep the per-order Rider payout authoritative so the Rider is still paid.
+  if(o?.merchant_delivery_funded===true&&Number.isFinite(Number(o?.rider_delivery_payout)))return Number(o.rider_delivery_payout);
   return (Number(o?.delivery_fee ?? o?.rider_fee ?? 0)||0)+(Number(o?.rider_multi_shop_bonus||0)||0);
 }
 

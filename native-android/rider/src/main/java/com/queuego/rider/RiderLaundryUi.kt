@@ -205,35 +205,17 @@ internal fun RiderLaundryInvites(
     busy: Boolean,
     onAction: (RiderLaundryInvite, Boolean) -> Unit
 ) {
-    if (invites.isEmpty()) return
-    Column(Modifier.fillMaxWidth().padding(top = 10.dp)) {
-        invites.forEach { invite ->
-            Card(
-                Modifier.fillMaxWidth().padding(bottom = 7.dp),
-                shape = RoundedCornerShape(17.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                border = BorderStroke(1.dp, Color(0xFFEEE6E8))
-            ) {
-                Column(Modifier.padding(12.dp)) {
-                    Text("คำเชิญงานฝากซัก", fontSize = 11.sp, fontWeight = FontWeight.Black)
-                    Text(invite.shopName.ifBlank { invite.hubName }, color = QgMuted, fontSize = 9.sp)
-                    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        Button(
-                            onClick = { onAction(invite, true) },
-                            enabled = !busy,
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF04455))
-                        ) { Text("ยอมรับ", fontSize = 10.sp, fontWeight = FontWeight.Black) }
-                        OutlinedButton(
-                            onClick = { onAction(invite, false) },
-                            enabled = !busy,
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp)
-                        ) { Text("ปฏิเสธ", fontSize = 10.sp, fontWeight = FontWeight.Black) }
-                    }
-                }
-            }
+    RiderInviteCards(
+        invites = invites.map {
+            RiderInviteCardModel(
+                id = it.inviteId,
+                title = "คำเชิญงานฝากซัก",
+                subtitle = it.shopName.ifBlank { it.hubName }
+            )
+        },
+        busy = busy,
+        onAction = { inviteId, accept ->
+            invites.firstOrNull { it.inviteId == inviteId }?.let { onAction(it, accept) }
         }
-    }
+    )
 }

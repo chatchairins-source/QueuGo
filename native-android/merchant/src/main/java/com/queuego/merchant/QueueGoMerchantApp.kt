@@ -341,7 +341,7 @@ private fun MerchantShell(
     BackHandler(enabled = screen != "home") {
         screen = when (screen) {
             "shop-setup", "hours", "support" -> "profile"
-            "notifications", "media", "modules", "market-stock" -> "home"
+            "notifications", "media", "modules", "market-stock", "shop-delivery" -> "home"
             "catalog", "grocery-catalog" -> "products"
             "market-catalog" -> "products"
             "product" -> productReturnScreen
@@ -773,6 +773,7 @@ private fun MerchantShell(
                     onOrders = { screen = "orders" },
                     onProducts = { screen = "products" },
                     onLaundry = { screen = "laundry" },
+                    onShopDelivery = { screen = "shop-delivery" },
                     onRevenue = { screen = "revenue" },
                     onPromotion = { screen = "promotions" },
                     onMedia = { screen = "media" },
@@ -1091,6 +1092,11 @@ private fun MerchantShell(
                     }
                 )
                 "laundry" -> MerchantLaundryScreen(auth)
+                "shop-delivery" -> shop?.let { MerchantShopDeliveryScreen(auth, it) } ?: run {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text("ยังไม่พบข้อมูลร้าน", color = QgMuted)
+                    }
+                }
                 "revenue" -> MerchantRevenueScreen(
                     auth = auth,
                     api = api,
@@ -1322,7 +1328,7 @@ private fun MerchantShell(
 }
 
 internal fun merchantTopBarTitle(screen: String): String? =
-    if (screen == "promotions") "โปรโมชั่น" else null
+    if (screen == "shop-delivery") "จัดส่งโดยร้านค้า" else if (screen == "promotions") "โปรโมชั่น" else null
 
 @Composable
 private fun MerchantTopBar(
@@ -1402,6 +1408,7 @@ private fun DashboardScreen(
     onOrders: () -> Unit,
     onProducts: () -> Unit,
     onLaundry: () -> Unit,
+    onShopDelivery: () -> Unit,
     onRevenue: () -> Unit,
     onPromotion: () -> Unit,
     onMedia: () -> Unit,
@@ -1508,7 +1515,7 @@ private fun DashboardScreen(
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MerchantMenuTile("ติดต่อแอดมิน", "support", onSupport, Modifier.weight(1f))
             MerchantMenuTile("ฝากซัก", "laundry", onLaundry, Modifier.weight(1f))
-            Spacer(Modifier.weight(1f))
+            MerchantMenuTile("ไรเดอร์ของร้าน", "orders", onShopDelivery, Modifier.weight(1f))
         }
 
         if (merchantMarketStockPermitted(shop?.category)) {
