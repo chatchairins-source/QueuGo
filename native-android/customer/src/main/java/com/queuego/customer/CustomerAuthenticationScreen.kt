@@ -119,10 +119,15 @@ fun CustomerAuthenticationScreen(
         localError = null
         entry.clearError()
         try {
-            // Validate before requesting location, exactly as the web submission does.
-            require(name.trim().isNotBlank() && (if (emailMode)
-                Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$").matches(email.trim())
-                else phone.filter(Char::isDigit).length >= 9)) { "กรอกข้อมูลสมัครสมาชิกให้ครบ" }
+            // Validate form fields before requesting location.
+            require(name.isNotBlank()) { "กรอกข้อมูลสมัครสมาชิกให้ครบ" }
+            if (emailMode) {
+                require(Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$").matches(email.trim())) {
+                    "กรุณากรอกอีเมลให้ถูกต้อง"
+                }
+            } else {
+                require(isNativeCustomerSignupPhoneValid(phone)) { "กรุณากรอกเบอร์โทรศัพท์ 10 หลัก" }
+            }
             requireNativeStrongPassword(password)
             require(password == confirmation) { "ยืนยันรหัสผ่านให้ตรงกัน" }
         } catch (failure: IllegalArgumentException) { localError = failure.message; return }
