@@ -212,14 +212,25 @@ def verify(before, after, repeat):
                 return {p["id"]: (p["method"], p["amount"], p["paid_at"]) for p in rows}
             require(a["payments"] and payment_identity(a["payments"]) == payment_identity(b["payments"]),
                     "Payment identity, amount, method or capture timestamp changed")
+            expected_methods = {
+                "cash": {"cash"},
+                "transfer_unpaid": {"transfer", "bank_transfer"},
+                "transfer_paid": {"transfer", "bank_transfer"},
+            }
+            methods = expected_methods.get(name)
+            if methods:
+                require(any(p["method"] in methods for p in a["payments"]),
+                        "Expected payment channel missing from ledger")
             if name != "transfer_paid":
                 require(a["payments"] and all(not p["paid"] for p in a["payments"]), "Unpaid fixture required")
                 require(b["payments"] and all(p["status"] == "cancelled" and not p["paid"] for p in b["payments"]), "Unpaid payment not cancelled")
             else:
-                require(any(p["paid"] for p in a["payments"]), "Paid transfer fixture required")
+                require(any(p["paid"] and p["method"] in methods for p in a["payments"]),
+                        "Paid transfer fixture required")
                 # A captured transfer needs real refund/ledger verification, not status-only cancellation.
                 # This intentionally cannot certify paid transfers until a reviewed refund adapter exists.
-                require(any(p["paid"] for p in b["payments"]), "Paid transfer evidence erased")
+                require(any(p["paid"] and p["method"] in methods for p in b["payments"]),
+                        "Paid transfer evidence erased")
             if name == "stock":
                 require(a["stock"] and all(not r["released"] for r in a["stock"]), "Stock reservation fixture missing")
                 require(b["stock"] and all(r["released"] for r in b["stock"]), "Stock not released")

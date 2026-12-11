@@ -158,6 +158,31 @@ class SnapshotTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'Payment identity'):
             verify(a, b, c)
 
+    def test_unrelated_payment_channel_does_not_satisfy_scenario(self):
+        for name, wrong_method in (("cash", "transfer"), ("transfer_unpaid", "cash"),
+                                   ("transfer_paid", "cash")):
+            with self.subTest(scenario=name):
+                phases = fixture()
+                for phase in phases:
+                    phase[name]["payments"][0]["method"] = wrong_method
+                with self.assertRaisesRegex(RuntimeError, "Expected payment channel"):
+                    verify(*phases)
+
+    def test_unrelated_capture_does_not_satisfy_paid_transfer(self):
+        phases = fixture()
+        for phase in phases:
+            trade = phase["transfer_paid"]["payments"]
+            trade.append(dict(trade[0], id="other-payment", method="cash"))
+            trade[0].update(paid=False, paid_at=None, status="pending")
+        with self.assertRaisesRegex(RuntimeError, "Paid transfer fixture required"):
+            verify(*phases)
+
+    def test_bank_transfer_is_same_channel(self):
+        phases = fixture()
+        for phase in phases:
+            phase["transfer_paid"]["payments"][0]["method"] = "bank_transfer"
+        self.assertEqual(verify(*phases)["snapshot_checks"], "PASS")
+
     def test_generic_reservation(self):
         phases = fixture()
         for phase in phases:
