@@ -2,6 +2,12 @@ name: QueueGo Rider Android Authenticated Review
 
 on:
   workflow_dispatch:
+    inputs:
+      testing_artifacts_only:
+        description: Install existing isolated Testing APKs without rebuilding
+        required: false
+        default: false
+        type: boolean
   pull_request:
     paths:
       - '.github/workflows/rider-android-authenticated-review.yml'
@@ -25,12 +31,33 @@ on:
       - 'native-android/rider_country_routing/**'
   push:
     branches:
+      - main
       - fix-rider-invalid-step-metrics-20261106
       - work-native-rider-auth-review-20261024
       - work-native-web-parity-20261026
       - work-native-pos-tax-foundation-20261029
       - work-native-rider-nav-unified-offline-20261030
       - work-rider-diagnostics-visual-gate-20261102
+    paths:
+      - '.github/workflows/rider-android-authenticated-review.yml'
+      - 'native-android/rider/**'
+      - 'native-android/merchant/**'
+      - 'ops/maps/**'
+      - '.github/workflows/rider-offline-routing.yml'
+      - 'native-android/qa/capture-rider-authenticated-review.py'
+      - 'native-android/qa/test_rider_authenticated_review_tabs.py'
+      - 'native-android/qa/capture-merchant-authenticated-review.py'
+      - 'native-android/qa/test_merchant_authenticated_review_tabs.py'
+      - 'native-android/qa/fetch-rider-offline-candidate.py'
+      - 'native-android/qa/fetch-maplibre-producer-artifacts.py'
+      - 'native-android/qa/rider_offline_candidate_gate.py'
+      - 'native-android/qa/test_rider_offline_candidate_gate.py'
+      - 'native-android/qa/gh_api_retry.py'
+      - 'native-android/qa/test_rider_ci_gh_api.py'
+      - 'native-android/qa/stage-play-rider-assets.py'
+      - 'native-android/qa/run-rider-offline-routing.py'
+      - 'native-android/rider_country_map/**'
+      - 'native-android/rider_country_routing/**'
 
 # Authenticated capture retains the shared account lock at job scope.
 # Credential inspection and account-free Play packaging do not displace logins.
@@ -40,6 +67,170 @@ permissions:
   actions: read
 
 jobs:
+  testing-artifact-install:
+    # Only the previously isolated, SHA-verified Testing exports; never the held review credentials.
+    if: ${{ github.repository == 'chatchairins-source/QueuGo' && github.ref == 'refs/heads/main' && ((github.event_name == 'push' && contains(github.event.head_commit.message, '[testing-artifact-install]')) || (github.event_name == 'workflow_dispatch' && inputs.testing_artifacts_only)) }}
+    environment: queuego-testing
+    concurrency:
+      group: queuego-testing-installed-artifacts
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      QG_TEST_FIREBASE_PROJECT_ID: ${{ vars.QG_PLAY_TESTING_FIREBASE_PROJECT_ID || 'queuego-testing' }}
+      QG_TEST_APKS: ${{ runner.temp }}/queuego-test-apks
+      ANDROID_AVD_HOME: ${{ runner.temp }}/queuego-testing-artifact-avd
+    steps:
+      - name: Download exactly the three completed Testing exports
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$QG_TEST_APKS"
+          for id in 16543079528 16545235201 16552005852 16552155563 16549892736; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$QG_TEST_APKS/$id.zip"
+          done
+      - name: Reassemble and independently verify all export manifests and SHA-256
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/testing-artifact-install
+          python3 - <<'PY'
+          import hashlib, json, os, re, shutil, zipfile
+          from pathlib import Path
+          root=Path(os.environ["QG_TEST_APKS"])
+          report={}
+          groups={
+              "customer": ("80063343251a8bd24a185b6319d22d9570914dca", [16543079528]),
+              "merchant": ("80063343251a8bd24a185b6319d22d9570914dca", [16545235201]),
+              "rider": ("44953d29f746a5478c8889a4039054d1b9b27581", [16552005852,16552155563,16549892736]),
+          }
+          for role,(sha,ids) in groups.items():
+              name=f"QueueGo-{role}-Testing-{sha[:8]}.apk"
+              target=root/name
+              metadata=None
+              with target.open("wb") as out:
+                  for index,aid in enumerate(ids,1):
+                      with zipfile.ZipFile(root/f"{aid}.zip") as z:
+                          source=json.loads(z.read("SOURCE.json"))
+                          assert source["role"]==role and source["source_sha"]==sha and source["apk"]==name
+                          assert source["backend_environment"]=="QueueGo-Testing" and source["production_approved"] is False
+                          assert re.fullmatch(r"[a-f0-9]{64}",source["sha256"])
+                          assert z.read("SHA256SUMS").decode().strip()==f'{source["sha256"]}  {name}'
+                          assert metadata is None or metadata==source, "Artifact metadata mismatch"
+                          metadata=source
+                          member=name if role!="rider" else f"{name}.part{index}"
+                          with z.open(member) as part:
+                              shutil.copyfileobj(part,out,1024*1024)
+              with target.open("rb") as stream:
+                  digest=hashlib.file_digest(stream,"sha256").hexdigest()
+              assert digest==metadata["sha256"], "Reassembled APK SHA-256 mismatch"
+              with zipfile.ZipFile(target) as z:
+                  dex=[n for n in z.namelist() if re.fullmatch(r"classes(?:\d+)?\.dex",n)]
+                  assert any(b"https://ddauuodnxnclabevwmgu.supabase.co" in z.read(n) for n in dex), "Testing endpoint missing"
+                  if role=="rider":
+                      assert {"assets/maps/thailand-shortbread.pmtiles","assets/routing/manifest.json","assets/routing/tiles.tar","assets/routing/valhalla.json"} <= set(z.namelist())
+              for aid in ids:
+                  (root/f"{aid}.zip").unlink()
+              report[role]={"source_sha":sha,"sha256":digest,"bytes":target.stat().st_size,"artifact_ids":ids,"testing_endpoint_verified":True}
+          Path("artifacts/testing-artifact-install/apk-integrity.json").write_text(json.dumps(report,indent=2)+"\n")
+          print("QUEUEGO_EXISTING_TESTING_APK_SHA256_PASS: 3/3")
+          PY
+      - name: Install Android tools and verify compiled app identity, signature and Testing Firebase
+        shell: bash
+        run: |
+          set -eu
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0" "platform-tools" "emulator" "system-images;android-30;google_apis;x86_64" >/dev/null
+          python3 - <<'PY'
+          import json, os, re, subprocess
+          from pathlib import Path
+          root=Path(os.environ["QG_TEST_APKS"])
+          tools=Path(os.environ["ANDROID_HOME"])/"build-tools/36.0.0"
+          expected=os.environ["QG_TEST_FIREBASE_PROJECT_ID"]
+          assert expected and expected=="queuego-testing", "Unexpected Firebase allowlist"
+          for role in ("customer","merchant","rider"):
+              apk,=root.glob(f"QueueGo-{role}-Testing-*.apk")
+              subprocess.run([str(tools/"apksigner"),"verify",str(apk)],check=True)
+              badging=subprocess.check_output([str(tools/"aapt"),"dump","badging",str(apk)],text=True)
+              assert re.search(r"^package: name='com\.queuego\."+role+r"'",badging,re.M), "Package identity mismatch"
+              resources=subprocess.check_output([str(tools/"aapt2"),"dump","resources",str(apk)],text=True)
+              block=re.search(r"(?m)^\s*resource\s+\S+\s+string/project_id\b[^\n]*\n((?:(?!\s*resource\s).*(?:\n|$))*)",resources)
+              assert block and re.search(r'"'+re.escape(expected)+r'"',block.group(1)), "Testing Firebase resource not verified"
+              print(role+": APK signature, package, Testing Firebase verified")
+          PY
+      - name: Boot real Android emulator without rebuilding apps
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm
+          if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then sudo chown "$(id -u):$(id -g)" /dev/kvm; fi
+          mkdir -p "$ANDROID_AVD_HOME"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n queuego_artifacts -k "system-images;android-30;google_apis;x86_64" --device pixel_4 -p "$ANDROID_AVD_HOME/queuego_artifacts" <<< "no"
+          adb start-server
+          nohup "$ANDROID_HOME/emulator/emulator" -avd queuego_artifacts -port 5554 -accel on -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader -memory 3072 -partition-size 4096 > "$RUNNER_TEMP/queuego-artifact-emulator.log" 2>&1 &
+          timeout 120s adb -s emulator-5554 wait-for-device
+          for i in $(seq 1 90); do
+            if [ "$(adb -s emulator-5554 shell getprop sys.boot_completed | tr -d '\r')" = "1" ] && [ "$(adb -s emulator-5554 shell service check package | tr -d '\r')" = "Service package: found" ]; then exit 0; fi
+            sleep 5
+          done
+          echo 'Android emulator did not finish boot'
+          exit 1
+      - name: Install the exact three APKs and capture real pre-authentication screens
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, re, subprocess, time, xml.etree.ElementTree as ET
+          from pathlib import Path
+          root=Path(os.environ["QG_TEST_APKS"])
+          out=Path("artifacts/testing-artifact-install")
+          adb=["adb","-s","emulator-5554"]
+          def call(*args):
+              return subprocess.check_output(adb+list(args),stderr=subprocess.STDOUT,timeout=180)
+          report={}
+          try:
+              for role in ("customer","merchant","rider"):
+                  apk,=root.glob(f"QueueGo-{role}-Testing-*.apk")
+                  package=f"com.queuego.{role}"
+                  installed=call("install","-r","-g",str(apk)).decode()
+                  assert "Success" in installed, f"{role} installation failed"
+                  assert "package:" in call("shell","pm","path",package).decode()
+                  report[role]={"installed":True,"foreground":False,"screenshot":False}
+                  call("shell","am","force-stop",package)
+                  call("shell","monkey","-p",package,"-c","android.intent.category.LAUNCHER","1")
+                  for attempt in range(30):
+                      activities=call("shell","dumpsys","activity","activities").decode(errors="replace")
+                      if any(package+"/" in line for line in activities.splitlines() if "mResumedActivity" in line or "topResumedActivity" in line):
+                          report[role]["foreground"]=True
+                          break
+                      time.sleep(2)
+                  assert report[role]["foreground"], f"{role} did not reach foreground"
+                  time.sleep(3)
+                  call("shell","uiautomator","dump","/sdcard/queuego-install-ui.xml")
+                  raw=call("exec-out","cat","/sdcard/queuego-install-ui.xml")
+                  nodes=ET.fromstring(raw).iter("node")
+                  assert any(n.get("package")==package for n in nodes), f"{role} UI did not render"
+                  shot=call("exec-out","screencap","-p")
+                  assert shot.startswith(b"\x89PNG\r\n\x1a\n"), "Invalid screenshot"
+                  (out/f"{role}-preauth.png").write_bytes(shot)
+                  report[role]["screenshot"]=True
+                  call("shell","am","force-stop",package)
+                  print(role+": installed and rendered actual Android UI")
+          finally:
+              (out/"installed-runtime.json").write_text(json.dumps({"roles":report,"authenticated_e2e_verified":False,"timeout_600s_verified":False,"production_approved":False},indent=2)+"\n")
+          assert all(report.get(r,{}).get("screenshot") for r in ("customer","merchant","rider"))
+          print("QUEUEGO_EXISTING_TESTING_APK_INSTALL_LAUNCH_PASS: 3/3; AUTH AND TIMEOUT NOT TESTED")
+          PY
+      - name: Retain actual installed Testing evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: queuego-testing-installed-artifact-evidence
+          path: artifacts/testing-artifact-install/
+          if-no-files-found: warn
+          retention-days: 14
+
   credential-check:
     # No review-account credentials are needed during the authenticated capture hold.
     if: ${{ false }}
@@ -362,6 +553,7 @@ jobs:
           retention-days: 7
 
   play-pack-runtime:
+    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && !(github.event_name == 'workflow_dispatch' && inputs.testing_artifacts_only) }}
     # Compile Debug AABs only against the isolated QueueGo-Testing backend.
     # The shared Gradle module rejects a missing key, Production origin, or privileged key.
     env:

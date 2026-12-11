@@ -27,6 +27,7 @@ function jobCondition(block) {
 }
 assert.equal(jobCondition(check), 'if: ${{ false }}', 'credential inspection must remain disabled during isolation hold');
 assert.equal(jobCondition(capture), 'if: ${{ false }}', 'capture must remain unconditionally disabled during isolation hold');
-assert.ok(!/^    (?:if:|needs:)/m.test(pack), 'account-free packaging must not depend on disabled review jobs');
+assert.ok(!/^    needs:/m.test(pack), 'account-free packaging must not depend on disabled review jobs');
+assert.ok(pack.includes("    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && !(github.event_name == 'workflow_dispatch' && inputs.testing_artifacts_only) }}"), 'skip redundant packaging on Main artifact installation');
 assert.ok(!check.includes('print(token)') && !check.includes('print(request.headers)'), 'API bearer token must not be logged');
 console.log('Authenticated review GitHub API token guard passed');
