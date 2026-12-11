@@ -53,3 +53,7 @@ begin
  ) returning id into v_id;
  return v_id;
 end $$;
+
+-- Preserve the original API grants when the function is absent before migration.
+revoke all on function public.queuego_request_market(text,text,text,text,text,double precision,double precision,text) from public,anon;
+grant execute on function public.queuego_request_market(text,text,text,text,text,double precision,double precision,text) to authenticated,service_role;
