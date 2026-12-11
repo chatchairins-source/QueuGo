@@ -1,0 +1,55 @@
+name: QueueGo Inventory Recovery Rehearsal Isolated
+on:
+  pull_request:
+    paths:
+      - 'ops/p0/pilot-inventory-owner-recovery-rehearsal.sql'
+      - 'tests/backend/inventory-recovery-*.sql'
+      - '.github/workflows/pilot-inventory-recovery-rehearsal.yml'
+permissions:
+  contents: read
+jobs:
+  isolated-rehearsal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:17.6@sha256:00bc86618629af00d2937fdc5a5d63db3ff8450acf52f0636ec813c7f4902929
+        env:
+          POSTGRES_DB: queuego_restore_inventory_ci
+          POSTGRES_PASSWORD: isolated-inventory-fixture-only
+        options: >-
+          --health-cmd "pg_isready -U postgres -d queuego_restore_inventory_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Rehearse exact recovery source and stock lifecycle without persistence
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql_local() { docker exec -i "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d queuego_restore_inventory_ci "$@"; }
+          psql_local < tests/backend/inventory-recovery-fixture.sql
+          # An actual unmodified rehearsal must deny execution without opt-in.
+          if psql_local < ops/p0/pilot-inventory-owner-recovery-rehearsal.sql > "$RUNNER_TEMP/inventory-denied.log" 2>&1; then
+            echo 'Rehearsal gate did not deny unconfirmed invocation'; exit 1
+          fi
+          grep -q 'Local isolated rehearsal only' "$RUNNER_TEMP/inventory-denied.log"
+          # Insert only test assertions before the exact terminal ROLLBACK.
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path('ops/p0/pilot-inventory-owner-recovery-rehearsal.sql').read_text()
+          assert source.rstrip().endswith('ROLLBACK;')
+          assert source.count('\nROLLBACK;') == 1
+          checks = Path('tests/backend/inventory-recovery-checks.sql').read_text()
+          Path('/tmp/qg-inventory-rehearsal-test.sql').write_text(
+              "SET queuego.inventory_recovery_rehearsal = 'on';\n"
+              + source.rstrip().removesuffix('ROLLBACK;') + checks + '\nROLLBACK;\n')
+          PY
+          psql_local < /tmp/qg-inventory-rehearsal-test.sql
+          test "$(psql_local -Atc "SELECT to_regprocedure('public.qg_grocery_item_stock()') IS NULL AND to_regprocedure('public.pos_allowed(text)') IS NULL AND NOT EXISTS(SELECT 1 FROM public.products)")" = t
+          echo 'Synthetic inventory lifecycle rehearsal and rollback verified; not hosted Testing or Production acceptance.'
