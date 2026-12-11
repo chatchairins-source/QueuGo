@@ -59,7 +59,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        role: [customer, merchant, rider]
+        include:
+          - role: customer
+            secret_suffix: CUSTOMER
+          - role: merchant
+            secret_suffix: MERCHANT
+          - role: rider
+            secret_suffix: RIDER
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
@@ -100,10 +106,10 @@ jobs:
           java-version: '17'
       - name: Fail fast on Testing upload-key and Play metadata readiness
         env:
-          QG_ANDROID_KEYSTORE_B64: ${{ secrets[format('QG_ANDROID_{0}_KEYSTORE_B64', matrix.role)] || secrets.QG_ANDROID_KEYSTORE_B64 }}
-          QG_ANDROID_STORE_PASSWORD: ${{ secrets[format('QG_ANDROID_{0}_STORE_PASSWORD', matrix.role)] || secrets.QG_ANDROID_STORE_PASSWORD }}
-          QG_ANDROID_KEY_ALIAS: ${{ secrets[format('QG_ANDROID_{0}_KEY_ALIAS', matrix.role)] || secrets.QG_ANDROID_KEY_ALIAS }}
-          QG_ANDROID_KEY_PASSWORD: ${{ secrets[format('QG_ANDROID_{0}_KEY_PASSWORD', matrix.role)] || secrets.QG_ANDROID_KEY_PASSWORD }}
+          QG_ANDROID_KEYSTORE_B64: ${{ secrets[format('QG_ANDROID_{0}_KEYSTORE_B64', matrix.secret_suffix)] || secrets.QG_ANDROID_KEYSTORE_B64 }}
+          QG_ANDROID_STORE_PASSWORD: ${{ secrets[format('QG_ANDROID_{0}_STORE_PASSWORD', matrix.secret_suffix)] || secrets.QG_ANDROID_STORE_PASSWORD }}
+          QG_ANDROID_KEY_ALIAS: ${{ secrets[format('QG_ANDROID_{0}_KEY_ALIAS', matrix.secret_suffix)] || secrets.QG_ANDROID_KEY_ALIAS }}
+          QG_ANDROID_KEY_PASSWORD: ${{ secrets[format('QG_ANDROID_{0}_KEY_PASSWORD', matrix.secret_suffix)] || secrets.QG_ANDROID_KEY_PASSWORD }}
         shell: bash
         run: |
           set -euo pipefail
@@ -249,10 +255,10 @@ jobs:
         env:
           QG_PILOT_TESTING_RELEASE: '1'
           QG_RIDER_PLAY_ASSET_PACKS: ${{ matrix.role == 'rider' && '1' || '0' }}
-          QG_ANDROID_KEYSTORE_B64: ${{ secrets[format('QG_ANDROID_{0}_KEYSTORE_B64', matrix.role)] || secrets.QG_ANDROID_KEYSTORE_B64 }}
-          QG_ANDROID_STORE_PASSWORD: ${{ secrets[format('QG_ANDROID_{0}_STORE_PASSWORD', matrix.role)] || secrets.QG_ANDROID_STORE_PASSWORD }}
-          QG_ANDROID_KEY_ALIAS: ${{ secrets[format('QG_ANDROID_{0}_KEY_ALIAS', matrix.role)] || secrets.QG_ANDROID_KEY_ALIAS }}
-          QG_ANDROID_KEY_PASSWORD: ${{ secrets[format('QG_ANDROID_{0}_KEY_PASSWORD', matrix.role)] || secrets.QG_ANDROID_KEY_PASSWORD }}
+          QG_ANDROID_KEYSTORE_B64: ${{ secrets[format('QG_ANDROID_{0}_KEYSTORE_B64', matrix.secret_suffix)] || secrets.QG_ANDROID_KEYSTORE_B64 }}
+          QG_ANDROID_STORE_PASSWORD: ${{ secrets[format('QG_ANDROID_{0}_STORE_PASSWORD', matrix.secret_suffix)] || secrets.QG_ANDROID_STORE_PASSWORD }}
+          QG_ANDROID_KEY_ALIAS: ${{ secrets[format('QG_ANDROID_{0}_KEY_ALIAS', matrix.secret_suffix)] || secrets.QG_ANDROID_KEY_ALIAS }}
+          QG_ANDROID_KEY_PASSWORD: ${{ secrets[format('QG_ANDROID_{0}_KEY_PASSWORD', matrix.secret_suffix)] || secrets.QG_ANDROID_KEY_PASSWORD }}
         shell: bash
         run: |
           set -euo pipefail
