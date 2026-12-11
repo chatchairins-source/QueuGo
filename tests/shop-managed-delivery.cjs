@@ -217,11 +217,12 @@ async function testCentralOfferCleanup(){
        grossSubtotalGpMigration.includes('a394bccf0b423d1840dd2b7f97616ba7') &&
        grossSubtotalGpMigration.includes('10::numeric/100::numeric'),
        'gross-subtotal GP migration source-locks the current canonical trigger and assignment RPC');
-    // Model the canonical GP trigger that already exists on the deployed baseline.
-    // CREATE OR REPLACE FUNCTION in the forward migration must preserve this trigger;
-    // the prior delivery-only trigger from gpSnapshotMigration is removed separately.
+    // Normalize the pre-correction fixture to one canonical trigger and one
+    // legacy delivery-only trigger, regardless of whether an earlier migration
+    // in the isolated schema already installed the legacy trigger.
     await db.exec(`
-      create function public.orders_set_gp()
+      drop trigger if exists qg_queuego_delivery_gp_snapshot on public.orders;
+      create or replace function public.orders_set_gp()
       returns trigger language plpgsql security definer
       set search_path to 'public','pg_temp'
       as $function$ begin return new; end $function$;
@@ -298,12 +299,12 @@ async function testCentralOfferCleanup(){
     // Seed one historical order with an explicit non-10% GP snapshot.
     // Disable only the GP INSERT trigger for this synthetic fixture row; normal
     // order creation and all later UPDATE guards remain enabled and are exercised.
-    await db.exec("alter table public.orders disable trigger qg_queuego_delivery_gp_snapshot");
+    await db.exec("alter table public.orders disable trigger orders_set_gp");
     await db.query(
       "insert into public.orders(id,order_number,shop_id,customer_id,order_type,fulfillment_vertical,status,payment_status,subtotal,total_amount,delivery_fee,pickup_address,pickup_latitude,pickup_longitude,delivery_address,delivery_latitude,delivery_longitude,sales_channel,gp_rate,gp_amount) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,15,103,$13,$14,103,'QUEUEGO_DELIVERY',$15,$16)",
       [id(9001),'QT-SM-GP',id(11),id(5),'shopping','food','searching_rider','unpaid',100,130,30,'Shop One','Customer GP',15.05,15,13.04]
     );
-    await db.exec("alter table public.orders enable trigger qg_queuego_delivery_gp_snapshot");
+    await db.exec("alter table public.orders enable trigger orders_set_gp");
     const legacyGp=(await db.query(
       'select gp_rate::float8 gp_rate,gp_amount::float8 gp_amount from public.orders where id=$1',[id(9001)]
     )).rows[0];
