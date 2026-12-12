@@ -210,19 +210,42 @@ jobs:
                   assert "package:" in call("shell","pm","path",package).decode()
                   report[role]={"installed":True,"foreground":False,"screenshot":False}
                   call("shell","am","force-stop",package)
-                  call("shell","monkey","-p",package,"-c","android.intent.category.LAUNCHER","1")
-                  for attempt in range(30):
+                  call("emu","geo","fix","103.12","14.94")
+                  if role=="rider":
+                      call("shell","am","start","-W","-n",package+"/.MainActivity")
+                  else:
+                      call("shell","monkey","-p",package,"-c","android.intent.category.LAUNCHER","1")
+                  # Foreground activity alone can precede Compose rendering, and a failed
+                  # uiautomator dump can leave the previous role's XML on disk.
+                  deadline=time.monotonic()+120
+                  dump_path=f"/sdcard/queuego-install-{role}.xml"
+                  visible_packages=set()
+                  ui_ready=False
+                  while time.monotonic()<deadline:
                       activities=call("shell","dumpsys","activity","activities").decode(errors="replace")
-                      if any(package+"/" in line for line in activities.splitlines() if "mResumedActivity" in line or "topResumedActivity" in line):
-                          report[role]["foreground"]=True
-                          break
-                      time.sleep(2)
-                  assert report[role]["foreground"], f"{role} did not reach foreground"
-                  time.sleep(3)
-                  call("shell","uiautomator","dump","/sdcard/queuego-install-ui.xml")
-                  raw=call("exec-out","cat","/sdcard/queuego-install-ui.xml")
-                  nodes=ET.fromstring(raw).iter("node")
-                  assert any(n.get("package")==package for n in nodes), f"{role} UI did not render"
+                      foreground=any(package+"/" in line for line in activities.splitlines() if "mResumedActivity" in line or "topResumedActivity" in line)
+                      report[role]["foreground"]=foreground
+                      if foreground:
+                          call("shell","rm","-f",dump_path)
+                          try:
+                              result=subprocess.check_output(adb+["shell","uiautomator","dump",dump_path],stderr=subprocess.STDOUT,timeout=20)
+                              if b"dumped to" in result.lower():
+                                  raw=call("exec-out","cat",dump_path)
+                                  visible_packages={n.get("package","") for n in ET.fromstring(raw).iter("node")}
+                                  if package in visible_packages:
+                                      ui_ready=True
+                                      break
+                          except (subprocess.SubprocessError, ET.ParseError):
+                              pass
+                      time.sleep(3)
+                  report[role]["visible_packages"]=sorted(visible_packages)
+                  report[role]["ui_ready"]=ui_ready
+                  if not ui_ready:
+                      print(f"{role}: UI readiness timeout; foreground={report[role]['foreground']}; visible_packages={sorted(visible_packages)}")
+                      diagnostic=call("exec-out","screencap","-p")
+                      if diagnostic.startswith(b"\x89PNG\r\n\x1a\n"):
+                          (out/f"{role}-preauth-diagnostic.png").write_bytes(diagnostic)
+                  assert ui_ready, f"{role} UI did not render after bounded fresh hierarchy checks"
                   shot=call("exec-out","screencap","-p")
                   assert shot.startswith(b"\x89PNG\r\n\x1a\n"), "Invalid screenshot"
                   (out/f"{role}-preauth.png").write_bytes(shot)
@@ -237,12 +260,12 @@ jobs:
       - name: Review authenticated screens on the same Testing APKs
         timeout-minutes: 20
         env:
-          QG_CUSTOMER_REVIEW_PHONE: ${{ secrets.QG_TESTING_CUSTOMER_PHONE || secrets.QG_CUSTOMER_REVIEW_PHONE }}
-          QG_CUSTOMER_REVIEW_PASSWORD: ${{ secrets.QG_TESTING_CUSTOMER_PASSWORD || secrets.QG_CUSTOMER_REVIEW_PASSWORD }}
-          QG_MERCHANT_REVIEW_PHONE: ${{ secrets.QG_TESTING_MERCHANT_PHONE || secrets.QG_MERCHANT_REVIEW_PHONE }}
-          QG_MERCHANT_REVIEW_PASSWORD: ${{ secrets.QG_TESTING_MERCHANT_PASSWORD || secrets.QG_MERCHANT_REVIEW_PASSWORD }}
-          QG_RIDER_REVIEW_PHONE: ${{ secrets.QG_TESTING_RIDER_PHONE || secrets.QG_RIDER_REVIEW_PHONE }}
-          QG_RIDER_REVIEW_PASSWORD: ${{ secrets.QG_TESTING_RIDER_PASSWORD || secrets.QG_RIDER_REVIEW_PASSWORD }}
+          QG_CUSTOMER_REVIEW_PHONE: ${{ secrets.QG_TESTING_CUSTOMER_PHONE }}
+          QG_CUSTOMER_REVIEW_PASSWORD: ${{ secrets.QG_TESTING_CUSTOMER_PASSWORD }}
+          QG_MERCHANT_REVIEW_PHONE: ${{ secrets.QG_TESTING_MERCHANT_PHONE }}
+          QG_MERCHANT_REVIEW_PASSWORD: ${{ secrets.QG_TESTING_MERCHANT_PASSWORD }}
+          QG_RIDER_REVIEW_PHONE: ${{ secrets.QG_TESTING_RIDER_PHONE }}
+          QG_RIDER_REVIEW_PASSWORD: ${{ secrets.QG_TESTING_RIDER_PASSWORD }}
         shell: bash
         run: |
           set -euo pipefail
