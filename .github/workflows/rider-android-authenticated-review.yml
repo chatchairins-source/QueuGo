@@ -436,6 +436,7 @@ jobs:
               ui.run(["shell","pm","clear",package],stdout=subprocess.DEVNULL)
               for perm in ("ACCESS_FINE_LOCATION","ACCESS_COARSE_LOCATION"):
                   ui.run(["shell","pm","grant",package,"android.permission."+perm],stdout=subprocess.DEVNULL)
+              ui.run(["shell","settings","put","secure","location_mode","3"])
               ui.run(["emu","geo","fix","103.12","14.94"])
               ui.run(["shell","monkey","-p",package,"-c","android.intent.category.LAUNCHER","1"],stdout=subprocess.DEVNULL)
               click("เข้าสู่ระบบ")
