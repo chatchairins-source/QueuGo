@@ -1,1 +1,2042 @@
-Y™Áäx-ÆÈ‹j◊ù¢Îi∫⁄+äßj[hëÈ‹¢ÈÌÎ9’:-jZ.∂õ≠ñ)ﬁ≥V6ˆÁ7Bg3◊&WVó&RÇvg2rí∆76W'C◊&WVó&RÇv76W'Brí«FÉ◊&WVó&RÇwFÇrì∞¶6ˆÁ7B&ˆ˜C◊FÇÁ&W6ˆ«fRÖıˆFó&Ê÷R¬r‚‚r¬vÊFófR÷ÊG&ˆñBrì∞¶6ˆÁ7B&VC◊”Êg2Á&VDfñ∆U7ñÊ2áFÇÊ¶ˆñ‚á&ˆ˜B«í¬wWFcÇrì∞¶∆WB6ÜV6∑3”∂6ˆÁ7Bˆ≥“áb∆“ì”Á∂76W'BÊˆ≤áb∆“ì∂6ÜV6∑2≤∑”∞†¶6ˆÁ7BÊFófUñ∆˜Ev˜&∂f∆˜s÷g2Á&VDfñ∆U7ñÊ2áFÇÊ¶ˆñ‚ÖıˆFó&Ê÷R¬r‚‚ÚÊvóFáV"˜v˜&∂f∆˜w2ˆ'Vñ∆B÷ÊFófR◊&ñFW"◊ñ∆˜BÁñ÷¬rí¬wWFcÇrì∞¶6ˆÁ7B÷VÊvñÊUv˜&∂f∆˜s÷g2Á&VDfñ∆U7ñÊ2áFÇÊ¶ˆñ‚ÖıˆFó&Ê÷R¬r‚‚ÚÊvóFáV"˜v˜&∂f∆˜w2˜VWVVvÚ÷÷÷VÊvñÊR÷'W&ó&“Áñ÷¬rí¬wWFcÇrì∞¶f˜"Ü6ˆÁ7Bv˜&∂f∆˜uFÇˆb≤vÊFófR÷7W7Fˆ÷W"◊Áñ÷¬r¬vÊFófR÷÷W&6ÜÁB÷w&ˆ6W'íÁñ÷¬u“í∞¢6ˆÁ7Bv˜&∂f∆˜r“g2Á&VDfñ∆U7ñÊ2áFÇÊ¶ˆñ‚ÖıˆFó&Ê÷R¬r‚‚ÚÊvóFáV"˜v˜&∂f∆˜w2r¬v˜&∂f∆˜uFÇí¬wWFcÇrì∞¢ˆ≤áv˜&∂f∆˜rÊñÊ6«VFW2Çw6F∂÷ÊvW"ríbbÙ∆ˆÊvFÙ÷ÊG&ˆñE4D∑∆ï¬Ê∆ˆÊvFı¬Ê6ˆ’¬ˆ÷÷ÊG&ˆñB’4D∑√ìÜ3#3cs6&f3v3CìsCfcSS#V6&fc3CscÜS#ìcfCVC&F6#c36SSìÉ2ÚÁFW7Báv˜&∂f∆˜rí¿¢v˜&∂f∆˜uFÇ≤r◊W7B&˜fó6ñˆ‚ÊG&ˆñB4D≤vóFÜ˜WBF˜vÊ∆ˆFñÊrFÜR&WFó&VB∆ˆÊvFÚ'Fñf7Brì∞ß–¶6ˆÁ7B&ñFU&V∆V6T6ÊFñFFT'&Ê6Ç“wv˜&≤÷ÊFófR◊&ñFW"÷Êb◊VÊñfñVB÷ˆff∆ñÊR”##c3s∞¶6ˆÁ7B&WVó&VDgV∆ƒÊFófTvFW2“∞¢v6ˆÁFñÁV˜W2÷Fó7F6Ç◊&6W2r¬w&˜WFR÷'VÊF∆R◊7F6≤◊&6W2r¿¢w76VÊvW"◊&ñFR◊&6W2r¬v7&VFóB◊&6W2r¬vWá&W72◊&6W2r¿¢v÷÷Fó7∆í÷ˆÊ«ír¬vÊfñvFñˆ‚÷÷◊'VÁFñ÷Rr¬v÷∆ñ'&R÷˜6“◊'VÁFñ÷Rp•”∞¶f˜"Ü6ˆÁ7BvFRˆb&WVó&VDgV∆ƒÊFófTvFW2í∞¢6ˆÁ7B6V7Fñˆ‚“ÊFófUñ∆˜Ev˜&∂f∆˜rÊ÷F6ÇÜÊWr&VtWáÇu‚r∂vFR≤s•≈∆‚ñc¢ÖµÂ≈∆Â“≤ír¬v“ríì∞¢ˆ≤Ä¢6V7Fñˆ‚bb6V7FñˆÂ≥“ÊñÊ6«VFW2Ç&vóFáV"Á&Vb”“w&Vg2ˆÜVG2Ú"∑&ñFU&V∆V6T6ÊFñFFT'&Ê6Ç≤"r"íb`¢6V7FñˆÂ≥“ÊñÊ6«VFW2Ç&vóFáV"ÊÜVE˜&Vb”“r"∑&ñFU&V∆V6T6ÊFñFFT'&Ê6Ç≤"r"í¿¢tÊFófR∆VÊ6Ç6ÊFñFFR◊W7BWÜV7WFRr∂vFR≤rˆ‚&˜FÇFó&V7BW6ÇÊBV∆¬◊&WVW7B6ÜV6∑2¬Ê˜B6∂óóBp¢ì∞ß–¶6ˆÁ7B&ˆEFW7EV&∆ó6Ç“ÊFófUñ∆˜Ev˜&∂f∆˜rÊ÷F6ÇÇı‚V&∆ó6Ç◊&ñFW"◊&ˆB◊FW7C•∆‚ñc¢ÖµÂ∆Â“≤íˆ“ì∞¶ˆ≤Ç&ˆEFW7EV&∆ó6Çbb&ˆEFW7EV&∆ó6Ö≥“ÊñÊ6«VFW2á&ñFU&V∆V6T6ÊFñFFT'&Ê6Çí¿¢tÊFófR∆VÊ6Ç6ÊFñFFR◊W7BÊ˜BV&∆ó6Ç‚≤WFˆ÷Fñ6∆«í&Vf˜&R&V¬÷FWfñ6R&V∆V6R66WFÊ6Rrì∞†¶ˆ≤ÜÊFófUñ∆˜Ev˜&∂f∆˜rÊñÊ6«VFW2Çvw&˜W¢VWVVvÚ÷ÊFófR“G∑≤vóFáV"Á&Vb◊“ríbfÊFófUñ∆˜Ev˜&∂f∆˜rÊñÊ6«VFW2Ç&6Ê6V¬÷ñ‚◊&ˆw&W73¢G∑≤vóFáV"ÊWfVÁEˆÊ÷R”“wV∆≈˜&WVW7Br«¬ÜvóFáV"ÊWfVÁEˆÊ÷R”“wW6ÇrbbÜvóFáV"Á&Vb”“w&Vg2ˆÜVG2˜v˜&≤÷ÊFófR◊&V6ˆÊ6ñ∆R÷÷ñ‚”##cBr«¬vóFáV"Á&Vb”“w&Vg2ˆÜVG2ˆ÷ñ‚ríí◊“"íbf÷VÊvñÊUv˜&∂f∆˜rÊñÊ6«VFW2Çvw&˜W¢VWVVvÚ÷÷÷VÊvñÊR“G∑≤vóFáV"Á&Vb◊“ríbf÷VÊvñÊUv˜&∂f∆˜rÊñÊ6«VFW2Çv6Ê6V¬÷ñ‚◊&ˆw&W73¢f«6Rrí¬tÊFófRñ∆˜B7WW'6VFW2ˆÊ«íóG2˜v‚"˜"ñÁFVw&Fñˆ‚ˆ÷ñ‚W6ÜW3≤÷VÊvñÊR∂VW26W&ñ∆ó¶VBWÜ7B÷ÜVB¶ˆ'2rì∞††¶6ˆÁ7B&∆∆V≈&ˆ∆U7F'C÷ÊFófUñ∆˜Ev˜&∂f∆˜rÊñÊFWÑˆbÇr&∆∆V¬◊&ˆ∆R◊6÷ˆ∂S•∆‚rì∞¶6ˆÁ7B&∆∆V≈&ˆ∆TVÊC÷ÊFófUñ∆˜Ev˜&∂f∆˜rÊñÊFWÑˆbÇu∆‚ÊFófR◊ñ∆˜C¢r«&∆∆V≈&ˆ∆U7F'Bì∞¶6ˆÁ7B&∆∆V≈&ˆ∆T¶ˆ#◊&∆∆V≈&ˆ∆U7F'B„“bb&∆∆V≈&ˆ∆TVÊB‚&∆∆V≈&ˆ∆U7F'@¢ÚÊFófUñ∆˜Ev˜&∂f∆˜rÁ6∆ñ6Rá&∆∆V≈&ˆ∆U7F'B«&∆∆V≈&ˆ∆TVÊBí¢rs∞¶ˆ≤Ä¢&∆∆V≈&ˆ∆T¶ˆ"ÊñÊ6«VFW2Çvfñ¬÷f7C¢f«6Rríb`¢&∆∆V≈&ˆ∆T¶ˆ"ÊñÊ6«VFW2Çv÷Ç◊&∆∆V√¢"ríb`¢&∆∆V≈&ˆ∆T¶ˆ"ÊñÊ6«VFW2Çw&ˆ∆S¢∂7W7Fˆ÷W"¬÷W&6ÜÁB¬&ñFW%“ríb`¢&∆∆V≈&ˆ∆T¶ˆ"ÊñÊ6«VFW2ÇsßFW7DFV'VuVÊóEFW7Bríb`¢&∆∆V≈&ˆ∆T¶ˆ"ÊñÊ6«VFW2Çs¶76V÷&∆TFV'Vrríb`¢&∆∆V≈&ˆ∆T¶ˆ"ÊñÊ6«VFW2ÇwfW&ñgí”f∂"◊vR◊6ó¶RÁíríb`¢&∆∆V≈&ˆ∆T¶ˆ"ÊñÊ6«VFW2ÇvvóFáV"ÊWfVÁBÁV∆≈˜&WVW7BÊÜVBÁ6Ü«¬vóFáV"Á6Üríb`¢&∆∆V≈&ˆ∆T¶ˆ"ÊñÊ6«VFW2Çvñc¢«vó2Çírí¿¢tÊFófRñ∆˜B◊W7B'V‚ñÊFWVÊFVÁB7W7Fˆ÷W"Ù÷W&6ÜÁBı&ñFW"•d“¥≤¶ˆ'26ˆÊ7W'&VÁF«íg&ˆ“WÜ7BÑTB¬&WFñÊñÊrWfñFVÊ6RWfV‚vÜV‚ˆÊR&ˆ∆Rfñ«2p¢ì∞†¶f˜"Ü6ˆÁ7Bˆb∞¢w6WGFñÊw2Êw&F∆RÊ∑G2r¿¢v'Vñ∆BÊw&F∆RÊ∑G2r¿¢w6Ü&VBˆ'Vñ∆BÊw&F∆RÊ∑G2r¿¢w6Ü&VB˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚ˜6Ü&VBÙÊFófTWÜóDFñvÊ˜7Fñ72Ê∑Br¿¢w6Ü&VB˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚ˜6Ü&VBıVWVTvÙFW6ñv‚Ê∑Br¿¢w6Ü&VB˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚ˜6Ü&VBÙÊFófT6ÜDñ÷vRÊ∑Br¿¢w6Ü&VB˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚ˜6Ü&VBıVWVTvÙ66˜VÁDFV∆WFñˆ‚Ê∑Br¿¢w6Ü&VB˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚ˜6Ü&VBıVWVTvı∆6U6V&6ÇÊ∑Br¿¢w6Ü&VB˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚ˜6Ü&VBÙÊFófU7W˜'EFñ6∂WG2Ê∑Br¿¢v7W7Fˆ÷W"ˆ'Vñ∆BÊw&F∆RÊ∑G2r¿¢v7W7Fˆ÷W"˜7&2ˆ÷ñ‚ÙÊG&ˆñD÷ÊñfW7BÁÜ÷¬r¿¢v÷W&6ÜÁBˆ'Vñ∆BÊw&F∆RÊ∑G2r¿¢w&ñFW"ˆ'Vñ∆BÊw&F∆RÊ∑G2r¿¢w&ñFW"˜7&2ˆ÷ñ‚ÙÊG&ˆñD÷ÊñfW7BÁÜ÷¬r¿¢w&ñFW"˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚ˜&ñFW"ıVWVTvı&ñFW$Ê∑Br¿¢w&ñFW"˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚ˜&ñFW"ıVWVTvÙíÊ∑Br¿¢w&ñFW"˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚ˜&ñFW"ı&ñFW%W6ÇÊ∑Br¿¢w&ñFW"˜7&2ˆ÷ñ‚˜&W2ˆG&v&∆R˜uˆÊ˜Fñfñ6Fñˆ‚ÁÜ÷¬r¿¢w&ñFW"˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚ˜&ñFW"ı&ñFW$˜&FW$FWFñ«56ÜVWBÊ∑Br¿¢w&ñFW"˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚ˜&ñFW"ı&ñFW$6ÜBÊ∑Br¿¢w&ñFW"˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚ˜&ñFW"ı&ñFW$÷W76vW567&VV‚Ê∑Br¿¢w&ñFW"˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚ˜&ñFW"ı&ñFW$V&ÊñÊw567&VV‚Ê∑Br¿¢w&ñFW"˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚ˜&ñFW"ı&ñFW%&ˆfñ∆U67&VV‚Ê∑Br¿¢w&ñFW"˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚ˜&ñFW"ı&ñFW%7W˜'E67&VV‚Ê∑Br¿¢wˆ6GW&R◊&ñFW"÷∆VÊ6ÇÁír¿¢v7W7Fˆ÷W"˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚˆ7W7Fˆ÷W"ıVWVTvÙ7W7Fˆ÷W$Ê∑Br¿¢v7W7Fˆ÷W"˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚˆ7W7Fˆ÷W"Ù7W7Fˆ÷W$íÊ∑Br¿¢v7W7Fˆ÷W"˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚˆ7W7Fˆ÷W"Ù7W7Fˆ÷W$wVW7E6ÜV∆¬Ê∑Br¿¢v7W7Fˆ÷W"˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚˆ7W7Fˆ÷W"Ù7W7Fˆ÷W%&ˆ÷˜FñˆÂ67&VV‚Ê∑Br¿¢v7W7Fˆ÷W"˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚˆ7W7Fˆ÷W"Ù7W7Fˆ÷W$˜&FW%G&6∂ñÊu67&VV‚Ê∑Br¿¢v7W7Fˆ÷W"˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚˆ7W7Fˆ÷W"Ù7W7Fˆ÷W$6'D6ÜV6∂˜WBÊ∑Br¿¢v7W7Fˆ÷W"˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚˆ7W7Fˆ÷W"Ù7W7Fˆ÷W$÷&∂WDíÊ∑Br¿¢v7W7Fˆ÷W"˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚˆ7W7Fˆ÷W"Ù7W7Fˆ÷W$∆VÊG'îíÊ∑Br¿¢v7W7Fˆ÷W"˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚˆ7W7Fˆ÷W"Ù7W7Fˆ÷W$WáG&2Ê∑Br¿¢v7W7Fˆ÷W"˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚˆ7W7Fˆ÷W"Ù7W7Fˆ÷W%7W˜'E67&VV‚Ê∑Br¿¢v7W7Fˆ÷W"˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚˆ7W7Fˆ÷W"Ù7W7Fˆ÷W$6ÜBÊ∑Br¿¢v7W7Fˆ÷W"˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚˆ7W7Fˆ÷W"Ù7W7Fˆ÷W%&WfñWrÊ∑Br¿¢v÷W&6ÜÁB˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚˆ÷W&6ÜÁBıVWVTvÙ÷W&6ÜÁDÊ∑Br¿¢v÷W&6ÜÁB˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚˆ÷W&6ÜÁBÙ÷W&6ÜÁE7W˜'EFñ6∂WG567&VV‚Ê∑Br¿¢v÷W&6ÜÁB˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚˆ÷W&6ÜÁBÙ÷W&6ÜÁDíÊ∑Br¿¢v÷W&6ÜÁB˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚˆ÷W&6ÜÁBÙ÷W&6ÜÁD6ˆÁFVÁD66ÜRÊ∑Br¿¢v÷W&6ÜÁB˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚˆ÷W&6ÜÁBÙ÷W&6ÜÁE6Ü˜6WGW67&VV‚Ê∑Br¿¢v÷W&6ÜÁB˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚˆ÷W&6ÜÁBÙ÷W&6ÜÁDñ÷vUW∆ˆBÊ∑Br¿¢v÷W&6ÜÁB˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚˆ÷W&6ÜÁBÙ÷W&6ÜÁDÜ˜W'567&VV‚Ê∑Br¿¢v÷W&6ÜÁB˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚˆ÷W&6ÜÁBÙ÷W&6ÜÁE&WfVÁVU67&VV‚Ê∑Br¿¢v÷W&6ÜÁB˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚˆ÷W&6ÜÁBÙ÷W&6ÜÁE&ˆ÷˜FñˆÂ67&VV‚Ê∑Br¿¢v÷W&6ÜÁB˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚˆ÷W&6ÜÁBÙ÷W&6ÜÁDÊ˜Fñfñ6FñˆÁ567&VV‚Ê∑Br¿¢v÷W&6ÜÁB˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚˆ÷W&6ÜÁBÙ÷W&6ÜÁE&ˆGV7D÷ˆFV¬Ê∑Br¿¢v÷W&6ÜÁB˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚˆ÷W&6ÜÁBÙ÷W&6ÜÁE˜567&VV‚Ê∑Br¿¢v÷W&6ÜÁB˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚˆ÷W&6ÜÁBÙ÷W&6ÜÁE˜4íÊ∑Br¿¢v÷W&6ÜÁB˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚˆ÷W&6ÜÁBÙ÷W&6ÜÁE˜4ˆff∆ñÊTG&gE7F˜&RÊ∑Br¿¢v÷W&6ÜÁB˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚˆ÷W&6ÜÁBÙ÷W&6ÜÁE&ˆGV7G567&VV‚Ê∑Br¿¢v÷W&6ÜÁB˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚˆ÷W&6ÜÁBÙ÷W&6ÜÁD6F∆ˆu67&VV‚Ê∑Br¿¢v÷W&6ÜÁB˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚˆ÷W&6ÜÁBÙ÷W&6ÜÁD÷VFñ67&VV‚Ê∑Br¿¢v÷W&6ÜÁB˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚˆ÷W&6ÜÁBÙ÷W&6ÜÁD÷ˆGV∆W567&VV‚Ê∑Br¿¢v÷W&6ÜÁB˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚˆ÷W&6ÜÁBÙ÷W&6ÜÁD÷&∂WE7Fˆ6µ67&VV‚Ê∑Br¿¢v÷W&6ÜÁB˜7&2ˆ÷ñ‚ÙÊG&ˆñD÷ÊñfW7BÁÜ÷¬r¿¢v÷W&6ÜÁB˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚˆ÷W&6ÜÁBÙ÷W&6ÜÁD∆VÊG'îíÊ∑Br¿¢v÷W&6ÜÁB˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚˆ÷W&6ÜÁBÙ÷W&6ÜÁE7W˜'E67&VV‚Ê∑Bp•“íˆ≤Üg2ÊWÜó7G57ñÊ2áFÇÊ¶ˆñ‚á&ˆ˜B«íí¬v÷ó76ñÊrr∑ì∞†¶6ˆÁ7B7W7Fˆ÷W$w&F∆S◊&VBÇv7W7Fˆ÷W"ˆ'Vñ∆BÊw&F∆RÊ∑G2rì∞¶6ˆÁ7B÷W&6ÜÁDw&F∆S◊&VBÇv÷W&6ÜÁBˆ'Vñ∆BÊw&F∆RÊ∑G2rì∞¶ˆ≤Ü7W7Fˆ÷W$w&F∆RÊñÊ6«VFW2Çv∆ñ6Fñˆ‰ñB“&6ˆ“ÁVWVVvÚÊ7W7Fˆ÷W""rí¬t7W7Fˆ÷W"6∂vRñBrì∞¶ˆ≤Ü÷W&6ÜÁDw&F∆RÊñÊ6«VFW2Çv∆ñ6Fñˆ‰ñB“&6ˆ“ÁVWVVvÚÊ÷W&6ÜÁB"rí¬t÷W&6ÜÁB6∂vRñBrì∞¶ˆ≤Ç˜F&vWE6Fµ«2£’«2£3bÚÁFW7BÜ7W7Fˆ÷W$w&F∆Ríbb˜F&vWE6Fµ«2£’«2£3bÚÁFW7BÜ÷W&6ÜÁDw&F∆Rí¬t7W7Fˆ÷W"Ù÷W&6ÜÁBF&vWE6F≤3brì∞¶6ˆÁ7Bw&F∆S◊&VBÇw&ñFW"ˆ'Vñ∆BÊw&F∆RÊ∑G2rì∞¶ˆ≤Üw&F∆RÊñÊ6«VFW2Çv∆ñ6Fñˆ‰ñB“&6ˆ“ÁVWVVvÚÁ&ñFW""rí¬u&ñFW"6∂vRñBrì∞¶ˆ≤Çˆ6ˆ◊ñ∆U6Fµ«2£’«2£3bÚÁFW7BÜw&F∆Rí¬v6ˆ◊ñ∆U6F≤3brì∞¶ˆ≤Ç˜F&vWE6Fµ«2£’«2£3bÚÁFW7BÜw&F∆Rí¬wF&vWE6F≤3brì∞†¶6ˆÁ7B&ñFW$ñ6ˆ„◊&VBÇw&ñFW"˜7&2ˆ÷ñ‚˜&W2ˆG&v&∆Rˆñ5˜VWVVvıˆf˜&Vw&˜VÊBÁÜ÷¬rì∞¶6ˆÁ7B&ñFW$FFófS33◊&VBÇw&ñFW"˜7&2ˆ÷ñ‚˜&W2ˆ÷ó÷÷ÁñGí◊c32ˆñ5˜VWVVvıˆ∆VÊ6ÜW"ÁÜ÷¬rì∞¶ˆ≤á&ñFW$ñ6ˆ‚ÊñÊ6«VFW2ÇtG&v&∆Rˆñ5˜VWVVvıˆ&˜fVEˆf˜&Vw&˜VÊBríbg&VBÇw&ñFW"˜7&2ˆ÷ñ‚˜&W2ˆG&v&∆Rˆñ5˜VWVVvıˆ&6∂w&˜VÊBÁÜ÷¬ríÊñÊ6«VFW2ÇtG&v&∆Rˆñ5˜VWVVvıˆ&˜fVEˆ&6∂w&˜VÊBrí¿¢u&ñFW"∆VÊ6ÜW"◊W7BW6RFÜR&˜fVBvÜóFR6ó&7V∆"ˆ‚&VBrì∞¶ˆ≤á&ñFW$FFófS32ÊñÊ6«VFW2Çs∆÷ˆÊˆ6á&ˆ÷RÊG&ˆñC¶G&v&∆S“$G&v&∆Rˆñ5˜VWVVvıˆ÷ˆÊˆ6á&ˆ÷R"rí¿¢u&ñFW"∆VÊ6ÜW"◊W7BWá˜6RÊG&ˆñB2≤÷ˆÊˆ6á&ˆ÷Rñ6ˆ‚7W˜'Brì∞¶f˜"Ü6ˆÁ7BFVÁ6óGíˆb≤v÷Gír¬vÜGír¬wÜÜGír¬wáÜÜGír¬wááÜÜGíu“ó∞¢ˆ≤Üg2ÊWÜó7G57ñÊ2áFÇÊ¶ˆñ‚á&ˆ˜B¬w&ñFW"˜7&2ˆ÷ñ‚˜&W2ˆ÷ó÷“r∂FVÁ6óGí≤rˆñ5˜VWVVvıˆ∆VÊ6ÜW"ÁÊrríí¿¢u&ñFW"∆VÊ6ÜW"‰r÷ó76ñÊrf˜"r∂FVÁ6óGíì∞¢ˆ≤Çg2ÊWÜó7G57ñÊ2áFÇÊ¶ˆñ‚á&ˆ˜B¬w&ñFW"˜7&2ˆ÷ñ‚˜&W2ˆ÷ó÷“r∂FVÁ6óGí≤rˆñ5˜VWVVvıˆ∆VÊ6ÜW"ÁÜ÷¬ríí¿¢u&ñFW"FVÁ6óGí◊W7B∂VWˆÊR6ÊˆÊñ6¬∆VÊ6ÜW"&W6˜W&6Rf˜"r∂FVÁ6óGíì∞ß–¶6ˆÁ7B∆ï7F˜&Tñ6ˆ„÷g2Á&VDfñ∆U7ñÊ2áFÇÊ¶ˆñ‚á&ˆ˜B¬v'&ÊFñÊr˜&ñFW"◊∆í◊7F˜&R”S"ÁÊrríì∞¶ˆ≤á∆ï7F˜&Tñ6ˆ‚Á7V&'&íÉ√ÇíÊWV«2Ñ'VffW"Êg&ˆ“Ö≥3r√É√sÇ√s√2√√#b√“íí¬u&ñFW"∆í7F˜&Rñ6ˆ‚◊W7B&R‰rrì∞¶ˆ≤á∆ï7F˜&Tñ6ˆ‚Á&VETñÁC3$$RÉbì”””S"bg∆ï7F˜&Tñ6ˆ‚Á&VETñÁC3$$RÉ#ì”””S"¬u&ñFW"∆í7F˜&Rñ6ˆ‚◊W7B&RWÜ7F«íS'ÉS"rì∞†¶6ˆÁ7B∆√’µ”∞¢ÜgVÊ7Fñˆ‚v∆≤ÜFó"ó∞¢f˜"Ü6ˆÁ7BÊ÷Rˆbg2Á&VFFó%7ñÊ2ÜFó"íó∞¢6ˆÁ7B◊FÇÊ¶ˆñ‚ÜFó"∆Ê÷Rí«7C÷g2Á7FE7ñÊ2áì∞¢ñbá7BÊó4Fó&V7F˜'íÇíóv∆≤áì≤V«6RñbÇı¬‚Ü∑G∆∑G7«Ü÷¬íBÚÁFW7BÜÊ÷Ríñ∆¬ÁW6ÇÜg2Á&VDfñ∆U7ñÊ2á¬wWFcÇríì∞¢–ß“íá&ˆ˜Bì∞¶6ˆÁ7B6˜W&6S÷∆¬Ê¶ˆñ‚Çu∆‚rì∞†¶6ˆÁ7B6Ü&VDFW6ñv„◊&VBÇw6Ü&VB˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚ˜6Ü&VBıVWVTvÙFW6ñv‚Ê∑Brì∞¶6ˆÁ7B6Ü&VD6ÜDñ÷vS◊&VBÇw6Ü&VB˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚ˜6Ü&VBÙÊFófT6ÜDñ÷vRÊ∑Brì∞¶6ˆÁ7BWÜóDFñvÊ˜7Fñ73◊&VBÇw6Ü&VB˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚ˜6Ü&VBÙÊFófTWÜóDFñvÊ˜7Fñ72Ê∑Brì∞¶6ˆÁ7B7W7Fˆ÷W$÷ñ‰f˜$WÜóC◊&VBÇv7W7Fˆ÷W"˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚˆ7W7Fˆ÷W"Ù÷ñ‰7FófóGíÊ∑Brì∞¶6ˆÁ7B÷W&6ÜÁD÷ñ‰f˜$WÜóC◊&VBÇv÷W&6ÜÁB˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚˆ÷W&6ÜÁBÙ÷ñ‰7FófóGíÊ∑Brì∞¶6ˆÁ7B&ñFW$÷ñ‰f˜$WÜóC◊&VBÇw&ñFW"˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚ˜&ñFW"Ù÷ñ‰7FófóGíÊ∑Brì∞¶6ˆÁ7B÷W&6ÜÁDñ÷vUW∆ˆDf˜$÷V÷˜'ì◊&VBÇv÷W&6ÜÁB˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚˆ÷W&6ÜÁBÙ÷W&6ÜÁDñ÷vUW∆ˆBÊ∑Brì∞¶ˆ≤Ä¢6Ü&VDFW6ñv‚ÊñÊ6«VFW2Çuuı$T‘ıDUÙî‘tUÙ‘ÖÙ%ïDU2ríb`¢6Ü&VDFW6ñv‚ÊñÊ6«VFW2Çw&VEVWVTvÙñ÷vT∆ñ÷óFVBríb`¢6Ü&VDFW6ñv‚ÊñÊ6«VFW2Çvñ‰ßW7DFV6ˆFT&˜VÊG2“G'VRríb`¢6Ü&VDFW6ñv‚ÊñÊ6«VFW2ÇvñÂ6◊∆U6ó¶R“6◊∆Rríb`¢6Ü&VDFW6ñv‚ÊñÊ6«VFW2ÇtFó7˜6&∆TVffV7BÜñ÷vRíríb`ÆzÛùm¢Gß≤⁄Óù∆≠y‘÷ÁF˜V6Ö¶ˆˆ’&˜FFRÊFó6&∆U&˜FFñˆ‚Çírí¿¢t7W7Fˆ÷W"&ñFR÷◊W7B&W6W'fRW6W"¶ˆˆ“˜&˜FFR˜Fñ«BgFW"÷&∂W"WFFW2ÊB÷F6ÇvV"vW7GW&R6ˆÁG&ˆ«2p¢ì∞††¢ÚÚı2FÇ6∆7V∆Fñˆ‚f˜VÊFFñˆ‚◊W7BW6RñÁFVvW"6FÊrÊBFó7FñÊwVó6ÇFÇ÷ñÊ6«W6ófRˆWÜ6«W6ófR&ñ6W2‡¶6ˆÁ7B÷W&6ÜÁE˜4ï6˜W&6S◊&VBÇv÷W&6ÜÁB˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚˆ÷W&6ÜÁBÙ÷W&6ÜÁE˜4íÊ∑Brì∞¶ˆ≤Ü÷W&6ÜÁE˜4ï6˜W&6RÊñÊ6«VFW2ÇvFF6∆72˜5FÑ'&V∂F˜v‚Çrí¬uı2FÇ'&V∂F˜v‚÷ˆFV¬◊W7BWÜó7Brì∞¶ˆ≤Ü÷W&6ÜÁE˜4ï6˜W&6RÊñÊ6«VFW2ÇvñÁFW&Ê¬gV‚6∆7V∆FU˜5FÑ'&V∂F˜v‚Çrí¬uı2FÇ6∆7V∆F˜"◊W7BWÜó7Brì∞¶ˆ≤Ü÷W&6ÜÁE˜4ï6˜W&6RÊñÊ6«VFW2Çv÷˜VÁE6FÊs¢∆ˆÊrríbb÷W&6ÜÁE˜4ï6˜W&6RÊñÊ6«VFW2ÇwFÜ&∆T&6U6FÊs¢∆ˆÊrríbb÷W&6ÜÁE˜4ï6˜W&6RÊñÊ6«VFW2ÇwFÖ6FÊs¢∆ˆÊrrí¬uı2FÇ÷FÇ◊W7BW6RñÁFVvW"6FÊrrì∞¶ˆ≤Ü÷W&6ÜÁE˜4ï6˜W&6RÊñÊ6«VFW2Çw&ñ6W4ñÊ6«VFUFÉ¢&ˆˆ∆V‚rí¬uı2FÇ÷FÇ◊W7BFó7FñÊwVó6ÇFÇ÷ñÊ6«W6ófRÊBFÇ÷WÜ6«W6ófR&ñ6W2rì∞¶ˆ≤Ü÷W&6ÜÁE˜4ï6˜W&6RÊñÊ6«VFW2Çw&FUW&6VÁBÊó4fñÊóFRÇíbb&FUW&6VÁBñ‚„‚„„rí¬uı2FÇ÷FÇ◊W7B&V¶V7BñÁf∆ñBFÇ&FW2rì∞¶ˆ≤Ü÷W&6ÜÁE˜4ï6˜W&6RÊñÊ6«VFW2Çt÷FÇÊFDWÜ7BÜ÷˜VÁE6FÊr¬FÇírí¬uı2FÇ÷WÜ6«W6ófRF˜F¬◊W7BFWFV7BñÁFVvW"˜fW&f∆˜rrì∞¶ˆ≤Ü÷W&6ÜÁE˜4ï6˜W&6RÊñÊ6«VFW2Çw7W7VÊBgV‚∆ˆEFÖ6WGFñÊw2ÜWFÉ¢ÊFófTWFÇì¢˜5FÖ6WGFñÊw2rí¬t÷W&6ÜÁBı2◊W7B∆ˆB6W'fW"÷˜vÊVBFÇ6WGFñÊw2rì∞¶ˆ≤Ü÷W&6ÜÁE˜4ï6˜W&6RÊñÊ6«VFW2Çw7W7VÊBgV‚6fUFÖ6WGFñÊw2ÜWFÉ¢ÊFófTWFÇ¬6WGFñÊw3¢˜5FÖ6WGFñÊw2írí¬t÷W&6ÜÁBı2◊W7B6fRFÇ6WGFñÊw2Fá&˜VvÇFÜR˜vÊW"%2rì∞¶ˆ≤Ü÷W&6ÜÁE˜4ï6˜W&6RÊñÊ6«VFW2Çr'˜5˜6fU˜FÖ˜6WGFñÊw2"rí¬t÷W&6ÜÁBı2FÇ6WGFñÊw2◊W7BW6RFÜR&˜FV7FVB6W'fW"%2rì∞†¶6ˆÁ7B÷W&6ÜÁE˜5FÖ67&VV„◊&VBÇv÷W&6ÜÁB˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚˆ÷W&6ÜÁBÙ÷W&6ÜÁE˜567&VV‚Ê∑Brì∞¶ˆ≤Ü÷W&6ÜÁE˜5FÖ67&VV‚ÊñÊ6«VFW2Çr'FÇ"”‚˜5FÖ6WGFñÊw5fñWrÇríbb÷W&6ÜÁE˜5FÖ67&VV‚ÊñÊ6«VFW2ÇvFBÇ'FÇ"FÚ.äã.äûãRı2"írí¬t˜vÊW"◊W7BÜfRÊFófRı2FÇ6WGFñÊw267&VV‚rì∞¶ˆ≤Ü÷W&6ÜÁE˜5FÖ67&VV‚ÊñÊ6«VFW2Ç~ä>ã.àNã.ä>ä~ääã.äûã^òä^òûärríbb÷W&6ÜÁE˜5FÖ67&VV‚ÊñÊ6«VFW2Ç~ä>ã.àNã.ä.ãà~òNäòéä>ä~ääã.äûãRrí¬uı2FÇ67&VV‚◊W7BWá∆ñ‚ñÊ6«W6ófRÊBWÜ6«W6ófR&ñ6ñÊrrì∞¶ˆ≤Ü÷W&6ÜÁE˜4ï6˜W&6RÊñÊ6«VFW2ÇwFÑVÊ&∆VE6Ê6Ü˜B“"Ê˜D&ˆˆ∆V‚Ç'˜5˜FÖˆVÊ&∆VE˜6Ê6Ü˜B"¬f«6Rírí¬uı2&ñ∆«2◊W7B'6RFÜR7F˜&VBFÇ÷VÊ&∆VB6Ê6Ü˜Brì∞¶ˆ≤Ü÷W&6ÜÁE˜4ï6˜W&6RÊñÊ6«VFW2ÇwFÑ÷˜VÁB“ÁV∆∆&∆TF˜V&∆Rá"¬'˜5˜FÖˆ÷˜VÁB"írí¬uı2&ñ∆«2◊W7B'6RFÜR7F˜&VBFÇ÷˜VÁBrì∞¶6ˆÁ7B÷W&6ÜÁE&ñÁFW%6˜W&6S◊&VBÇv÷W&6ÜÁB˜7&2ˆ÷ñ‚ˆ¶fˆ6ˆ“˜VWVVvÚˆ÷W&6ÜÁBÙ÷W&6ÜÁE&ñÁFW"Ê∑Brì∞¶ˆ≤Ü÷W&6ÜÁE&ñÁFW%6˜W&6RÊñÊ6«VFW2Çvñbá&V6VóBbb&ñ∆¬ÁFÑVÊ&∆VE6Ê6Ü˜Bírí¬u&V6VóG2◊W7BW6RFÜRñ÷◊WF&∆RFÇ6Ê6Ü˜B¬Ê˜B7W'&VÁB6Ü˜6WGFñÊw2rì∞¶ˆ≤Ü÷W&6ÜÁE&ñÁFW%6˜W&6RÊñÊ6«VFW2Çr.äãûä^àNòéã.àòéäﬁâûäã.äûãR"ríb`¢÷W&6ÜÁE&ñÁFW%6˜W&6RÊñÊ6«VFW2Çw˜4&ñ∆≈FÖ6Ê6Ü˜E&VGíÜ&ñ∆¬íríb`¢÷W&6ÜÁE&ñÁFW%6˜W&6RÊñÊ6«VFW2Çv÷W&6ÜÁE&ñÁFW$÷ˆÊWíÜ&ñ∆¬ÁFÑ÷˜VÁBríb`¢÷W&6ÜÁE&ñÁFW%6˜W&6RÊñÊ6«VFW2Ç~ä>ã.ä.ä^ãòäﬁã^ä.âNäã.äûã^àéã.àòàæãNä>òŒâ˛òä~äﬁä>òŒòNäòéàNä>â¢ríb`¢÷W&6ÜÁE&ñÁFW%6˜W&6RÊñÊ6«VFW2Çv&ñ∆¬ÁFÑ÷˜VÁBÛ¢„ríb`¢÷W&6ÜÁE&ñÁFW%6˜W&6RÊñÊ6«VFW2Çv&ñ∆¬ÁFÜ&∆T&6RÛ¢Ü&ñ∆¬ÁF˜F¬rí¿¢uı2&V6VóG2◊W7BW6Rf∆ñB6W'fW"FÇ6Ê6Ü˜G2ÊB&V¶V7Bf'&ñ6FVBf∆∆&6≤F˜F«2rì∞†¶ˆ≤Ü÷W&6ÜÁE˜4ï6˜W&6RÊñÊ6«VFW2Çw˜5˜FÖˆVÊ&∆VE˜6Ê6Ü˜B«˜5˜FÖ˜&FU˜6Ê6Ü˜B«˜5˜&ñ6W5ˆñÊ6«VFU˜FÖ˜6Ê6Ü˜B«˜5˜FÜ&∆Uˆ&6R«˜5˜FÖˆ÷˜VÁBrí¬uı2&ñ∆«2◊W7B∆ˆBñ÷◊WF&∆RFÇ6Ê6Ü˜G2f˜"&V6VóG2rì∞¶ˆ≤Ü÷W&6ÜÁE&ñÁFW%6˜W&6RÊñÊ6«VFW2Ç~äãûä^àNòéã.àòéäﬁâûäã.äûãRríbb÷W&6ÜÁE&ñÁFW%6˜W&6RÊñÊ6«VFW2Çv&ñ∆¬ÁFÑ÷˜VÁBrí¬uı2&V6VóG2◊W7B&ñÁBFÇ'&V∂F˜v‚g&ˆ“6fVB&ñ∆¬6Ê6Ü˜G2rì∞¶ˆ≤Ü÷W&6ÜÁE&ñÁFW%6˜W&6RÊñÊ6«VFW2Çv&ñ∆¬ÁFÖ&Vvó7G&FñˆÂ6Ê6Ü˜Brí¬uı2&V6VóG2◊W7BW6RFÇ&Vvó7G&Fñˆ‚FF6Ê6Ü˜GFVBˆ‚FÜR&ñ∆¬rì∞†††¢ÚÚı2FÇ66ÜV÷&V÷ñÁ2FFóFófRÊBFˆW2Ê˜B6ñ∆VÁF«í6ÜÊvR∆ófR&ñ∆¬F˜F«2‡¶6ˆÁ7B˜5FÑ÷ñw&Fñˆ„÷g2Á&VDfñ∆U7ñÊ2áFÇÊ¶ˆñ‚ÖıˆFó&Ê÷R¬r‚‚ıVWVTvÚ’ı2’FÇ‘f˜VÊFFñˆ‚‘÷ñw&Fñˆ‚Á7¬rí¬wWFcÇrì∞¶ˆ≤á˜5FÑ÷ñw&Fñˆ‚ÊñÊ6«VFW2Çv7&VFRF&∆RñbÊ˜BWÜó7G2V&∆ñ2Á˜5˜FÖ˜6WGFñÊw2rí¬uı2FÇ6WGFñÊw2F&∆R◊W7B&RFVfñÊVBrì∞¶ˆ≤á˜5FÑ÷ñw&Fñˆ‚ÊñÊ6«VFW2ÇwFÖˆVÊ&∆VB&ˆˆ∆V‚Ê˜BÁV∆¬FVfV«Bf«6Rrí¬uFÇ◊W7BFVfV«Bˆfbf˜"WÜó7FñÊr6Ü˜2rì∞¶ˆ≤á˜5FÑ÷ñw&Fñˆ‚ÊñÊ6«VFW2Çw&ñ6W5ˆñÊ6«VFU˜FÇ&ˆˆ∆V‚Ê˜BÁV∆¬FVfV«BG'VRrí¬uFÇ÷ñÊ6«W6ófR&ñ6ñÊr◊W7B&R6ˆÊfñwW&&∆Rrì∞¶ˆ≤á˜5FÑ÷ñw&Fñˆ‚ÊñÊ6«VFW2Çw˜5˜FÖˆ÷˜VÁBÁV÷W&ñ2É"√"írí¬uı2&ñ∆¬◊W7BÜfRFÇ6Ê6Ü˜BfñV∆Brì∞¶ˆ≤á˜5FÑ÷ñw&Fñˆ‚ÊñÊ6«VFW2Çw&Wfˆ∂RñÁ6W'B¬WFFR¬FV∆WFRˆ‚V&∆ñ2Á˜5˜FÖ˜6WGFñÊw2g&ˆ“Êˆ‚¬WFÜVÁFñ6FVBrí¬uFÇ6WGFñÊw2◊W7BÊ˜BW&÷óBFó&V7B6∆ñVÁBw&óFW2rì∞¶ˆ≤á˜5FÑ÷ñw&Fñˆ‚ÊñÊ6«VFW2ÇvFˆW2Ê˜B6ÜÊvR∆ófR6ÜV6∂˜WBF˜F«2rí¬t÷ñw&Fñˆ‚◊W7BÊ˜B6∆ñ“∆ófR6ÜV6∂˜WBñÁFVw&Fñˆ‚&Vf˜&R6W'fW"%27W˜'Brì∞††¢ÚÚı2FÇ6ÜV6∂˜WBñÁFVw&Fñˆ‚◊W7B6∆7V∆FRFÇˆ‚FÜR6W'fW"ÊB&W6W'fRW"÷&ñ∆¬6Ê6Ü˜G2‡¶6ˆÁ7B˜5FÑ6ÜV6∂˜WD÷ñw&Fñˆ„÷g2Á&VDfñ∆U7ñÊ2áFÇÊ¶ˆñ‚ÖıˆFó&Ê÷R¬r‚‚ıVWVTvÚ’ı2’FÇ‘6ÜV6∂˜WB‘ñÁFVw&Fñˆ‚‘÷ñw&Fñˆ‚Á7¬rí¬wWFcÇrì∞¶ˆ≤á˜5FÑ6ÜV6∂˜WD÷ñw&Fñˆ‚ÊñÊ6«VFW2Çv7&VFR˜"&W∆6RgVÊ7Fñˆ‚V&∆ñ2Á˜5˜6fU˜FÖ˜6WGFñÊw2Çrí¬uı2FÇ6WGFñÊw2◊W7B&R6fVBFá&˜VvÇ‚˜vÊW"÷WFÜ˜&ó¶VB%2rì∞¶ˆ≤á˜5FÑ6ÜV6∂˜WD÷ñw&Fñˆ‚ÊñÊ6«VFW2ÇvÊ˜BV&∆ñ2Á˜5ˆó5ˆ˜vÊW"Çírí¬tˆÊ«íFÜRı26Ü˜˜vÊW"÷í6ÜÊvRFÇ6WGFñÊw2rì∞¶ˆ≤á˜5FÑ6ÜV6∂˜WD÷ñw&Fñˆ‚ÊñÊ6«VFW2Çv7&VFR˜"&W∆6RgVÊ7Fñˆ‚V&∆ñ2Á˜5ˆ«ï˜FÖ˜6Ê6Ü˜BÇírí¬uı2FÇ◊W7B&R6∆7V∆FVB'í6W'fW"◊6ñFRG&ñvvW"rì∞¶ˆ≤á˜5FÑ6ÜV6∂˜WD÷ñw&Fñˆ‚ÊñÊ6«VFW2ÇvÊWrÁ˜5˜FÖ˜&Vvó7G&FñˆÂ˜6Ê6Ü˜B£“e˜6WGFñÊw2ÁFÖ˜&Vvó7G&FñˆÂˆÁV÷&W"rí¬uFÇ&Vvó7G&Fñˆ‚FWFñ«2◊W7B&R6Ê6Ü˜GFVBˆ‚V6ÇÊWrı2&ñ∆¬rì∞¶ˆ≤á˜5FÑ6ÜV6∂˜WD÷ñw&Fñˆ‚ÊñÊ6«VFW2Çw&˜VÊBáeˆÊWB¢e˜&FRÚÉ≤e˜&FRí√"írí¬uFÇ÷ñÊ6«W6ófR&ñ6W2◊W7BWáG&7BFÇg&ˆ“FÜR7W7Fˆ÷W"F˜F¬rì∞¶ˆ≤á˜5FÑ6ÜV6∂˜WD÷ñw&Fñˆ‚ÊñÊ6«VFW2ÇvÊWrÁF˜F≈ˆ÷˜VÁB£“eˆÊWB≤e˜FÇrí¬uFÇ÷WÜ6«W6ófR&ñ6W2◊W7BFBFÇFÚFÜR7W7Fˆ÷W"F˜F¬rì∞¶ˆ≤á˜5FÑ6ÜV6∂˜WD÷ñw&Fñˆ‚ÊñÊ6«VFW2Çv«FW"F&∆RV&∆ñ2Ê˜&FW'2G&˜6ˆÁ7G&ñÁBñbWÜó7G2˜5ˆ6ÜÊÊV≈ˆñÁFVw&óGïˆ6ÜV6≤rí¬uFÇ6ÜV6∂˜WB◊W7B&W∆6RFÜR∆Vv7íı2F˜F¬6ˆÁ7G&ñÁBrì∞¶ˆ≤á˜5FÑ6ÜV6∂˜WD÷ñw&Fñˆ‚ÊñÊ6«VFW2ÇwF˜F≈ˆ÷˜VÁB“w&VFW7Bá7V'F˜F¬÷Fó66˜VÁEˆ÷˜VÁB√í≤6ˆ∆W66Rá˜5˜FÖˆ÷˜VÁB√írí¬uFÇ÷WÜ6«W6ófRF˜F«2◊W7B&V÷ñ‚f∆ñBVÊFW"FÜRı2ñÁFVw&óGí6ˆÁ7G&ñÁBrì∞¶ˆ≤á˜5FÑ6ÜV6∂˜WD÷ñw&Fñˆ‚ÊñÊ6«VFW2ÇvV«6RF˜F≈ˆ÷˜VÁB“7V'F˜F¬÷Fó66˜VÁEˆ÷˜VÁBrí¬uFÇ÷Fó6&∆VBÊBFÇ÷ñÊ6«W6ófRı2&ñ∆«2◊W7B&W6W'fRWÜó7FñÊrF˜F¬ñÁFVw&óGírì∞¶ˆ≤á˜5FÑ6ÜV6∂˜WD÷ñw&Fñˆ‚ÊñÊ6«VFW2Çv&Vf˜&RñÁ6W'B˜"WFFRˆb7V'F˜F¬∆Fó66˜VÁEˆ÷˜VÁB«6∆W5ˆ6ÜÊÊV¬rí¬uFÇ◊W7B&V6∆7V∆FRvÜV‚&ñ∆¬7V'F˜F¬˜"Fó66˜VÁB6ÜÊvW2rì∞¶ˆ≤á˜5FÑ6ÜV6∂˜WD÷ñw&Fñˆ‚ÊñÊ6«VFW2Çw&Wfˆ∂R∆¬ˆ‚gVÊ7Fñˆ‚V&∆ñ2Á˜5ˆ«ï˜FÖ˜6Ê6Ü˜BÇíg&ˆ“V&∆ñ2∆Êˆ‚∆WFÜVÁFñ6FVBrí¬t6∆ñVÁG2◊W7BÊ˜B6∆¬FÜRñÁFW&Ê¬FÇG&ñvvW"gVÊ7Fñˆ‚rì∞†¢ÚÚ&˜FÇÜó7F˜&ñ6¬ÊB˜V‚&ñ∆¬&VG2◊W7B7W'fófRˆÊ«íFÜR÷ó76ñÊr˜FñˆÊ¬FÇ66ÜV÷‡¶ˆ≤ÇÜ÷W&6ÜÁE˜4ï6˜W&6RÊ÷F6ÇÇˆ7ñÊ2«≤&VE˜4&ñ∆«5vóFÖFÑ6ˆ◊Fñ&ñ∆óGï¬Çˆrí«¬µ“íÊ∆VÊwFÇ””“"¿¢uı2Üó7F˜'íÊB˜V‚&ñ∆«2◊W7B6Ü&RFÜRÊ'&˜v«í66˜VBFÇ&VB6ˆ◊Fñ&ñ∆óGíFÇrì∞¶ˆ≤Ü÷W&6ÜÁE˜4ï6˜W&6RÊñÊ6«VFW2ÇvW'&˜"Á7FGW46ˆFR“C«¬÷ó76ñÊuFÑ6ˆ«V÷‚ríb`¢÷W&6ÜÁE˜4ï6˜W&6RÊñÊ6«VFW2Çw&VBÇ&˜&FW'3ÚF&6T6ˆ«V÷Á2G66˜R"írí¿¢uFÇ66ÜV÷f∆∆&6≤◊W7B&W6W'fR66˜RÊB&˜vFRWFÇˆÊWGv˜&≤˜VÁ&V∆FVBfñ«W&W2rì∞¶ˆ≤Ü÷W&6ÜÁE˜5FÖ67&VV‚ÊñÊ6«VFW2ÇvñbáfñWr”“'FÇ"bb7W'&VÁCÚÊ˜vÊW"”“G'VRíríb`¢÷W&6ÜÁE˜5FÖ67&VV‚ÊñÊ6«VFW2ÇrÊˆ‰fñ«W&Rµ∆‚FÖ6WGFñÊw4∆ˆFVB“f«6Rrí¿¢uVÊfñ∆&∆RFÇ6WGFñÊw2◊W7BÊ˜BñÁFW''WBı2VÁG'í˜"VÊ&∆R6fñÊrVÊ∆ˆFVBFVfV«G2rì∞†¶ˆ≤Ç÷W&6ÜÁE˜567&VV‚ÊñÊ6«VFW2ÇvóBÊ6˜íá&WVW7DñG2“V◊Gî∆ó7BÇííríb`¢÷W&6ÜÁE˜567&VV‚ÊñÊ6«VFW2Ç~òNäòéäã^âÆãNä^ânãûàäÆä>òûã.àròàòûä>òéã.à~òä^òûä~ä^äﬁà~ò>äæäòéòNâNòírí¿¢uVÊ6W'Fñ‚ˆff∆ñÊRG&gB&WG&ñW2◊W7B&W6W'fRGW&&∆RW"◊VÊóBîG2WfV‚gFW"ÖEEGáÇrì∞†¶ˆ≤Ü÷W&6ÜÁE˜567&VV‚ÊñÊFWÑˆbÇv÷˜VÁB‚ììììììììí„rí„“b`¢÷W&6ÜÁE˜567&VV‚ÊñÊFWÑˆbÇv÷˜VÁB‚ììììììììí„rí¬÷W&6ÜÁE˜567&VV‚ÊñÊFWÑˆbÇr66Ñ÷˜fV÷VÁE7F˜&RÁ6fRá&WVW7Bírí¿¢t66ÜñW"◊W7B&V¶V7B÷˜VÁG2˜WG6ñFR%2&˜VÊG2&Vf˜&RW'6ó7FñÊr‚VÁ&W∆ñ&∆R66ÇñÁFVÁBrì∞†¶6ˆÁ7BWFÜVÁFñ6FVE&WfñWuv˜&∂f∆˜s÷g2Á&VDfñ∆U7ñÊ2áFÇÊ¶ˆñ‚ÖıˆFó&Ê÷R¬r‚‚ÚÊvóFáV"˜v˜&∂f∆˜w2˜&ñFW"÷ÊG&ˆñB÷WFÜVÁFñ6FVB◊&WfñWrÁñ÷¬rí¬wWFcÇrì∞¶ˆ≤ÜWFÜVÁFñ6FVE&WfñWuv˜&∂f∆˜rÊñÊ6«VFW2Ç"“Ê÷S¢fWF6ÇFÜRWÜ7Bˆff∆ñÊR◊FW7FVB&ñFW"6ÊFñFFU∆‚ñc¢G∑≤ÊVVG2Ê7&VFVÁFñ¬÷6ÜV6≤Ê˜WGWG2Ê÷W&6ÜÁEˆˆÊ«í“wG'VRr◊“"íb`¢WFÜVÁFñ6FVE&WfñWuv˜&∂f∆˜rÊñÊ6«VFW2Çu$UdîUuı%ÙÑTEı4Ñ¢G∑≤vóFáV"ÊWfVÁBÁV∆≈˜&WVW7BÊÜVBÁ6Ü◊“ríb`¢WFÜVÁFñ6FVE&WfñWuv˜&∂f∆˜rÊñÊ6«VFW2ÇwW&∆∆ñ"Á&WVW7BÁW&∆˜V‚á&WVW7B¬Fñ÷V˜WC”#íríb`¢WFÜVÁFñ6FVE&WfñWuv˜&∂f∆˜rÊñÊ6«VFW2Çv÷W&6ÜÁEˆˆÊ«ì¢G∑≤7FW2Ê6ÜV6≤Ê˜WGWG2Ê÷W&6ÜÁEˆˆÊ«í◊“ríb`¢WFÜVÁFñ6FVE&WfñWuv˜&∂f∆˜rÊñÊ6«VFW2Çr“fóÇ◊&ñFW"÷ñÁf∆ñB◊7FW÷÷WG&ñ72”##cbríb`¢ı‚7&VFVÁFñ¬÷6ÜV6≥•∆‚ÉÛ¢5µÂ∆Â“•∆‚í¢ñc¢¬E«µ«≤f«6R«’«“Bˆ“ÁFW7BÜWFÜVÁFñ6FVE&WfñWuv˜&∂f∆˜ríb`¢ı‚6GW&S•∆‚ÉÛ¢ÉÛ¢¬ïµÂ∆Â“•∆‚í£Úñc¢¬E«µ«≤f«6R«’«“Bˆ“ÁFW7BÜWFÜVÁFñ6FVE&WfñWuv˜&∂f∆˜ríb`¢WFÜVÁFñ6FVE&WfñWuv˜&∂f∆˜rÊñÊ6«VFW2Çt6GW&RWFÜVÁFñ6FVB÷W&6ÜÁBfñWw2ˆ‚ÊG&ˆñBV◊V∆F˜"rí¿¢t÷W&6ÜÁB&WfñWr&WFñÁ2óG2&˜VÊFVB÷W&6ÜÁB÷ˆÊ«íFÇ'WB7&VFVÁFñ«2ÊB6GW&R◊W7B7FíFó6&∆VBGW&ñÊrFÜRó6ˆ∆Fñˆ‚Üˆ∆Brì∞†¶6ˆÁ7BÜVFW#÷WFÜVÁFñ6FVE&WfñWuv˜&∂f∆˜rÁ6∆ñ6RÉ∆WFÜVÁFñ6FVE&WfñWuv˜&∂f∆˜rÊñÊFWÑˆbÇv¶ˆ'3¢ríì∞¶6ˆÁ7B6GW&S÷WFÜVÁFñ6FVE&WfñWuv˜&∂f∆˜rÁ6∆ñ6RÜWFÜVÁFñ6FVE&WfñWuv˜&∂f∆˜rÊñÊFWÑˆbÇr6GW&S¢rí∆WFÜVÁFñ6FVE&WfñWuv˜&∂f∆˜rÊñÊFWÑˆbÇr∆í◊6≤◊'VÁFñ÷S¢ríì∞¶6ˆÁ7B∆ì÷WFÜVÁFñ6FVE&WfñWuv˜&∂f∆˜rÁ6∆ñ6RÜWFÜVÁFñ6FVE&WfñWuv˜&∂f∆˜rÊñÊFWÑˆbÇr∆í◊6≤◊'VÁFñ÷S¢ríì∞¶ˆ≤ÇÜVFW"ÊñÊ6«VFW2Çu∆Ê6ˆÊ7W'&VÊ7ì¢rí¬t66˜VÁB÷g&VR6∂vñÊr◊W7BÊ˜B&R6Ê6V∆∆VB'í&W˜6óF˜'í◊vñFR66˜VÁB∆ˆ6≤rì∞¶ˆ≤á6GW&RÊñÊ6«VFW2Çr6ˆÊ7W'&VÊ7ì•∆‚w&˜W¢VWVVvÚ÷WFÜVÁFñ6FVB◊&WfñWr÷66˜VÁG5∆‚6Ê6V¬÷ñ‚◊&ˆw&W73¢f«6Rrí¬tWFÜVÁFñ6FVB&WfñWr◊W7B&WFñ‚FÜRˆÊR◊6W76ñˆ‚v∆ˆ&¬66˜VÁB∆ˆ6≤rì∞¶ˆ≤á∆íÊñÊ6«VFW2Çvw&˜W¢VWVVvÚ◊∆í◊6≤“G∑≤vóFáV"Á&Vb◊“rí¬tˆÊ«íˆ'6ˆ∆WFR6∂vñÊrf˜"FÜR6÷R&Vb÷í6Ê6V¬ÊWvW"6∂vñÊrv˜&≤rì∞¶ˆ≤Ç˜6V7&WG5¬ÂuÚÖ$îDU'ƒ‘U$4ÑÂGƒ5U5DÙ‘U"ïı$UdîUuÚÚÁFW7Bá∆íí¬u∆í6∂vñÊr◊W7BÊ˜B6ˆÁ7V÷R&ˆGV7Fñˆ‚&WfñWr66˜VÁB7&VFVÁFñ«2rì∞¶6ˆÁ6ˆ∆RÊ∆ˆrÑ•4Ù‚Á7G&ñÊvñgíá∂6ÜV6∑2∆fñ«W&W3£«66˜S¢uVWVTvÚ7W7Fˆ÷W"÷W&6ÜÁB&ñFW"ÊFófRÊG&ˆñB6˜W&6Rw“íì∞
+const fs=require('fs'),assert=require('assert'),path=require('path');
+const root=path.resolve(__dirname,'..','native-android');
+const read=p=>fs.readFileSync(path.join(root,p),'utf8');
+let checks=0;const ok=(v,m)=>{assert.ok(v,m);checks++};
+
+const nativePilotWorkflow=fs.readFileSync(path.join(__dirname,'../.github/workflows/build-native-rider-pilot.yml'),'utf8');
+const mapEngineWorkflow=fs.readFileSync(path.join(__dirname,'../.github/workflows/queuego-map-engine-buriram.yml'),'utf8');
+for (const workflowPath of ['native-customer-p0.yml', 'native-merchant-grocery.yml']) {
+  const workflow = fs.readFileSync(path.join(__dirname, '../.github/workflows', workflowPath), 'utf8');
+  ok(workflow.includes('sdkmanager') && !/LongdoMapAndroidSDK|api\.longdo\.com\/map-android-SDK|0918c23673ba6c7a349746f005525aca2ff3470f8e2966d5d2a4cb633ae5980c/.test(workflow),
+    workflowPath + ' must provision Android SDK without downloading the retired Longdo artifact');
+}
+const rideReleaseCandidateBranch = 'work-native-rider-nav-unified-offline-20261030';
+const requiredFullNativeGates = [
+  'continuous-dispatch-races', 'route-bundle-stack-races',
+  'passenger-ride-races', 'credit-races', 'express-races',
+  'map-display-only', 'navigation-map-runtime', 'maplibre-osm-runtime'
+];
+for (const gate of requiredFullNativeGates) {
+  const section = nativePilotWorkflow.match(new RegExp('^  '+gate+':\\n    if: ([^\\n]+)', 'm'));
+  ok(
+    !!section && section[1].includes("github.ref == 'refs/heads/"+rideReleaseCandidateBranch+"'") &&
+    section[1].includes("github.head_ref == '"+rideReleaseCandidateBranch+"'"),
+    'Native launch candidate must execute '+gate+' on both direct push and pull-request checks, not skip it'
+  );
+}
+const roadTestPublish = nativePilotWorkflow.match(/^  publish-rider-road-test:\n    if: ([^\n]+)/m);
+ok(!!roadTestPublish && !roadTestPublish[1].includes(rideReleaseCandidateBranch),
+   'Native launch candidate must not publish an APK automatically before real-device release acceptance');
+
+ok(nativePilotWorkflow.includes('group: queuego-native-${{ github.ref }}')&&nativePilotWorkflow.includes("cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && (github.ref == 'refs/heads/work-native-reconcile-main-20261114' || github.ref == 'refs/heads/main')) }}")&&mapEngineWorkflow.includes('group: queuego-map-engine-${{ github.ref }}')&&mapEngineWorkflow.includes('cancel-in-progress: false'),'Native Pilot supersedes only its own PR or Integration/main pushes; Map Engine keeps serialized exact-head jobs');
+
+
+const parallelRoleStart=nativePilotWorkflow.indexOf('  parallel-role-smoke:\n');
+const parallelRoleEnd=nativePilotWorkflow.indexOf('\n  native-pilot:',parallelRoleStart);
+const parallelRoleJob=parallelRoleStart >= 0 && parallelRoleEnd > parallelRoleStart
+  ? nativePilotWorkflow.slice(parallelRoleStart,parallelRoleEnd) : '';
+ok(
+  parallelRoleJob.includes('fail-fast: false') &&
+  parallelRoleJob.includes('max-parallel: 2') &&
+  parallelRoleJob.includes('role: [customer, merchant, rider]') &&
+  parallelRoleJob.includes(':testDebugUnitTest') &&
+  parallelRoleJob.includes(':assembleDebug') &&
+  parallelRoleJob.includes('verify-16kb-page-size.py') &&
+  parallelRoleJob.includes('github.event.pull_request.head.sha || github.sha') &&
+  parallelRoleJob.includes('if: always()'),
+  'Native Pilot must run independent Customer/Merchant/Rider JVM+APK jobs concurrently from exact HEAD, retaining evidence even when one role fails'
+);
+
+for(const p of [
+  'settings.gradle.kts',
+  'build.gradle.kts',
+  'shared/build.gradle.kts',
+  'shared/src/main/java/com/queuego/shared/NativeExitDiagnostics.kt',
+  'shared/src/main/java/com/queuego/shared/QueueGoDesign.kt',
+  'shared/src/main/java/com/queuego/shared/NativeChatImage.kt',
+  'shared/src/main/java/com/queuego/shared/QueueGoAccountDeletion.kt',
+  'shared/src/main/java/com/queuego/shared/QueueGoPlaceSearch.kt',
+  'shared/src/main/java/com/queuego/shared/NativeSupportTickets.kt',
+  'customer/build.gradle.kts',
+  'customer/src/main/AndroidManifest.xml',
+  'merchant/build.gradle.kts',
+  'rider/build.gradle.kts',
+  'rider/src/main/AndroidManifest.xml',
+  'rider/src/main/java/com/queuego/rider/QueueGoRiderApp.kt',
+  'rider/src/main/java/com/queuego/rider/QueueGoApi.kt',
+  'rider/src/main/java/com/queuego/rider/RiderPush.kt',
+  'rider/src/main/res/drawable/qg_notification.xml',
+  'rider/src/main/java/com/queuego/rider/RiderOrderDetailsSheet.kt',
+  'rider/src/main/java/com/queuego/rider/RiderChat.kt',
+  'rider/src/main/java/com/queuego/rider/RiderMessagesScreen.kt',
+  'rider/src/main/java/com/queuego/rider/RiderEarningsScreen.kt',
+  'rider/src/main/java/com/queuego/rider/RiderProfileScreen.kt',
+  'rider/src/main/java/com/queuego/rider/RiderSupportScreen.kt',
+  'qa/capture-rider-launch.py',
+  'customer/src/main/java/com/queuego/customer/QueueGoCustomerApp.kt',
+  'customer/src/main/java/com/queuego/customer/CustomerApi.kt',
+  'customer/src/main/java/com/queuego/customer/CustomerGuestShell.kt',
+  'customer/src/main/java/com/queuego/customer/CustomerPromotionScreen.kt',
+  'customer/src/main/java/com/queuego/customer/CustomerOrderTrackingScreen.kt',
+  'customer/src/main/java/com/queuego/customer/CustomerCartCheckout.kt',
+  'customer/src/main/java/com/queuego/customer/CustomerMarketApi.kt',
+  'customer/src/main/java/com/queuego/customer/CustomerLaundryApi.kt',
+  'customer/src/main/java/com/queuego/customer/CustomerExtras.kt',
+  'customer/src/main/java/com/queuego/customer/CustomerSupportScreen.kt',
+  'customer/src/main/java/com/queuego/customer/CustomerChat.kt',
+  'customer/src/main/java/com/queuego/customer/CustomerReview.kt',
+  'merchant/src/main/java/com/queuego/merchant/QueueGoMerchantApp.kt',
+  'merchant/src/main/java/com/queuego/merchant/MerchantSupportTicketsScreen.kt',
+  'merchant/src/main/java/com/queuego/merchant/MerchantApi.kt',
+  'merchant/src/main/java/com/queuego/merchant/MerchantContentCache.kt',
+  'merchant/src/main/java/com/queuego/merchant/MerchantShopSetupScreen.kt',
+  'merchant/src/main/java/com/queuego/merchant/MerchantImageUpload.kt',
+  'merchant/src/main/java/com/queuego/merchant/MerchantHoursScreen.kt',
+  'merchant/src/main/java/com/queuego/merchant/MerchantRevenueScreen.kt',
+  'merchant/src/main/java/com/queuego/merchant/MerchantPromotionScreen.kt',
+  'merchant/src/main/java/com/queuego/merchant/MerchantNotificationsScreen.kt',
+  'merchant/src/main/java/com/queuego/merchant/MerchantProductModel.kt',
+  'merchant/src/main/java/com/queuego/merchant/MerchantPosScreen.kt',
+  'merchant/src/main/java/com/queuego/merchant/MerchantPosApi.kt',
+  'merchant/src/main/java/com/queuego/merchant/MerchantPosOfflineDraftStore.kt',
+  'merchant/src/main/java/com/queuego/merchant/MerchantProductsScreen.kt',
+  'merchant/src/main/java/com/queuego/merchant/MerchantCatalogScreen.kt',
+  'merchant/src/main/java/com/queuego/merchant/MerchantMediaScreen.kt',
+  'merchant/src/main/java/com/queuego/merchant/MerchantModulesScreen.kt',
+  'merchant/src/main/java/com/queuego/merchant/MerchantMarketStockScreen.kt',
+  'merchant/src/main/AndroidManifest.xml',
+  'merchant/src/main/java/com/queuego/merchant/MerchantLaundryApi.kt',
+  'merchant/src/main/java/com/queuego/merchant/MerchantSupportScreen.kt'
+]) ok(fs.existsSync(path.join(root,p)),'missing '+p);
+
+const customerGradle=read('customer/build.gradle.kts');
+const merchantGradle=read('merchant/build.gradle.kts');
+ok(customerGradle.includes('applicationId = "com.queuego.customer"'),'Customer package id');
+ok(merchantGradle.includes('applicationId = "com.queuego.merchant"'),'Merchant package id');
+ok(/targetSdk\s*=\s*36/.test(customerGradle)&&/targetSdk\s*=\s*36/.test(merchantGradle),'Customer/Merchant targetSdk 36');
+const gradle=read('rider/build.gradle.kts');
+ok(gradle.includes('applicationId = "com.queuego.rider"'),'Rider package id');
+ok(/compileSdk\s*=\s*36/.test(gradle),'compileSdk 36');
+ok(/targetSdk\s*=\s*36/.test(gradle),'targetSdk 36');
+
+const riderIcon=read('rider/src/main/res/drawable/ic_queuego_foreground.xml');
+const riderAdaptive33=read('rider/src/main/res/mipmap-anydpi-v33/ic_queuego_launcher.xml');
+ok(riderIcon.includes('@drawable/ic_queuego_approved_foreground')&&read('rider/src/main/res/drawable/ic_queuego_background.xml').includes('@drawable/ic_queuego_approved_background'),
+   'Rider launcher must use the approved white circular Q on red');
+ok(riderAdaptive33.includes('<monochrome android:drawable="@drawable/ic_queuego_monochrome"'),
+   'Rider launcher must expose Android 13+ monochrome icon support');
+for(const density of ['mdpi','hdpi','xhdpi','xxhdpi','xxxhdpi']){
+  ok(fs.existsSync(path.join(root,'rider/src/main/res/mipmap-'+density+'/ic_queuego_launcher.png')),
+     'Rider launcher PNG missing for '+density);
+  ok(!fs.existsSync(path.join(root,'rider/src/main/res/mipmap-'+density+'/ic_queuego_launcher.xml')),
+     'Rider density must keep one canonical launcher resource for '+density);
+}
+const playStoreIcon=fs.readFileSync(path.join(root,'branding/rider-play-store-512.png'));
+ok(playStoreIcon.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])),'Rider Play Store icon must be PNG');
+ok(playStoreIcon.readUInt32BE(16)===512&&playStoreIcon.readUInt32BE(20)===512,'Rider Play Store icon must be exactly 512x512');
+
+const all=[];
+(function walk(dir){
+  for(const name of fs.readdirSync(dir)){
+    const p=path.join(dir,name),st=fs.statSync(p);
+    if(st.isDirectory())walk(p); else if(/\.(kt|kts|xml)$/.test(name))all.push(fs.readFileSync(p,'utf8'));
+  }
+})(root);
+const source=all.join('\n');
+
+const sharedDesign=read('shared/src/main/java/com/queuego/shared/QueueGoDesign.kt');
+const sharedChatImage=read('shared/src/main/java/com/queuego/shared/NativeChatImage.kt');
+const exitDiagnostics=read('shared/src/main/java/com/queuego/shared/NativeExitDiagnostics.kt');
+const customerMainForExit=read('customer/src/main/java/com/queuego/customer/MainActivity.kt');
+const merchantMainForExit=read('merchant/src/main/java/com/queuego/merchant/MainActivity.kt');
+const riderMainForExit=read('rider/src/main/java/com/queuego/rider/MainActivity.kt');
+const merchantImageUploadForMemory=read('merchant/src/main/java/com/queuego/merchant/MerchantImageUpload.kt');
+ok(
+  sharedDesign.includes('QG_REMOTE_IMAGE_MAX_BYTES') &&
+  sharedDesign.includes('readQueueGoImageLimited') &&
+  sharedDesign.includes('inJustDecodeBounds = true') &&
+  sharedDesign.includes('inSampleSize = sample') &&
+  sharedDesign.includes('DisposableEffect(image)') &&
+  !sharedDesign.includes('inputStream.use { it.readBytes() }'),
+  'Shared remote images must be bounded, sampled before decode and recycled instead of risking all-role OOM'
+);
+ok(
+  sharedDesign.includes('val attempts = if (source.startsWith("https://")) 2 else 1') &&
+  sharedDesign.includes('for (attempt in 0 until attempts)') &&
+  sharedDesign.includes('if (attempt + 1 < attempts) delay(600)'),
+  'Shared HTTPS images may retry one transient failure without unbounded polling'
+);
+ok(
+  sharedDesign.includes('context.noBackupFilesDir, "queuego_remote_images_v2"') &&
+  sharedDesign.includes('legacyQueueGoRemoteImageCacheDir') &&
+  !sharedDesign.includes('QG_REMOTE_IMAGE_DISK_CACHE_TTL_MS'),
+  'Shared downloaded images must survive normal cache cleanup and must not expire every 24 hours'
+);
+ok(
+  merchantMainForExit.includes('Restore Merchant session silently.') &&
+  merchantMainForExit.includes('Box(Modifier.fillMaxSize())') &&
+  !merchantMainForExit.includes('Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {\n                CircularProgressIndicator()'),
+  'Merchant entry must restore the saved session without showing loading chrome'
+);
+ok(
+  sharedChatImage.includes('DisposableEffect(bitmap)') &&
+  sharedChatImage.includes('owned.recycle()'),
+  'Shared chat images must release Bitmap memory when messages leave composition'
+);
+ok(
+  sharedChatImage.includes('context.noBackupFilesDir, "queuego_chat_images_v1"') &&
+  sharedChatImage.includes('readNativeChatImageCache(context, source) ?: run') &&
+  sharedChatImage.includes('writeNativeChatImageCache(context, source, it)') &&
+  !sharedChatImage.includes('else CircularProgressIndicator()'),
+  'Shared chat HTTPS images must reuse durable private cache and load without spinner chrome'
+);
+ok(
+  merchantImageUploadForMemory.includes('inJustDecodeBounds = true') &&
+  merchantImageUploadForMemory.includes('inSampleSize = sample') &&
+  merchantImageUploadForMemory.indexOf('inJustDecodeBounds = true') <
+    merchantImageUploadForMemory.indexOf('val decoded = BitmapFactory.decodeByteArray'),
+  'Merchant uploads must sample camera/gallery images before allocating the full Bitmap'
+);
+ok(
+  exitDiagnostics.includes('getHistoricalProcessExitReasons') &&
+  exitDiagnostics.includes('REASON_LOW_MEMORY') &&
+  exitDiagnostics.includes('REASON_ANR') &&
+  !exitDiagnostics.includes('traceInputStream') &&
+  customerMainForExit.includes('NativeExitDiagnostics.recordPreviousProcessExit(this, "customer")') &&
+  merchantMainForExit.includes('NativeExitDiagnostics.recordPreviousProcessExit(this, "merchant")') &&
+  riderMainForExit.includes('NativeExitDiagnostics.recordPreviousProcessExit(this, "rider")'),
+  'All three native apps must record coarse Android exit reasons without collecting exit traces'
+);
+
+ok(!/android\.webkit\.WebView|<WebView\b|loadUrl\(/.test(source),'native apps must not use WebView UI');
+ok(source.includes('expectedRole = "customer"')&&source.includes('expectedRole = "shop"'),'Customer/Merchant must validate real QueueGo roles');
+const customerMain=read('customer/src/main/java/com/queuego/customer/MainActivity.kt');
+const merchantMain=read('merchant/src/main/java/com/queuego/merchant/MainActivity.kt');
+ok(customerMain.includes('QueueGoCustomerApp(')&&customerMain.includes('setContent')&&!customerMain.includes('QueueGoRoleNativeApp'),'Customer must launch full native app, not role shell');
+ok(merchantMain.includes('QueueGoMerchantApp(')&&merchantMain.includes('setContent')&&!merchantMain.includes('QueueGoRoleNativeApp'),'Merchant must launch full native app, not role shell');
+ok(source.includes('queuego_place_cash_order'),'Customer native checkout must use production cash-order RPC');
+const customerCartCheckout=read('customer/src/main/java/com/queuego/customer/CustomerCartCheckout.kt');
+ok(
+  !customerCartCheckout.includes('if (!mapReady) {\n                            CircularProgressIndicator('),
+  'Customer checkout QueueGo Map readiness must stay visually silent'
+);
+
+ok(source.includes('"cart" -> CustomerCartScreen')&&source.includes('"checkout" -> CustomerCheckoutScreen')&&customerCartCheckout.includes('"‡∏ï‡∏∞‡∏Å‡∏£‡πâ‡∏≤‡∏™‡∏¥‡∏ô‡∏Ñ‡πâ‡∏≤"')&&customerCartCheckout.includes('"‡πÑ‡∏õ‡∏ä‡∏≥‡∏£‡∏∞‡πÄ‡∏á‡∏¥‡∏ô"')&&customerCartCheckout.includes('"‡∏¢‡∏∑‡∏ô‡∏¢‡∏±‡∏ô‡∏Ñ‡∏≥‡∏™‡∏±‡πà‡∏á‡∏ã‡∏∑‡πâ‡∏≠"')&&customerCartCheckout.includes('height(checkoutMapHeight)')&&customerCartCheckout.includes('.coerceIn(200.dp, 300.dp)')&&customerCartCheckout.includes('QgLocationPickerMap')&&customerCartCheckout.includes('"‡∏¢‡∏∑‡∏ô‡∏¢‡∏±‡∏ô‡∏™‡∏±‡πà‡∏á‡∏ã‡∏∑‡πâ‡∏≠"'),'Customer native must preserve separate Production cart and checkout screens with checkout QueueGo Map and fixed action dock');
+ok(
+  !customerCartCheckout.includes('QgPlaceSearchPanel(') &&
+  !customerCartCheckout.includes('searchPlaces: suspend') &&
+  customerCartCheckout.includes('QgLocationPickerMap(') &&
+  customerCartCheckout.includes('recenterPoint = selected?.takeIf') &&
+  source.includes('"checkout" -> CustomerCheckoutScreen(') &&
+  source.includes('resolveAddress = { latitude, longitude -> api.reverseGeocode(latitude, longitude) },') &&
+  read('customer/src/main/java/com/queuego/customer/CustomerLocationPicker.kt').includes('QgPlaceSearchPanel(') &&
+  source.includes('"location" -> CustomerLocationPickerScreen(\n                    location = location,\n                    address = address,\n                    busy = busy,\n                    searchPlaces = { query -> api.searchPlaces(query) },') &&
+  source.includes('"checkout" -> CustomerCheckoutScreen(\n                    pendingCheckout = pendingCheckoutRecord,\n                    cart = cart,') &&
+  source.includes('note = note,\n                    busy = busy,\n                    resolveAddress = { latitude, longitude -> api.reverseGeocode(latitude, longitude) }'),
+  'Customer checkout matches Web controls while full location picker retains QueueGo Places search'
+);
+// Keep Native Ride aligned with the merged Web Production #737 layout. These
+// contracts are structural: real location/map and backend flows stay reusable.
+const rideScreenWebParity=read('customer/src/main/java/com/queuego/customer/CustomerRideScreen.kt');
+const rideStopPickerWebParity=read('customer/src/main/java/com/queuego/customer/CustomerLocationPicker.kt');
+const sharedRideMapWebParity=read('shared/src/main/java/com/queuego/shared/QueueGoMap.kt');
+ok(
+  rideScreenWebParity.includes('rideStop = editing') &&
+  rideScreenWebParity.includes('cameraReference = if (editing == "destination") pickup else null') &&
+  rideStopPickerWebParity.includes('initialCameraPoint = if (rideDestination && selectedPoint == null)') &&
+  sharedRideMapWebParity.includes('holder.renderSelectedPoint(initialPoint?.takeIf { it.valid })'),
+  'Ride destination must start over the real pickup without preselecting it as the destination'
+);
+ok(
+  rideStopPickerWebParity.includes('if (rideStop != null) 245.dp') &&
+  rideStopPickerWebParity.includes('"pickup" -> "‡πÄ‡∏•‡∏∑‡∏≠‡∏Å‡∏à‡∏∏‡∏î‡∏£‡∏±‡∏ö"') &&
+  rideStopPickerWebParity.includes('"destination" -> "‡πÄ‡∏•‡∏∑‡∏≠‡∏Å‡∏à‡∏∏‡∏î‡∏´‡∏°‡∏≤‡∏¢"') &&
+  rideStopPickerWebParity.includes('"pickup" -> "‡∏ó‡∏µ‡πà‡∏≠‡∏¢‡∏π‡πà‡∏à‡∏∏‡∏î‡∏£‡∏±‡∏ö"') &&
+  rideStopPickerWebParity.includes('"destination" -> "‡∏ó‡∏µ‡πà‡∏≠‡∏¢‡∏π‡πà‡∏à‡∏∏‡∏î‡∏™‡πà‡∏á"') &&
+  rideStopPickerWebParity.includes('else Text(if (rideStop != null) "‡πÉ‡∏ä‡πâ‡∏à‡∏∏‡∏î‡∏ô‡∏µ‡πâ"') &&
+  rideStopPickerWebParity.includes('if (rideDestination || ridePickup && location != null) return@LaunchedEffect') &&
+  rideScreenWebParity.includes('height(245.dp)') &&
+  rideScreenWebParity.includes('showWebMapControls = true'),
+  'Ride pickup/dropoff picker must match the web header, 245dp maps, GPS and save button'
+);
+ok(
+  rideScreenWebParity.includes('heightIn(min = 70.dp)') &&
+  rideScreenWebParity.includes('Box(Modifier.size(12.dp).background(markerColor, CircleShape))') &&
+  rideScreenWebParity.includes('Text("‡∏Ñ‡πà‡∏≤‡πÇ‡∏î‡∏¢‡∏™‡∏≤‡∏£‡πÄ‡∏á‡∏¥‡∏ô‡∏™‡∏î"') &&
+  rideScreenWebParity.includes('price.optDouble("distance_km")'),
+  'Ride root must use the web location markers and real fare/distance summary'
+);
+
+ok(
+  rideScreenWebParity.includes('Text("‡πÉ‡∏ä‡πâ‡∏ï‡∏≥‡πÅ‡∏´‡∏ô‡πà‡∏á‡∏õ‡∏±‡∏à‡∏à‡∏∏‡∏ö‡∏±‡∏ô‡πÄ‡∏õ‡πá‡∏ô‡∏à‡∏∏‡∏î‡∏£‡∏±‡∏ö"') &&
+  rideScreenWebParity.includes('val currentPickupPermission = rememberLauncherForActivityResult(') &&
+  !rideScreenWebParity.includes('lastKnownLocation(context)') &&
+  rideScreenWebParity.includes('customerRegistrationLocation(context)') &&
+  rideScreenWebParity.includes('customerApi.reverseGeocode(coordinates.first, coordinates.second)') &&
+  rideScreenWebParity.includes('if (hasLocation(context))'),
+  'Web Ride quick-pickup must use the native GPS permission, real coordinates and reverse geocoder'
+);
+
+// Current pickup/delivery locations must not silently reuse old cached GPS
+// fixes; approximate-only permission must never request the fine GPS provider.
+const customerGpsSource=read('customer/src/main/java/com/queuego/customer/CustomerAuthenticationScreen.kt');
+ok(
+  !rideStopPickerWebParity.includes('lastKnownLocation(context)') &&
+  rideStopPickerWebParity.includes('val position = customerRegistrationLocation(context)') &&
+  !rideScreenWebParity.includes('lastKnownLocation(context)') &&
+  rideScreenWebParity.includes('customerRegistrationLocation(context)'),
+  'Customer picker and Ride quick pickup must wait for a fresh GPS fix or allow manual selection'
+);
+ok(
+  customerGpsSource.includes('val fineGranted = ContextCompat.checkSelfPermission(') &&
+  customerGpsSource.includes('val coarseGranted = ContextCompat.checkSelfPermission(') &&
+  customerGpsSource.includes('if (fineGranted && manager.isProviderEnabled(LocationManager.GPS_PROVIDER))') &&
+  customerGpsSource.includes('if ((fineGranted || coarseGranted) &&') &&
+  customerGpsSource.includes('manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)'),
+  'Approximate-only Android location must not request the fine-only GPS provider'
+);
+
+const customerAppGps=read('customer/src/main/java/com/queuego/customer/QueueGoCustomerApp.kt');
+ok(
+  !customerAppGps.includes('lastKnownLocation(context)') &&
+  customerAppGps.includes('val p = customerRegistrationLocation(context)') &&
+  (customerAppGps.match(/onGps = ::requestGps,/g) || []).length === 3 &&
+  customerAppGps.includes('if (grants.values.any { it }) readFreshGps()') &&
+  customerAppGps.includes('catch (failure: CancellationException)'),
+  'Laundry, Market and checkout GPS must use one fresh bounded provider read and retain manual fallback'
+);
+
+ok(!/private fun CartScreen\(/.test(source),'legacy combined Customer cart-checkout implementation must stay removed');
+ok(customerCartCheckout.includes('checkoutPending: Boolean')&&customerCartCheckout.includes('enabled = !checkoutPending')&&customerCartCheckout.includes('pendingCheckout: PendingCustomerCheckout?')&&customerCartCheckout.includes('p_expected_delivery_fee'),'Customer pending checkout must lock cart edits and render the persisted Production quote');
+ok(source.includes('loadActiveOrder(auth)')&&source.includes('&status=in.(pending,accepted,searching_rider,rider_assigned,preparing,ready,assigned,picked_up,in_progress)'),'Customer checkout must preserve Production active-order guard before creating another order');
+ok(source.includes('if (checkoutPending) {')&&source.includes('‡∏Å‡∏£‡∏∏‡∏ì‡∏≤‡∏ï‡∏£‡∏ß‡∏à‡∏ú‡∏•‡∏Ñ‡∏≥‡∏™‡∏±‡πà‡∏á‡∏ã‡∏∑‡πâ‡∏≠‡πÄ‡∏î‡∏¥‡∏°‡∏Å‡πà‡∏≠‡∏ô‡πÅ‡∏Å‡πâ‡∏ï‡∏∞‡∏Å‡∏£‡πâ‡∏≤')&&source.includes('if (!checkoutPending) cart = cart.mapNotNull')&&source.includes('if (!checkoutPending) cart = cart.filterNot'),'Customer pending checkout must block every native cart mutation path');
+ok(source.includes('market_public_catalog_v2')&&source.includes('queuego_place_market_order'),'Customer native Market must use production market RPCs');
+ok(source.includes('queuego_add_market_order_shops'),'Customer native Market must preserve add-shop flow');
+const customerMarketScreen=read('customer/src/main/java/com/queuego/customer/QueueGoMarketScreen.kt');
+ok(customerMarketScreen.includes('Text("‡∏ï‡∏•‡∏≤‡∏î‡∏™‡∏î", fontSize = 20.sp')&&customerMarketScreen.includes('QgIcon("back"'),'Customer Native Market header must match the Production web page-title/back pattern');
+ok(customerMarketScreen.includes('CustomerServiceBanner(')&&customerMarketScreen.includes('R.drawable.qg_market_banner')&&customerMarketScreen.includes('fallbackSubtitle = "‡∏ï‡∏•‡∏≤‡∏î‡∏™‡∏î‡πÉ‡∏Å‡∏•‡πâ‡∏Ñ‡∏∏‡∏ì ‡∏™‡∏î‡πÉ‡∏´‡∏°‡πà‡∏ó‡∏∏‡∏Å‡∏ß‡∏±‡∏ô"'),'Customer Native Market must reuse the managed Production service-banner renderer and exact fallback asset');
+ok(source.includes('serviceBanner = serviceBanners["market"]')&&source.includes('onBannerLink = ::openBannerLink')&&source.includes('onBannerLink = ::openHomeBannerLink'),'Customer Native Market banner must stay managed and link-aware for guest and authenticated flows');
+ok(!customerMarketScreen.includes('height(142.dp)')&&!customerMarketScreen.includes('background(QgRed, RoundedCornerShape(20.dp))'),'Customer Native Market must not regress to the legacy red placeholder banner');
+ok(customerMarketScreen.includes('if (!cartPage) {')&&customerMarketScreen.includes('if (cartPage && (cart.isNotEmpty() || checkoutPending))')&&customerMarketScreen.includes('onClick = onOpenCart'),'Market Browse and Cart must separate checkout fields and expose a floating cart route');
+ok(customerMarketScreen.includes('cart.groupBy { it.product.shopId }')&&customerMarketScreen.includes('line.quantity < minOf(99, line.product.availablePacks)'),'Market cart must group shops and cap quantities by available packs');
+ok(!customerMarketScreen.includes('cart.first().product.marketId != m.id) cart = emptyList()'),'Browsing a different market must never destroy a persisted cart');
+ok(
+  source.includes('"market", "market-cart" -> MarketNativeScreen(') &&
+  source.includes('onRequireLogin = { onLogin(customerGuestPostLoginDestination("market-submit")) }') &&
+  !source.includes('onLogin("market-cart")'),
+  'Guest Market submit must authenticate then return Home like Web; public Market browse/cart remain available before login'
+);
+
+ok(source.includes('queuego_place_laundry_order_v2'),'Customer native Laundry must use production laundry order RPC');
+ok(source.includes('notifications?select=id,title,message,type,reference_id,is_read,created_at'),'Customer native notifications must use production notifications table');
+const customerNotifications=read('customer/src/main/java/com/queuego/customer/CustomerExtras.kt');
+ok(!customerNotifications.includes('LaunchedEffect(unreadIds)')&&!customerNotifications.includes('if (unreadIds.isNotEmpty()) onMarkAll()'),'Customer Notifications must preserve unread state until the owner taps ‡∏≠‡πà‡∏≤‡∏ô‡∏ó‡∏±‡πâ‡∏á‡∏´‡∏°‡∏î or opens an item');
+ok(customerNotifications.includes('TextButton(onClick = onMarkAll, enabled = !busy)')&&customerNotifications.includes('Text("‡πÅ‡∏à‡πâ‡∏á‡πÄ‡∏ï‡∏∑‡∏≠‡∏ô", modifier = Modifier.weight(1f), fontSize = 26.sp')&&source.includes('message = null'),'Customer Notifications must match the Web header/read action and suppress sticky read-success banner');
+ok(customerNotifications.includes('notifications?user_id=eq." + http.enc(auth.user.id) + "&is_read=eq.false'),'Customer mark-all must stay scoped to the authenticated user unread rows');
+ok(source.includes('qg_support_tickets?select=id,category,details,status,order_id,admin_note,created_at,evidence_path')&&source.includes('qg_create_ticket'),'Customer native support must use production ticket RPC and load evidence path');
+const customerSupportCacheSource=read('customer/src/main/java/com/queuego/customer/CustomerSupportCache.kt');
+const customerSupportScreenSource=read('customer/src/main/java/com/queuego/customer/CustomerSupportScreen.kt');
+ok(
+  customerSupportCacheSource.includes('context.noBackupFilesDir, "customer_support_cache_v1"') &&
+  customerSupportCacheSource.includes('FRESH_MS = 60L * 1000L') &&
+  customerSupportScreenSource.includes('cache.read(auth.user.id)') &&
+  customerSupportScreenSource.includes('if (cached.fresh)') &&
+  customerSupportScreenSource.includes('cache.invalidate(auth.user.id)') &&
+  customerSupportScreenSource.includes('refresh(force = true)') &&
+  customerSupportScreenSource.includes('cache.write(auth.user.id, fresh)') &&
+  customerSupportCacheSource.includes('evidencePath') &&
+  customerSupportScreenSource.includes('NativeSupportTicketApi()') &&
+  customerSupportScreenSource.includes('customerEvidencePathBelongsTo(path, auth.session.authUserId)') &&
+  customerSupportScreenSource.includes('"‡∏î‡∏π‡∏£‡∏π‡∏õ‡∏´‡∏•‡∏±‡∏Å‡∏ê‡∏≤‡∏ô"') &&
+  customerSupportScreenSource.includes('"/storage/v1/object/sign/qg-evidence/"') &&
+  customerSupportScreenSource.indexOf('refresh(force = true)') <
+    customerSupportScreenSource.lastIndexOf('message = "‡∏™‡πà‡∏á‡πÄ‡∏£‡∏∑‡πà‡∏≠‡∏á‡πÉ‡∏´‡πâ‡∏ó‡∏µ‡∏° QueueGo ‡πÅ‡∏•‡πâ‡∏ß"'),
+  'Customer Support history must cache and open account-owned evidence with a signed URL while preserving submit feedback after forced refresh'
+);
+ok(
+  customerSupportScreenSource.includes('ActivityResultContracts.OpenDocument()') &&
+  customerSupportScreenSource.includes('evidenceApi.uploadEvidence(') &&
+  customerSupportScreenSource.includes('pendingTicketId ?: UUID.randomUUID().toString()') &&
+  customerSupportScreenSource.includes('orders.take(30)') &&
+  read('customer/src/main/java/com/queuego/customer/CustomerExtras.kt').includes('"p_evidence_path", evidencePath ?: JSONObject.NULL') &&
+  read('customer/src/main/java/com/queuego/customer/CustomerExtras.kt').includes('qg_support_tickets?select=id&user_id=eq.') &&
+  customerSupportScreenSource.includes('"rider" to "‡∏ï‡∏¥‡∏î‡∏ï‡πà‡∏≠‡πÄ‡∏Å‡∏µ‡πà‡∏¢‡∏ß‡∏Å‡∏±‡∏ö‡πÑ‡∏£‡πÄ‡∏î‡∏≠‡∏£‡πå"') &&
+  customerSupportScreenSource.includes('"merchant" to "‡∏ï‡∏¥‡∏î‡∏ï‡πà‡∏≠‡πÄ‡∏Å‡∏µ‡πà‡∏¢‡∏ß‡∏Å‡∏±‡∏ö‡∏£‡πâ‡∏≤‡∏ô"'),
+  'Customer Support submit must match Web optional evidence upload, 30-order selector and same-ticket retry check'
+);
+ok(source.includes('qg_customer_order_context')&&source.includes('CustomerTrackingRider'),'Customer native tracking must use production order context');
+const customerTrackingScreen=read('customer/src/main/java/com/queuego/customer/CustomerOrderTrackingScreen.kt');
+ok((source.includes('"order" -> CustomerOrderTrackingScreen')||(source.includes('selectedOrder?.fulfillmentVertical == "ride"')&&source.includes('else CustomerOrderTrackingScreen(')))&&customerTrackingScreen.includes('"‡∏™‡∏ñ‡∏≤‡∏ô‡∏∞‡∏•‡πà‡∏≤‡∏™‡∏∏‡∏î"')&&customerTrackingScreen.includes('"‡∏™‡πà‡∏á‡πÑ‡∏õ‡∏ó‡∏µ‡πà"')&&customerTrackingScreen.includes('CustomerTrackingProgress(stage)')&&customerTrackingScreen.includes('"Rider ‡∏Ç‡∏≠‡∏á‡∏Ñ‡∏∏‡∏ì"')&&customerTrackingScreen.includes('"‡∏£‡∏≤‡∏¢‡∏Å‡∏≤‡∏£‡∏™‡∏¥‡∏ô‡∏Ñ‡πâ‡∏≤"')&&customerTrackingScreen.includes('"‡∏¢‡∏≠‡∏î‡∏£‡∏ß‡∏°"'),'Customer native tracking must preserve Production order-detail hierarchy');
+ok(customerTrackingScreen.includes('context?.shop?.phone?.any')&&customerTrackingScreen.includes('it.isDigit()'),'Customer native shop-contact action must match the Web phone-availability guard');
+ok(customerTrackingScreen.includes('d/M/yyyy HH:mm:ss')&&customerTrackingScreen.includes('ThaiBuddhistChronology.INSTANCE'),'Customer native tracking status time must match Web Thai-locale date and time precision');
+ok(read('shared/src/main/java/com/queuego/shared/NativeOrderNumber.kt').includes('nativeOrderNumberInText')&&read('customer/src/main/java/com/queuego/customer/CustomerExtras.kt').includes('nativeOrderNumberInText(n.message)'),'Customer notification title and message must normalize order numbers like Web');
+ok(read('customer/src/main/java/com/queuego/customer/CustomerExtras.kt').includes('d/M/yyyy HH:mm:ss')&&read('customer/src/main/java/com/queuego/customer/CustomerExtras.kt').includes('customerThaiDateTime(n.createdAt!!)')&&read('customer/src/main/java/com/queuego/customer/CustomerSupportScreen.kt').includes('customerThaiDateTime(createdAt)'),'Customer notifications and support tickets must format timestamps like Web');
+const nativeAuthApi=read('shared/src/main/java/com/queuego/shared/NativeAuthApi.kt');
+const nativeProfile=read('customer/src/main/java/com/queuego/customer/QueueGoCustomerApp.kt');
+ok(nativeAuthApi.includes('profileImage')&&nativeAuthApi.includes('profile_image')&&nativeAuthApi.includes('avatarUrl')&&nativeProfile.includes('auth.user.customerPhoto')&&nativeProfile.includes('QgRemoteImage(safePhoto'),'Customer profile must display Web metadata profile images with a text fallback');
+ok((nativeAuthApi.match(/customerProfilePhoto\(\)/g)||[]).length>=2&&nativeAuthApi.includes('status,phone,metadata&auth_user_id=eq.'),'Customer profile image metadata must refresh for existing authenticated sessions');
+ok(customerTrackingScreen.includes('size(46.dp)')&&customerTrackingScreen.includes('RoundedCornerShape(20.dp)')&&customerTrackingScreen.includes('fontSize = 22.sp')&&customerTrackingScreen.includes('"‡πÅ‡∏à‡πâ‡∏á‡∏õ‡∏±‡∏ç‡∏´‡∏≤"'),'Customer native tracking must preserve Production rider, hero, total and support proportions');
+const customerTrackingMap=read('customer/src/main/java/com/queuego/customer/CustomerTrackingMap.kt');
+const customerTrackingPolicy=read('customer/src/main/java/com/queuego/customer/CustomerTrackingPolicy.kt');
+ok(
+  customerTrackingPolicy.includes('"‡∏£‡πâ‡∏≤‡∏ô‡∏Ñ‡πâ‡∏≤ ¬∑ ‡∏£‡∏±‡∏ö"') &&
+  customerTrackingPolicy.includes('"‡∏•‡∏π‡∏Å‡∏Ñ‡πâ‡∏≤ ¬∑ ‡∏™‡πà‡∏á"') &&
+  customerTrackingPolicy.includes('"‡πÑ‡∏£‡πÄ‡∏î‡∏≠‡∏£‡πå"') &&
+  customerTrackingMap.includes('CustomerTrackingMarkerLegend("‡∏£‡πâ‡∏≤‡∏ô ¬∑ ‡∏£‡∏±‡∏ö"') &&
+  customerTrackingMap.includes('CustomerTrackingMarkerLegend("‡πÑ‡∏£‡πÄ‡∏î‡∏≠‡∏£‡πå"') &&
+  customerTrackingMap.includes('CustomerTrackingMarkerLegend("‡∏•‡∏π‡∏Å‡∏Ñ‡πâ‡∏≤ ¬∑ ‡∏™‡πà‡∏á"') &&
+  customerTrackingMap.includes('else -> 260.dp'),
+  'Customer order tracking map must identify Merchant pickup, Rider position and Customer dropoff with distinct labeled markers and visible legend'
+);
+
+ok(customerTrackingMap.includes('RoundedCornerShape(18.dp)')&&customerTrackingMap.includes('.padding(10.dp)')&&customerTrackingMap.includes('Color(0xFF20B46D)')&&customerTrackingMap.includes('fontSize = 9.sp'),'Customer native tracking map card must preserve Production radius, padding and live-location indicator');
+ok(!/private fun OrderTrackingScreen\(/.test(source),'legacy generic Customer tracking screen must stay removed');
+ok(source.includes('qg_customer_cancel_order'),'Customer native cancellation must use production RPC');
+ok(source.includes('qg_chat_moderation_state')&&source.includes('qg_accept_ugc_terms')&&source.includes('qg_block_chat_counterpart')&&source.includes('qg_report_chat'),'Customer native chat must preserve UGC safety RPCs');
+ok(source.includes('order_chat_messages?select=id,sender_id,message,created_at'),'Customer native chat must use production chat table');
+ok(source.includes('qg_customer_save_review')&&source.includes('reviews?select=id,rating,food_rating,rider_rating,comment'),'Customer native completed orders must preserve review RPC');
+ok(source.includes('\"search\" -> CustomerSearchScreen')&&source.includes('CustomerBottomNavigation(screen, cart.sumOf')&&source.includes('Triple(\"search\", \"‡∏Ñ‡πâ‡∏ô‡∏´‡∏≤\", R.drawable.qg_nav_search)')&&source.includes('onSelect(key)'),'Customer native must preserve global search navigation');
+const customerAuthScreen=read('customer/src/main/java/com/queuego/customer/CustomerAuthenticationScreen.kt');
+const customerGuestShell=read('customer/src/main/java/com/queuego/customer/CustomerGuestShell.kt');
+const customerApp=read('customer/src/main/java/com/queuego/customer/QueueGoCustomerApp.kt');
+const customerLocationPicker=read('customer/src/main/java/com/queuego/customer/CustomerLocationPicker.kt');
+const merchantShopSetup=read('merchant/src/main/java/com/queuego/merchant/MerchantShopSetupScreen.kt');
+const sharedQueueGoMap=read('shared/src/main/java/com/queuego/shared/QueueGoMap.kt');
+ok(
+  customerLocationPicker.includes('LaunchedEffect(mapReady)') &&
+  customerLocationPicker.includes('autoGpsRequested') &&
+  customerLocationPicker.includes('if (!mapReady || autoGpsRequested) return@LaunchedEffect') &&
+  !customerLocationPicker.includes('delay(80)\n        onGps()'),
+  'Customer location picker must wait for QueueGo Map readiness before automatic GPS permission handoff'
+);
+ok(
+  merchantShopSetup.includes('QgLocationPickerMap(') &&
+  sharedQueueGoMap.includes('MapLibre.getInstance') &&
+  sharedQueueGoMap.includes('fun QgLocationPickerMap(') &&
+  sharedQueueGoMap.includes('Lifecycle.Event.ON_RESUME -> holder.resume()') &&
+  sharedQueueGoMap.includes('Lifecycle.Event.ON_PAUSE -> holder.pause()') &&
+  sharedQueueGoMap.includes('Lifecycle.Event.ON_DESTROY -> holder.destroy()') &&
+  sharedQueueGoMap.includes('view?.onDestroy()') &&
+  sharedQueueGoMap.includes('holder.destroy()'),
+  'Customer/Merchant shared QueueGo MapLibre picker lifecycle must follow lifecycle ownership and destroy the MapView'
+);
+ok(
+  sharedQueueGoMap.includes('map.addOnMapClickListener { target ->') &&
+  sharedQueueGoMap.includes('holder.renderSelectedPoint(point)') &&
+  sharedQueueGoMap.includes('holder.onPointSelected(point)') &&
+  sharedQueueGoMap.includes('CircleLayer(QUEUEGO_LOCATION_PICKER_LAYER, QUEUEGO_LOCATION_PICKER_SOURCE)') &&
+  !sharedQueueGoMap.includes('map.addOnCameraIdleListener') &&
+  !sharedQueueGoMap.includes('.align(Alignment.Center)\n                    .size(12.dp)') &&
+  customerCartCheckout.includes('onPointSelected = { point ->') &&
+  customerLocationPicker.includes('onPointSelected = { point ->') &&
+  merchantShopSetup.includes('onPointSelected = {') &&
+  merchantShopSetup.includes('‡πÅ‡∏ï‡∏∞‡∏ö‡∏ô‡πÅ‡∏ú‡∏ô‡∏ó‡∏µ‡πà‡∏ï‡∏£‡∏á‡∏´‡∏ô‡πâ‡∏≤‡∏£‡πâ‡∏≤‡∏ô‡πÄ‡∏û‡∏∑‡πà‡∏≠‡∏õ‡∏±‡∏Å‡∏´‡∏°‡∏∏‡∏î ‡πÅ‡∏•‡πâ‡∏ß‡∏Å‡∏î‡∏ö‡∏±‡∏ô‡∏ó‡∏∂‡∏Å'),
+  'Shared QueueGo location picker must select the tapped coordinate and move the red marker there instead of selecting the camera center'
+);
+ok(customerAuthScreen.includes('CustomerBottomNavigation(screen = "login", cartCount = guestCartCount)')&&customerAuthScreen.includes('Spacer(Modifier.height(92.dp))'),'Customer native auth must preserve the Production web fixed four-tab navigation and 92dp content clearance');
+ok(customerAuthScreen.includes('.windowInsetsPadding(WindowInsets.statusBars)')&&customerAuthScreen.includes('padding(horizontal = 12.dp, vertical = 6.dp)')&&customerAuthScreen.includes('.widthIn(max = 720.dp)'),'Customer native auth top bar must preserve Production web safe-area, compact spacing and 720px content width');
+ok(customerAuthScreen.includes('.onFocusChanged { focused = it.isFocused }')&&customerAuthScreen.includes('if (focused) QgRed else QgLine')&&customerAuthScreen.includes('cursorBrush = SolidColor(QgRed)'),'Customer native auth inputs must preserve Production web red focus treatment');
+ok(customerAuthScreen.includes('onGuestNavigate: ((String) -> Unit)? = null')&&customerAuthScreen.includes('target != "orders"'),'Customer auth navigation must return public tabs to the real guest shell while keeping Orders protected');
+ok(customerApp.includes('guestStartDestination')&&customerApp.includes('initialScreen = guestStartDestination')&&customerGuestShell.includes('rememberSaveable(initialScreen, stateSaver = pickerRouteSaver)'),'Customer login bottom navigation must reopen the selected real guest destination instead of rendering a decorative auth-only nav');
+ok(source.includes('GuestCustomerShell(')&&source.includes('loadShopsPublic()')&&source.includes('loadProductsPublic(')&&source.includes('‡πÄ‡∏Ç‡πâ‡∏≤‡∏™‡∏π‡πà‡∏£‡∏∞‡∏ö‡∏ö‡πÄ‡∏û‡∏∑‡πà‡∏≠‡∏™‡∏±‡πà‡∏á‡∏ã‡∏∑‡πâ‡∏≠'),'Customer native must preserve Production guest Home/catalog/cart/Market browsing before authentication');
+ok(source.includes('CustomerCartStore(context, "guest")')&&source.includes('destinationAfterLogin')&&source.includes('onCheckout = { onLogin(customerGuestPostLoginDestination("checkout")) }'),'Customer native guest cart must persist locally and checkout must remain the sole preserved post-login destination');
+ok(source.includes('CustomerPromotionScreen(')&&source.includes('qg_public_promotions'),'Customer native guest routing must preserve public promotion browsing');
+ok(source.includes('auth: NativeAuth?')&&source.includes('onRequireLogin'),'Customer public shop/Market renderers must share native implementations without fake authenticated actors');
+ok(source.includes('ServiceCategoryScreen')&&source.includes('"category" -> ServiceCategoryScreen'),'Food Drink Grocery Shopping must use dedicated native category pages');
+
+ok(
+  source.includes('CustomerCategoryButton') &&
+  source.includes('.width(58.dp)') &&
+  source.includes('.size(48.dp)') &&
+  source.includes('QgIcon(icon, Modifier.size(22.dp), QgRed)') &&
+  source.includes('if (compact) Modifier.size(72.dp) else Modifier.size(78.dp)') &&
+  source.includes('val radius = RoundedCornerShape(16.dp)') &&
+  source.includes('top = 13.dp, bottom = 10.dp') &&
+  source.includes('fontSize = 18.sp'),
+  'Customer native Home must preserve current Web location, category, heading and shop-card proportions'
+);
+ok(source.includes('CustomerTopAction(')&&source.includes('R.drawable.qg_nav_bag')&&source.includes('R.drawable.qg_top_bell')&&source.includes('R.drawable.qg_top_user'),'Customer top actions must remain exact icon-first web vectors');
+const merchantMainSource=read('merchant/src/main/java/com/queuego/merchant/MainActivity.kt');
+ok(
+  !merchantMainSource.includes('if (findingMarkets) CircularProgressIndicator') &&
+  merchantMainSource.includes('enabled = !busy && !findingMarkets') &&
+  merchantMainSource.includes('Text("‡πÉ‡∏ä‡πâ‡∏û‡∏¥‡∏Å‡∏±‡∏î‡∏£‡πâ‡∏≤‡∏ô‡∏ô‡∏µ‡πâ‡πÅ‡∏•‡∏∞‡∏Ñ‡πâ‡∏ô‡∏´‡∏≤‡∏ï‡∏•‡∏≤‡∏î‡πÉ‡∏Å‡∏•‡πâ‡∏â‡∏±‡∏ô")'),
+  'Merchant registration market lookup must stay visually silent while preventing duplicate requests'
+);
+
+ok(
+  merchantMainSource.includes('withContext(kotlinx.coroutines.Dispatchers.IO) { store.load() }') &&
+  merchantMainSource.includes('lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED)') &&
+  merchantMainSource.includes('delay(5_000)') &&
+  merchantMainSource.includes('sessionLoaded') &&
+  !merchantMainSource.includes('delay(350)') &&
+  !merchantMainSource.includes('delay(1_000)') &&
+  !merchantMainSource.includes('val saved = store.load()\n            if (saved?.session'),
+  'Merchant secure-session polling must stay lifecycle-gated, off Main and outside the former hot polling loop'
+);
+const customerShopForMemory=read('customer/src/main/java/com/queuego/customer/CustomerShopScreen.kt');
+const customerSearchForMemory=read('customer/src/main/java/com/queuego/customer/CustomerSearchScreen.kt');
+const customerAppForMemory=read('customer/src/main/java/com/queuego/customer/QueueGoCustomerApp.kt');
+const customerFavoritesStart=customerShopForMemory.indexOf('internal fun CustomerFavoritesScreen(');
+const customerShopScreenStart=customerShopForMemory.indexOf('@Composable\ninternal fun ShopScreen(', customerFavoritesStart);
+const customerFavoritesUi=customerShopForMemory.slice(customerFavoritesStart, customerShopScreenStart);
+ok(
+  customerAppForMemory.includes('"favorites" -> CustomerFavoritesScreen(') &&
+  customerAppForMemory.includes('customerSystemBackTarget(') &&
+  read('customer/src/main/java/com/queuego/customer/CustomerBackNavigation.kt').includes('"favorites" -> "profile"') &&
+  customerShopForMemory.includes('qg_customer_favorites?select=id,shop_id,product_id') &&
+  customerShopForMemory.includes('available=eq.true&id=in.($selected)') &&
+  customerShopForMemory.includes('"‡∏£‡∏≤‡∏¢‡∏Å‡∏≤‡∏£‡∏ô‡∏µ‡πâ‡∏¢‡∏±‡∏á‡πÑ‡∏°‡πà‡∏û‡∏£‡πâ‡∏≠‡∏°‡πÉ‡∏´‡πâ‡∏ö‡∏£‡∏¥‡∏Å‡∏≤‡∏£"') &&
+  customerShopForMemory.includes('api.toggle(auth, if (favorite.shop.isNotBlank()) "shop" else "product"'),
+  'Customer Favorites must read the existing Production authority, retain unavailable entries for removal, and return to Profile'
+);
+ok(
+  customerFavoritesUi.includes('R.drawable.qg_shop_heart_filled') &&
+  customerFavoritesUi.includes('"‡∏ô‡∏≥‡∏≠‡∏≠‡∏Å‡∏à‡∏≤‡∏Å‡∏£‡∏≤‡∏¢‡∏Å‡∏≤‡∏£‡πÇ‡∏õ‡∏£‡∏î"') &&
+  !customerFavoritesUi.includes('QgRemoteImage(') &&
+  !customerFavoritesUi.includes('shopCategory(shop.category)') &&
+  !customerFavoritesUi.includes('Text("‡∏ô‡∏≥‡∏≠‡∏≠‡∏Å", color = QgRed)'),
+  'Customer Favorites must match Web name/price/heart rows without added thumbnails or shop metadata'
+);
+const customerBackNavigation=read('customer/src/main/java/com/queuego/customer/CustomerBackNavigation.kt');
+ok(
+  customerAppForMemory.includes('shopReturnScreen = shopReturnScreen') &&
+  customerAppForMemory.includes('cartReturnScreen = cartReturnScreen') &&
+  customerAppForMemory.includes('ordersReturnScreen = ordersReturnScreen') &&
+  customerAppForMemory.includes('locationReturnScreen = locationReturnScreen') &&
+  customerAppForMemory.includes('promotionReturnScreen = promotionReturnScreen') &&
+  customerBackNavigation.includes('"market-cart" -> "market"') &&
+  customerBackNavigation.includes('"checkout" -> "cart"') &&
+  customerBackNavigation.includes('"orders" -> ordersReturnScreen') &&
+  customerBackNavigation.includes('"market-trip", "laundry-order" -> "orders"') &&
+  customerAppForMemory.includes('onBack = { screen = cartReturnScreen }') &&
+  customerAppForMemory.includes('onBack = { screen = locationReturnScreen }') &&
+  customerAppForMemory.includes('onBack = { screen = promotionReturnScreen }'),
+  'Customer system Back and page controls must use Web-aligned parent routes for nested journeys'
+);
+ok(
+  ['‡∏ó‡∏µ‡πà‡∏≠‡∏¢‡∏π‡πà‡∏à‡∏±‡∏î‡∏™‡πà‡∏á', '‡∏≠‡∏≠‡πÄ‡∏î‡∏≠‡∏£‡πå‡∏Ç‡∏≠‡∏á‡∏â‡∏±‡∏ô', '‡∏Å‡∏≤‡∏£‡πÅ‡∏à‡πâ‡∏á‡πÄ‡∏ï‡∏∑‡∏≠‡∏ô', '‡∏£‡∏≤‡∏¢‡∏Å‡∏≤‡∏£‡πÇ‡∏õ‡∏£‡∏î', '‡πÇ‡∏õ‡∏£‡πÇ‡∏°‡∏ä‡∏±‡πà‡∏ô‡∏à‡∏≤‡∏Å‡∏£‡πâ‡∏≤‡∏ô', '‡∏ï‡∏¥‡∏î‡∏ï‡πà‡∏≠‡∏ù‡πà‡∏≤‡∏¢‡∏ä‡πà‡∏ß‡∏¢‡πÄ‡∏´‡∏•‡∏∑‡∏≠']
+    .every(label => customerAppForMemory.includes(`ProfileDestination("${label}"`)),
+  'Customer Profile must expose the same six destinations as the current Web Profile'
+);
+ok(
+  !customerAppForMemory.includes('Text("QueueGo Production"') &&
+  !customerAppForMemory.includes('‡∏ö‡∏±‡∏ç‡∏ä‡∏µ‡∏ô‡∏µ‡πâ‡πÉ‡∏ä‡πâ Session ‡πÅ‡∏•‡∏∞ RLS ‡∏Ç‡∏≠‡∏á‡∏£‡∏∞‡∏ö‡∏ö‡∏à‡∏£‡∏¥‡∏á') &&
+  !customerAppForMemory.includes('if (BuildConfig.DEBUG) com.queuego.shared.QgTestBuildInfo('),
+  'Customer Profile must not expose internal Production/session/RLS implementation copy'
+);
+ok(
+  customerAppForMemory.includes('customerProfileContact(auth.user.customerPhone, auth.user.customerEmail)') &&
+  customerAppForMemory.includes('auth.user.customerPhoto') &&
+  customerAppForMemory.includes('private fun CustomerProfileHero(name: String, contact: String?, photo: String?)') &&
+  customerAppForMemory.includes('if (!contact.isNullOrBlank())') &&
+  customerAppForMemory.includes('.size(60.dp)') &&
+  customerAppForMemory.includes('RoundedCornerShape(20.dp)') &&
+  customerAppForMemory.includes('"‡∏ö‡∏±‡∏ç‡∏ä‡∏µ‡∏•‡∏π‡∏Å‡∏Ñ‡πâ‡∏≤"') &&
+  customerAppForMemory.includes('private fun CustomerProfileSection(') &&
+  customerAppForMemory.includes('fontSize = 10.sp') &&
+  customerAppForMemory.includes('RoundedCornerShape(16.dp)') &&
+  customerAppForMemory.includes('fontSize = 13.sp') &&
+  customerAppForMemory.includes('fontSize = 9.5.sp') &&
+  /ProfileDestination\(\s*"‡∏•‡∏ö‡∏ö‡∏±‡∏ç‡∏ä‡∏µ‡∏ñ‡∏≤‡∏ß‡∏£"/.test(customerAppForMemory) &&
+  /ProfileDestination\(\s*"‡∏≠‡∏≠‡∏Å‡∏à‡∏≤‡∏Å‡∏£‡∏∞‡∏ö‡∏ö",\s*logout/.test(customerAppForMemory) &&
+  customerAppForMemory.includes('QgAccountDeletionSection('),
+  'Customer Profile must keep the current Web compact hero/grouped-row hierarchy while preserving account deletion authority'
+);
+const nativeAuthForCustomerContact=read('shared/src/main/java/com/queuego/shared/NativeAuthApi.kt');
+const nativeSessionStoreForCustomerContact=read('shared/src/main/java/com/queuego/shared/SecureRoleSessionStore.kt');
+const customerProfileContactForParity=read('customer/src/main/java/com/queuego/customer/CustomerProfileContact.kt');
+ok(
+  nativeAuthForCustomerContact.includes('select=id,name,role,status,auth_user_id,phone') &&
+  nativeAuthForCustomerContact.includes('!it.endsWith("@auth.queuetech.local", ignoreCase = true)') &&
+  nativeSessionStoreForCustomerContact.includes('.put("customerPhone", auth.user.customerPhone)') &&
+  nativeSessionStoreForCustomerContact.includes('.put("customerEmail", auth.user.customerEmail)') &&
+  customerProfileContactForParity.includes('phone?.trim()?.takeIf { it.isNotBlank() }') &&
+  customerProfileContactForParity.includes('email?.trim()?.takeIf {') &&
+  customerProfileContactForParity.includes('!it.endsWith("@auth.queuetech.local", ignoreCase = true)'),
+  'Customer Profile contact must reuse RLS-protected user phone/Auth email and hide synthetic phone-login addresses'
+);
+const customerPushForMemory=read('customer/src/main/java/com/queuego/customer/CustomerPush.kt');
+const customerWebFeaturesForMemory=fs.readFileSync(path.resolve(__dirname,'../customer-features.js'),'utf8');
+ok(
+  customerAppForMemory.includes('pushEnabled = pushEnabled') &&
+  customerAppForMemory.includes('onTogglePush = ::toggleCustomerPush') &&
+  customerAppForMemory.includes('onTestPush = ::testCustomerPush') &&
+  customerAppForMemory.includes('onPrivacy = {') &&
+  customerAppForMemory.includes('CUSTOMER_PRIVACY_POLICY_URL') &&
+  customerAppForMemory.includes('setCustomerPushEnabled(context, auth.user.id, true)') &&
+  customerAppForMemory.includes('setCustomerPushEnabled(context, auth.user.id, false)') &&
+  customerAppForMemory.includes('if (!customerPushEnabled(context, auth.user.id)) {\n            // Remove registrations created by versions that subscribed at login.\n            disableCustomerNativePush(context, auth)') &&
+  customerAppForMemory.includes('pushApi.test(auth)'),
+  'Customer Profile notification controls must use the real permission, subscribe/unsubscribe and test-push actions and expose the production privacy policy'
+);
+ok(
+  customerPushForMemory.includes('if (!customerPushEnabled(applicationContext, cached.user.id)) return') &&
+  customerPushForMemory.includes('if (!customerPushEnabled(this, cached.user.id)) return') &&
+  customerPushForMemory.includes('CUSTOMER_ARRIVAL_SOUND_CHANNEL') &&
+  customerPushForMemory.includes('CUSTOMER_ARRIVAL_SILENT_CHANNEL') &&
+  customerPushForMemory.includes('customerArrivalNotification(title, body)'),
+  'Customer push must respect the explicit background preference and arrival sound preference across token refresh and process recreation'
+);
+ok(
+  customerPushForMemory.includes('.getBoolean("arrival_sound_$userId", false)') &&
+  customerWebFeaturesForMemory.includes("soundOn=localStorage.getItem('qg_customer_sound_'+u.userId)==='on'"),
+  'Customer arrival sound must default off on Native exactly as it does on the current Web Profile'
+);
+ok(
+  customerAppForMemory.includes('"‡πÄ‡∏™‡∏µ‡∏¢‡∏á‡πÅ‡∏à‡πâ‡∏á‡πÄ‡∏ï‡∏∑‡∏≠‡∏ô‡πÄ‡∏°‡∏∑‡πà‡∏≠ Rider ‡∏ñ‡∏∂‡∏á"') &&
+  customerAppForMemory.includes('"‡∏Å‡∏≤‡∏£‡πÅ‡∏à‡πâ‡∏á‡πÄ‡∏ï‡∏∑‡∏≠‡∏ô‡πÄ‡∏ö‡∏∑‡πâ‡∏≠‡∏á‡∏´‡∏•‡∏±‡∏á"') &&
+  customerAppForMemory.includes('"‡∏ó‡∏î‡∏™‡∏≠‡∏ö‡∏Å‡∏≤‡∏£‡πÅ‡∏à‡πâ‡∏á‡πÄ‡∏ï‡∏∑‡∏≠‡∏ô"') &&
+  customerAppForMemory.includes('"‡∏ô‡πÇ‡∏¢‡∏ö‡∏≤‡∏¢‡∏Ñ‡∏ß‡∏≤‡∏°‡πÄ‡∏õ‡πá‡∏ô‡∏™‡πà‡∏ß‡∏ô‡∏ï‡∏±‡∏ß"'),
+  'Customer Profile must match current Web notification and privacy controls'
+);
+const merchantMediaForMemory=read('merchant/src/main/java/com/queuego/merchant/MerchantMediaScreen.kt');
+ok(
+  sharedDesign.includes('QG_REMOTE_IMAGE_MAX_SIDE = 1280'),
+  'Shared remote images must keep the low-memory 1280px decode ceiling'
+);
+ok(
+  customerShopForMemory.includes('LazyColumn(Modifier.fillMaxSize())') &&
+  customerShopForMemory.includes('items(products, key = { it.id })') &&
+  !customerShopForMemory.includes('products.forEach { product ->'),
+  'Customer shop product images must lazy-render instead of allocating the entire catalog at once'
+);
+
+const silentCustomerMarket=read('customer/src/main/java/com/queuego/customer/QueueGoMarketScreen.kt');
+const silentCustomerLaundry=read('customer/src/main/java/com/queuego/customer/QueueGoLaundryScreen.kt');
+const silentMerchantApp=read('merchant/src/main/java/com/queuego/merchant/QueueGoMerchantApp.kt');
+const silentMerchantGrocery=read('merchant/src/main/java/com/queuego/merchant/MerchantGroceryCatalogScreen.kt');
+const silentMerchantMarket=read('merchant/src/main/java/com/queuego/merchant/MerchantMarketCatalogScreen.kt');
+const silentMerchantPos=read('merchant/src/main/java/com/queuego/merchant/MerchantPosScreen.kt');
+const silentRiderEarnings=read('rider/src/main/java/com/queuego/rider/RiderEarningsScreen.kt');
+const silentRiderMessages=read('rider/src/main/java/com/queuego/rider/RiderMessagesScreen.kt');
+const silentRiderChat=read('rider/src/main/java/com/queuego/rider/RiderChat.kt');
+const silentRiderNotifications=read('rider/src/main/java/com/queuego/rider/RiderNotificationCenter.kt');
+const silentRiderSupport=read('rider/src/main/java/com/queuego/rider/RiderSupportScreen.kt');
+const silentRiderSafety=read('rider/src/main/java/com/queuego/rider/RiderSafetyScreen.kt');
+const silentRiderRoadAlerts=read('rider/src/main/java/com/queuego/rider/RiderRoadAlerts.kt');
+const silentRiderSafetyReports=read('rider/src/main/java/com/queuego/rider/RiderSafetyReportOverview.kt');
+const silentRiderEvidence=read('rider/src/main/java/com/queuego/rider/RiderEvidencePreview.kt');
+const silentRiderOrderDetails=read('rider/src/main/java/com/queuego/rider/RiderOrderDetailsSheet.kt');
+const silentRiderBenefits=read('rider/src/main/java/com/queuego/rider/RiderBenefitsCard.kt');
+const silentRiderAcceptance=read('rider/src/main/java/com/queuego/rider/RiderAcceptanceMode.kt');
+const silentRiderDocuments=read('rider/src/main/java/com/queuego/rider/RiderDocumentReadinessCard.kt');
+const silentRiderInsurance=read('rider/src/main/java/com/queuego/rider/RiderInsuranceCard.kt');
+const silentRiderVehicles=read('rider/src/main/java/com/queuego/rider/RiderVehiclesCard.kt');
+const silentRiderDestination=read('rider/src/main/java/com/queuego/rider/RiderMyDestinationDialog.kt');
+const silentRiderPassengerLicense=read('rider/src/main/java/com/queuego/rider/RiderPassengerLicenseCard.kt');
+const silentCustomerShopping=read('customer/src/main/java/com/queuego/customer/CustomerShoppingScreen.kt');
+const silentCustomerPromotion=read('customer/src/main/java/com/queuego/customer/CustomerPromotionScreen.kt');
+const silentCustomerChat=read('customer/src/main/java/com/queuego/customer/CustomerChat.kt');
+const silentCustomerReview=read('customer/src/main/java/com/queuego/customer/CustomerReview.kt');
+const silentCustomerOrderTracking=read('customer/src/main/java/com/queuego/customer/CustomerOrderTrackingScreen.kt');
+const silentCustomerRide=read('customer/src/main/java/com/queuego/customer/CustomerRideScreen.kt');
+const silentCustomerExpress=read('customer/src/main/java/com/queuego/customer/CustomerExpressScreen.kt');
+const silentCustomerLocation=read('customer/src/main/java/com/queuego/customer/CustomerLocationPicker.kt');
+const silentPlaceSearch=read('shared/src/main/java/com/queuego/shared/QueueGoPlaceSearch.kt');
+const silentMerchantRevenue=read('merchant/src/main/java/com/queuego/merchant/MerchantRevenueScreen.kt');
+const silentMerchantSupport=read('merchant/src/main/java/com/queuego/merchant/MerchantSupportScreen.kt');
+const silentMerchantStock=read('merchant/src/main/java/com/queuego/merchant/MerchantMarketStockScreen.kt');
+const silentMerchantMedia=read('merchant/src/main/java/com/queuego/merchant/MerchantMediaScreen.kt');
+const silentMerchantModules=read('merchant/src/main/java/com/queuego/merchant/MerchantModulesScreen.kt');
+const silentMerchantTickets=read('merchant/src/main/java/com/queuego/merchant/MerchantSupportTicketsScreen.kt');
+const silentMerchantLaundry=read('merchant/src/main/java/com/queuego/merchant/MerchantLaundryScreen.kt');
+const silentMerchantPromotion=read('merchant/src/main/java/com/queuego/merchant/MerchantPromotionScreen.kt');
+const silentMerchantHours=read('merchant/src/main/java/com/queuego/merchant/MerchantHoursScreen.kt');
+const silentMerchantSetup=read('merchant/src/main/java/com/queuego/merchant/MerchantShopSetupScreen.kt');
+const silentRoleShell=read('shared/src/main/java/com/queuego/shared/QueueGoRoleNativeApp.kt');
+const silentAuthHost=read('shared/src/main/java/com/queuego/shared/QueueGoAuthHost.kt');
+ok(
+  !customerAppForMemory.includes('"‡∏Å‡∏≥‡∏•‡∏±‡∏á‡πÇ‡∏´‡∏•‡∏î‡∏Ç‡πâ‡∏≠‡∏°‡∏π‡∏•‚Ä¶"') &&
+  !customerAppForMemory.includes('if (loading) {\n                CircularProgressIndicator()') &&
+  !customerShopForMemory.includes('LinearProgressIndicator') &&
+  !customerShopForMemory.includes('"‡∏Å‡∏≥‡∏•‡∏±‡∏á‡πÇ‡∏´‡∏•‡∏î‡∏™‡∏¥‡∏ô‡∏Ñ‡πâ‡∏≤‚Ä¶"') &&
+  !silentCustomerMarket.includes('loading -> CircularProgressIndicator()') &&
+  !silentCustomerMarket.includes('cartPage && loading) CircularProgressIndicator()') &&
+  !silentCustomerLaundry.includes('"‡∏Å‡∏≥‡∏•‡∏±‡∏á‡πÇ‡∏´‡∏•‡∏î‡∏£‡πâ‡∏≤‡∏ô‡∏ã‡∏±‡∏Å..."') &&
+  !silentCustomerLaundry.includes('servicesLoading) {\n                    CircularProgressIndicator()') &&
+  !silentMerchantApp.includes('"‡∏Å‡∏≥‡∏•‡∏±‡∏á‡πÇ‡∏´‡∏•‡∏î‡∏Ç‡πâ‡∏≠‡∏°‡∏π‡∏•‚Ä¶"') &&
+  !silentMerchantApp.includes('if (loading && orders.isEmpty()) CircularProgressIndicator()') &&
+  !silentMerchantApp.includes('"‡∏Å‡∏≥‡∏•‡∏±‡∏á‡πÇ‡∏´‡∏•‡∏î‡∏£‡∏≤‡∏¢‡∏Å‡∏≤‡∏£..."') &&
+  !silentMerchantGrocery.includes('‡∏Å‡∏≥‡∏•‡∏±‡∏á‡πÇ‡∏´‡∏•‡∏î‡πÅ‡∏Ñ‡∏ï‡∏ï‡∏≤‡∏•‡πá‡∏≠‡∏Å') &&
+  !silentMerchantGrocery.includes('CircularProgressIndicator') &&
+  !silentMerchantMarket.includes('LinearProgressIndicator') &&
+  !silentMerchantPos.includes('if (report == null) {\n            CircularProgressIndicator()') &&
+  !silentRiderEarnings.includes('‡∏Å‡∏≥‡∏•‡∏±‡∏á‡πÇ‡∏´‡∏•‡∏î') &&
+  !silentRiderMessages.includes('‡∏Å‡∏≥‡∏•‡∏±‡∏á‡πÇ‡∏´‡∏•‡∏î‡∏Ç‡πâ‡∏≠‡∏Ñ‡∏ß‡∏≤‡∏°') &&
+  !silentRiderChat.includes('‡∏Å‡∏≥‡∏•‡∏±‡∏á‡∏ï‡∏£‡∏ß‡∏à‡∏™‡∏≠‡∏ö‡∏™‡∏¥‡∏ó‡∏ò‡∏¥‡πå‡πÅ‡∏ä‡∏ó') &&
+  !silentRiderNotifications.includes('‡∏Å‡∏≥‡∏•‡∏±‡∏á‡πÇ‡∏´‡∏•‡∏î‡πÅ‡∏à‡πâ‡∏á‡πÄ‡∏ï‡∏∑‡∏≠‡∏ô') &&
+  !silentRiderSupport.includes('Text("‡∏Å‡∏≥‡∏•‡∏±‡∏á‡πÇ‡∏´‡∏•‡∏î‚Ä¶", color = QgMuted') &&
+  !silentRiderSafety.includes('!emergencyLoaded -> CircularProgressIndicator') &&
+  !silentRiderSafety.includes('!fatigueLoaded -> CircularProgressIndicator') &&
+  !silentRiderRoadAlerts.includes('!loaded -> CircularProgressIndicator') &&
+  !silentRiderSafetyReports.includes('LinearProgressIndicator') &&
+  !silentRiderEvidence.includes('CircularProgressIndicator()') &&
+  !silentRiderOrderDetails.includes('"‡∏Å‡∏≥‡∏•‡∏±‡∏á‡πÇ‡∏´‡∏•‡∏î‡∏£‡∏≤‡∏¢‡∏Å‡∏≤‡∏£‚Ä¶"') &&
+  !silentRiderBenefits.includes('LinearProgressIndicator') &&
+  !silentRiderAcceptance.includes('‡∏Å‡∏≥‡∏•‡∏±‡∏á‡πÇ‡∏´‡∏•‡∏î‡∏Å‡∏≤‡∏£‡∏£‡∏±‡∏ö‡∏á‡∏≤‡∏ô') &&
+  !silentRiderDocuments.includes('LinearProgressIndicator') &&
+  !silentRiderInsurance.includes('LinearProgressIndicator') &&
+  !silentRiderVehicles.includes('LinearProgressIndicator') &&
+  !silentRiderDestination.includes('CircularProgressIndicator') &&
+  !silentRiderPassengerLicense.includes('‡∏Å‡∏≥‡∏•‡∏±‡∏á‡∏ï‡∏£‡∏ß‡∏à‡∏™‡∏¥‡∏ó‡∏ò‡∏¥‡πå') &&
+  !silentMerchantApp.includes('if (orderCountsLoading) "‚Ä¶"') &&
+  !customerTrackingMap.includes('‡∏Å‡∏≥‡∏•‡∏±‡∏á‡πÇ‡∏´‡∏•‡∏î‡∏ï‡∏≥‡πÅ‡∏´‡∏ô‡πà‡∏á‡∏•‡πà‡∏≤‡∏™‡∏∏‡∏î') &&
+  !silentCustomerShopping.includes('"‡∏Å‡∏≥‡∏•‡∏±‡∏á‡πÇ‡∏´‡∏•‡∏î‡∏Ç‡πâ‡∏≠‡∏°‡∏π‡∏•‚Ä¶"') &&
+  !silentCustomerPromotion.includes('loading -> CircularProgressIndicator()') &&
+  !silentCustomerChat.includes('‡∏Å‡∏≥‡∏•‡∏±‡∏á‡∏ï‡∏£‡∏ß‡∏à‡∏™‡∏≠‡∏ö‡∏™‡∏¥‡∏ó‡∏ò‡∏¥‡πå‡πÅ‡∏ä‡∏ó') &&
+  !silentCustomerReview.includes('‡∏Å‡∏≥‡∏•‡∏±‡∏á‡πÇ‡∏´‡∏•‡∏î‡∏£‡∏µ‡∏ß‡∏¥‡∏ß') &&
+  !silentCustomerOrderTracking.includes('"‡∏Å‡∏≥‡∏•‡∏±‡∏á‡πÇ‡∏´‡∏•‡∏î‡∏£‡∏≤‡∏¢‡∏Å‡∏≤‡∏£..."') &&
+  !silentCustomerRide.includes('‡∏Å‡∏≥‡∏•‡∏±‡∏á‡∏ï‡∏£‡∏ß‡∏à‡∏™‡∏ñ‡∏≤‡∏ô‡∏∞‡πÄ‡∏ó‡∏µ‡πà‡∏¢‡∏ß‡∏•‡πà‡∏≤‡∏™‡∏∏‡∏î') &&
+  !silentCustomerExpress.includes('‡∏Å‡∏≥‡∏•‡∏±‡∏á‡∏ï‡∏£‡∏ß‡∏à‡∏™‡∏ñ‡∏≤‡∏ô‡∏∞ Express ‡∏•‡πà‡∏≤‡∏™‡∏∏‡∏î') &&
+  !silentCustomerLocation.includes('modifier = Modifier.align(Alignment.Center).size(28.dp)') &&
+  !silentPlaceSearch.includes('if (busy) CircularProgressIndicator(Modifier.size(18.dp)') &&
+  !silentMerchantRevenue.includes('CircularProgressIndicator') &&
+  !silentMerchantSupport.includes('"‡∏Å‡∏≥‡∏•‡∏±‡∏á‡πÇ‡∏´‡∏•‡∏î‡∏Ç‡πâ‡∏≠‡∏Ñ‡∏ß‡∏≤‡∏°..."') &&
+  !silentMerchantStock.includes('loading -> Box(') &&
+  !silentMerchantMedia.includes('loading -> item(key = "media-loading")') &&
+  !silentMerchantModules.includes('if (loading) {') &&
+  !silentMerchantTickets.includes('loading -> Text("‡∏Å‡∏≥‡∏•‡∏±‡∏á‡πÇ‡∏´‡∏•‡∏î..."') &&
+  !silentMerchantLaundry.includes('Text("‡∏Å‡∏≥‡∏•‡∏±‡∏á‡πÇ‡∏´‡∏•‡∏î..."') &&
+  !silentMerchantHours.includes('if (loading) {\n            Box(') &&
+  !silentMerchantSetup.includes('if (!mapReady) {\n                    CircularProgressIndicator(') &&
+  !silentRoleShell.includes('CircularProgressIndicator(Modifier.padding(24.dp))') &&
+  !silentAuthHost.includes('CircularProgressIndicator(Modifier.padding(24.dp))') &&
+  customerAppForMemory.includes('Restore local session silently.'),
+  'Native data refresh must stay visually silent while cached/current content remains on screen'
+);
+ok(
+  customerSearchForMemory.includes('LazyColumn(') &&
+  customerSearchForMemory.includes('items(rows, key = { "search-shop:" + it.id })') &&
+  !customerSearchForMemory.includes('rows.forEach { shop ->'),
+  'Customer search image results must lazy-render'
+);
+ok(
+  customerAppForMemory.includes('items(nearbyShops, key = { "home-shop:" + it.id })') &&
+  !customerAppForMemory.includes('else -> nearbyShops.forEach { shop ->'),
+  'Customer Home nearby-shop images must lazy-render'
+);
+ok(
+  merchantMediaForMemory.includes('LazyColumn(') &&
+  merchantMediaForMemory.includes('items = rows.chunked(3)') &&
+  !merchantMediaForMemory.includes('rows.chunked(3).forEach'),
+  'Merchant media gallery must lazy-render rows instead of decoding the full image library at once'
+);
+const placeSearchCacheSource=read('shared/src/main/java/com/queuego/shared/QueueGoPlaceSearchCache.kt');
+ok(
+  placeSearchCacheSource.includes('context.noBackupFilesDir, "queuego_place_search_cache_v1"') &&
+  placeSearchCacheSource.includes('FRESH_MS = 7L * 24L * 60L * 60L * 1000L') &&
+  silentPlaceSearch.includes('cache.read(normalized)') &&
+  silentPlaceSearch.includes('if (cached.fresh)') &&
+  silentPlaceSearch.includes('cache.write(normalized, fresh)') &&
+  silentPlaceSearch.includes('if (results.isEmpty() && searched && !busy)'),
+  'QueueGo Places search must render durable cached results first and avoid repeated fresh downloads'
+);
+const riderBenefitsCacheSource=read('rider/src/main/java/com/queuego/rider/RiderBenefitsCache.kt');
+const riderBenefitsCardSource=read('rider/src/main/java/com/queuego/rider/RiderBenefitsCard.kt');
+ok(
+  riderBenefitsCacheSource.includes('context.noBackupFilesDir, "rider_benefits_cache_v1"') &&
+  riderBenefitsCacheSource.includes('FRESH_MS = 30L * 60L * 1000L') &&
+  riderBenefitsCardSource.includes('cache.read(auth.user.id)') &&
+  riderBenefitsCardSource.includes('if (cached.fresh)') &&
+  riderBenefitsCardSource.includes('cache.write(auth.user.id, fresh)') &&
+  riderBenefitsCardSource.includes('Keep the cached/current rows visible on transient refresh failure') &&
+  !riderBenefitsCardSource.includes('benefits = emptyList()'),
+  'Rider Benefits must render fresh durable cache first and avoid repeated server downloads'
+);
+const customerLaundryContentCacheSource=read('customer/src/main/java/com/queuego/customer/CustomerLaundryContentCache.kt');
+const customerPromotionCacheSource=read('customer/src/main/java/com/queuego/customer/CustomerPromotionCache.kt');
+const customerContentCacheSource=read('customer/src/main/java/com/queuego/customer/CustomerContentCache.kt');
+const customerShopReviewCacheSource=read('customer/src/main/java/com/queuego/customer/CustomerShopReviewCache.kt');
+const customerFavoritesCacheSource=read('customer/src/main/java/com/queuego/customer/CustomerFavoritesCache.kt');
+ok(
+  customerPromotionCacheSource.includes('context.noBackupFilesDir, "customer_promotion_cache_v1"') &&
+  customerPromotionCacheSource.includes('FRESH_MS = 10L * 60L * 1000L') &&
+  silentCustomerPromotion.includes('cache.read()') &&
+  silentCustomerPromotion.includes('if (cached.fresh)') &&
+  silentCustomerPromotion.includes('cache.write(fresh)') &&
+  silentCustomerPromotion.includes('if (rows.isEmpty()) error = failure.message'),
+  'Customer Promotions must render durable cached rows first and avoid repeated fresh downloads'
+);
+ok(
+  !customerContentCacheSource.includes('readPromotions()') &&
+  !customerContentCacheSource.includes('writePromotions('),
+  'Customer Promotions must use one durable cache path only'
+);
+ok(
+  customerFavoritesCacheSource.includes('context.noBackupFilesDir, "customer_favorites_cache_v1"') &&
+  customerFavoritesCacheSource.includes('FRESH_MS = 60L * 1000L') &&
+  customerShopForMemory.includes('favoritesCache.read(auth.user.id)') &&
+  customerShopForMemory.includes('requiredProductIds.all { it in cachedProductIds }') &&
+  customerShopForMemory.includes('favoritesCache.write(auth.user.id, freshFavorites, freshProducts)') &&
+  customerShopForMemory.includes('favoritesCache.write(liveAuth.user.id, freshFavorites, cachedBefore?.products.orEmpty())') &&
+  customerShopForMemory.includes('load(force = true)'),
+  'Customer Favorites must reuse a short-lived user-scoped snapshot and invalidate after mutations'
+);
+ok(
+  customerShopReviewCacheSource.includes('context.noBackupFilesDir, "customer_shop_review_cache_v1"') &&
+  customerShopReviewCacheSource.includes('FRESH_MS = 10L * 60L * 1000L') &&
+  customerShopForMemory.includes('reviewCache.read(shop.id)') &&
+  customerShopForMemory.includes('cachedReviews?.fresh != true || reload > 0') &&
+  customerShopForMemory.includes('reviewCache.write(shop.id, freshReviews)') &&
+  customerShopForMemory.includes('if (reviews == null) loadError = true') &&
+  !customerShopForMemory.includes('var failed = false'),
+  'Customer shop reviews must render durable cached rows first and keep favorites failures independent'
+);
+ok(
+  customerContentCacheSource.includes('HOME_FRESH_MS = 60L * 1000L') &&
+  customerContentCacheSource.includes('fun homeFresh(): Boolean') &&
+  customerAppForMemory.includes('val reuseStaticHome = !showLoading') &&
+  customerAppForMemory.includes('contentCache.homeFresh()') &&
+  customerAppForMemory.includes('val ordersDeferred = async { api.loadOrders(auth) }') &&
+  customerAppForMemory.includes('val marketTripsDeferred = async') &&
+  customerAppForMemory.includes('val laundryOrdersDeferred = async') &&
+  customerAppForMemory.includes('val notificationsDeferred = async') &&
+  customerGuestShell.includes('val reuseStaticHome = !showLoading') &&
+  customerGuestShell.includes('contentCache.homeFresh()'),
+  'Customer Home must reuse fresh static content while keeping live account reads authoritative'
+);
+ok(
+  customerContentCacheSource.includes('PRODUCT_FRESH_MS = 60L * 1000L') &&
+  customerContentCacheSource.includes('GROCERY_CATEGORY_FRESH_MS = 10L * 60L * 1000L') &&
+  customerAppForMemory.includes('contentCache.productsFresh(shop.id)') &&
+  customerGuestShell.includes('contentCache.productsFresh(shop.id)') &&
+  customerAppForMemory.includes('contentCache.groceryCategoriesFresh(shop.id)') &&
+  customerGuestShell.includes('contentCache.groceryCategoriesFresh(shop.id)') &&
+  customerAppForMemory.includes('fetchPage = { category, offset -> api.loadGroceryPage(auth, shop.id, category, offset) }') &&
+  customerGuestShell.includes('fetchPage = { category, offset -> api.loadGroceryPage(null, shop.id, category, offset) }'),
+  'Customer shop catalogs must reuse short-lived local cache without bypassing Grocery pagination authority'
+);
+ok(
+  customerContentCacheSource.includes('MARKET_FRESH_MS = 60L * 1000L') &&
+  silentCustomerMarket.includes('contentCache.marketFresh()') &&
+  silentCustomerMarket.includes('val canReuseStatic = staticCacheFresh') &&
+  silentCustomerMarket.includes('if (!canReuseStatic) {') &&
+  silentCustomerMarket.includes('activeTrip = if (auth == null) null else api.activeTrip(auth)') &&
+  silentCustomerMarket.includes('pricing = api.loadPricing(auth)'),
+  'Customer Market must reuse fresh static catalog data while keeping trip and pricing reads authoritative'
+);
+ok(
+  customerLaundryContentCacheSource.includes('context.noBackupFilesDir, "customer_laundry_cache_v1"') &&
+  customerLaundryContentCacheSource.includes('FRESH_MS = 5L * 60L * 1000L') &&
+  silentCustomerLaundry.includes('contentCache.read()') &&
+  silentCustomerLaundry.includes('if (cached.fresh)') &&
+  silentCustomerLaundry.includes('contentCache.write(fresh)') &&
+  silentCustomerLaundry.includes('catalog?.servicesByHub?.get(hub.id).orEmpty()') &&
+  !silentCustomerLaundry.includes('api.services(auth, hub.id)'),
+  'Customer Laundry catalog must render local-first and avoid repeated fresh catalog downloads'
+);
+const merchantAppSource=read('merchant/src/main/java/com/queuego/merchant/QueueGoMerchantApp.kt');
+const merchantPromotionCacheSource=read('merchant/src/main/java/com/queuego/merchant/MerchantPromotionCache.kt');
+ok(
+  merchantPromotionCacheSource.includes('context.noBackupFilesDir, "merchant_promotion_cache_v1"') &&
+  merchantPromotionCacheSource.includes('FRESH_MS = 10L * 60L * 1000L') &&
+  silentMerchantPromotion.includes('cache.read(auth.user.id, shop.id)') &&
+  silentMerchantPromotion.includes('if (cached.fresh)') &&
+  silentMerchantPromotion.includes('refresh(force = true)') &&
+  silentMerchantPromotion.includes('cache.write(auth.user.id, shop.id, fresh)') &&
+  silentMerchantPromotion.includes('if (rows.isEmpty()) message = failure.message'),
+  'Merchant Promotions must reuse fresh cached metadata and force server refresh after create'
+);
+const merchantContentCacheSource=read('merchant/src/main/java/com/queuego/merchant/MerchantContentCache.kt');
+ok(
+  silentMerchantApp.includes('delay(15_000)\n                    refreshOrders()') &&
+  silentMerchantApp.includes('refreshNotifications()\n                    delay(30_000)') &&
+  !silentMerchantApp.includes('message = "‡∏Å‡∏≥‡∏•‡∏±‡∏á‡πÄ‡∏ä‡∏∑‡πà‡∏≠‡∏°‡∏ï‡πà‡∏≠‡πÄ‡∏û‡∏∑‡πà‡∏≠‡πÄ‡∏õ‡∏¥‡∏î‡∏£‡∏≤‡∏¢‡∏Å‡∏≤‡∏£‡∏à‡∏≤‡∏Å‡∏Å‡∏≤‡∏£‡πÅ‡∏à‡πâ‡∏á‡πÄ‡∏ï‡∏∑‡∏≠‡∏ô"') &&
+  !silentMerchantApp.includes('refreshOrders()\n                    delay(3_000)'),
+  'Merchant Realtime must remain primary while foreground order/notification recovery polls stay infrequent and visually silent'
+);
+ok(
+  merchantContentCacheSource.includes('context.noBackupFilesDir, "merchant_content_cache_v1"') &&
+  merchantContentCacheSource.includes('CachedMerchantContent') &&
+  merchantAppSource.includes('contentCache.read(auth.user.id)') &&
+  merchantAppSource.includes('contentCache.write(auth.user.id, s, freshProducts)') &&
+  merchantAppSource.includes('refreshAll(showLoading = cached == null)'),
+  'Merchant shop and menu content must render from durable local cache before authoritative refresh'
+);
+const merchantHoursCacheSource=read('merchant/src/main/java/com/queuego/merchant/MerchantHoursCache.kt');
+ok(
+  merchantHoursCacheSource.includes('context.noBackupFilesDir, "merchant_hours_cache_v1"') &&
+  merchantHoursCacheSource.includes('FRESH_MS = 5L * 60L * 1000L') &&
+  merchantHoursCacheSource.includes('fun fresh(shopId: String): Boolean') &&
+  silentMerchantHours.includes('cache.fresh(shop.id)') &&
+  silentMerchantHours.includes('if (cacheFresh)') &&
+  silentMerchantHours.includes('cache.read(shop.id, today)') &&
+  silentMerchantHours.includes('cache.write(shop.id, state)') &&
+  silentMerchantHours.includes('cache.write(shop.id, MerchantHoursState(days, special))') &&
+  silentMerchantHours.includes('if (cached == null) message = it.message'),
+  'Merchant business hours must reuse fresh durable settings and refresh stale data silently'
+);
+const merchantMediaCacheSource=read('merchant/src/main/java/com/queuego/merchant/MerchantMediaCache.kt');
+ok(
+  merchantMediaCacheSource.includes('context.noBackupFilesDir, "merchant_media_cache_v1"') &&
+  merchantMediaForMemory.includes('cache.read(auth.session.authUserId)') &&
+  merchantMediaForMemory.includes('cache.write(auth.session.authUserId, fresh)') &&
+  merchantMediaForMemory.includes('if (rows.isEmpty()) message = it.message'),
+  'Merchant media rows must render durable cached content before silent Storage refresh'
+);
+ok(
+  merchantMediaCacheSource.includes('context.noBackupFilesDir, "merchant_media_cache_v1"') &&
+  merchantMediaCacheSource.includes('FRESH_MS = 10L * 60L * 1000L') &&
+  merchantMediaForMemory.includes('cache.read(auth.session.authUserId)') &&
+  merchantMediaForMemory.includes('if (cached.fresh)') &&
+  merchantMediaForMemory.includes('refresh(force = true)') &&
+  merchantMediaForMemory.includes('cache.write(auth.session.authUserId, fresh)'),
+  'Merchant media rows must reuse fresh durable cache and force Storage refresh after upload'
+);
+const merchantModuleCacheSource=read('merchant/src/main/java/com/queuego/merchant/MerchantModuleCache.kt');
+ok(
+  merchantModuleCacheSource.includes('context.noBackupFilesDir, "merchant_module_cache_v1"') &&
+  silentMerchantModules.includes('cache.read(auth.user.id)') &&
+  silentMerchantModules.includes('cache.write(auth.user.id, fresh)') &&
+  silentMerchantModules.includes('enabled = busyKey == null && authoritativeReady') &&
+  silentMerchantModules.includes('if (busyKey == null && authoritativeReady)'),
+  'Merchant module settings may render cached values but actions must wait for authoritative refresh'
+);
+ok(
+  merchantAppSource.includes('coroutineScope {') &&
+  merchantAppSource.includes('val ordersDeferred = async { api.loadOrders(auth) }') &&
+  merchantAppSource.includes('val productsDeferred = async { api.loadProducts(auth, s.id) }') &&
+  merchantAppSource.includes('val revenueDeferred = async {') &&
+  merchantAppSource.includes('val gpDeferred = async {'),
+  'Merchant initial refresh must parallelize independent server reads instead of serializing the whole dashboard'
+);
+ok(
+  !customerAppForMemory.includes('"‡∏Å‡∏≥‡∏•‡∏±‡∏á‡πÄ‡∏õ‡∏¥‡∏î‡∏≠‡∏≠‡πÄ‡∏î‡∏≠‡∏£‡πå..."') &&
+  customerAppForMemory.includes('delay(30_000)') &&
+  customerAppForMemory.includes('delay(8_000)') &&
+  customerAppForMemory.includes('Push + Realtime are primary. Poll only as a low-frequency recovery path.') &&
+  customerAppForMemory.includes('Realtime owns normal updates; this is only a foreground recovery poll.'),
+  'Customer foreground recovery must stay silent and must not redownload notification/order snapshots every 3-8 seconds'
+);
+ok(
+  customerAppForMemory.includes('coroutineScope {') &&
+  customerAppForMemory.includes('val reuseStaticHome = !showLoading &&') &&
+  customerAppForMemory.includes('val shopsDeferred = if (reuseStaticHome) null else async { api.loadShops(auth) }') &&
+  customerAppForMemory.includes('val ordersDeferred = async { api.loadOrders(auth) }') &&
+  customerAppForMemory.includes('val bannersDeferred = if (reuseStaticHome) null else async { api.loadHomeBanners(auth) }') &&
+  customerAppForMemory.includes('val serviceBannersDeferred = if (reuseStaticHome) null else async { api.loadServiceBanners(auth) }') &&
+  customerAppForMemory.includes('if (!reuseStaticHome) {') &&
+  customerGuestShell.includes('val reuseStaticHome = !showLoading &&') &&
+  customerGuestShell.includes('val shopsDeferred = async { api.loadShopsPublic() }') &&
+  customerGuestShell.includes('val serviceBannersDeferred = async { api.loadServiceBannersPublic() }'),
+  'Customer refresh must fetch cached public references conditionally while parallelizing required account and initial reference reads'
+);
+const sharedMapForStability=read('shared/src/main/java/com/queuego/shared/QueueGoMap.kt');
+ok(
+  merchantAppSource.includes('runCatching { ToneGenerator(AudioManager.STREAM_NOTIFICATION, 90) }') &&
+  /val started = runCatching \{[\s\S]*?tone\.startTone\(ToneGenerator\.TONE_PROP_BEEP2, 650\)[\s\S]*?\}\.getOrDefault\(false\)/.test(merchantAppSource) &&
+  merchantAppSource.includes('if (!started) {') &&
+  merchantAppSource.includes('runCatching { tone.release() }'),
+  'Merchant notification audio must fail closed if the Android audio service cannot create or play a tone'
+);
+ok(
+  sharedMapForStability.includes('private class QueueGoTrackingMapHolder') &&
+  sharedMapForStability.includes('view?.onDestroy()') &&
+  sharedMapForStability.includes('labelImages.clear()') &&
+  sharedMapForStability.includes('lastPoints = emptyList()') &&
+  sharedMapForStability.includes('map = null') &&
+  sharedMapForStability.includes('view = null') &&
+  sharedMapForStability.includes('holder.destroy()') &&
+  !sharedMapForStability.includes('mutableMapOf<String, Bitmap>') &&
+  !sharedMapForStability.includes('mutableMapOf<String, android.graphics.Bitmap>'),
+  'Shared QueueGo MapLibre tracking maps must destroy MapView ownership and clear label signatures without retaining bitmap cache objects'
+);
+ok(merchantAppSource.includes('LaunchedEffect(screen, auth.session.accessToken, lifecycle)')&&
+   merchantAppSource.includes('lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED)')&&
+   merchantAppSource.includes('.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }'),
+   'Merchant order and notification polling must stop outside foreground lifecycle and preserve cancellation');
+ok(merchantAppSource.includes('runMerchantPushProfileAction')&&
+   merchantAppSource.includes('pushApi.test(auth)')&&
+   merchantAppSource.includes('title = "‡∏Å‡∏≤‡∏£‡πÅ‡∏à‡πâ‡∏á‡πÄ‡∏ï‡∏∑‡∏≠‡∏ô‡πÄ‡∏ö‡∏∑‡πâ‡∏≠‡∏á‡∏´‡∏•‡∏±‡∏á"')&&
+   merchantAppSource.includes('title = "‡∏ó‡∏î‡∏™‡∏≠‡∏ö‡∏Å‡∏≤‡∏£‡πÅ‡∏à‡πâ‡∏á‡πÄ‡∏ï‡∏∑‡∏≠‡∏ô"'),
+   'Merchant profile must use the real native push subscription and server test path rather than a local-only sound check');
+const merchantDashboardStart=source.indexOf('private fun DashboardScreen(');
+const merchantDashboardEnd=source.indexOf('@Composable\nprivate fun MerchantPauseButton',merchantDashboardStart);
+const merchantDashboardSource=source.slice(merchantDashboardStart,merchantDashboardEnd);
+const merchantDashboardSummarySource=read('merchant/src/main/java/com/queuego/merchant/MerchantDashboardSummary.kt');
+ok(merchantDashboardSource.includes('merchantDashboardSummary(orders)')&&
+   merchantDashboardSource.includes('"‡∏™‡∏£‡∏∏‡∏õ‡∏≠‡∏≠‡πÄ‡∏î‡∏≠‡∏£‡πå‡∏ß‡∏±‡∏ô‡∏ô‡∏µ‡πâ"')&&
+   ['"‡∏≠‡∏≠‡πÄ‡∏î‡∏≠‡∏£‡πå‡∏ó‡∏±‡πâ‡∏á‡∏´‡∏°‡∏î"','"‡πÄ‡∏™‡∏£‡πá‡∏à‡πÅ‡∏•‡πâ‡∏ß"','"‡∏Å‡∏≥‡∏•‡∏±‡∏á‡πÄ‡∏ï‡∏£‡∏µ‡∏¢‡∏°"','"‡∏¢‡∏Å‡πÄ‡∏•‡∏¥‡∏Å"','"‡πÄ‡∏°‡∏ô‡∏π‡∏´‡∏•‡∏±‡∏Å"'].every(label=>merchantDashboardSource.includes(label))&&
+   !merchantDashboardSource.includes('"‡∏≠‡∏≠‡πÄ‡∏î‡∏≠‡∏£‡πå‡∏ó‡∏µ‡πà‡∏ï‡πâ‡∏≠‡∏á‡∏à‡∏±‡∏î‡∏Å‡∏≤‡∏£"')&&
+   merchantDashboardSummarySource.includes('status in setOf("completed", "delivered")')&&
+   merchantDashboardSummarySource.includes('status in setOf("shop_accepted", "preparing")'),
+   'Merchant home must show Web status counts and main menu from the authoritative native order list');
+const merchantOrdersStart=source.indexOf('private fun MerchantOrdersScreen(');
+const merchantOrdersEnd=source.indexOf('@Composable\nprivate fun MerchantOrderCard',merchantOrdersStart);
+const merchantOrdersSource=source.slice(merchantOrdersStart,merchantOrdersEnd);
+ok(merchantOrdersSource.includes('merchantOrderFilterBucket')&&
+   merchantOrdersSource.includes('merchantOrderSearchMatches')&&
+   ['"‡∏ó‡∏±‡πâ‡∏á‡∏´‡∏°‡∏î"','"‡∏£‡∏≠‡∏£‡∏±‡∏ö"','"‡∏Å‡∏≥‡∏•‡∏±‡∏á‡πÄ‡∏ï‡∏£‡∏µ‡∏¢‡∏°"','"‡∏Å‡∏≥‡∏•‡∏±‡∏á‡∏´‡∏≤‡πÑ‡∏£‡πÄ‡∏î‡∏≠‡∏£‡πå"','"‡∏Å‡∏≥‡∏•‡∏±‡∏á‡∏™‡πà‡∏á"','"‡∏™‡∏≥‡πÄ‡∏£‡πá‡∏à"'].every(label=>merchantOrdersSource.includes(label))&&
+   merchantOrdersSource.includes('"‡∏Ñ‡πâ‡∏ô‡∏´‡∏≤‡∏î‡πâ‡∏ß‡∏¢‡πÄ‡∏•‡∏Ç‡∏≠‡∏≠‡πÄ‡∏î‡∏≠‡∏£‡πå ‡∏´‡∏£‡∏∑‡∏≠‡∏ä‡∏∑‡πà‡∏≠‡∏•‡∏π‡∏Å‡∏Ñ‡πâ‡∏≤"')&&
+   merchantOrdersSource.includes('"‡πÑ‡∏°‡πà‡∏û‡∏ö‡∏Ñ‡∏≥‡∏™‡∏±‡πà‡∏á‡∏ã‡∏∑‡πâ‡∏≠"')&&
+   merchantAppSource.includes('"pending_shop" -> "‡∏£‡∏≠‡∏£‡∏±‡∏ö"')&&
+   merchantAppSource.includes('"delivered" -> "‡∏à‡∏±‡∏î‡∏™‡πà‡∏á‡∏™‡∏≥‡πÄ‡∏£‡πá‡∏à"'),
+   'Merchant order list must preserve Web status filters, order/customer search, empty results and status labels');
+const merchantOrderDetailStart=source.indexOf('private fun MerchantOrderDetail(');
+const merchantOrderDetailEnd=source.indexOf('private data class MerchantOrderEditDraftRow',merchantOrderDetailStart);
+const merchantOrderDetailSource=source.slice(merchantOrderDetailStart,merchantOrderDetailEnd);
+const merchantOrderDetailApiSource=read('merchant/src/main/java/com/queuego/merchant/MerchantApi.kt');
+ok(merchantOrderDetailApiSource.includes('select=id,delivery_address,rider_arrived_customer_at,merchant_ready_estimate_at,merchant_ready_revision')&&
+   merchantOrderDetailApiSource.includes('deliveryAddress = deliveryAddresses[order.id]')&&
+   merchantOrderDetailSource.includes('order.deliveryAddress')&&
+   merchantOrderDetailSource.includes('order.customerName')&&
+   merchantOrderDetailSource.includes('merchantOrderProgressStage(order.status)')&&
+   ['"‡∏≠‡∏≠‡πÄ‡∏î‡∏≠‡∏£‡πå‡πÄ‡∏Ç‡πâ‡∏≤"','"‡∏£‡πâ‡∏≤‡∏ô‡∏£‡∏±‡∏ö"','"‡πÄ‡∏ï‡∏£‡∏µ‡∏¢‡∏°‡∏™‡∏¥‡∏ô‡∏Ñ‡πâ‡∏≤"','"‡∏Å‡∏≥‡∏•‡∏±‡∏á‡∏à‡∏±‡∏î‡∏™‡πà‡∏á"','"‡∏™‡∏≥‡πÄ‡∏£‡πá‡∏à"'].every(label=>merchantOrderDetailSource.includes(label))&&
+   merchantOrderDetailSource.includes('items.sumOf { it.quantity.coerceAtLeast(0) }')&&
+   merchantOrderDetailSource.includes('order.status !in setOf("pending", "pending_shop", "cancelled")')&&
+   merchantOrderDetailSource.includes('"‡πÄ‡∏á‡∏¥‡∏ô‡∏™‡∏î‡∏ó‡∏µ‡πà Rider ‡∏à‡πà‡∏≤‡∏¢‡∏£‡πâ‡∏≤‡∏ô‡πÄ‡∏°‡∏∑‡πà‡∏≠‡∏£‡∏±‡∏ö‡∏™‡∏¥‡∏ô‡∏Ñ‡πâ‡∏≤"'),
+   'Merchant order detail must show the Web customer/address/progress/item-count and only show Rider cash when Web does');
+ok(merchantAppSource.includes('voiceController.startOutgoing(auth, orderId, "customer")')&&
+   merchantAppSource.includes('pendingVoiceOrderId')&&
+   merchantAppSource.includes('voicePermission.launch(Manifest.permission.RECORD_AUDIO)')&&
+   merchantAppSource.includes('voiceController.state.value.phase in setOf(')&&
+   merchantOrderDetailSource.includes('onCallCustomer')&&
+   merchantOrderDetailSource.includes('"‡πÇ‡∏ó‡∏£‡∏´‡∏≤‡∏•‡∏π‡∏Å‡∏Ñ‡πâ‡∏≤‡∏ú‡πà‡∏≤‡∏ô QueueGo"')&&
+   merchantOrderDetailSource.includes('"completed", "delivered", "cancelled", "no_rider_available"'),
+   'Merchant order detail must start the existing authenticated QueueGo customer voice call only in active order states');
+const merchantTicketSource=read('merchant/src/main/java/com/queuego/merchant/MerchantSupportTicketsScreen.kt');
+const sharedTicketSource=read('shared/src/main/java/com/queuego/shared/NativeSupportTickets.kt');
+const sharedTicketCacheSource=read('shared/src/main/java/com/queuego/shared/NativeSupportTicketCache.kt');
+ok(merchantOrderDetailSource.includes('merchantOrderCanReportIssue(order.status)')&&
+   merchantOrderDetailSource.includes('onReportIssue')&&merchantOrderDetailSource.includes('"‡πÅ‡∏à‡πâ‡∏á‡∏õ‡∏±‡∏ç‡∏´‡∏≤‡∏≠‡∏≠‡πÄ‡∏î‡∏≠‡∏£‡πå‡∏ô‡∏µ‡πâ"')&&
+   merchantAppSource.includes('screen = "order-report"')&&merchantAppSource.includes('MerchantSupportTicketsScreen(auth, orders, order.id, order.number)'),
+   'Merchant order detail must expose Web report action only for completed orders and bind the selected order');
+ok(sharedTicketSource.includes('"qg_support_tickets?select=id,category,details,status,order_id,created_at,admin_note,evidence_path"')&&
+   sharedTicketSource.includes('http.rpc("qg_create_ticket"')&&sharedTicketSource.includes('/storage/v1/object/qg-evidence/')&&
+   sharedTicketSource.includes('10..2000')&&sharedTicketSource.includes('5 * 1024 * 1024')&&
+   merchantTicketSource.includes('"‡∏≠‡∏≠‡πÄ‡∏î‡∏≠‡∏£‡πå‡∏ó‡∏µ‡πà‡πÄ‡∏Å‡∏µ‡πà‡∏¢‡∏ß‡∏Ç‡πâ‡∏≠‡∏á (‡∏ñ‡πâ‡∏≤‡∏°‡∏µ)"')&&merchantTicketSource.includes('"‡∏õ‡∏£‡∏∞‡πÄ‡∏†‡∏ó‡∏õ‡∏±‡∏ç‡∏´‡∏≤"')&&
+   merchantTicketSource.includes('"‡∏£‡∏≤‡∏¢‡∏•‡∏∞‡πÄ‡∏≠‡∏µ‡∏¢‡∏î"')&&merchantTicketSource.includes('"‡∏™‡πà‡∏á‡πÄ‡∏£‡∏∑‡πà‡∏≠‡∏á"')&&
+   merchantTicketSource.includes('"‡πÄ‡∏£‡∏∑‡πà‡∏≠‡∏á‡∏ó‡∏µ‡πà‡πÅ‡∏à‡πâ‡∏á‡πÑ‡∏ß‡πâ"')&&merchantTicketSource.includes('"‡∏î‡∏π‡∏´‡∏•‡∏±‡∏Å‡∏ê‡∏≤‡∏ô"'),
+   'Merchant issue reporting must reuse QueueGo ticket RPC/evidence authority and match Web form/list states');
+ok(
+   sharedTicketCacheSource.includes('context.noBackupFilesDir, "native_support_ticket_cache_v1"')&&
+   sharedTicketCacheSource.includes('FRESH_MS = 60L * 1000L')&&
+   merchantTicketSource.includes('NativeSupportTicketCache(context.applicationContext, "merchant")')&&
+   merchantTicketSource.includes('cache.read(auth.user.id)')&&
+   merchantTicketSource.includes('if (cached.fresh)')&&
+   merchantTicketSource.includes('cache.invalidate(auth.user.id)')&&
+   merchantTicketSource.includes('refresh(force = true)')&&
+   merchantTicketSource.includes('cache.write(auth.user.id, fresh)'),
+   'Merchant support history must reuse fresh shared cache while manual/new-ticket refresh stays server-authoritative');
+ok(source.includes('RiderReadyCard')&&source.includes('RoundedCornerShape(21.dp)')&&source.includes('"‡∏£‡∏±‡∏ö‡∏á‡∏≤‡∏ô ¬∑ " + secondsLeft + " ‡∏ß‡∏¥"'),'Rider native must preserve one Ready card and the active job accept countdown');
+const riderApi=read('rider/src/main/java/com/queuego/rider/QueueGoApi.kt');
+const riderApp=read('rider/src/main/java/com/queuego/rider/QueueGoRiderApp.kt');
+const riderAcceptanceMode=read('rider/src/main/java/com/queuego/rider/RiderAcceptanceMode.kt');
+const riderPush=read('rider/src/main/java/com/queuego/rider/RiderPush.kt');
+const riderSessionStore=read('rider/src/main/java/com/queuego/rider/SessionStore.kt');
+const sharedManifest=read('shared/src/main/AndroidManifest.xml');
+for(const role of ['customer','merchant','rider']){
+  const appManifest=read(role+'/src/main/AndroidManifest.xml');
+  ok(!/longdo\.map\.|api\.longdo\.com/i.test(sharedManifest+'\n'+appManifest),
+     role+' merged app manifest must not inherit retired Longdo key/checker metadata');
+  ok(appManifest.includes('queuego.map.service.base_url')&&appManifest.includes('${queuegoMapServiceBaseUrl}'),
+     role+' must retain its current QueueGo Map service configuration');
+}
+const riderManifest=read('rider/src/main/AndroidManifest.xml');
+const nativeRootGradle=read('build.gradle.kts');
+const runtimeCapture=read('qa/capture-rider-launch.py');
+ok(
+  runtimeCapture.includes('nodes = wait_ui(directory / "panned.xml"') &&
+  runtimeCapture.includes('if n.get("text") == "‡πÉ‡∏ä‡πâ‡∏ï‡∏≥‡πÅ‡∏´‡∏ô‡πà‡∏á GPS ‡∏õ‡∏±‡∏à‡∏à‡∏∏‡∏ö‡∏±‡∏ô"') &&
+  runtimeCapture.includes('assert gps is not None, "Current Customer GPS button missing after map drag"') &&
+  runtimeCapture.includes('assert len(gb) == 4 and gb[2] > gb[0] and gb[3] > gb[1]') &&
+  runtimeCapture.indexOf('gps = next((n for n in nodes') > runtimeCapture.indexOf('nodes = wait_ui(directory / "panned.xml"'),
+  'Real MapLibre customer GPS tap must get current on-screen bounds after pan, not reuse stale/missing permission-dialog locals'
+);
+const authenticatedReviewCapture=read('qa/capture-rider-authenticated-review.py');
+const pilotWorkflow=fs.readFileSync(path.resolve(root,'..','.github','workflows','build-native-rider-pilot.yml'),'utf8');
+ok(
+  authenticatedReviewCapture.includes('def node_exact(n,marker):') &&
+  authenticatedReviewCapture.includes('any(node_exact(n,title) and rect(n) for n in xs)') &&
+  authenticatedReviewCapture.includes('not any(node_exact(n,title) and rect(n) for n in xs)') &&
+  authenticatedReviewCapture.includes('laundry_profile=scroll_to_text("‡∏£‡∏±‡∏ö‡∏á‡∏≤‡∏ô‡∏ù‡∏≤‡∏Å‡∏ã‡∏±‡∏Å")') &&
+  authenticatedReviewCapture.includes('expanded=scroll_to_text("‡πÅ‡∏ô‡∏∞‡∏ô‡∏≥‡∏ö‡∏£‡∏¥‡∏Å‡∏≤‡∏£‡πÅ‡∏•‡∏∞‡∏ß‡∏¥‡∏ò‡∏µ‡πÉ‡∏ä‡πâ‡∏á‡∏≤‡∏ô")') &&
+  authenticatedReviewCapture.includes('"profile_laundry","08-learning-center"') &&
+  authenticatedReviewCapture.includes('shot("03-profile-laundry")') &&
+  !authenticatedReviewCapture.includes('node_contains(n,title)'),
+  'Rider authenticated review must capture the Web-backed Laundry Profile control and use exact dialog titles so underlying subtitles cannot fake open/close state'
+);
+ok(riderApi.includes('qg_get_my_rider_offer')&&!riderApi.includes('rpcArray("get_rider_delivery_pool"'),'Rider native must show only the server-selected live offer, never a shared delivery pool');
+ok(riderApi.includes('qg_rider_decline_offer')&&riderApi.includes('qg_rider_action_once'),'Rider native offer accept/decline must stay on guarded Production RPCs');
+ok(
+  riderApi.includes('"qg_rider_work_preferences"') &&
+  riderApi.includes('suspend fun workPreferences(auth: QueueGoAuth)') &&
+  riderApi.includes('suspend fun saveWorkPreferences(') &&
+  riderApp.includes('val restored = api.workPreferences(auth)') &&
+  riderApp.includes('val acknowledged = api.saveWorkPreferences(') &&
+  riderApp.includes('acceptanceModeStore.setAutoAcceptEnabled(auth.user.id, acknowledged.autoAccept)') &&
+  riderAcceptanceMode.includes('RiderWorkPreferencesControl(') &&
+  riderAcceptanceMode.includes('"‡∏£‡∏±‡∏ö‡∏á‡∏≤‡∏ô‡∏û‡πà‡∏ß‡∏á"') &&
+  riderAcceptanceMode.includes('"‡∏õ‡∏£‡∏∞‡πÄ‡∏†‡∏ó‡∏ö‡∏£‡∏¥‡∏Å‡∏≤‡∏£‡∏ó‡∏µ‡πà‡∏£‡∏±‡∏ö"') &&
+  riderAcceptanceMode.includes('"‡∏™‡πà‡∏á‡∏û‡∏±‡∏™‡∏î‡∏∏ Express"') &&
+  riderAcceptanceMode.includes('"‡∏£‡∏±‡∏ö‡∏™‡πà‡∏á‡∏ú‡∏π‡πâ‡πÇ‡∏î‡∏¢‡∏™‡∏≤‡∏£"') &&
+  riderAcceptanceMode.includes('internal fun riderAutoAcceptServiceAllowed(') &&
+  riderApp.includes('workPreferences?.services, offer.fulfillmentVertical') &&
+  riderApp.includes('workPreferences?.services, latest.fulfillmentVertical'),
+  'Rider Native work preferences must reuse the Web server authority and expose bundle/service choices without local-only toggles'
+);
+const riderOnlineStatusCopy=read('rider/src/main/java/com/queuego/rider/RiderOnlineStatusCopy.kt');
+ok(
+  riderApp.includes('riderOnlineStatusCopy(') &&
+  riderApp.includes('statusCopy = homeOnlineCopy') &&
+  riderOnlineStatusCopy.includes('title = "‡∏û‡∏£‡πâ‡∏≠‡∏°‡∏£‡∏±‡∏ö‡∏á‡∏≤‡∏ô‡πÅ‡∏•‡πâ‡∏ß"') &&
+  riderOnlineStatusCopy.includes('detail = "‡∏Ñ‡∏∏‡∏ì‡∏à‡∏∞‡πÑ‡∏î‡πâ‡∏£‡∏±‡∏ö‡∏á‡∏≤‡∏ô‡πÉ‡∏ô‡∏û‡∏∑‡πâ‡∏ô‡∏ó‡∏µ‡πà‡πÉ‡∏Å‡∏•‡πâ‡πÄ‡∏Ñ‡∏µ‡∏¢‡∏á"') &&
+  riderOnlineStatusCopy.includes('title = "‡πÄ‡∏õ‡∏¥‡∏î‡∏£‡∏±‡∏ö‡∏á‡∏≤‡∏ô‡∏≠‡∏¢‡∏π‡πà ¬∑ GPS ‡πÑ‡∏°‡πà‡∏û‡∏£‡πâ‡∏≠‡∏°"'),
+  'Rider idle card must preserve approved Ready title and nearby subtitle, but show the GPS warning when a server-online lease lacks location'
+);
+ok(
+  riderApp.includes('modifier = Modifier.semantics { contentDescription = "‡∏û‡∏£‡πâ‡∏≠‡∏°‡∏£‡∏±‡∏ö‡∏á‡∏≤‡∏ô" }') &&
+  riderApp.includes('checkedTrackColor = Color(0xFF1FBE70)') &&
+  riderApp.includes('online pill; the red accent remains reserved for brand/actions.'),
+  'Rider Android availability switch must use the same green checked state as Rider Web'
+);
+ok(riderApp.includes('snapshot?.laundry?.activeJob?.jobId')&&!riderApp.includes('snapshot?.laundry?.activeJob?.id,'),'Rider Auto Accept lifecycle key must use Laundry jobId, never a nonexistent id field');
+ok(riderApp.includes('onExpired =')&&riderApp.includes('‡∏Ç‡πâ‡∏≠‡πÄ‡∏™‡∏ô‡∏≠‡∏ô‡∏µ‡πâ‡∏´‡∏°‡∏î‡πÄ‡∏ß‡∏•‡∏≤ ‡∏£‡∏∞‡∏ö‡∏ö‡∏Å‡∏≥‡∏•‡∏±‡∏á‡∏™‡πà‡∏á‡∏á‡∏≤‡∏ô‡πÉ‡∏´‡πâ Rider ‡∏Ñ‡∏ô‡∏ñ‡∏±‡∏î‡πÑ‡∏õ'),'Rider expired offers must immediately leave the card and continue sequential dispatch');
+ok(riderApp.includes('ToneGenerator(AudioManager.STREAM_NOTIFICATION, 100)')&&riderApp.includes('‡∏°‡∏µ‡∏á‡∏≤‡∏ô‡πÉ‡∏´‡∏°‡πà‡∏ó‡∏µ‡πà‡∏£‡∏∞‡∏ö‡∏ö‡∏à‡∏±‡∏î‡πÉ‡∏´‡πâ ‡∏Å‡∏£‡∏∏‡∏ì‡∏≤‡∏ï‡∏≠‡∏ö‡∏£‡∏±‡∏ö‡∏†‡∏≤‡∏¢‡πÉ‡∏ô 30 ‡∏ß‡∏¥‡∏ô‡∏≤‡∏ó‡∏µ'),'Rider foreground must alert once for a newly issued server offer');
+ok(riderApi.includes('if (!online)')&&riderApi.includes('qg_get_my_rider_offer')&&riderApi.includes('qg_rider_decline_offer'),'Rider going offline must release any live offer immediately');
+ok(riderApp.includes('api.setOnline(current, false, null, null)')&&riderApp.includes('api.revoke(current.session)'),'Rider logout must take the Rider offline before session revocation');
+ok(
+  riderApp.includes('‡∏£‡∏±‡∏ö‡∏á‡∏≤‡∏ô‡∏™‡∏≥‡πÄ‡∏£‡πá‡∏à ¬∑ ‡∏ô‡∏≥‡∏ó‡∏≤‡∏á‡∏î‡πâ‡∏ß‡∏¢‡πÅ‡∏ú‡∏ô‡∏ó‡∏µ‡πà QueueGo')&&
+  riderApp.includes('activeJob = acceptedFallback')&&
+  !riderApp.includes('openNavigation(context, updated?.activeJob ?: acceptedFallback)')&&
+  (
+    riderApp.includes('val acceptedFallback = current.offeredJob.copy(')||
+    (
+      riderApp.includes('fun acceptTargetedOffer(job: RiderJob, automatic: Boolean)')&&
+      riderApp.includes('val liveOffer = current.offeredJob?.takeIf')&&
+      riderApp.includes('val acceptedFallback = liveOffer.copy(')
+    )
+  ),
+  'Rider native must promote an accepted offer locally and retain QueueGo navigation even if optional post-claim refresh fails'
+);
+ok(riderApi.includes('riderNullableUuid')&&riderApi.includes('marketOrderId = riderNullableUuid(o.optString("market_order_id"))')&&riderApi.includes('val id = riderNullableUuid(rows.optJSONObject(i)?.optString("order_id"))'),'Rider native must reject JSON null/null-like UUID values before Market or offer RPC routing');
+ok(riderApi.includes('arrivedShopAt = riderNullableText(o.optString("rider_arrived_shop_at"))')&&
+   riderApi.includes('arrivedCustomerAt = riderNullableText(o.optString("rider_arrived_customer_at"))'),
+   'Rider arrival timestamps must reject JSON null literals so the UI never shows false arrived checkmarks');
+ok(riderApp.includes('completedMode == "pickup" && pickupCommittedStatus == "in_progress"')&&
+   riderApp.includes('snapshot = committedRead')&&
+   riderApp.includes('snapshot = localAfterSuccess')&&
+   !riderApp.includes('openNavigation(context, nextStop)'),
+  'Rider native must preserve the authoritative next bundle stop after pickup and stay in QueueGo');
+ok(riderApp.includes('val localAfterSuccess = when (completedMode)')&&
+   riderApp.includes('riderApplyPickupCommit(')&&
+   riderApp.includes('pickupCommittedStatus ?: "picked_up"')&&
+   riderApp.includes('pickup.copy(status = "PICKED_UP")')&&
+   riderApp.includes('riderAfterDeliveryCommit(previous, job.id)')&&
+   read('rider/src/main/java/com/queuego/rider/RiderContinuousDispatch.kt').includes('bundled.copy(job = bundled.job.copy(status = "completed"))')&&
+   riderApp.includes('persistCommittedSnapshot(localAfterSuccess)')&&
+   riderApp.includes('?: localAfterSuccess?.activeJob'),
+   'Rider proof success must advance local workflow immediately, including bundle-aware pickup handoff, so verification cannot repeat when refresh is slow or fails');
+ok(riderApp.includes('if (current == null) {')&&
+   riderApp.includes('if (loadError != null) {')&&
+   riderApp.includes('if (snapshot == null) loadError = "‡∏¢‡∏±‡∏á‡πÇ‡∏´‡∏•‡∏î‡∏™‡∏ñ‡∏≤‡∏ô‡∏∞ Rider ‡πÑ‡∏°‡πà‡∏™‡∏≥‡πÄ‡∏£‡πá‡∏à: "') &&
+   riderApp.includes('Text("‡∏•‡∏≠‡∏á‡πÄ‡∏ä‡∏∑‡πà‡∏≠‡∏°‡∏ï‡πà‡∏≠‡∏≠‡∏µ‡∏Å‡∏Ñ‡∏£‡∏±‡πâ‡∏á")')&&
+   !riderApp.includes('"‡∏Å‡∏≥‡∏•‡∏±‡∏á‡πÄ‡∏ä‡∏∑‡πà‡∏≠‡∏°‡∏ï‡πà‡∏≠ Longdo Map‚Ä¶"'),
+   'Rider refresh errors must keep an existing safe snapshot visible and initial loading must stay silent unless there is a real first-load failure');
+const riderMap=read('rider-navigation-map/src/main/java/com/queuego/ridernavigationmap/RiderNavigationMap.kt');
+const nativeRealtimeSubscriptions=read('shared/src/main/java/com/queuego/shared/NativeRealtimeSubscription.kt');
+const riderDispatchLaundryMigration=fs.readFileSync(path.resolve(root,'..','supabase','migrations','20261009044500_rider_dispatch_excludes_active_laundry.sql'),'utf8');
+ok(riderDispatchLaundryMigration.includes("from public.laundry_rider_jobs lj")&&riderDispatchLaundryMigration.includes("lj.status in('assigned','accepted','arrived','collected')"),'automatic Rider dispatch must not offer normal delivery work during an active Laundry leg');
+const riderMessages=read('rider/src/main/java/com/queuego/rider/RiderMessagesScreen.kt');
+const riderEarnings=read('rider/src/main/java/com/queuego/rider/RiderEarningsScreen.kt');
+const riderProfile=read('rider/src/main/java/com/queuego/rider/RiderProfileScreen.kt');
+ok(riderApp.includes('RiderBottomNavigation(')&&riderApp.includes('Triple("home", "‡∏´‡∏ô‡πâ‡∏≤‡πÅ‡∏£‡∏Å", "home")')&&riderApp.includes('Triple("chat", "‡∏Ç‡πâ‡∏≠‡∏Ñ‡∏ß‡∏≤‡∏°", "support")')&&riderApp.includes('Triple("earn", "‡∏£‡∏≤‡∏¢‡πÑ‡∏î‡πâ", "chart")')&&riderApp.includes('Triple("profile", "‡πÇ‡∏õ‡∏£‡πÑ‡∏ü‡∏•‡πå", "user")'),'Rider native must preserve Production four-tab bottom navigation');
+ok(riderApp.includes('BackHandler(enabled = activeTab != "home"')&&riderApp.includes('activeTab = "home"'),'Rider native Android back must return non-home tabs to Home');
+ok(riderApp.includes('chatJob = null')&&riderApp.includes('activeTab = "home"')&&riderApp.includes('‡∏°‡∏µ‡∏á‡∏≤‡∏ô‡πÉ‡∏´‡∏°‡πà‡∏ó‡∏µ‡πà‡∏£‡∏∞‡∏ö‡∏ö‡∏à‡∏±‡∏î‡πÉ‡∏´‡πâ ‡∏Å‡∏£‡∏∏‡∏ì‡∏≤‡∏ï‡∏≠‡∏ö‡∏£‡∏±‡∏ö‡∏†‡∏≤‡∏¢‡πÉ‡∏ô 30 ‡∏ß‡∏¥‡∏ô‡∏≤‡∏ó‡∏µ'),'new selected Rider offer must immediately surface on Home from any tab');
+ok(riderMessages.includes('order_chat_messages?select=order_id,sender_id,message,created_at')&&riderMessages.includes('deliveries?select=order_id,delivered_at')&&riderMessages.includes('30 * 60_000L'),'Rider native message inbox must use Production chat and 30-minute completed-order window');
+ok(
+  riderMessages.includes('Text("‡∏Ç‡πâ‡∏≠‡∏Ñ‡∏ß‡∏≤‡∏°"') &&
+  !riderMessages.includes('"‡πÅ‡∏ä‡∏ï"') &&
+  !riderMessages.includes('"‡πÅ‡∏à‡πâ‡∏á‡πÄ‡∏ï‡∏∑‡∏≠‡∏ô"') &&
+  !riderMessages.includes('RiderNotificationCenter(') &&
+  !riderApp.includes('messageSection') &&
+  !riderApp.includes('unreadNotifications') &&
+  riderApp.includes('unreadMessages = unreadMessages.coerceAtMost(99)') &&
+  riderApp.includes('syncRiderNativePush(context, auth, api, pushStore)') &&
+  riderProfile.includes('api.testNativePush(auth)'),
+  'Rider Messages must match current Web single inbox while native push remains owned by background/profile controls'
+);
+ok(riderEarnings.includes('api.periodSummary(auth, days)')&&riderEarnings.includes('api.cashLedger(auth, from.toString(), to.toString())')&&riderEarnings.includes('"‡∏ß‡∏±‡∏ô‡∏ô‡∏µ‡πâ"')&&riderEarnings.includes('"7 ‡∏ß‡∏±‡∏ô"')&&riderEarnings.includes('"30 ‡∏ß‡∏±‡∏ô"'),'Rider native earnings must preserve Production periods and ledger source');
+ok(riderProfile.includes('api.updateAccount(auth, name, phone)')&&riderProfile.includes('api.testNativePush(auth)')&&riderProfile.includes('QgAccountDeletionSection')&&riderProfile.includes('RiderLaundryModeControl(')&&riderProfile.includes('api.setLaundryMode(auth, enabled)')&&riderProfile.includes('RiderLaundryInvites(')&&riderProfile.includes('api.respondLaundryInvite(auth, invite.inviteId, accept)'),'Rider native Profile must preserve account, push and deletion controls while matching current Web Laundry mode and invitations through their existing dedicated RPCs');
+ok(
+  riderProfile.includes('profilePhotoPicker.launch("image/*")') &&
+  riderProfile.includes('riderVehicleLabel(profile?.vehicleType)') &&
+  riderProfile.includes('RiderProfilePill(snapshot?.online == true)') &&
+  !riderProfile.includes('"‡∏¢‡∏∑‡∏ô‡∏¢‡∏±‡∏ô‡∏Ç‡πâ‡∏≠‡∏°‡∏π‡∏•‡∏£‡∏ñ‡πÅ‡∏•‡πâ‡∏ß"') &&
+  !riderProfile.includes('"‡∏¢‡∏±‡∏á‡πÑ‡∏°‡πà‡∏°‡∏µ‡∏Ñ‡∏∞‡πÅ‡∏ô‡∏ô‡∏à‡∏≤‡∏Å‡∏•‡∏π‡∏Å‡∏Ñ‡πâ‡∏≤"') &&
+  !riderProfile.includes('api.ratingSummary(auth)') &&
+  !riderProfile.includes('api.complimentSummary(auth)'),
+  'Rider Profile hero must match Web compact identity/vehicle/status surface without extra reputation or verification rows'
+);
+const riderSupport=read('rider/src/main/java/com/queuego/rider/RiderSupportScreen.kt');
+ok(riderProfile.includes('RiderSupportScreen(')&&riderProfile.includes('‡πÅ‡∏à‡πâ‡∏á‡∏õ‡∏±‡∏ç‡∏´‡∏≤ / ‡∏ï‡∏¥‡∏î‡∏ï‡∏≤‡∏°‡πÄ‡∏£‡∏∑‡πà‡∏≠‡∏á'),'Rider native profile must expose Production support flow');
+const riderProfilePreferencesSection = riderProfile.indexOf('RiderProfileSection("‡∏£‡∏π‡∏õ‡πÅ‡∏ö‡∏ö‡πÅ‡∏•‡∏∞‡∏õ‡∏£‡∏∞‡πÄ‡∏†‡∏ó‡∏á‡∏≤‡∏ô")');
+const riderProfileWorkSection = riderProfile.indexOf('RiderProfileSection("‡∏Å‡∏≤‡∏£‡∏£‡∏±‡∏ö‡∏á‡∏≤‡∏ô")');
+const riderProfileAccountSection = riderProfile.indexOf('RiderProfileSection("‡∏ö‡∏±‡∏ç‡∏ä‡∏µ‡πÅ‡∏•‡∏∞‡∏ä‡πà‡∏ß‡∏¢‡πÄ‡∏´‡∏•‡∏∑‡∏≠")');
+const riderProfileNotificationSection = riderProfile.indexOf('RiderProfileSection("‡∏Å‡∏≤‡∏£‡πÅ‡∏à‡πâ‡∏á‡πÄ‡∏ï‡∏∑‡∏≠‡∏ô")');
+const riderProfilePrivacySection = riderProfile.indexOf('RiderProfileSection("‡∏Ñ‡∏ß‡∏≤‡∏°‡πÄ‡∏õ‡πá‡∏ô‡∏™‡πà‡∏ß‡∏ô‡∏ï‡∏±‡∏ß‡πÅ‡∏•‡∏∞‡∏ö‡∏±‡∏ç‡∏ä‡∏µ")');
+const riderProfileExtraSection = riderProfile.indexOf('RiderProfileSection("‡πÄ‡∏û‡∏¥‡πà‡∏°‡πÄ‡∏ï‡∏¥‡∏°")');
+ok(
+  riderProfilePreferencesSection >= 0 &&
+  riderProfileWorkSection > riderProfilePreferencesSection &&
+  riderProfileAccountSection > riderProfileWorkSection &&
+  riderProfileNotificationSection > riderProfileAccountSection &&
+  riderProfilePrivacySection > riderProfileNotificationSection &&
+  riderProfileExtraSection > riderProfilePrivacySection &&
+  riderProfile.includes('"‡∏™‡∏ñ‡∏≤‡∏ô‡∏∞‡∏£‡∏±‡∏ö‡∏á‡∏≤‡∏ô"') &&
+  riderProfile.includes('"‡∏à‡∏±‡∏î‡∏Å‡∏≤‡∏£‡∏™‡∏ñ‡∏≤‡∏ô‡∏∞‡∏ó‡∏µ‡πà‡∏´‡∏ô‡πâ‡∏≤‡πÅ‡∏£‡∏Å"') &&
+  riderProfile.includes('onClick = onOpenHome') &&
+  riderProfile.includes('routeSettings()') &&
+  riderApp.includes('onOpenHome = { activeTab = "home" }') &&
+  riderApp.includes('routeSettings = {') &&
+  riderProfile.includes('var showExtraTools by remember { mutableStateOf(false) }') &&
+  riderProfile.includes('"‡πÄ‡∏Ñ‡∏£‡∏∑‡πà‡∏≠‡∏á‡∏°‡∏∑‡∏≠ Rider ‡πÄ‡∏û‡∏¥‡πà‡∏°‡πÄ‡∏ï‡∏¥‡∏°"') &&
+  riderProfile.includes('if (showExtraTools && showAccountDetails)') &&
+  riderProfile.includes('fontSize = 9.sp') &&
+  riderProfile.includes('shape = RoundedCornerShape(16.dp)') &&
+  riderProfile.includes('heightIn(min = 52.dp)') &&
+  riderProfile.includes('.size(34.dp)') &&
+  riderProfile.includes('RoundedCornerShape(11.dp)') &&
+  riderProfile.includes('fontSize = 12.sp') &&
+  riderProfile.includes('fontSize = 8.5.sp') &&
+  !riderProfile.includes('RiderProfileSection("‡∏ö‡∏±‡∏ç‡∏ä‡∏µ‡πÅ‡∏•‡∏∞‡πÄ‡∏≠‡∏Å‡∏™‡∏≤‡∏£")') &&
+  !riderProfile.includes('RiderProfileSection("‡∏Å‡∏≤‡∏£‡∏ô‡∏≥‡∏ó‡∏≤‡∏á‡πÅ‡∏•‡∏∞‡πÅ‡∏ú‡∏ô‡∏ó‡∏µ‡πà")') &&
+  !riderProfile.includes('RiderProfileSection("‡∏Ç‡∏±‡πâ‡∏ô‡∏™‡∏π‡∏á")'),
+  'Rider Profile must keep the current Web core section order and collapse Native-only tools below it'
+);
+ok(riderSupport.includes('qg_support_tickets?select=id,category,details,status,order_id,created_at,admin_note,evidence_path')&&riderSupport.includes('"qg_create_ticket"')&&riderSupport.includes('/storage/v1/object/qg-evidence/')&&riderSupport.includes('/storage/v1/object/sign/qg-evidence/')&&riderSupport.includes('"expiresIn", 300')&&riderSupport.includes('"‡∏î‡∏π‡∏´‡∏•‡∏±‡∏Å‡∏ê‡∏≤‡∏ô"'),'Rider native support must reuse Production ticket RPC/table, private evidence bucket and signed evidence viewer');
+ok(
+  sharedTicketCacheSource.includes('FRESH_MS = 60L * 1000L') &&
+  riderSupport.includes('NativeSupportTicketCache(context.applicationContext, "rider")') &&
+  riderSupport.includes('cache.read(auth.user.id)') &&
+  riderSupport.includes('if (cached.fresh)') &&
+  riderSupport.includes('cache.invalidate(auth.user.id)') &&
+  riderSupport.includes('refresh(force = true)') &&
+  riderSupport.includes('cache.write(auth.user.id, fresh.map { it.toNativeSupportTicket() })'),
+  'Rider support history must reuse fresh shared cache while new-ticket refresh stays server-authoritative'
+);
+ok(riderApi.includes('qg_rider_cash_ledger')&&riderApi.includes('/rest/v1/users?auth_user_id=eq.')&&riderApi.includes('/rest/v1/rider_profiles?user_id=eq.'),'Rider native profile and earnings must reuse Production ownership APIs');
+ok(nativeRootGradle.includes('com.google.gms.google-services')&&gradle.includes('com.google.firebase:firebase-bom:35.0.0')&&gradle.includes('com.google.firebase:firebase-messaging'),'Rider native must compile with current Firebase Messaging transport');
+ok(riderManifest.includes('.QueueGoRiderMessagingService')&&riderManifest.includes('com.google.firebase.MESSAGING_EVENT')&&riderManifest.includes('queuego_orders'),'Rider native manifest must register FCM service and order channel');
+ok(riderPush.includes('FirebaseMessagingService')&&riderPush.includes('NotificationManager.IMPORTANCE_HIGH')&&riderPush.includes('syncRiderNativePush'),'Rider native must receive high-priority background job notifications and sync FCM tokens');
+ok(riderApi.includes('/functions/v1/queuego-push')&&riderApi.includes('"subscribe-native"')&&riderApi.includes('"unsubscribe-native"'),'Rider native must reuse QueueGo Production push backend');
+ok(riderSessionStore.includes('fun pushDeviceId()')&&riderSessionStore.includes('UUID.randomUUID().toString()'),'Rider push subscription must use a stable UUID device id');
+ok(riderApp.includes('syncRiderNativePush(context, auth, api, pushStore)')&&riderApp.includes('disableRiderNativePush(current, api, store)'),'Rider login/logout must synchronize native push subscription lifecycle');
+ok(pilotWorkflow.includes('QG_FIREBASE_GOOGLE_SERVICES_JSON_B64')&&pilotWorkflow.includes('native-android/rider/google-services.json')&&pilotWorkflow.includes('com.queuego.rider'),'native Rider CI must inject and validate Firebase config without committing it');
+ok(source.includes('QueueGoRiderNavigationMap(')&&gradle.includes('implementation(project(\":rider-navigation-map\"))')&&read('rider-navigation-map/build.gradle.kts').includes('org.maplibre.gl:android-sdk-opengl:13.7.1'),'native Rider must include QueueGo MapLibre navigation host');
+const riderJobDock=read('rider/src/main/java/com/queuego/rider/RiderJobDock.kt');
+ok(riderApp.includes('QueueGoRiderNavigationMap(')&&
+   riderApp.includes('RiderJobDock(')&&riderApp.includes('val dockKey = when {')&&
+   riderApp.includes('activeSheetJob != null -> activeSheetJob.id')&&
+   riderApp.includes('snapshot?.offeredJob != null -> null')&&
+   riderApp.includes('snapshot?.offeredJob != null -> null\n            else -> null')&&
+   riderApp.includes('initiallyExpanded = activeSheetJob == null && dockKey != null')&&
+   riderApp.includes('(maxHeight * 0.62f)')&&
+   riderApp.includes('navigationBottomInsetPx = coordinates.size.height + with(navigationDensity) { 68.dp.roundToPx() }')&&
+   riderJobDock.includes('rememberSaveable(jobKey)')&&riderJobDock.includes('.draggable(')&&
+   riderJobDock.includes('onClick = ::toggle')&&
+   riderJobDock.includes('mapOverviewActive: Boolean = false')&&
+   riderJobDock.includes('if (mapOverviewActive) "‡πÑ‡∏õ‡∏ó‡∏µ‡πà" else "‡∏†‡∏≤‡∏û‡∏£‡∏ß‡∏°"')&&
+   riderApp.includes('mapOverviewActive = activeSheetJob != null && routeOverviewActive')&&
+   riderApp.includes('routeOverviewActive = true')&&riderApp.includes('overviewSignal += 1')&&
+   riderApp.includes('routeOverviewActive = false')&&riderApp.includes('recenterSignal += 1')&&
+   riderJobDock.includes('Modifier.weight(1f).fillMaxWidth().clipToBounds().verticalScroll(scroll)')&&
+   !riderJobDock.includes('AndroidView')&&riderApp.includes('recenterSignal'),
+   'Rider job dock must expand/collapse over retained map, preserve targeted offer visibility, leave the idle Ready card without a duplicate collapse header and measure camera inset including bottom navigation');
+ok(
+   riderApp.includes('.align(Alignment.BottomEnd)') &&
+   riderApp.includes('.padding(end = 10.dp, bottom = toolBottomPadding)') &&
+   riderApp.includes('QgIcon("location", Modifier.size(23.dp), QgRed)') &&
+   riderApp.includes('if (activeNavigationWork) {') &&
+   riderApp.includes('QgIcon("route", Modifier.size(23.dp), QgRed)') &&
+   riderApp.includes('routeOverviewActive = true') &&
+   riderApp.includes('overviewSignal += 1') &&
+   riderApp.includes('modifier = Modifier.size(44.dp).clickable { compassResetSignal += 1 }'),
+   'Rider map controls must expose Web-parity recenter, overview and compass in the lower-right stack above the measured job dock');
+ok(
+   riderApp.includes('private fun RiderMapWordmark(') &&
+   riderApp.includes('if (!activeNavigationWork) {') &&
+   riderApp.includes('RiderMapWordmark(') &&
+   riderApp.includes('Color(0xFF17171B).copy(alpha = 0.46f)') &&
+   riderApp.includes('QgRed.copy(alpha = 0.46f)') &&
+   riderApp.includes('private fun RiderBlueprintSpeedPill(speedKph: Int?)') &&
+   riderApp.includes('modifier = Modifier.size(52.dp)') &&
+   riderApp.includes('shape = androidx.compose.foundation.shape.CircleShape') &&
+   riderApp.includes('fontSize = 20.sp') &&
+   riderApp.includes('fontSize = 7.sp'),
+   'Rider idle map chrome must match current Web wordmark and circular 52dp speed control');
+ok(riderApp.includes('var auth by remember { mutableStateOf<QueueGoAuth?>(null) }')&&
+   riderApp.includes('var restoring by remember { mutableStateOf(true) }')&&
+   riderApp.includes('val cached = auth ?: kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO)')&&
+   riderApp.includes('if (auth == null) auth = cached')&&
+   riderApp.includes('restoring -> LoadingScreen')&&
+   riderApp.includes('auth == null -> LoginScreen')&&
+   riderApp.includes('val cachedSnapshot = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO)')&&
+   riderApp.includes('if (snapshot == null && cachedSnapshot != null) snapshot = cachedSnapshot')&&
+   riderApp.includes('riderResolveMissingActiveSnapshot(')&&
+   riderApp.includes('lookup?.getOrNull()')&&
+   riderApp.includes('lookup?.isSuccess == true')&&
+   riderApp.includes('pushStore.saveHomeSnapshot(auth.user.id, mergedSnapshot)')&&
+   riderApp.includes('val savedTab = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO)')&&
+   riderApp.includes('if (!activeTabHydrated) return@LaunchedEffect')&&
+   riderApp.includes('pushStore.saveActiveTab(auth.user.id, activeTab)'),
+   'Rider must restore encrypted session, monotonic active work snapshot and persisted tab off Main without flashing login after activity recreation');
+ok(riderSessionStore.includes('saveHomeSnapshot(')&&riderSessionStore.includes('loadHomeSnapshot(')&&riderSessionStore.includes('home_snapshot'),'Rider session store must persist encrypted home work state for background/process recovery');
+ok(riderManifest.includes('android:launchMode="singleTask"')&&riderManifest.includes('android:alwaysRetainTaskState="true"'),'Rider launcher must reuse its existing task instead of creating a fresh work activity after app switching');
+ok(!source.includes('longdo.map.key')&&!source.includes('longdo.map.apikeychecker'),'native apps must not package retired Longdo credential metadata');
+const customerManifest=read('customer/src/main/AndroidManifest.xml');
+ok(customerManifest.includes('queuego.map.service.base_url')&&customerManifest.includes('${queuegoMapServiceBaseUrl}')&&customerManifest.includes('ACCESS_FINE_LOCATION'),'native Customer QueueGo Map picker must declare map service config and location permission');
+const customerMapPicker=read('customer/src/main/java/com/queuego/customer/CustomerLocationPicker.kt');
+ok(customerMapPicker.includes('screenHeightDp.dp * 0.34f')&&customerMapPicker.includes('mapFailed')&&customerMapPicker.includes('‡∏•‡∏≠‡∏á‡πÇ‡∏´‡∏•‡∏î‡πÅ‡∏ú‡∏ô‡∏ó‡∏µ‡πà‡∏≠‡∏µ‡∏Å‡∏Ñ‡∏£‡∏±‡πâ‡∏á'),'Customer native map picker must use responsive map height and expose a retry state instead of spinning forever');
+const customerRide=read('customer/src/main/java/com/queuego/customer/CustomerRideScreen.kt');
+ok(
+  customerRide.includes('QgTrackingMap(points = mapPoints, modifier = Modifier.fillMaxSize(), showWebMapControls = true)') &&
+  customerRide.includes('Text("‡∏ö‡∏£‡∏¥‡∏Å‡∏≤‡∏£‡πÄ‡∏£‡∏µ‡∏¢‡∏Å‡∏£‡∏ñ"') &&
+  customerRide.includes('Text("‡∏£‡∏±‡∏ö‡∏™‡πà‡∏á‡∏ú‡∏π‡πâ‡πÇ‡∏î‡∏¢‡∏™‡∏≤‡∏£‡∏î‡πâ‡∏ß‡∏¢ QueueGo"') &&
+  customerRide.includes('.height(245.dp)') &&
+  customerRide.includes('QueueGoRideLocationRow(') &&
+  customerRide.includes('label = "‡∏à‡∏∏‡∏î‡∏£‡∏±‡∏ö"') &&
+  customerRide.includes('label = "‡∏à‡∏∏‡∏î‡∏´‡∏°‡∏≤‡∏¢"') &&
+  customerRide.includes('disabledContainerColor = Color(0xFFF5A0AB)') &&
+  !customerRide.includes('.align(Alignment.BottomCenter)') &&
+  !customerRide.includes('.heightIn(max = 430.dp)') &&
+  !customerRide.includes('rides.filter { it.terminal }.take(5)'),
+  'Customer native Ride must follow the Web Ride card: header, contained 245dp map, supply indicator, location rows, and disabled fare styling'
+);
+const sharedMap=read('shared/src/main/java/com/queuego/shared/QueueGoMap.kt');
+const webQueueGoMap=fs.readFileSync(path.join(__dirname,'../queuego-map-web.js'),'utf8');
+const webRideMap=fs.readFileSync(path.join(__dirname,'../customer-ride.js'),'utf8');
+const tileFromWeb=webQueueGoMap.match(/tiles:\['([^']+)'\]/)?.[1];
+const tileFromNative=sharedMap.match(/QUEUEGO_WEB_BASEMAP_TILE = "([^"]+)"/)?.[1];
+ok(
+  Boolean(tileFromWeb) && tileFromWeb===tileFromNative &&
+  webQueueGoMap.includes("id:'queuego-osm',type:'raster'") &&
+  sharedMap.includes('RasterLayer(QUEUEGO_WEB_BASEMAP_LAYER, QUEUEGO_WEB_BASEMAP_SOURCE)'),
+  'Android Customer/Merchant online map must reuse the actual QueueGo Web basemap source, not a separately selected map service'
+);
+ok(
+  (webRideMap.includes('new maplibregl.NavigationControl({showCompass:true,showZoom:true') ||
+   webRideMap.includes('new maplibregl.NavigationControl({showCompass:true,visualizePitch:true')) &&
+  webRideMap.includes('minZoom:5') && webRideMap.includes('maxZoom:19') &&
+  sharedMap.includes('coerceAtMost(19.0)') && sharedMap.includes('coerceAtLeast(5.0)') &&
+  webRideMap.includes("'#1677ff'") && webRideMap.includes("'#e6002d'") &&
+  customerRide.includes('Color(0xFF1677FF)') && customerRide.includes('Color(0xFFE6002D)') &&
+  read('merchant/src/main/java/com/queuego/merchant/MerchantShopSetupScreen.kt').includes('QgLocationPickerMap(') &&
+  customerMapPicker.includes('QgLocationPickerMap('),
+  'Web Ride colors/zoom/compass and shared Merchant/Customer pickers must stay in parity with QueueGo Web'
+);
+ok(
+  customerTrackingMap.includes('showWebMapControls = true') &&
+  sharedMap.includes('QueueGoWebMapControls(') &&
+  !sharedMap.includes('.withSource(VectorSource(QUEUEGO_VECTOR_SOURCE, sourceUri))'),
+  'Customer tracking/ride and merchant/customer location pickers must use Web-parity controls without depending on regional vector tiles'
+);
+ok(sharedMap.includes('newLatLngBounds(bounds, 48)')&&sharedMap.includes('if (!hasSetInitialViewport && lastPoints.isNotEmpty())')&&sharedMap.includes('LatLng(15.5, 100.5)')&&!sharedMap.includes('lastPoints.firstOrNull()?.let { point ->'),'Native Ride map must frame stops once and never reset user gesture zoom/rotation on marker updates');
+ok(
+  sharedMap.includes('ShortbreadVillageStyle.builder(sourceUri)') &&
+  sharedMap.includes('https://tile.openstreetmap.org/{z}/{x}/{y}.png') &&
+  sharedMap.includes('RasterSource(QUEUEGO_WEB_BASEMAP_SOURCE') &&
+  sharedMap.includes('RasterLayer(QUEUEGO_WEB_BASEMAP_LAYER') &&
+  read('customer/build.gradle.kts').includes('https://queuego-map-buriram.onrender.com') &&
+  read('merchant/build.gradle.kts').includes('https://queuego-map-buriram.onrender.com') &&
+  sharedMap.includes('map.uiSettings.isLogoEnabled = false'),
+  'Native Customer and Merchant must match nationwide QueueGo Web basemap; Rider keeps the offline vector renderer'
+);
+ok(
+  sharedMap.includes('showWebMapControls: Boolean = false') &&
+  sharedMap.includes('fun QueueGoWebMapControls(') &&
+  sharedMap.includes('mapProvider = { holder.map }') &&
+  sharedMap.includes('if (sourceUri != null) {') &&
+  sharedMap.includes('CameraUpdateFactory.zoomTo(target)') &&
+  sharedMap.includes('.bearing(0.0)') &&
+  customerRide.includes('showWebMapControls = true'),
+  'Shared QueueGo Map controls must match the Web in Ride, tracking and location pickers'
+);
+ok(pilotWorkflow.includes("vars.QG_MAP_SERVICE_BASE_URL || 'https://queuego-map-buriram.onrender.com'"),'pilot APKs must compile the deployed QueueGo Map endpoint when no override is configured');
+const riderNavigationLocationService=read('rider/src/main/java/com/queuego/rider/RiderNavigationLocationService.kt');
+const riderPuckArrow=read('rider-navigation-map/src/main/res/drawable/qg_rider_puck_arrow.xml');
+ok(
+  riderNavigationLocationService.includes('LocationServices.getFusedLocationProviderClient') &&
+  riderNavigationLocationService.includes('NavigationMapFix(') &&
+  riderMap.includes('GeoJsonSource(') &&
+  riderMap.includes('CircleLayer(RIDER_BODY_LAYER_ID, RIDER_SOURCE_ID)') &&
+  riderMap.includes('SymbolLayer(RIDER_ARROW_LAYER_ID, RIDER_SOURCE_ID)') &&
+  riderMap.includes('PropertyFactory.circleColor(android.graphics.Color.rgb(230, 0, 45))') &&
+  riderMap.includes('PropertyFactory.circleStrokeColor(android.graphics.Color.WHITE)') &&
+  riderMap.includes('PropertyFactory.iconRotate(Expression.get("bearing"))') &&
+  riderMap.includes('Property.ICON_ROTATION_ALIGNMENT_MAP') &&
+  riderMap.includes('smoothRiderPuckHeading(') &&
+  riderMap.includes('resolvedRiderPuckHeading(state.rider)') &&
+  !riderMap.includes('.title("Rider")') &&
+  riderPuckArrow.includes('#FFFFFFFF') &&
+  riderPuckArrow.includes('M13.5,2.5 L23.5,23 L13.5,18.2 L3.5,23') &&
+  riderMap.includes('CircleLayer(STOP_SHOP_BODY_LAYER_ID, STOP_SOURCE_ID)') &&
+  riderMap.includes('CircleLayer(STOP_CUSTOMER_BODY_LAYER_ID, STOP_SOURCE_ID)') &&
+  riderMap.includes('PropertyFactory.circleRadius(10f)') &&
+  riderMap.includes('PropertyFactory.circleColor(android.graphics.Color.rgb(22, 163, 74))') &&
+  riderMap.includes('PropertyFactory.circleColor(android.graphics.Color.rgb(230, 0, 45))') &&
+  riderMap.includes('PropertyFactory.circleColor(android.graphics.Color.rgb(148, 163, 184))') &&
+  riderMap.includes('Expression.get("numbered")') &&
+  riderMap.includes('Expression.get("completed")') &&
+  riderMap.includes('source.setGeoJson(stopFeatureCollectionJson(stops))') &&
+  riderMap.includes('val stops = state.stops.asSequence()'),
+  'native Rider QueueGo Map must match Web stop colors, sizes and completed pickup markers while preserving all stops and the red directional puck'
+);
+const riderCameraPolicy=read('rider-navigation-map/src/main/java/com/queuego/ridernavigationmap/NavigationCameraPolicy.kt');
+const riderRouteMatcher=read('rider-navigation-map/src/main/java/com/queuego/ridernavigationmap/NavigationRouteMatcher.kt');
+const riderNavigationIntegrationForParity=read('rider/src/main/java/com/queuego/rider/RiderNavigationIntegration.kt');
+ok(
+  riderMap.includes('CAMERA_BEARING_MIN_DELTA_DEGREES = 0.7f') &&
+  riderMap.includes('navigationRiderDisplayFix(state)?.point') &&
+  riderMap.includes('navigationFollowCameraPadding(') &&
+  riderMap.includes('.padding(') &&
+  riderCameraPolicy.includes('return 0.8') &&
+  riderCameraPolicy.includes('speedMetersPerSecond >= 18f -> 0.76') &&
+  riderCameraPolicy.includes('remainingRouteMeters != null && remainingRouteMeters <= 60.0 -> 28f') &&
+  riderRouteMatcher.includes('headingDelta <= 35f -> headingDelta * 0.08') &&
+  riderRouteMatcher.includes('(it - progress - 35.0).coerceAtLeast(0.0)') &&
+  !riderRouteMatcher.includes('headingDelta > 105f') &&
+  !riderRouteMatcher.includes('forwardJump') &&
+  riderNavigationIntegrationForParity.includes('RIDER_NAV_DISPLAY_CONFIDENCE_ENABLED = false') &&
+  riderMap.includes('MotionEvent.ACTION_POINTER_DOWN') &&
+  riderMap.includes('multiTouchGesture = true') &&
+  riderMap.includes('readyMap.uiSettings.isZoomGesturesEnabled = true') &&
+  riderMap.includes('readyMap.uiSettings.isRotateGesturesEnabled = true') &&
+  riderMap.includes('readyMap.uiSettings.isTiltGesturesEnabled = true') &&
+  riderMap.includes('readyMap.uiSettings.setDisableRotateWhenScaling(false)') &&
+  riderMap.includes('if (gestureReported) {') &&
+   riderMap.includes('navigationTouchOwnsFollow(event.pointerCount, multiTouchGesture)') &&
+   riderMap.includes('transformGestureActive = true') &&
+   riderMap.includes('SystemClock.elapsedRealtime() < manualZoomUntilElapsed') &&
+  riderMap.includes('val decision = navigationCameraDecision(state, renderedBearing)') &&
+  !riderMap.includes('followPuckBearing = true') &&
+  riderNavigationIntegrationForParity.includes('viewModeState = viewModeController.onUserGesture()') &&
+  riderNavigationIntegrationForParity.includes('NAVIGATION_FREE_PAN_AUTO_FOLLOW_MS') &&
+  !riderApp.includes('showPickupConfirmation'),
+  'Native Rider FOLLOW, route matching, visible GPS path and gestures must stay locked to Web navigation behavior'
+);
+ok(source.includes('QgBottomNav')&&source.includes('.height(72.dp)')&&
+  source.includes('widthIn(max = 620.dp)')&&source.includes('size(width = 42.dp, height = 34.dp)')&&source.includes('Color(0xFFFFEDF0)'),
+  'Merchant bottom navigation must match current Web height, centered tablet width and selected icon container');
+
+ok(source.includes('qg_merchant_action_once'),'Merchant native order actions must stay idempotent');
+ok(source.includes('pos_my_shop')&&source.includes('pos_create_bill_once')&&source.includes('pos_edit_bill')&&source.includes('pos_bill_action')&&source.includes('pos_take_payment'),'Merchant native POS must reuse production POS RPCs');
+ok(source.includes('pos_cancel_bill')&&source.includes('pos_apply_discount')&&source.includes('pos_refund_bill')&&source.includes('pos_change_price'),'Merchant native POS must preserve cancel discount refund and price RPCs');
+ok(source.includes('pos_create_role_invite')&&source.includes('pos_set_staff_role')&&source.includes('pos_staff?select=user_id,shop_id,display_name,staff_role,permissions,active'),'Merchant native POS must preserve Production staff roles and invite management');
+ok(source.includes('pos_save_table')&&source.includes('pos_delete_table')&&source.includes('qg_table_rotate_qr'),'Merchant native POS must preserve table and QR management');
+ok(source.includes('pos_owner_dashboard'),'Merchant native POS must preserve storefront reports');
+ok(source.includes('PosTabs(')&&source.includes('"reports" to "‡∏¢‡∏≠‡∏î‡∏Ç‡∏≤‡∏¢"')&&source.includes('"history" to "‡∏õ‡∏£‡∏∞‡∏ß‡∏±‡∏ï‡∏¥"')&&source.includes('"staff" to "‡∏û‡∏ô‡∏±‡∏Å‡∏á‡∏≤‡∏ô"'),'Merchant native POS must preserve Production counter tables kitchen bills reports history and staff tabs');
+ok(source.includes('shop_profiles?select=shop_name,public_category,metadata')&&source.includes('shopCategory = shopCategory?.trim()?.lowercase().orEmpty()'),'Merchant native POS must read the authoritative shop category before enabling Kitchen');
+ok(source.includes('if (kitchenEnabled) {')&&source.includes('add("tables" to "‡πÇ‡∏ï‡πä‡∏∞")')&&source.includes('add("kitchen" to "‡∏Ñ‡∏£‡∏±‡∏ß")')&&source.includes('canSendKitchen = kitchenEnabled && can("send_kitchen")'),'Merchant native POS must hide restaurant tables, Kitchen and actions for non-food merchants');
+ok(source.includes('bills = openBills,')&&source.includes('if (canClose && (!kitchenEnabled || selectedBill.kitchenStatus in setOf("READY", "SERVED")))')&&source.includes('!showKitchenStatus || selected.kitchenStatus in setOf("READY", "SERVED")'),'Merchant native POS must allow direct checkout without a Kitchen status for non-food merchants');
+ok(source.includes('pendingPosRequestId')&&source.includes('‡∏ï‡∏£‡∏ß‡∏à‡∏ö‡∏¥‡∏•‡πÄ‡∏î‡∏¥‡∏°')&&source.includes('requestId = requestId'),'Merchant native POS must preserve idempotent new-bill recovery after uncertain network results');
+ok(source.includes('pos_submit_offline_draft')&&source.includes('put("request_ids", JSONArray(item.requestIds))')&&source.includes('item.copy(requestIds = if'),'Merchant offline draft submission must use one atomic server request with stable per-unit retry IDs');
+ok(source.includes('offlineDraftStore.saveCatalog')&&source.includes('offlineDraftStore.loadCatalog')&&source.includes('offlineCatalogOnly = true'),'Merchant POS must restore a device-local catalog after offline relaunch without restoring bills or permissions');
+ok(source.includes('NET_CAPABILITY_VALIDATED')&&source.includes('‡∏¢‡∏±‡∏á‡πÑ‡∏°‡πà‡πÑ‡∏î‡πâ‡∏™‡∏£‡πâ‡∏≤‡∏á‡∏ö‡∏¥‡∏•‡∏´‡∏£‡∏∑‡∏≠‡∏£‡∏±‡∏ö‡∏ä‡∏≥‡∏£‡∏∞‡πÄ‡∏á‡∏¥‡∏ô')&&source.includes('‡πÑ‡∏°‡πà‡∏ä‡∏≥‡∏£‡∏∞‡πÄ‡∏á‡∏¥‡∏ô ‡πÅ‡∏•‡∏∞‡πÑ‡∏°‡πà‡∏™‡πà‡∏á‡πÄ‡∏Ç‡πâ‡∏≤‡∏Ñ‡∏£‡∏±‡∏ß'),'Merchant offline POS must label the local draft and avoid offline bill/payment/kitchen writes');
+ok(source.includes('NativeRealtimeSubscription("orders", "shop_id=eq.$shopId")')&&source.includes('repeatOnLifecycle(Lifecycle.State.STARTED)')&&source.includes('delay(5_000L)'),'Merchant native POS must refresh Production orders from Realtime with polling fallback');
+ok(source.includes('table-order.html#scan/')&&merchantGradle.includes('com.google.zxing:core:3.5.3'),'Merchant native POS must render Production table QR links without a WebView');
+ok(source.includes('MerchantPrintBridge')&&source.includes('HttpsURLConnection')&&source.includes('Android ‡∏≠‡∏ô‡∏∏‡∏ç‡∏≤‡∏ï‡πÄ‡∏â‡∏û‡∏≤‡∏∞ HTTPS Print Bridge'),'Merchant native printer must use HTTPS Print Bridge instead of unsupported Web Bluetooth or USB');
+ok(source.includes('"printer" to "‡πÄ‡∏Ñ‡∏£‡∏∑‡πà‡∏≠‡∏á‡∏û‡∏¥‡∏°‡∏û‡πå"')&&source.includes('autoKitchen')&&source.includes('autoReceipt')&&source.includes('merchantKitchenTicket')&&source.includes('merchantReceiptTicket'),'Merchant native POS must preserve printer settings auto-print and reprint flows');
+
+ok(source.includes('get_my_shop_orders'),'Merchant native Orders must use production order source');
+ok(source.includes('ToneGenerator')&&source.includes('STREAM_NOTIFICATION'),'Merchant native must alert on new orders');
+ok(source.includes('queuego_delete_or_archive_product')&&source.includes('saveProduct('),'Merchant native must support safe product archive and full product editing');
+ok(source.includes('shop_support_messages?select=id,sender_user_id,body,created_at'),'Merchant native must preserve Admin support messaging');
+const merchantSetup=read('merchant/src/main/java/com/queuego/merchant/MerchantShopSetupScreen.kt');
+const merchantApiSource=read('merchant/src/main/java/com/queuego/merchant/MerchantApi.kt');
+const merchantImageUpload=read('merchant/src/main/java/com/queuego/merchant/MerchantImageUpload.kt');
+const merchantManifest=read('merchant/src/main/AndroidManifest.xml');
+ok(merchantSetup.includes('QgLocationPickerMap(')&&merchantSetup.includes('‡πÉ‡∏ä‡πâ‡∏ï‡∏≥‡πÅ‡∏´‡∏ô‡πà‡∏á GPS ‡∏õ‡∏±‡∏à‡∏à‡∏∏‡∏ö‡∏±‡∏ô')&&merchantSetup.includes('‡∏ö‡∏±‡∏ô‡∏ó‡∏∂‡∏Å‡∏Ç‡πâ‡∏≠‡∏°‡∏π‡∏•‡∏£‡πâ‡∏≤‡∏ô'),'Merchant native shop setup must preserve QueueGo Map picker, GPS and save flow');
+ok(merchantApiSource.includes('http.reversePlaceAddress(latitude, longitude)')&&merchantSetup.includes('resolveAddress: suspend (Double, Double) -> String?')&&merchantSetup.includes('addressLockedByUser'),'Merchant reverse labels must use shared QueueGo Places authority without overwriting typed addresses');
+ok(merchantSetup.includes('mobile_accessories')&&merchantSetup.includes('automotive_motorcycle')&&merchantSetup.includes('home_decor'),'Merchant native Shopping setup must preserve web subcategories');
+ok(merchantImageUpload.includes('/storage/v1/object/merchant-media/')&&merchantImageUpload.includes('12 * 1024 * 1024')&&merchantImageUpload.includes('3 * 1024 * 1024'),'Merchant native shop images must use production merchant-media limits');
+ok(merchantManifest.includes('ACCESS_FINE_LOCATION')&&merchantManifest.includes('queuego.map.service.base_url')&&merchantManifest.includes('${queuegoMapServiceBaseUrl}'),'Merchant native setup must declare location and QueueGo Map service config');
+ok(source.includes('saveShopSetup(')&&source.includes('shop_profiles?id=eq.')&&source.includes('users?id=eq.'),'Merchant native setup must persist owned shop and user profile');
+const merchantHours=read('merchant/src/main/java/com/queuego/merchant/MerchantHoursScreen.kt');
+ok(source.includes('merchant_save_hours')&&source.includes('shop_business_hours?select=weekday,opens_at,closes_at,is_closed')&&source.includes('shop_special_hours?select=day,is_closed,opens_at,closes_at'),'Merchant native hours must reuse Production hours tables and RPC');
+ok(merchantHours.includes('‡∏≠‡∏≤‡∏ó‡∏¥‡∏ï‡∏¢‡πå')&&merchantHours.includes('‡πÄ‡∏™‡∏≤‡∏£‡πå')&&merchantHours.includes('‡∏ß‡∏±‡∏ô‡∏´‡∏¢‡∏∏‡∏î‡∏´‡∏£‡∏∑‡∏≠‡πÄ‡∏ß‡∏•‡∏≤‡∏û‡∏¥‡πÄ‡∏®‡∏©')&&merchantHours.includes('‡∏ö‡∏±‡∏ô‡∏ó‡∏∂‡∏Å‡πÄ‡∏ß‡∏•‡∏≤‡∏ó‡∏≥‡∏Å‡∏≤‡∏£'),'Merchant native hours must preserve seven-day and special-day web flow');
+ok(source.includes('MerchantProfileSectionTitle("‡∏Ç‡πâ‡∏≠‡∏°‡∏π‡∏•‡∏£‡πâ‡∏≤‡∏ô")')&&source.includes('MerchantProfileSectionTitle("‡∏à‡∏±‡∏î‡∏Å‡∏≤‡∏£‡∏£‡πâ‡∏≤‡∏ô")')&&source.includes('‡πÅ‡∏Å‡πâ‡πÑ‡∏Ç‡∏Ç‡πâ‡∏≠‡∏°‡∏π‡∏•‡∏£‡πâ‡∏≤‡∏ô')&&source.includes('‡πÄ‡∏ß‡∏•‡∏≤‡∏ó‡∏≥‡∏Å‡∏≤‡∏£‡πÅ‡∏•‡∏∞‡∏ß‡∏±‡∏ô‡∏´‡∏¢‡∏∏‡∏î'),'Merchant native account must preserve compact grouped web structure');
+const merchantProfileStart=source.indexOf('private fun MerchantProfileScreen(');
+const merchantProfileEnd=source.indexOf('\n@Composable\nprivate fun MerchantProfileSectionTitle',merchantProfileStart);
+const merchantProfile=source.slice(merchantProfileStart,merchantProfileEnd);
+ok(
+  merchantProfileStart>=0 && merchantProfileEnd>merchantProfileStart &&
+  !merchantProfile.includes('MerchantProfileSectionTitle("‡∏Ñ‡∏ß‡∏≤‡∏°‡∏û‡∏£‡πâ‡∏≠‡∏°‡∏£‡πâ‡∏≤‡∏ô")') &&
+  !merchantProfile.includes('title = "‡∏®‡∏π‡∏ô‡∏¢‡πå‡∏Å‡∏≤‡∏£‡πÅ‡∏à‡πâ‡∏á‡πÄ‡∏ï‡∏∑‡∏≠‡∏ô"') &&
+  merchantProfile.includes('MerchantProfileSectionTitle("‡∏Ñ‡∏ß‡∏≤‡∏°‡πÄ‡∏õ‡πá‡∏ô‡∏™‡πà‡∏ß‡∏ô‡∏ï‡∏±‡∏ß‡πÅ‡∏•‡∏∞‡∏ö‡∏±‡∏ç‡∏ä‡∏µ")') &&
+  merchantProfile.includes('title = "‡∏ô‡πÇ‡∏¢‡∏ö‡∏≤‡∏¢‡∏Ñ‡∏ß‡∏≤‡∏°‡πÄ‡∏õ‡πá‡∏ô‡∏™‡πà‡∏ß‡∏ô‡∏ï‡∏±‡∏ß"') &&
+  merchantProfile.includes('title = "‡∏•‡∏ö‡∏ö‡∏±‡∏ç‡∏ä‡∏µ‡∏ñ‡∏≤‡∏ß‡∏£"') &&
+  merchantProfile.includes('title = "‡∏≠‡∏≠‡∏Å‡∏à‡∏≤‡∏Å‡∏£‡∏∞‡∏ö‡∏ö"') &&
+  merchantProfile.includes('if (showDeletion)') &&
+  merchantProfile.indexOf('MerchantProfileSectionTitle("‡∏Ñ‡∏ß‡∏≤‡∏°‡πÄ‡∏õ‡πá‡∏ô‡∏™‡πà‡∏ß‡∏ô‡∏ï‡∏±‡∏ß‡πÅ‡∏•‡∏∞‡∏ö‡∏±‡∏ç‡∏ä‡∏µ")') <
+    merchantProfile.indexOf('MerchantProfileSectionTitle("‡∏ä‡πà‡∏ß‡∏¢‡πÄ‡∏´‡∏•‡∏∑‡∏≠")'),
+  'Merchant Profile must match Web hierarchy: compact privacy/account before Help without readiness or duplicate notification-center rows'
+);
+const merchantRevenue=read('merchant/src/main/java/com/queuego/merchant/MerchantRevenueScreen.kt');
+const queueGoCreditCard=read('shared/src/main/java/com/queuego/shared/QueueGoCreditCard.kt');
+const riderEarningsCredit=read('rider/src/main/java/com/queuego/rider/RiderEarningsScreen.kt');
+ok(queueGoCreditCard.includes('"‡πÉ‡∏ä‡πâ‡πÑ‡∏î‡πâ ${money(data.optLong("available_minor"))}"')&&!queueGoCreditCard.includes('"‡∏Å‡∏≥‡∏•‡∏±‡∏á‡πÇ‡∏´‡∏•‡∏î..."')&&!queueGoCreditCard.includes('‡πÄ‡∏á‡∏¥‡∏ô‡∏à‡∏£‡∏¥‡∏á')&&!queueGoCreditCard.includes('‡πÇ‡∏õ‡∏£‡πÇ‡∏°‡∏ä‡∏±‡πà‡∏ô')&&!queueGoCreditCard.includes('¬∑ ‡∏Å‡∏±‡∏ô‡πÑ‡∏ß‡πâ'),'Merchant/Rider native credit surface must show one unified usable balance without loading chrome');
+ok(queueGoCreditCard.includes('"topup" to "‡πÄ‡∏û‡∏¥‡πà‡∏°‡πÄ‡∏Ñ‡∏£‡∏î‡∏¥‡∏ï"')&&queueGoCreditCard.includes('"promo" to "‡πÄ‡∏û‡∏¥‡πà‡∏°‡πÄ‡∏Ñ‡∏£‡∏î‡∏¥‡∏ï"'),'Native credit history must not expose paid-vs-admin-credit balance buckets');
+ok(
+  merchantRevenue.includes('QueueGoCreditCard(') &&
+  merchantRevenue.includes('kind = "merchant"') &&
+  riderEarningsCredit.includes('QueueGoCreditInline(auth.user.id, auth.session.accessToken, "rider")'),
+  'Merchant must retain the full shared credit panel while Rider Earnings uses the Web inline credit surface'
+);
+ok(
+  queueGoCreditCard.includes('fun QueueGoCreditInline(') &&
+  queueGoCreditCard.includes('"queuego_credit_summary"') &&
+  /Text\(\s*"‡πÄ‡∏Ñ‡∏£‡∏î‡∏¥‡∏ï"/.test(queueGoCreditCard) &&
+  queueGoCreditCard.includes('Text(if (busy) "‡∏Å‡∏≥‡∏•‡∏±‡∏á‡πÄ‡∏ä‡πá‡∏Å" else "‡πÄ‡∏ä‡πá‡∏Å‡∏¢‡∏≠‡∏î"') &&
+  riderEarningsCredit.includes('QueueGoCreditInline(') &&
+  !riderEarningsCredit.includes('QueueGoCreditCard('),
+  'Rider Earnings credit must match Web mountInline: balance plus explicit recheck without expanded ledger/top-up history'
+);
+
+ok(source.includes('merchant_revenue_days')&&!source.includes('report_shop_gp'),'Merchant revenue must read reports without the retired GP collection RPC');
+ok(source.includes('gpAmount = r.optDouble("gp_credit_deducted", 0.0)')&&source.includes('legacyGpDue = r.optDouble("gp_due", 0.0)'),'Merchant revenue must separate credit-deducted GP from legacy pre-credit due');
+ok(merchantRevenue.includes('GP ‡∏ó‡∏µ‡πà‡∏´‡∏±‡∏Å‡∏à‡∏≤‡∏Å‡πÄ‡∏Ñ‡∏£‡∏î‡∏¥‡∏ï')&&merchantRevenue.includes('GP ‡πÄ‡∏î‡∏¥‡∏°‡∏Å‡πà‡∏≠‡∏ô‡∏£‡∏∞‡∏ö‡∏ö‡πÄ‡∏Ñ‡∏£‡∏î‡∏¥‡∏ï'),'Merchant native revenue copy must match the unified credit collection model');
+ok(merchantRevenue.includes('7 ‡∏ß‡∏±‡∏ô‡∏ó‡∏µ‡πà‡∏ú‡πà‡∏≤‡∏ô‡∏°‡∏≤')&&merchantRevenue.includes('30 ‡∏ß‡∏±‡∏ô‡∏ó‡∏µ‡πà‡∏ú‡πà‡∏≤‡∏ô‡∏°‡∏≤')&&merchantRevenue.includes('‡∏î‡∏≤‡∏ß‡∏ô‡πå‡πÇ‡∏´‡∏•‡∏î‡∏£‡∏≤‡∏¢‡∏á‡∏≤‡∏ô 30 ‡∏ß‡∏±‡∏ô (CSV)'),'Merchant native revenue must preserve web period and CSV controls');
+ok(!merchantRevenue.includes('‡πÅ‡∏ô‡∏ö‡∏™‡∏•‡∏¥‡∏õ‡πÅ‡∏•‡∏∞‡πÅ‡∏à‡πâ‡∏á‡πÇ‡∏≠‡∏ô')&&merchantRevenue.includes('QueueGoCreditCard')&&!fs.existsSync(path.join(root,'merchant/src/main/java/com/queuego/merchant/MerchantGpSlipUpload.kt')),'Merchant GP collection must use credit only; retired upload implementation must be absent');
+ok(merchantRevenue.includes('‡∏ß‡∏¥‡πÄ‡∏Ñ‡∏£‡∏≤‡∏∞‡∏´‡πå‡∏£‡πâ‡∏≤‡∏ô‡∏Ñ‡πâ‡∏≤')&&merchantRevenue.includes('RevenueRangeRow')&&merchantRevenue.includes('RevenueHeroCard')&&merchantRevenue.includes('RevenueMetricRow')&&merchantRevenue.includes('shopName = shop?.name.orEmpty()')===false,'Merchant revenue screen must use the compact analytics hierarchy without embedding shell navigation state');
+ok(source.includes('shopName = shop?.name.orEmpty()')&&source.includes('onSettings = { screen = "profile" }'),'Merchant shell must pass current shop context and settings navigation into analytics');
+ok(queueGoCreditCard.includes('if (kind == "merchant")')&&queueGoCreditCard.includes('MerchantCreditAction')&&queueGoCreditCard.includes('‡∏£‡∏∞‡∏ö‡∏ö‡πÄ‡∏ï‡∏¥‡∏°‡πÄ‡∏Ñ‡∏£‡∏î‡∏¥‡∏ï‡∏¢‡∏±‡∏á‡πÑ‡∏°‡πà‡πÄ‡∏õ‡∏¥‡∏î‡πÉ‡∏ä‡πâ‡∏á‡∏≤‡∏ô')&&queueGoCreditCard.includes('‡∏£‡∏≤‡∏¢‡∏Å‡∏≤‡∏£‡∏•‡πà‡∏≤‡∏™‡∏∏‡∏î'),'Merchant unified credit component must provide the approved compact Merchant analytics card, status, actions and history');
+ok(!read('merchant/src/main/java/com/queuego/merchant/QueueGoMerchantApp.kt').includes('MerchantRevenueEntry(')&&!read('merchant/src/main/java/com/queuego/merchant/QueueGoMerchantApp.kt').includes('‡∏£‡∏≤‡∏¢‡πÑ‡∏î‡πâ‡∏ó‡∏±‡πâ‡∏á‡∏´‡∏°‡∏î'),'Merchant native dashboard must not duplicate the Reports entry with a separate revenue card');
+const merchantPromotion=read('merchant/src/main/java/com/queuego/merchant/MerchantPromotionScreen.kt');
+ok(source.includes('promotions?select=id,category,status,max_budget,period_days,payment_status,metadata,created_at')&&source.includes('"promotions"'),'Merchant native promotions must use Production promotions table and route');
+ok(merchantPromotion.includes('‡∏ó‡∏±‡πâ‡∏á‡∏´‡∏°‡∏î')&&merchantPromotion.includes('‡∏Å‡∏≥‡∏•‡∏±‡∏á‡πÉ‡∏ä‡πâ‡∏á‡∏≤‡∏ô')&&merchantPromotion.includes('‡∏£‡∏≠‡∏≠‡∏ô‡∏∏‡∏°‡∏±‡∏ï‡∏¥')&&merchantPromotion.includes('‡∏™‡∏£‡πâ‡∏≤‡∏á‡πÇ‡∏õ‡∏£‡πÇ‡∏°‡∏ä‡∏±‡πà‡∏ô‡πÉ‡∏´‡∏°‡πà'),'Merchant native promotions must preserve web filters and create flow');
+ok(source.includes('MerchantMenuTile("‡πÇ‡∏õ‡∏£‡πÇ‡∏°‡∏ä‡∏±‡πà‡∏ô"')&&source.includes('MerchantMenuTile("‡∏£‡∏≤‡∏¢‡∏á‡∏≤‡∏ô"'),'Merchant native dashboard must expose promotions and reports');
+ok(!read('merchant/src/main/java/com/queuego/merchant/QueueGoMerchantApp.kt').includes('‡∏£‡πâ‡∏≤‡∏ô‡∏¢‡∏±‡∏á‡∏ï‡∏±‡πâ‡∏á‡∏Ñ‡πà‡∏≤‡πÑ‡∏°‡πà‡∏Ñ‡∏£‡∏ö')&&!read('merchant/src/main/java/com/queuego/merchant/QueueGoMerchantApp.kt').includes('‡∏Å‡∏£‡∏≠‡∏Å‡∏Ç‡πâ‡∏≠‡∏°‡∏π‡∏•‡∏£‡πâ‡∏≤‡∏ô ‡∏£‡∏π‡∏õ ‡∏û‡∏¥‡∏Å‡∏±‡∏î ‡πÅ‡∏•‡∏∞‡∏™‡∏¥‡∏ô‡∏Ñ‡πâ‡∏≤‡πÉ‡∏´‡πâ‡∏Ñ‡∏£‡∏ö‡∏Å‡πà‡∏≠‡∏ô‡∏™‡πà‡∏á‡∏ï‡∏£‡∏ß‡∏à'),'Merchant native Home must not show a duplicate readiness card; readiness enforcement remains in data and settings flows');
+ok(source.includes('QgNavItem("home", "‡∏´‡∏ô‡πâ‡∏≤‡∏´‡∏•‡∏±‡∏Å", "home")')&&source.includes('QgNavItem("orders", "‡∏Ñ‡∏≥‡∏™‡∏±‡πà‡∏á‡∏ã‡∏∑‡πâ‡∏≠", "orders")')&&source.includes('QgNavItem("promotions", "‡πÇ‡∏õ‡∏£‡πÇ‡∏°‡∏ä‡∏±‡πà‡∏ô", "tag")')&&source.includes('QgNavItem("profile", "‡∏ö‡∏±‡∏ç‡∏ä‡∏µ", "user")'),'Merchant native bottom navigation must match Production web labels and routes');
+const merchantHome=read('merchant/src/main/java/com/queuego/merchant/QueueGoMerchantApp.kt');
+ok(
+  merchantHome.includes('Text(\n                "Queue"')&&
+  merchantHome.includes('Text(\n                "Go"')&&
+  merchantHome.includes('badge = unreadCount')&&
+  !merchantHome.includes('QgIcon("brand_q"'),
+  'Merchant native header must match the Customer QueueGo wordmark plus notification action'
+);
+const merchantNotifications=read('merchant/src/main/java/com/queuego/merchant/MerchantNotificationsScreen.kt');
+ok(source.includes('notifications?select=id,title,message,type,reference_id,is_read,created_at')&&source.includes('markNotificationsRead('),'Merchant native notification center must use owned Production notifications table');
+ok(merchantNotifications.includes('‡∏ó‡∏±‡πâ‡∏á‡∏´‡∏°‡∏î')&&merchantNotifications.includes('‡∏≠‡∏≠‡πÄ‡∏î‡∏≠‡∏£‡πå')&&merchantNotifications.includes('‡∏£‡∏∞‡∏ö‡∏ö')&&merchantNotifications.includes('‡πÇ‡∏õ‡∏£‡πÇ‡∏°‡∏ä‡∏±‡∏ô'),'Merchant native notification center must preserve web filter groups');
+ok(source.includes('unreadCount = notifications.count { !it.isRead }')&&source.includes('QgIconButton(')&&source.includes('"notifications" -> MerchantNotificationsScreen'),'Merchant native header must expose unread notification badge and route');
+const merchantProductModel=read('merchant/src/main/java/com/queuego/merchant/MerchantProductModel.kt');
+const merchantProductsScreen=read('merchant/src/main/java/com/queuego/merchant/MerchantProductsScreen.kt');
+ok(merchantProductsScreen.includes('specialPrice.toDoubleOrNull()') &&
+  merchantProductsScreen.includes('‡∏Å‡∏£‡∏∏‡∏ì‡∏≤‡∏Å‡∏£‡∏≠‡∏Å‡∏£‡∏≤‡∏Ñ‡∏≤‡∏û‡∏¥‡πÄ‡∏®‡∏©‡πÉ‡∏´‡πâ‡∏ñ‡∏π‡∏Å‡∏ï‡πâ‡∏≠‡∏á') &&
+  !merchantProductsScreen.includes('specialPrice.toDoubleOrNull() ?: 10.0'),
+  'Merchant menu editor must reject an incomplete special price instead of silently charging 10 baht');
+ok(merchantProductsScreen.includes('toppingPrices[index].toDoubleOrNull()') &&
+  merchantProductsScreen.includes('‡∏Å‡∏£‡∏∏‡∏ì‡∏≤‡∏Å‡∏£‡∏≠‡∏Å‡∏£‡∏≤‡∏Ñ‡∏≤‡∏ó‡πá‡∏≠‡∏õ‡∏õ‡∏¥‡πâ‡∏á‡πÉ‡∏´‡πâ‡∏ñ‡∏π‡∏Å‡∏ï‡πâ‡∏≠‡∏á') &&
+  merchantProductsScreen.includes('priceText = toppingPrices[index]') &&
+  !merchantProductsScreen.includes('priceText.toDoubleOrNull() ?: 0.0'),
+  'Merchant menu editor must preserve incomplete topping input and reject it at save');
+ok(silentMerchantGrocery.includes('stockQty.toIntOrNull() != null') &&
+  !silentMerchantGrocery.includes('stockQty = stockQty.toIntOrNull() ?: 0'),
+  'Merchant grocery editor must not silently turn an empty stock field into zero');
+ok(silentMerchantLaundry.includes('enabled = !busy && feesValid') &&
+  silentMerchantLaundry.includes('if (roundMode) settings.pickupFee') &&
+  !silentMerchantLaundry.includes('minimum.toDoubleOrNull() ?: 0.0'),
+  'Merchant laundry settings must reject incomplete visible fees and preserve hidden fee values');
+ok(source.includes('products?select=id,name,description,price,delivery_price,image,category,stock,variants,available,pos_available,delivery_available,pos_price,delivery_restriction,inventory_stock_tracking,grocery_master_id,grocery_stock_tracking,metadata'),'Merchant native products must load Production stock/category/variant/channel and inventory-tracking fields');
+ok(source.includes('merchantDeliveryPriceFromStore')&&source.includes('1.0 + rate / 100.0'),'Merchant native Delivery price must add GP to the storefront price like Production web');
+ok(merchantProductModel.includes('merchantEffectiveGpRate(raw: Any?)')&&merchantApiSource.includes('val gpRate = effectiveGp(auth, shopId)')&&merchantProductsScreen.includes('gpRateValid'),'Merchant product save must re-fetch and validate GP instead of saving at 0% after a failed load');
+ok(source.includes('resolution=merge-duplicates')&&source.includes('on_conflict=id'),'Merchant native new-product save must use stable idempotent upsert');
+ok(merchantProductModel.includes('‡πÄ‡∏°‡∏ô‡∏π‡πÅ‡∏ô‡∏∞‡∏ô‡∏≥ / ‡πÄ‡∏°‡∏ô‡∏π‡∏Ç‡∏≤‡∏¢‡∏î‡∏µ')&&merchantProductModel.includes('‡πÄ‡∏û‡∏¥‡πà‡∏°‡πÄ‡∏ï‡∏¥‡∏° / ‡∏ó‡πá‡∏≠‡∏õ‡∏õ‡∏¥‡πâ‡∏á')&&merchantProductModel.includes('‡∏Ç‡∏≠‡∏á‡∏™‡∏î‡∏û‡∏£‡πâ‡∏≠‡∏°‡∏õ‡∏£‡∏∏‡∏á'),'Merchant native product categories must preserve Production food and market catalogs');
+ok(merchantProductModel.includes('existingCategories.filter(String::isNotBlank)')&&merchantProductsScreen.includes('merchantProductCategories(shop, listOfNotNull(product?.category, initialCategory))'),'Merchant native editor must preserve existing Web-created custom product categories when editing');
+ok(merchantProductsScreen.includes('‡πÄ‡∏û‡∏¥‡πà‡∏°‡∏´‡∏°‡∏ß‡∏î‡∏´‡∏°‡∏π‡πà‡πÉ‡∏´‡∏°‡πà')&&merchantProductsScreen.includes('addedCategories = addedCategories + clean')&&merchantProductsScreen.includes('allowCustomCategory'),'Merchant native editor must create free-text categories on the same shop types that allow them on Web');
+ok(merchantProductModel.includes('queuego.menu-options.v1')&&merchantProductModel.includes('‡∏ò‡∏£‡∏£‡∏°‡∏î‡∏≤')&&merchantProductModel.includes('‡∏û‡∏¥‡πÄ‡∏®‡∏©')&&merchantProductModel.includes('‡∏ó‡πá‡∏≠‡∏õ‡∏õ‡∏¥‡πâ‡∏á'),'Merchant native food editor must preserve structured menu options');
+ok(merchantProductsScreen.includes('‡∏à‡∏≥‡∏ô‡∏ß‡∏ô‡πÉ‡∏ô‡∏™‡∏ï‡πá‡∏≠‡∏Å *')&&merchantProductsScreen.includes('‡∏Ç‡∏≤‡∏¢‡∏´‡∏ô‡πâ‡∏≤‡∏£‡πâ‡∏≤‡∏ô')&&merchantProductsScreen.includes('‡∏Ç‡∏≤‡∏¢ Delivery')&&merchantProductsScreen.includes('‡∏£‡∏π‡∏õ‡∏à‡∏∞‡πÄ‡∏Å‡πá‡∏ö‡πÉ‡∏ô‡∏Ñ‡∏•‡∏±‡∏á‡∏£‡∏π‡∏õ‡∏†‡∏≤‡∏û‡∏Ç‡∏≠‡∏á‡∏£‡πâ‡∏≤‡∏ô'),'Merchant native product editor must preserve stock, channels and image flow');
+ok(source.includes('"product" ->')&&!source.includes('private fun ProductsScreen('),'Merchant native must remove the legacy inline product implementation');
+const merchantCatalog=read('merchant/src/main/java/com/queuego/merchant/MerchantCatalogScreen.kt');
+ok(source.includes('"catalog" ->')&&merchantCatalog.includes('‡πÄ‡∏û‡∏¥‡πà‡∏°‡∏™‡∏¥‡∏ô‡∏Ñ‡πâ‡∏≤‡∏à‡∏≤‡∏Å‡∏Ñ‡∏•‡∏±‡∏á‡∏™‡∏¥‡∏ô‡∏Ñ‡πâ‡∏≤')&&merchantCatalog.includes('‡∏Ñ‡πâ‡∏ô‡∏´‡∏≤‡πÄ‡∏°‡∏ô‡∏π‡πÉ‡∏ô‡∏£‡πâ‡∏≤‡∏ô...')&&merchantCatalog.includes('‡∏î‡∏π‡πÅ‡∏•‡∏∞‡πÅ‡∏Å‡πâ‡πÑ‡∏Ç'),'Merchant native product add flow must preserve Production catalog page');
+const merchantMedia=read('merchant/src/main/java/com/queuego/merchant/MerchantMediaScreen.kt');
+const merchantModules=read('merchant/src/main/java/com/queuego/merchant/MerchantModulesScreen.kt');
+ok(merchantMedia.includes('/storage/v1/object/list/merchant-media')&&merchantMedia.includes('auth.session.authUserId + "/"')&&merchantMedia.includes('‡πÄ‡∏û‡∏¥‡πà‡∏°‡∏£‡∏π‡∏õ‡∏à‡∏≤‡∏Å‡πÄ‡∏Ñ‡∏£‡∏∑‡πà‡∏≠‡∏á'),'Merchant native media library must list and upload only the signed-in shop prefix');
+ok(source.includes('shop_modules?select=id,shop_user_id,module_key,status,started_at,expires_at,created_at,updated_at')&&source.includes('shop_modules?on_conflict=shop_user_id,module_key'),'Merchant native settings must reuse Production shop_modules');
+ok(source.includes('"storefront" to "‡∏´‡∏ô‡πâ‡∏≤‡∏£‡πâ‡∏≤‡∏ô"')&&source.includes('"products" to "‡∏´‡∏ô‡πâ‡∏≤‡∏™‡∏¥‡∏ô‡∏Ñ‡πâ‡∏≤"')&&source.includes('"orders" to "‡∏£‡∏∞‡∏ö‡∏ö‡∏£‡∏±‡∏ö‡∏≠‡∏≠‡πÄ‡∏î‡∏≠‡∏£‡πå"')&&source.includes('"promote" to "‡∏£‡∏∞‡∏ö‡∏ö‡πÇ‡∏õ‡∏£‡πÇ‡∏°‡∏ï"'),'Merchant native settings must preserve Production module catalog');
+ok(source.includes('MerchantMenuTile("‡∏Ñ‡∏•‡∏±‡∏á‡∏£‡∏π‡∏õ‡∏†‡∏≤‡∏û"')&&source.includes('MerchantMenuTile("‡∏ï‡∏¥‡∏î‡∏ï‡πà‡∏≠‡πÅ‡∏≠‡∏î‡∏°‡∏¥‡∏ô"')&&!source.includes('MerchantMenuTile("‡∏Ç‡πâ‡∏≠‡∏°‡∏π‡∏•‡∏£‡πâ‡∏≤‡∏ô‡∏Ñ‡πâ‡∏≤"')&&!source.includes('MerchantMenuTile("‡∏ï‡∏±‡πâ‡∏á‡∏Ñ‡πà‡∏≤"')&&!source.includes('MerchantMenuTile("‡∏Å‡∏≤‡∏£‡πÅ‡∏à‡πâ‡∏á‡πÄ‡∏ï‡∏∑‡∏≠‡∏ô"'),'Merchant native Home must keep media/support while deduping Account, Settings and Notifications');
+ok(source.includes('title = "‡∏ï‡∏±‡πâ‡∏á‡∏Ñ‡πà‡∏≤‡∏£‡πâ‡∏≤‡∏ô‡∏Ñ‡πâ‡∏≤"')&&source.includes('onClick = onModules'),'Merchant native Account must retain Settings access after Home dedupe');
+ok(source.includes('pauseShop(')&&source.includes('30 ‡∏ô‡∏≤‡∏ó‡∏µ')&&source.includes('1 ‡∏ä‡∏±‡πà‡∏ß‡πÇ‡∏°‡∏á')&&source.includes('1 ‡∏ß‡∏±‡∏ô')&&source.includes('resume_at'),'Merchant native dashboard must preserve Production timed pause controls');
+const merchantPosApi=read('merchant/src/main/java/com/queuego/merchant/MerchantPosApi.kt');
+const merchantPosScreen=read('merchant/src/main/java/com/queuego/merchant/MerchantPosScreen.kt');
+const merchantPosOptions=read('merchant/src/main/java/com/queuego/merchant/MerchantPosOptions.kt');
+ok(
+  merchantPosScreen.includes('maxWidth >= 660.dp -> 4') &&
+  merchantPosScreen.includes('maxWidth >= 480.dp -> 3') &&
+  merchantPosScreen.includes('products.chunked(menuColumns)') &&
+  merchantPosScreen.includes('repeat(menuColumns - row.size)') &&
+  merchantPosScreen.includes('!posProductSoldOut(product)') &&
+  merchantPosScreen.includes('onProduct(product)'),
+  'Merchant POS product grid must adapt to phone/tablet while keeping real purchase guards'
+);
+
+ok(
+  merchantPosScreen.includes('canManageTables = can("manage_staff")') &&
+  merchantPosScreen.includes('onManageTables = {') &&
+  merchantPosScreen.includes('pendingEdit == null && pendingEditError == null') &&
+  merchantPosScreen.includes('view = "tables"') &&
+  merchantPosScreen.includes('if (kitchenEnabled && mode == "DINE_IN")') &&
+  merchantPosScreen.includes('if (canManageTables) {') &&
+  merchantPosScreen.includes('TextButton(onClick = onManageTables') &&
+  merchantPosScreen.includes('Text("‡∏à‡∏±‡∏î‡∏Å‡∏≤‡∏£‡πÇ‡∏ï‡πä‡∏∞ / QR"'),
+  'Merchant POS counter must provide a visible route to table management for authorized owners/staff'
+);
+
+ok(
+  merchantPosScreen.includes('val cashTenderValid = paymentMethod != "cash"') &&
+  merchantPosScreen.includes('&& cashTenderValid') &&
+  merchantPosScreen.includes('if (cashReceived.isNotBlank() && !cashTenderValid)') &&
+  merchantPosScreen.includes('‡πÄ‡∏á‡∏¥‡∏ô‡∏™‡∏î‡∏ó‡∏µ‡πà‡∏£‡∏±‡∏ö‡∏ï‡πâ‡∏≠‡∏á‡πÑ‡∏°‡πà‡∏ô‡πâ‡∏≠‡∏¢‡∏Å‡∏ß‡πà‡∏≤‡∏¢‡∏≠‡∏î‡∏ö‡∏¥‡∏•'),
+  'Merchant POS must disable cash settlement until tender covers the bill and show the short-cash reason'
+);
+
+ok(
+  merchantPosApi.includes('suspend fun recordCashMovement(') &&
+  merchantPosApi.includes('"pos_record_cash_movement"') &&
+  merchantPosScreen.includes('api.recordCashMovement(auth, request.type, request.amount, request.reason, request.requestId)') &&
+  merchantPosScreen.includes('cashInTotal ?: 0.0') &&
+  merchantPosScreen.includes('cashOutTotal ?: 0.0') &&
+  merchantPosScreen.includes('pendingCashMovementRequestId ?: UUID.randomUUID().toString()') &&
+  merchantPosScreen.includes('cashMovementStore.load(it, auth.session.authUserId)') &&
+  merchantPosScreen.includes('stored != request && !cashMovementStore.save(request)') &&
+  merchantPosScreen.includes('if (!cashMovementStore.clear(request))') &&
+  !merchantPosScreen.includes('var pendingCashMovementRequestId by rememberSaveable') &&
+  merchantPosScreen.includes('pendingCashMovementShopId != snap?.shopId') &&
+  merchantPosScreen.includes('pendingCashMovementActorId != auth.session.authUserId') &&
+  merchantPosScreen.includes('cashShift?.open != true && !retrying') &&
+  merchantPosScreen.includes('cashMovementPending && shift?.open != true') &&
+  merchantPosScreen.includes('‡∏ï‡∏£‡∏ß‡∏à‡∏£‡∏≤‡∏¢‡∏Å‡∏≤‡∏£‡πÄ‡∏î‡∏¥‡∏°'),
+  'Native POS must expose shift cash-in/out totals and retry uncertain movements with the same request key scoped to shop and actor'
+);
+
+ok(
+  merchantPosScreen.includes('private fun PosTablesView(') &&
+  merchantPosScreen.includes('BoxWithConstraints(Modifier.fillMaxWidth())') &&
+  merchantPosScreen.includes('if (maxWidth >= 650.dp) 2 else 1') &&
+  merchantPosScreen.includes('snapshot.tables.chunked(columnCount)') &&
+  merchantPosScreen.includes('if (canManage) {\n                        Button(') &&
+  merchantPosScreen.includes('Text("Ôºã ‡πÄ‡∏û‡∏¥‡πà‡∏°‡πÇ‡∏ï‡πä‡∏∞"') &&
+  merchantPosScreen.includes('fun savePosTable(id: String?, label: String, active: Boolean)') &&
+  merchantPosScreen.includes('api.saveTable(auth, id, normalizedLabel, active)') &&
+  merchantPosScreen.includes('api.rotateTableQr(auth, createdId)') &&
+  merchantPosScreen.includes('fun createTableQr(table: PosTable)') &&
+  merchantPosScreen.includes('qrTable = serverTable ?: table.copy(qrToken = token)') &&
+  merchantPosScreen.includes('if (table.qrToken.isNullOrBlank())') &&
+  merchantPosScreen.includes('snap.bills.any { it.tableId == table.id }') &&
+  merchantPosScreen.includes('ActivityResultContracts.CreateDocument("image/png")') &&
+  merchantPosScreen.includes('qrSaveLauncher.launch(tableQrFileName(snap.shopName, table.label))') &&
+  merchantPosScreen.includes('private fun printTableQr(context: Context, title: String, bitmap: Bitmap)') &&
+  merchantPosScreen.includes('PrintedPdfDocument(context, currentAttributes)') &&
+  merchantPosScreen.includes('Text("‡∏ö‡∏±‡∏ô‡∏ó‡∏∂‡∏Å QR"') &&
+  merchantPosScreen.includes('Text("‡∏û‡∏¥‡∏°‡∏û‡πå QR"') &&
+  !merchantPosScreen.includes('QgSectionTitle("‡πÇ‡∏ï‡πä‡∏∞", "‡∏à‡∏±‡∏î‡∏Å‡∏≤‡∏£‡πÇ‡∏ï‡πä‡∏∞‡πÅ‡∏•‡∏∞ QR Code ‡∏™‡∏≥‡∏´‡∏£‡∏±‡∏ö‡∏™‡∏±‡πà‡∏á‡∏≠‡∏≤‡∏´‡∏≤‡∏£")'),
+  'Merchant POS table create/QR must reconcile server state, prevent history deletion, and support PNG save/system print'
+);
+
+ok(
+  merchantPosApi.includes('http.rpc("pos_current_shift"') &&
+  merchantPosApi.includes('"pos_open_shift"') &&
+  merchantPosApi.includes('"pos_close_shift"') &&
+  merchantPosApi.includes('"pos_take_payment"') &&
+  merchantPosScreen.includes('bills = openBills,') &&
+  merchantPosScreen.includes('if (cashShift?.open != true)') &&
+  merchantPosScreen.includes('api.openCashShift(auth, opening)') &&
+  merchantPosScreen.includes('api.closeCashShift(auth, counted)') &&
+  merchantPosScreen.includes('!showKitchenStatus || selected.kitchenStatus in setOf("READY", "SERVED")') &&
+  merchantPosScreen.includes('‡πÄ‡∏á‡∏¥‡∏ô‡∏™‡∏î‡∏ï‡πâ‡∏ô‡∏Å‡∏∞ (‡∏ö‡∏≤‡∏ó)') &&
+  merchantPosScreen.includes('‡∏£‡∏±‡∏ö‡∏û‡∏≠‡∏î‡∏µ ‡∏ø') &&
+  merchantPosScreen.includes('api.takePayment(auth, bill.id, method, cash)'),
+  'Merchant Native POS cashier must expose real register shift and non-kitchen bill settlement'
+);
+
+ok(
+  merchantPosApi.includes('id,name,category,price,pos_price') &&
+  merchantPosApi.includes('category = nullableString(r, "category")') &&
+  merchantPosScreen.includes('selectedCategory = selectedPosCategory') &&
+  merchantPosScreen.includes('PosChoiceButton("‡∏ó‡∏±‡πâ‡∏á‡∏´‡∏°‡∏î", selectedCategory == "all")') &&
+  merchantPosScreen.includes('if (menuCategories.isNotEmpty() || bestSellerNames.isNotEmpty())') &&
+  merchantPosScreen.includes('onCategory(category)') &&
+  merchantPosScreen.includes('selectedCategory == "all" || (selectedCategory == "__best_seller__"') &&
+  merchantPosScreen.includes('LaunchedEffect(snap?.shopId, view, auth.session.authUserId) {') &&
+  merchantPosScreen.includes('val requestId = ++barcodeRequestId') &&
+  merchantPosScreen.includes('if (barcodeRequestId == requestId && snapshot?.shopId == originalShop') &&
+  merchantPosScreen.includes('finally { if (barcodeRequestId == requestId) scanLoading = false }') &&
+  merchantPosScreen.includes('currentProduct != product || !currentProduct.available || posProductSoldOut(currentProduct)') &&
+  merchantPosScreen.includes('refreshSnapshot(select, success)') &&
+  merchantPosScreen.includes('if (committedMessage != null)') &&
+  merchantPosScreen.includes('selectedPosCategory = "all"') &&
+  merchantPosScreen.includes('if (!kitchenEnabled)') &&
+  merchantPosScreen.includes('LaunchedEffect(kitchenEnabled, view, snap?.shopId, snapshotLoading)') &&
+  merchantPosScreen.includes('barcodeFocusRequester.requestFocus()') &&
+  merchantPosScreen.includes('Modifier.weight(1f).focusRequester(barcodeFocusRequester)') &&
+  merchantPosScreen.includes('Text(if (kitchenEnabled) "‡∏Ñ‡πâ‡∏ô‡∏´‡∏≤‡πÄ‡∏°‡∏ô‡∏π" else "‡∏Ñ‡πâ‡∏ô‡∏´‡∏≤‡∏™‡∏¥‡∏ô‡∏Ñ‡πâ‡∏≤")') &&
+  merchantPosScreen.includes('QgSectionTitle(if (kitchenEnabled) "‡πÄ‡∏°‡∏ô‡∏π‡∏≠‡∏≤‡∏´‡∏≤‡∏£" else "‡∏™‡∏¥‡∏ô‡∏Ñ‡πâ‡∏≤"') &&
+  merchantPosScreen.includes('‡∏ö‡∏≤‡∏£‡πå‡πÇ‡∏Ñ‡πâ‡∏î / SKU') &&
+  merchantPosScreen.includes('api.lookupProductCode(auth, code)') &&
+  merchantPosScreen.includes('selectedCategory == "__best_seller__"') &&
+  merchantPosScreen.includes('api.ownerItemSales(auth, 7)') &&
+  merchantPosScreen.includes('snap?.owner == true && can("view_sales")') &&
+  read('merchant/src/main/java/com/queuego/merchant/MerchantPosOfflineDraftStore.kt').includes('.put("category", p.category ?: JSONObject.NULL)') &&
+  read('merchant/src/main/java/com/queuego/merchant/MerchantPosOfflineDraftStore.kt').includes('!p.has("category") || p.isNull("category")'),
+  'Native FULL POS must preserve Production product categories across filtering, identity switches and offline cache'
+);
+ok(
+  merchantPosApi.includes('http.rpc(\n            "pos_register_shift_history"') &&
+  merchantPosScreen.includes('add("shifts" to "‡∏Å‡∏∞‡∏£‡∏±‡∏ö‡πÄ‡∏á‡∏¥‡∏ô")') &&
+  merchantPosScreen.includes('"shifts" -> MerchantPosShiftHistoryScreen(') &&
+  merchantPosScreen.includes('cashierEnabled = can("close_bill") || can("view_sales")') &&
+  require('node:fs').readFileSync(require('node:path').join(root, 'merchant/src/main/java/com/queuego/merchant/MerchantPosShiftHistory.kt'), 'utf8').includes('api.shiftHistory(auth, 20)'),
+  'Merchant POS must expose read-only Production register shift history to authorized users'
+);
+
+ok(
+  merchantPosApi.includes('"pos_record_cash_movement"') &&
+  merchantPosApi.includes('receipt.optString("event_type") == type') &&
+  merchantPosScreen.includes('shopId = snap.shopId') &&
+  read('merchant/src/main/java/com/queuego/merchant/MerchantPosShiftHistory.kt').includes('‡∏ï‡∏£‡∏ß‡∏à‡∏£‡∏≤‡∏¢‡∏Å‡∏≤‡∏£‡πÄ‡∏î‡∏¥‡∏°‡∏î‡πâ‡∏ß‡∏¢‡∏£‡∏´‡∏±‡∏™‡πÄ‡∏î‡∏¥‡∏°') &&
+  read('merchant/src/main/java/com/queuego/merchant/MerchantPosCashMovementStore.kt').includes('request_id') &&
+  read('merchant/src/main/java/com/queuego/merchant/MerchantPosCashMovementStore.kt').includes('.commit()') &&
+  read('merchant/src/main/java/com/queuego/merchant/MerchantPosCashMovementStore.kt').includes('prefs.contains(key(pending.shopId, pending.actorId))'),
+  'Merchant POS cash-in/out must persist exact retry intent and validate server receipt'
+);
+
+ok(
+  merchantPosApi.includes('"pos_owner_item_sales"') &&
+  merchantPosApi.includes('PosItemSalesReport(') &&
+  merchantPosScreen.includes('api.ownerItemSales(auth, reportDays)') &&
+  merchantPosScreen.includes('QgSectionTitle("‡∏™‡∏¥‡∏ô‡∏Ñ‡πâ‡∏≤‡∏Ç‡∏≤‡∏¢‡∏î‡∏µ"') &&
+  merchantPosScreen.includes('itemSalesReport.items.forEach { item ->'),
+  'Merchant Native FULL POS must preserve current Web Production per-item sales report'
+);
+
+ok(
+  merchantPosApi.includes('"pos_product_codes_for_shop"') &&
+  merchantPosApi.includes('"pos_product_code_lookup"') &&
+  merchantPosApi.includes('suspend fun lookupProductCode(') &&
+  merchantPosApi.includes('"pos_product_code_save"') &&
+  merchantPosApi.includes('"pos_product_code_remove"') &&
+  merchantPosScreen.includes('add("codes" to "‡∏ö‡∏≤‡∏£‡πå‡πÇ‡∏Ñ‡πâ‡∏î/SKU")') &&
+  merchantPosScreen.includes('codesEnabled = can("manage_staff")') &&
+  merchantPosScreen.includes('"codes" -> MerchantPosCodesScreen(') &&
+  read('merchant/src/main/java/com/queuego/merchant/MerchantPosCodesScreen.kt').includes('api.saveProductCode(auth, product.id, codeType, codeText)') &&
+  read('merchant/src/main/java/com/queuego/merchant/MerchantPosCodesScreen.kt').includes('api.removeProductCode(auth, target.id)'),
+  merchantPosScreen.includes('onBarcodeLookup') && merchantPosScreen.includes('if (!kitchenEnabled)') &&
+  merchantPosApi.includes('suspend fun lookupProductCode('),
+  'Native POS keeps barcode/SKU management and exposes the real scanner only for retail counters'
+);
+
+ok(
+  merchantPosApi.includes('posPaymentReceiptMatches(objectValue(raw), billId, method, cashReceived)') &&
+  merchantPosApi.includes('suspend fun paymentConfirmed(') &&
+  merchantPosApi.includes('payment_status') && merchantPosApi.includes('bill_status') &&
+  merchantPosApi.includes('actual.isFinite()') &&
+  !merchantPosApi.includes('return scalarId(raw) ?: billId') &&
+  merchantPosScreen.includes('api.paymentConfirmed(auth, bill.id, method, cash)') &&
+  merchantPosScreen.includes('suspend fun showConfirmedPayment()') &&
+  merchantPosScreen.includes('val verified = snapshot?.bills?.firstOrNull') &&
+  merchantPosScreen.includes('receiptDialogBillId = verified.id') &&
+  merchantPosScreen.includes('‡∏Å‡πà‡∏≠‡∏ô‡∏Å‡∏î‡∏¢‡∏∑‡∏ô‡∏¢‡∏±‡∏ô‡∏ã‡πâ‡∏≥'),
+  'Native POS must validate the paid receipt and reconcile timeout without duplicate payment'
+);
+
+ok(
+  merchantPosScreen.includes('var receiptDialogBillId by rememberSaveable') &&
+  merchantPosScreen.includes('val verified = snapshot?.bills?.firstOrNull') &&
+  merchantPosScreen.includes('receiptDialogBillId = verified.id') &&
+  merchantPosScreen.includes('posConfirmedCashChange(verified)') &&
+  merchantPosScreen.includes('message = "‡∏õ‡∏¥‡∏î‡∏ö‡∏¥‡∏•‡πÅ‡∏•‡πâ‡∏ß" + confirmedChange') &&
+  merchantPosScreen.includes('‡πÅ‡∏ï‡πà‡∏¢‡∏±‡∏á‡πÇ‡∏´‡∏•‡∏î‡πÉ‡∏ö‡πÄ‡∏™‡∏£‡πá‡∏à‡∏•‡πà‡∏≤‡∏™‡∏∏‡∏î‡πÑ‡∏°‡πà‡πÑ‡∏î‡πâ') &&
+  !merchantPosScreen.includes('money(cash - bill.total)') &&
+  merchantPosScreen.includes('it.paymentStatus == "PAID"') &&
+  merchantPosScreen.includes('it.billStatus == "CLOSED"') &&
+  merchantPosScreen.includes('merchantReceiptTicket(snap, paid)') &&
+  merchantPosScreen.includes('merchantReceiptPrintKey(snap, paid)') &&
+  merchantPosScreen.includes('type = "receipt"') &&
+  merchantPosScreen.includes('force = true'),
+  'Merchant native POS must preserve confirmed cash closure across refresh failure and show server-paid receipt via existing printer'
+);
+
+const merchantPosPending=read('merchant/src/main/java/com/queuego/merchant/MerchantPosPendingStore.kt');
+const merchantPosDraftStore=read('merchant/src/main/java/com/queuego/merchant/MerchantPosOfflineDraftStore.kt');
+ok(merchantPosApi.includes('inventory_stock_tracking,grocery_master_id,grocery_stock_tracking')&&merchantPosApi.includes('stock = r.optInt("stock", 0)')&&merchantPosApi.includes('inventoryStockTracking = r.optBoolean("inventory_stock_tracking", false)')&&merchantPosApi.includes('groceryMasterId = nullableString(r, "grocery_master_id")')&&merchantPosApi.includes('groceryStockTracking = r.optBoolean("grocery_stock_tracking", false)'),'Merchant native POS must load Web Production stock and generic/Grocery tracking inputs');
+ok(merchantPosScreen.includes('!posProductSoldOut(product)')&&merchantPosScreen.includes('‡∏™‡∏¥‡∏ô‡∏Ñ‡πâ‡∏≤‡∏´‡∏°‡∏î‡∏™‡∏ï‡πá‡∏≠‡∏Å ¬∑ ‡πÄ‡∏´‡∏•‡∏∑‡∏≠ 0')&&merchantPosScreen.includes('‡πÄ‡∏´‡∏•‡∏∑‡∏≠ ${product.stock}'),'Merchant native POS must keep tracked products visible, disable sold-out adds and show stock remaining');
+ok(merchantPosApi.includes('variants,stock')&&merchantPosApi.includes('optionGroups = parsePosProductOptionGroups')&&merchantPosApi.includes('"pos_add_product_with_options"')&&merchantPosScreen.includes('optionsJson = optionsJson'),'Merchant native POS must load variant groups and call the Production option-pricing RPC');
+ok(merchantPosOptions.includes('queuego.menu-options.v1')&&merchantPosOptions.includes('posProductOptionPayload')&&merchantPosOptions.includes('‡πÄ‡∏•‡∏∑‡∏≠‡∏Å‡∏ï‡∏±‡∏ß‡πÄ‡∏•‡∏∑‡∏≠‡∏Å'),'Merchant native POS must validate structured and legacy product options before adding');
+ok(merchantPosPending.includes('optionsJson')&&merchantPosPending.includes('canonicalPosOptionJson')&&merchantPosPending.includes('optionBody()'),'Merchant native POS must persist selected option payload with the idempotent pending request');
+ok(merchantPosDraftStore.includes('basePriceSnapshot')&&merchantPosDraftStore.includes('canonicalPosOptionJson')&&merchantPosDraftStore.includes('optionLabel')&&merchantPosApi.includes('put("options", JSONObject(item.optionsJson))'),'Merchant offline drafts must persist exact option and price snapshots and submit saved options with stable retry IDs');
+const merchantMarketStock=read('merchant/src/main/java/com/queuego/merchant/MerchantMarketStockScreen.kt');
+ok(source.includes('rpc/market_save_product')===false && source.includes('"market_save_product"')&&source.includes('"market_adjust_stock"'),'Merchant native market stock must call Production market RPCs through shared RPC client');
+ok(source.includes('market_products?select=product_id,unit,pack_size,item_weight_kg,stock_quantity,min_stock,cost_price')&&source.includes('market_stock_movements?select=type,quantity,note,created_at'),'Merchant native market stock must load authoritative market inventory and movements');
+ok(merchantMarketStock.includes('‡∏™‡∏¥‡∏ô‡∏Ñ‡πâ‡∏≤‡πÅ‡∏•‡∏∞‡∏™‡∏ï‡πä‡∏≠‡∏Å‡∏ï‡∏•‡∏≤‡∏î')&&merchantMarketStock.includes('‡∏£‡∏±‡∏ö‡πÄ‡∏Ç‡πâ‡∏≤ / ‡∏õ‡∏£‡∏±‡∏ö‡∏¢‡∏≠‡∏î')&&merchantMarketStock.includes('‡∏™‡∏ï‡πä‡∏≠‡∏Å‡πÄ‡∏£‡∏¥‡πà‡∏°‡∏ï‡πâ‡∏ô')&&merchantMarketStock.includes('‡πÅ‡∏à‡πâ‡∏á‡πÄ‡∏ï‡∏∑‡∏≠‡∏ô‡πÉ‡∏Å‡∏•‡πâ‡∏´‡∏°‡∏î'),'Merchant native market stock must preserve Production stock workflow');
+ok(source.includes('"market-stock" ->')&&source.includes('MerchantMenuTile("‡∏ï‡∏•‡∏≤‡∏î‡πÅ‡∏•‡∏∞‡∏™‡∏ï‡πä‡∏≠‡∏Å"'),'Merchant native market shops must expose dedicated Market stock route');
+
+ok(sharedDesign.includes('"tag" ->')&&sharedDesign.includes('"chart" ->')&&sharedDesign.includes('"clock" ->')&&sharedDesign.includes('"support" ->'),'shared native icon set must preserve Merchant web vectors');
+ok(source.includes('queuego_laundry_merchant_state')&&source.includes('queuego_laundry_shop_manage'),'Merchant native Laundry must use production laundry state/actions');
+ok(source.includes('‡∏û‡∏£‡πâ‡∏≠‡∏°‡∏™‡πà‡∏á ¬∑ ‡πÄ‡∏´‡∏•‡∏∑‡∏≠'),'Merchant preparation countdown must remain on ready button');
+ok(source.includes('SecureRoleSessionStore')&&source.includes('NativeAuthApi'),'Customer/Merchant must share native auth/session implementation');
+ok(source.includes('functions/v1/account-delete')&&source.includes('DELETE_ACCOUNT'),'native apps must expose account deletion through production edge function');
+ok((source.match(/QgAccountDeletionSection\(/g)||[]).length>=4,'Customer Merchant Rider must wire account deletion UI');
+ok(source.includes('claim_active_session'),'reuse active-session claim');
+ok(source.includes('check_active_session')&&source.includes('touch_active_session'),'reuse session guard');
+ok(riderApi.includes('qg_get_my_rider_offer')&&riderApi.includes('qg_rider_action_once')&&riderApi.includes('qg_rider_decline_offer'),'reuse guarded sequential server-selected Rider dispatch');
+ok(source.includes('status=in.(rider_assigned,preparing,ready,assigned,picked_up,in_progress)'),'reuse active order states');
+ok(source.includes('AndroidKeyStore')&&source.includes('AES/GCM/NoPadding'),'encrypted session storage');
+ok(source.includes('qg_rider_mark_arrival'),'native Rider must reuse arrival RPC');
+ok(source.includes('qg_pickup_with_photo')&&source.includes('qg_complete_with_photo'),'native Rider must reuse photo proof RPCs');
+ok(source.includes('/storage/v1/object/qg-evidence/'),'native Rider must upload proof to existing evidence bucket');
+ok(riderApi.includes('qg_rider_decline_offer'),'native Rider must preserve sequential offer decline');
+ok(source.includes('status=eq.completed&order=updated_at.desc'),'Rider native must expose completed history');
+ok((source.match(/qg_chat_moderation_state/g)||[]).length>=2&&(source.match(/qg_accept_ugc_terms/g)||[]).length>=2,'Rider native chat must preserve UGC safety');
+ok((source.match(/order_chat_messages\?select=id,sender_id,message,created_at/g)||[]).length>=2,'Customer and Rider native chat must use production chat table');
+ok(source.includes('market_pickup_route_summary')&&source.includes('qg_market_pickup_with_photo'),'native Rider must preserve market multi-stop pickup flow');
+ok(source.includes('market_claim')&&source.includes('qg_complete_market_with_photo'),'native Rider must claim and complete market groups through existing RPCs');
+ok(source.includes('FileProvider')&&source.includes('TakePicture'),'native Rider must use Android camera flow');
+ok(source.includes('SYSTEM_ALERT_WINDOW')&&source.includes('TYPE_APPLICATION_OVERLAY'),'native Rider must provide Android cross-app Q return overlay');
+ok(source.includes('FOREGROUND_SERVICE_SPECIAL_USE')&&source.includes('RiderReturnService'),'navigation return overlay must run as explicit foreground special-use service');
+ok(source.includes('ACTION_MANAGE_OVERLAY_PERMISSION'),'overlay permission must be explicitly user-controlled');
+ok(source.includes('RiderReturnService.stop'),'overlay service must have cleanup path');
+ok(riderMap.includes('MapLibre.getInstance')&&riderMap.includes('if (disposed || view !== mapView) return@getMapAsync')&&riderMap.includes('if (disposed) return@setStyle')&&riderMap.includes('if (disposed || resumed) return')&&riderMap.includes('view?.onPause()')&&riderMap.includes('view?.onDestroy()'),'Rider MapLibre host must guard renderer callbacks and lifecycle after disposal');
+const missingRiderMapSourceBlock=riderMap.slice(riderMap.indexOf('if (sourceUri == null)'),riderMap.indexOf('} else {',riderMap.indexOf('if (sourceUri == null)')));
+ok(missingRiderMapSourceBlock.includes('currentReady.value(false)')&&missingRiderMapSourceBlock.includes('View(context)')&&!missingRiderMapSourceBlock.includes('MapView(context)'),'Rider map must fail closed without constructing MapView when QueueGo runtime hosting is not configured');
+const riderReturnService=read('rider/src/main/java/com/queuego/rider/RiderReturnService.kt');
+ok(riderReturnService.includes('foreground_start_rejected')&&riderReturnService.includes('start_foreground_failed')&&riderReturnService.includes('foregroundStarted'),'Rider navigation return service must tolerate Android foreground-service rejection without crashing');
+ok(!/cash-confirm|‡∏¢‡∏∑‡∏ô‡∏¢‡∏±‡∏ô‡∏ä‡∏≥‡∏£‡∏∞‡πÄ‡∏á‡∏¥‡∏ô‡πÉ‡∏´‡πâ‡∏£‡πâ‡∏≤‡∏ô|‡∏¢‡∏∑‡∏ô‡∏¢‡∏±‡∏ô‡πÄ‡∏Å‡πá‡∏ö‡πÄ‡∏á‡∏¥‡∏ô‡∏à‡∏≤‡∏Å‡∏•‡∏π‡∏Å‡∏Ñ‡πâ‡∏≤/i.test(source),'native Rider must not reintroduce manual cash confirmation screens');
+ok(!/service_role|sb_secret_/i.test(source),'no privileged Supabase secret');
+ok(runtimeCapture.includes('def package_pids(pkg: str)')&&runtimeCapture.includes('def android_runtime_for_pids(pids)'),'Android runtime evidence must resolve the tested QueueGo process IDs');
+ok(runtimeCapture.includes('"--pid=" + pid')&&(runtimeCapture.match(/android_runtime_for_pids\(/g)||[]).length>=6,'runtime crash gate must read AndroidRuntime by QueueGo process PID instead of failing on unrelated system-process crashes');
+ok(runtimeCapture.includes('def full_crash_buffer()')&&runtimeCapture.includes('["logcat", "-b", "crash", "-d"]'),'full emulator crash buffer must remain preserved as diagnostic evidence');
+ok(runtimeCapture.includes('def package_crash_blocks(crash_text: str, pkg: str)')&&runtimeCapture.includes('if f"Process: {pkg}," in window'),'crash-buffer gate must attribute FATAL EXCEPTION blocks to the tested QueueGo package');
+ok((runtimeCapture.match(/assert_no_package_crash\(/g)||[]).length>=3,'runtime gate must pair PID-scoped checks with QueueGo package-scoped crash-buffer checks');
+
+
+const marketStore=read('customer/src/main/java/com/queuego/customer/MarketCartStore.kt');
+const marketApi=read('customer/src/main/java/com/queuego/customer/CustomerMarketApi.kt');
+ok(marketStore.includes('pending_checkout')&&marketStore.includes('pending.encode()).putString("cart", pending.cartSnapshot).commit()')&&customerMarketScreen.includes('CustomerCheckoutRecovery<PendingMarketCheckout'),'Market checkout must reuse durable recovery and existing cart storage');
+ok(marketApi.includes('http.rpc(pending.rpc, auth.session.accessToken, pending.body)')&&!marketApi.slice(marketApi.indexOf('internal suspend fun sendCheckout'),marketApi.indexOf('suspend fun trips')).includes('UUID.randomUUID'),'Market retries must send the frozen RPC/body, never generate a new order or add-shop ID');
+ok(customerMarketScreen.includes('!busy && !checkoutPending')&&customerMarketScreen.includes('restoredCart && !checkoutPending')&&customerMarketScreen.includes('catch (cancelled: CancellationException)'),'Pending Market checkout must freeze cart mutations and survive navigation cancellation');
+
+
+
+ok(marketApi.includes('queuego_platform_rules?select=id,rule_key,value,effective_from,created_at')&&customerMarketScreen.includes('pricing?.deliveryEstimate(api.distanceKm('),'Market cart estimates must hydrate current Production rules and actual shop/customer coordinates');
+ok(customerMarketScreen.includes('‡∏Ñ‡∏≥‡∏ô‡∏ß‡∏ì‡∏à‡∏≤‡∏Å‡∏£‡∏≤‡∏Ñ‡∏≤‡∏ó‡∏µ‡πà‡∏•‡πá‡∏≠‡∏Å‡πÑ‡∏ß‡πâ‡πÉ‡∏ô Trip ‡πÄ‡∏î‡∏¥‡∏°')&&customerMarketScreen.includes('catalog.find { it.id == line.product.id && it.marketId == line.product.marketId && it.availablePacks > 0 }'),'Market add mode must preserve locked-trip pricing and refresh available packs before new checkout');
+
+
+ok(customerMarketScreen.includes('LifecycleResumeEffect(actorId)')&&customerMarketScreen.includes('if (hasResumed) reload++')&&customerMarketScreen.includes('old.quantity < minOf(99, p.availablePacks)'), 'Market foreground recovery must refresh authoritative data and additions must obey the Production RPC 99-pack cap');
+ok(customerMarketScreen.includes('LaunchedEffect(actorId, reload) {')&&!customerMarketScreen.includes('LaunchedEffect(actorId, location?.latitude, location?.longitude, reload)'), 'Customer Market location updates must not refetch full market, shop, and catalog reference sets');
+ok(!customerMarketScreen.includes('LaunchedEffect(cartPage) { if (cartPage) reload++ }'), 'Opening the Market cart must not refetch the full market, shop, and catalog reference sets');
+const specialTracking=fs.readFileSync(path.join(root,'customer/src/main/java/com/queuego/customer/QueueGoSpecialTracking.kt'),'utf8');
+ok(specialTracking.includes('api.trip(auth, trip.id)')&&specialTracking.includes('api.order(auth, order.id)')&&specialTracking.includes('repeatOnLifecycle(Lifecycle.State.STARTED)')&&specialTracking.includes('catch (cancelled: CancellationException) { throw cancelled }'),'Market/Laundry detail must read authoritative owner/id snapshots and suspend polling in background');
+ok(
+  specialTracking.includes('var shopsLoaded by remember(auth.user.id, trip.id)') &&
+  specialTracking.includes('if (!shopsLoaded)') &&
+  specialTracking.includes('var eventsLoaded by remember(auth.user.id, order.id)') &&
+  specialTracking.includes('if (!eventsLoaded || fresh.summary.status != previousStatus)') &&
+  !specialTracking.includes('"‡∏Å‡∏≥‡∏•‡∏±‡∏á‡πÇ‡∏´‡∏•‡∏î‡∏Å‡∏≤‡∏£‡∏ï‡∏¥‡∏î‡∏ï‡∏≤‡∏°..."') &&
+  !specialTracking.includes('"‡∏Å‡∏≥‡∏•‡∏±‡∏á‡πÇ‡∏´‡∏•‡∏î‡∏£‡πâ‡∏≤‡∏ô‡πÉ‡∏ô‡∏ó‡∏£‡∏¥‡∏õ..."') &&
+  !specialTracking.includes('?: "‡∏£‡∏≠‡πÇ‡∏´‡∏•‡∏î"'),
+  'Market/Laundry tracking must avoid repeated reference/history downloads and must not show data-loading placeholders'
+);
+ok(specialTracking.includes('d.actualQuantity')&&specialTracking.includes('d.pickupFee')&&specialTracking.includes('d.returnFee')&&specialTracking.includes('‡∏á‡∏≤‡∏ô‡∏ô‡∏µ‡πâ‡∏ñ‡∏π‡∏Å‡∏¢‡∏Å‡πÄ‡∏•‡∏¥‡∏Å'),'Laundry details must preserve snapshot pricing/quantity/fees and explicit cancellation');
+ok(marketApi.includes('qg_customer_cancel_market_order')&&specialTracking.includes('‡∏¢‡∏Å‡πÄ‡∏•‡∏¥‡∏Å Market Trip')&&specialTracking.includes('current.multiShopFee')&&specialTracking.includes('onTrackChild(child.id)'),'Market Trip must preserve current Web cancellation/tracking actions and server fee snapshots');
+ok(source.includes('if (authRequested == false) {\n        QueueGoTheme {\n        GuestCustomerShell('),'Customer guest screens must use the existing Production-red QueueGoTheme');
+
+ok(/queuego_(?:set_laundry_rider_mode|laundry_rider_|claim_laundry_job)/.test(riderApi)&&riderApi.includes('queuego_laundry_rider_state'),'Rider Native must load and mutate Production Laundry jobs through authoritative RPCs');
+ok(riderApp.includes('RiderLaundryActiveCard(')&&riderApp.includes('RiderLaundryPoolCard(')&&!riderApp.includes('riderLaundryNavigationTarget')&&!riderMap.includes('RiderLaundryJob'),'Rider Native must render Production Laundry work while navigation hands off to Google Maps without a duplicate in-app route engine');
+ok(!nativeRealtimeSubscriptions.includes('laundry_rider_'),'Rider must not subscribe to shop-managed Laundry dispatch');
+ok(riderApi.includes('"queuego_route_bundle_active_orders"')&&riderApi.includes('"queuego_route_bundle_candidates"')&&riderApi.includes('"bundle_claim"'),'Rider Native must use Production Route Bundle reads and idempotent claim');
+ok(riderApp.includes('RiderRouteBundlePanel(')&&riderApp.includes('bundleOrders = snapshot?.bundle?.activeOrders.orEmpty()'),'Rider Native Home must render Route Bundle state and pass every stop to Longdo');
+const riderNavigationIntegration=read('rider/src/main/java/com/queuego/rider/RiderNavigationIntegration.kt');
+ok(riderNavigationIntegration.includes('bundleOrders: List<RiderBundleOrder>')&&
+   riderNavigationIntegration.includes('val pickups = usable.sortedWith')&&
+   riderNavigationIntegration.includes('compareBy<RiderBundleOrder> { it.bundleSequence }')&&
+   riderNavigationIntegration.includes('compareBy<RiderBundleOrder> { it.dropRank }')&&
+   riderNavigationIntegration.includes('val offset = pickups.size')&&
+   riderNavigationIntegration.includes('sequence = offset + index + 1'),
+   'Rider Native QueueGo navigation must render every live Route Bundle stop with stable pickup-then-drop numbering');
+
+const posOnlyApi=read('merchant/src/main/java/com/queuego/merchant/MerchantPosApi.kt'),posOnlyUi=read('merchant/src/main/java/com/queuego/merchant/MerchantPosScreen.kt');
+ok(!/deliveryOrders|pos_delivery_kitchen_action|QUEUEGO_DELIVERY/.test(posOnlyApi+posOnlyUi),
+  'Native POS must not read, render or mutate Delivery orders as POS bills');
+ok(posOnlyUi.includes('"delivery" -> PosDeliveryView(')&&
+  posOnlyUi.includes('merchantApi.enableDelivery(auth)')&&
+  posOnlyUi.includes('‡πÉ‡∏ä‡πâ‡∏´‡∏ô‡πâ‡∏≤‡∏£‡πâ‡∏≤‡∏ô POS ‡∏ï‡πà‡∏≠‡πÑ‡∏î‡πâ‡πÄ‡∏™‡∏°‡∏≠ ¬∑ ‡∏ï‡∏£‡∏ß‡∏à‡∏Ñ‡∏ß‡∏≤‡∏°‡∏û‡∏£‡πâ‡∏≠‡∏°‡∏Å‡πà‡∏≠‡∏ô‡πÄ‡∏õ‡∏¥‡∏î‡∏£‡∏±‡∏ö Delivery'),
+  'Native POS may expose the Web Delivery readiness/configuration surface without mixing Delivery orders into POS bills');
+ok(posOnlyApi.includes('delivery = raw.optDouble("DELIVERY"')&&posOnlyApi.includes('gp = raw.optDouble("GP"')&&
+  posOnlyApi.includes('averageTicket = raw.optDouble("average_ticket"')&&
+  posOnlyApi.includes('cashSales = raw.optDouble("cash_sales"')&&
+  posOnlyApi.includes('hourlySales = if (hourlyRows == null)')&&
+  posOnlyUi.includes('PosReportLine("‡∏¢‡∏≠‡∏î‡∏Ç‡∏≤‡∏¢‡∏£‡∏ß‡∏°", report.dineIn + report.takeaway, true)')&&
+  posOnlyUi.includes('PosReportLine("‡∏£‡∏±‡∏ö‡πÄ‡∏á‡∏¥‡∏ô‡∏™‡∏î", report.cashSales)')&&
+  posOnlyUi.includes('PosReportLine("‡∏™‡πà‡∏ß‡∏ô‡∏•‡∏î", report.discounts)')&&
+  posOnlyUi.includes('PosReportLine("‡∏Ñ‡∏∑‡∏ô‡πÄ‡∏á‡∏¥‡∏ô", report.refunds)')&&
+  posOnlyUi.includes('report.hourlySales.forEach')&&
+  posOnlyUi.includes('buildPosReportCsv(report, itemSalesReport)')&&
+  posOnlyUi.includes('ActivityResultContracts.CreateDocument("text/csv")')&&
+  posOnlyUi.includes('Text("‡∏™‡πà‡∏á‡∏≠‡∏≠‡∏Å CSV"')&&
+  !posOnlyUi.includes('PosReportLine("Delivery", report.delivery)')&&
+  !posOnlyUi.includes('PosReportLine("GP Delivery", report.gp)'),
+  'Native POS report must match Web POS metrics/hourly/CSV and exclude Delivery/GP from POS totals');
+ok(posOnlyApi.includes('&sales_channel=eq.POS&created_at=gte.'),'Native POS history must be scoped to POS at the server');
+
+const sharedNativeApi=read('shared/src/main/java/com/queuego/shared/QueueGoNativeApi.kt');
+const sharedPlaceSearch=read('shared/src/main/java/com/queuego/shared/QueueGoPlaceSearch.kt');
+const customerApi=read('customer/src/main/java/com/queuego/customer/CustomerApi.kt');
+const riderDestinationDialog=read('rider/src/main/java/com/queuego/rider/RiderMyDestinationDialog.kt');
+ok(sharedNativeApi.includes('"qg_search_places"')&&sharedNativeApi.includes('reversePlaceAddress')&&sharedNativeApi.includes('"administrative_area"'),'Native reverse labels must use shared QueueGo Places authority');
+ok(!customerApi.includes('api.longdo.com')&&!riderApi.includes('api.longdo.com'),'Customer and Rider Native must not call Longdo reverse geocoding directly');
+ok(customerApi.includes('http.reversePlaceAddress(latitude, longitude)')&&riderApi.includes('placesApi.reversePlaceAddress(latitude, longitude)'),'Customer and Rider reverse labels must converge on the shared QueueGo Places client');
+ok(
+  sharedNativeApi.includes('suspend fun searchPlaces(') &&
+  sharedNativeApi.includes('.put("p_query", normalized)') &&
+  sharedNativeApi.includes('QueueGoPlaceSearchResult') &&
+  sharedPlaceSearch.includes('fun QgPlaceSearchPanel(') &&
+  sharedPlaceSearch.includes('delay(300)'),
+  'Native text place search must use one shared debounced QueueGo Places authority'
+);
+ok(
+  customerLocationPicker.includes('QgPlaceSearchPanel(') &&
+  merchantSetup.includes('QgPlaceSearchPanel(') &&
+  riderDestinationDialog.includes('QgPlaceSearchPanel(') &&
+  customerLocationPicker.indexOf('QgPlaceSearchPanel(') < customerLocationPicker.indexOf('QgLocationPickerMap(') &&
+  merchantSetup.indexOf('QgPlaceSearchPanel(') < merchantSetup.indexOf('QgLocationPickerMap(') &&
+  riderDestinationDialog.indexOf('QgPlaceSearchPanel(') < riderDestinationDialog.indexOf('QgLocationPickerMap('),
+  'Customer Merchant Rider place search must stay outside the map canvas'
+);
+ok(
+  customerApi.includes('http.searchPlaces(query)') &&
+  merchantApiSource.includes('http.searchPlaces(query)') &&
+  riderApi.includes('placesApi.searchPlaces(query)'),
+  'Customer Merchant Rider must converge on the shared QueueGo Places text search client'
+);
+
+
+const groceryCustomerApi=read('customer/src/main/java/com/queuego/customer/CustomerApi.kt');
+const groceryCustomerCatalog=read('customer/src/main/java/com/queuego/customer/CustomerShopCatalog.kt');
+const groceryCustomerContentCache=read('customer/src/main/java/com/queuego/customer/CustomerContentCache.kt');
+const groceryCustomerGuest=read('customer/src/main/java/com/queuego/customer/CustomerGuestShell.kt');
+const groceryCustomerApp=read('customer/src/main/java/com/queuego/customer/QueueGoCustomerApp.kt');
+ok(groceryCustomerApi.includes('"qg_grocery_customer_page"')&&groceryCustomerApi.includes('"qg_grocery_customer_categories"')&&groceryCustomerApi.includes('put("p_offset", offset)')&&groceryCustomerCatalog.includes('rows.take(50)')&&groceryCustomerCatalog.includes('rows.size > 50')&&groceryCustomerGuest.includes('api.loadGroceryPage(null, shop.id, category, offset)')&&groceryCustomerApp.includes('api.loadGroceryPage(auth, shop.id, category, offset)'),'Native guest and signed-in Grocery must use the Production category/page RPCs and 51-row sentinel');
+ok(groceryCustomerContentCache.includes('readGroceryCategories(shopId: String)')&&groceryCustomerContentCache.includes('writeGroceryCategories(shopId: String')&&groceryCustomerContentCache.includes('grocery_categories_" + sha256(shopId)')&&groceryCustomerCatalog.includes('loadCachedCategories()')&&groceryCustomerCatalog.includes('persistCategories(categories)')&&groceryCustomerGuest.includes('contentCache.readGroceryCategories(shop.id)')&&groceryCustomerApp.includes('contentCache.readGroceryCategories(shop.id)'),'Customer Grocery category references must be shop-scoped, bounded, cached locally and rendered before server refresh');
+
+const groceryMerchantCache=read('merchant/src/main/java/com/queuego/merchant/MerchantContentCache.kt');
+const groceryMerchantApp=read('merchant/src/main/java/com/queuego/merchant/QueueGoMerchantApp.kt');
+ok(groceryMerchantCache.includes('readGroceryCategories(ownerId: String, shopId: String)')&&groceryMerchantCache.includes('writeGroceryCategories(ownerId: String, shopId: String')&&groceryMerchantCache.includes('groceryCategoriesFresh(ownerId: String, shopId: String)')&&groceryMerchantCache.includes('CATEGORY_FRESH_MS = 10L * 60L * 1000L')&&groceryMerchantCache.includes('groceryCategoriesUpdatedAt')&&groceryMerchantCache.includes('optJSONObject("shop")?.optString("id") != shopId')&&groceryMerchantApp.includes('contentCache.readGroceryCategories(owner, activeShop.id)')&&groceryMerchantApp.includes('contentCache.groceryCategoriesFresh(owner, activeShop.id)')&&groceryMerchantApp.includes('if (!cachedState.second)')&&groceryMerchantApp.includes('contentCache.writeGroceryCategories(owner, activeShop.id, categories)'),'Merchant Grocery category references must reuse fresh account/shop cache before server refresh');
+const marketCatalogMerchant=read('merchant/src/main/java/com/queuego/merchant/MerchantMarketCatalogScreen.kt');
+ok(groceryMerchantCache.includes('readMarketCatalogCategories(ownerId: String, shopId: String)')&&groceryMerchantCache.includes('writeMarketCatalogCategories(ownerId: String, shopId: String')&&groceryMerchantCache.includes('marketCatalogCategoriesFresh(ownerId: String, shopId: String)')&&groceryMerchantCache.includes('marketCatalogCategoriesUpdatedAt')&&marketCatalogMerchant.includes('readMarketCatalogCategories(auth.user.id, shop.id)')&&marketCatalogMerchant.includes('contentCache.marketCatalogCategoriesFresh(auth.user.id, shop.id)')&&marketCatalogMerchant.includes('if (!cachedState.second)')&&marketCatalogMerchant.includes('writeMarketCatalogCategories(auth.user.id, shop.id, fresh)')&&!marketCatalogMerchant.includes('val categoryRead = async')&&marketCatalogMerchant.includes('api.marketCatalogCategories(auth)'),'Merchant Market catalog categories must reuse fresh local cache and avoid repeated category RPCs');
+
+
+const customerLaundryCatalogApi=read('customer/src/main/java/com/queuego/customer/CustomerLaundryApi.kt');
+ok(customerLaundryCatalogApi.includes('"queuego_laundry_customer_catalog"')&&customerLaundryCatalogApi.includes('catalog(auth).servicesForCustomerHub(hubId)')&&!customerLaundryCatalogApi.includes('laundry_hubs?select=')&&!customerLaundryCatalogApi.includes('laundry_shop_settings?select=')&&!customerLaundryCatalogApi.includes('laundry_services?select='),'Native Customer Laundry discovery must use the same eligible catalog authority as Production Web, without raw-table fallback');
+
+
+const customerRideArrivalSource=read('customer/src/main/java/com/queuego/customer/CustomerRideScreen.kt');
+ok(customerRideArrivalSource.includes('text("arrived_pickup_at")')&&customerRideArrivalSource.includes('text("arrived_dropoff_at")')&&customerRideArrivalSource.includes('Text(passengerRideStatus(current)'),'Native Customer Ride must render arrival-derived status from the existing server state');
+
+ok(
+  sharedQueueGoMap.includes('if (!hasSetInitialViewport && lastPoints.isNotEmpty())') &&
+  sharedQueueGoMap.includes('map.uiSettings.isZoomGesturesEnabled = true') &&
+  sharedQueueGoMap.includes('map.uiSettings.isRotateGesturesEnabled = true') &&
+  sharedQueueGoMap.includes('map.uiSettings.isTiltGesturesEnabled = true') &&
+  sharedQueueGoMap.includes('map.uiSettings.setDisableRotateWhenScaling(false)') &&
+  read('../customer-ride.js').includes('dragRotate:true,pitchWithRotate:true') &&
+  !read('../customer-ride.js').includes('trackingMap.touchZoomRotate.disableRotation()'),
+  'Customer Ride map must preserve user zoom/rotate/tilt after marker updates and match Web gesture controls'
+);
+
+
+// POS tax calculation foundation must use integer satang and distinguish tax-inclusive/exclusive prices.
+const merchantPosApiSource=read('merchant/src/main/java/com/queuego/merchant/MerchantPosApi.kt');
+ok(merchantPosApiSource.includes('data class PosTaxBreakdown('),'POS tax breakdown model must exist');
+ok(merchantPosApiSource.includes('internal fun calculatePosTaxBreakdown('),'POS tax calculator must exist');
+ok(merchantPosApiSource.includes('amountSatang: Long') && merchantPosApiSource.includes('taxableBaseSatang: Long') && merchantPosApiSource.includes('taxSatang: Long'),'POS tax math must use integer satang');
+ok(merchantPosApiSource.includes('pricesIncludeTax: Boolean'),'POS tax math must distinguish tax-inclusive and tax-exclusive prices');
+ok(merchantPosApiSource.includes('ratePercent.isFinite() && ratePercent in 0.0..100.0'),'POS tax math must reject invalid tax rates');
+ok(merchantPosApiSource.includes('Math.addExact(amountSatang, tax)'),'POS tax-exclusive total must detect integer overflow');
+ok(merchantPosApiSource.includes('suspend fun loadTaxSettings(auth: NativeAuth): PosTaxSettings'),'Merchant POS must load server-owned tax settings');
+ok(merchantPosApiSource.includes('suspend fun saveTaxSettings(auth: NativeAuth, settings: PosTaxSettings)'),'Merchant POS must save tax settings through the owner RPC');
+ok(merchantPosApiSource.includes('"pos_save_tax_settings"'),'Merchant POS tax settings must use the protected server RPC');
+
+const merchantPosTaxScreen=read('merchant/src/main/java/com/queuego/merchant/MerchantPosScreen.kt');
+ok(merchantPosTaxScreen.includes('"tax" -> PosTaxSettingsView(') && merchantPosTaxScreen.includes('add("tax" to "‡∏†‡∏≤‡∏©‡∏µ POS")'),'Owner must have a native POS tax settings screen');
+ok(merchantPosTaxScreen.includes('‡∏£‡∏≤‡∏Ñ‡∏≤‡∏£‡∏ß‡∏°‡∏†‡∏≤‡∏©‡∏µ‡πÅ‡∏•‡πâ‡∏ß') && merchantPosTaxScreen.includes('‡∏£‡∏≤‡∏Ñ‡∏≤‡∏¢‡∏±‡∏á‡πÑ‡∏°‡πà‡∏£‡∏ß‡∏°‡∏†‡∏≤‡∏©‡∏µ'),'POS tax screen must explain inclusive and exclusive pricing');
+ok(merchantPosApiSource.includes('taxEnabledSnapshot = r.optBoolean("pos_tax_enabled_snapshot", false)'),'POS bills must parse the stored tax-enabled snapshot');
+ok(merchantPosApiSource.includes('taxAmount = nullableDouble(r, "pos_tax_amount")'),'POS bills must parse the stored tax amount');
+const merchantPrinterSource=read('merchant/src/main/java/com/queuego/merchant/MerchantPrinter.kt');
+ok(merchantPrinterSource.includes('if (receipt && bill.taxEnabledSnapshot)'),'Receipts must use the immutable tax snapshot, not current shop settings');
+ok(merchantPrinterSource.includes('"‡∏°‡∏π‡∏•‡∏Ñ‡πà‡∏≤‡∏Å‡πà‡∏≠‡∏ô‡∏†‡∏≤‡∏©‡∏µ "') &&
+   merchantPrinterSource.includes('posBillTaxSnapshotReady(bill)') &&
+   merchantPrinterSource.includes('merchantPrinterMoney(bill.taxAmount!!') &&
+   merchantPrinterSource.includes('‡∏£‡∏≤‡∏¢‡∏•‡∏∞‡πÄ‡∏≠‡∏µ‡∏¢‡∏î‡∏†‡∏≤‡∏©‡∏µ‡∏à‡∏≤‡∏Å‡πÄ‡∏ã‡∏¥‡∏£‡πå‡∏ü‡πÄ‡∏ß‡∏≠‡∏£‡πå‡πÑ‡∏°‡πà‡∏Ñ‡∏£‡∏ö') &&
+   !merchantPrinterSource.includes('bill.taxAmount ?: 0.0') &&
+   !merchantPrinterSource.includes('bill.taxableBase ?: (bill.total'),
+   'POS receipts must use valid server tax snapshots and reject fabricated fallback totals');
+
+ok(merchantPosApiSource.includes('pos_tax_enabled_snapshot,pos_tax_rate_snapshot,pos_prices_include_tax_snapshot,pos_taxable_base,pos_tax_amount'),'POS bills must load immutable tax snapshots for receipts');
+ok(merchantPrinterSource.includes('‡∏°‡∏π‡∏•‡∏Ñ‡πà‡∏≤‡∏Å‡πà‡∏≠‡∏ô‡∏†‡∏≤‡∏©‡∏µ') && merchantPrinterSource.includes('bill.taxAmount'),'POS receipts must print tax breakdown from saved bill snapshots');
+ok(merchantPrinterSource.includes('bill.taxRegistrationSnapshot'),'POS receipts must use tax registration data snapshotted on the bill');
+
+
+
+// POS tax schema remains additive and does not silently change live bill totals.
+const posTaxMigration=fs.readFileSync(path.join(__dirname,'../QueueGo-POS-Tax-Foundation-Migration.sql'),'utf8');
+ok(posTaxMigration.includes('create table if not exists public.pos_tax_settings'),'POS tax settings table must be defined');
+ok(posTaxMigration.includes('tax_enabled boolean not null default false'),'Tax must default off for existing shops');
+ok(posTaxMigration.includes('prices_include_tax boolean not null default true'),'Tax-inclusive pricing must be configurable');
+ok(posTaxMigration.includes('pos_tax_amount numeric(12,2)'),'POS bill must have a tax snapshot field');
+ok(posTaxMigration.includes('revoke insert, update, delete on public.pos_tax_settings from anon, authenticated'),'Tax settings must not permit direct client writes');
+ok(posTaxMigration.includes('does not change live checkout totals'),'Migration must not claim live checkout integration before server RPC support');
+
+
+// POS tax checkout integration must calculate tax on the server and preserve per-bill snapshots.
+const posTaxCheckoutMigration=fs.readFileSync(path.join(__dirname,'../QueueGo-POS-Tax-Checkout-Integration-Migration.sql'),'utf8');
+ok(posTaxCheckoutMigration.includes('create or replace function public.pos_save_tax_settings('),'POS tax settings must be saved through an owner-authorized RPC');
+ok(posTaxCheckoutMigration.includes('not public.pos_is_owner()'), 'Only the POS shop owner may change tax settings');
+ok(posTaxCheckoutMigration.includes('create or replace function public.pos_apply_tax_snapshot()'),'POS tax must be calculated by a server-side trigger');
+ok(posTaxCheckoutMigration.includes('new.pos_tax_registration_snapshot := v_settings.tax_registration_number'),'Tax registration details must be snapshotted on each new POS bill');
+ok(posTaxCheckoutMigration.includes('round(v_net * v_rate / (1 + v_rate),2)'),'Tax-inclusive prices must extract tax from the customer total');
+ok(posTaxCheckoutMigration.includes('new.total_amount := v_net + v_tax'),'Tax-exclusive prices must add tax to the customer total');
+ok(posTaxCheckoutMigration.includes('alter table public.orders drop constraint if exists pos_channel_integrity_check'),'Tax checkout must replace the legacy POS total constraint');
+ok(posTaxCheckoutMigration.includes('total_amount = greatest(subtotal-discount_amount,0) + coalesce(pos_tax_amount,0)'),'Tax-exclusive totals must remain valid under the POS integrity constraint');
+ok(posTaxCheckoutMigration.includes('else total_amount = subtotal-discount_amount'),'Tax-disabled and tax-inclusive POS bills must preserve existing total integrity');
+ok(posTaxCheckoutMigration.includes('before insert or update of subtotal,discount_amount,sales_channel'),'Tax must recalculate when bill subtotal or discount changes');
+ok(posTaxCheckoutMigration.includes('revoke all on function public.pos_apply_tax_snapshot() from public,anon,authenticated'),'Clients must not call the internal tax trigger function');
+
+// Both historical and open bill reads must survive only the missing optional tax schema.
+ok((merchantPosApiSource.match(/async \{ readPosBillsWithTaxCompatibility\(/g) || []).length === 2,
+  'POS history and open bills must share the narrowly scoped tax read compatibility path');
+ok(merchantPosApiSource.includes('error.statusCode != 400 || !missingTaxColumn') &&
+  merchantPosApiSource.includes('read("orders?$baseColumns$scope")'),
+  'Tax schema fallback must preserve scope and propagate auth/network/unrelated failures');
+ok(merchantPosTaxScreen.includes('if (view == "tax" && current?.owner == true)') &&
+  merchantPosTaxScreen.includes('.onFailure {\n                    taxSettingsLoaded = false'),
+  'Unavailable tax settings must not interrupt POS entry or enable saving unloaded defaults');
+
+ok(!merchantPosScreen.includes('it.copy(requestIds = emptyList())') &&
+  !merchantPosScreen.includes('‡πÑ‡∏°‡πà‡∏°‡∏µ‡∏ö‡∏¥‡∏•‡∏ñ‡∏π‡∏Å‡∏™‡∏£‡πâ‡∏≤‡∏á ‡πÅ‡∏Å‡πâ‡∏£‡πà‡∏≤‡∏á‡πÅ‡∏•‡πâ‡∏ß‡∏•‡∏≠‡∏á‡πÉ‡∏´‡∏°‡πà‡πÑ‡∏î‡πâ'),
+  'Uncertain offline draft retries must preserve durable per-unit IDs even after HTTP 4xx');
+
+ok(merchantPosScreen.indexOf('amount > 999999999.0') >= 0 &&
+  merchantPosScreen.indexOf('amount > 999999999.0') < merchantPosScreen.indexOf('!cashMovementStore.save(request)'),
+  'Cashier must reject amounts outside RPC bounds before persisting an unreplayable cash intent');
+
+const authenticatedReviewWorkflow=fs.readFileSync(path.join(__dirname,'../.github/workflows/rider-android-authenticated-review.yml'),'utf8');
+ok(authenticatedReviewWorkflow.includes("- name: Fetch the exact offline-tested Rider candidate\n        if: ${{ needs.credential-check.outputs.merchant_only != 'true' }}") &&
+  authenticatedReviewWorkflow.includes('REVIEW_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}') &&
+  authenticatedReviewWorkflow.includes('urllib.request.urlopen(request, timeout=20)') &&
+  authenticatedReviewWorkflow.includes('merchant_only: ${{ steps.check.outputs.merchant_only }}') &&
+  authenticatedReviewWorkflow.includes('      - fix-rider-invalid-step-metrics-20261106') &&
+  /^  credential-check:\n(?:    #[^\n]*\n)*    if: \$\{\{ false \}\}$/m.test(authenticatedReviewWorkflow) &&
+  /^  capture:\n(?:(?:    |      )[^\n]*\n)*?    if: \$\{\{ false \}\}$/m.test(authenticatedReviewWorkflow) &&
+  authenticatedReviewWorkflow.includes('Capture authenticated Merchant views on Android Emulator'),
+  'Merchant review retains its bounded merchant-only path but credentials and capture must stay disabled during the isolation hold');
+
+const qaHeader=authenticatedReviewWorkflow.slice(0,authenticatedReviewWorkflow.indexOf('jobs:'));
+const qaCapture=authenticatedReviewWorkflow.slice(authenticatedReviewWorkflow.indexOf('  capture:'),authenticatedReviewWorkflow.indexOf('  play-pack-runtime:'));
+const qaPlay=authenticatedReviewWorkflow.slice(authenticatedReviewWorkflow.indexOf('  play-pack-runtime:'));
+ok(!qaHeader.includes('\nconcurrency:'),'Account-free packaging must not be cancelled by a repository-wide account lock');
+ok(qaCapture.includes('    concurrency:\n      group: queuego-authenticated-review-accounts\n      cancel-in-progress: false'),'Authenticated review must retain the one-session global account lock');
+ok(qaPlay.includes('group: queuego-play-pack-${{ github.ref }}'),'Only obsolete packaging for the same ref may cancel newer packaging work');
+ok(!/secrets\.QG_(RIDER|MERCHANT|CUSTOMER)_REVIEW_/.test(qaPlay),'Play packaging must not consume Production review account credentials');
+console.log(JSON.stringify({checks,failures:0,scope:'QueueGo Customer Merchant Rider native Android source'}));
