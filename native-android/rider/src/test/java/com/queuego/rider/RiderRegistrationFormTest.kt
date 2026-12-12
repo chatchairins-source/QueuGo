@@ -9,7 +9,9 @@ class RiderRegistrationFormTest {
     @Test fun requiresStrongPasswordAndNormalizedThaiPhone() {
         assertEquals("0812345678",complete.normalizedPhone)
         assertNull(complete.validate(0,"QueueGo1234!x",docs))
-        assertNotNull(complete.validate(0,"123456789012",docs))
+        assertNull(complete.validate(0,"1234567890",docs))
+        assertNull(complete.validate(0,"123456789012",docs))
+        assertNotNull(complete.validate(0,"123456789",docs))
         assertNotNull(complete.copy(phone="1234567890").validate(0,"QueueGo1234!x",docs))
         assertNotNull(complete.copy(email="invalid@").validate(0,"QueueGo1234!x",docs))
     }

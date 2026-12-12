@@ -799,7 +799,7 @@ private fun MerchantNativeAuthentication(
                     !busy,
                     KeyboardType.Phone
                 )
-                MerchantEntryPassword("รหัสผ่าน", password, { password = it }, "อย่างน้อย 12 ตัว: A-Z, a-z, ตัวเลข, สัญลักษณ์", !busy)
+                MerchantEntryPassword("รหัสผ่าน", password, { password = it }, "อย่างน้อย 10 ตัว ใช้ตัวเลขอย่างเดียวได้", !busy)
                 MerchantEntryPassword("ยืนยันรหัสผ่าน", confirmation, { confirmation = it }, "ยืนยันรหัสผ่าน", !busy)
 
                 Column(

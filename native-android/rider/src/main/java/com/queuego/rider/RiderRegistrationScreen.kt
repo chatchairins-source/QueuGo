@@ -163,7 +163,7 @@ internal fun RiderRegistrationScreen(
                             { RegistrationPanel("ข้อมูลส่วนตัว",modifier=panelModifier) {
                                 RegistrationField("ชื่อ - นามสกุล *","เช่น นายสมชาย ใจดี",form.name,locked) { form=form.copy(name=it) }
                                 RegistrationField("เบอร์โทรศัพท์ *","0812345678",form.phone,locked,type=KeyboardType.Phone) { form=form.copy(phone=it) }
-                                if(!resuming) RegistrationField("รหัสผ่าน *","อย่างน้อย 12 ตัว: A-Z, a-z, ตัวเลข, สัญลักษณ์",password,locked,secret=true) { password=it }
+                                if(!resuming) RegistrationField("รหัสผ่าน *","อย่างน้อย 10 ตัว ใช้ตัวเลขอย่างเดียวได้",password,locked,secret=true) { password=it }
                                 RegistrationField("อีเมล (ถ้ามี)","rider@example.com",form.email,locked,type=KeyboardType.Email) { form=form.copy(email=it) }
                             } })
                         1 -> listOf(

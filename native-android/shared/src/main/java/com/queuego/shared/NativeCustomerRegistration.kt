@@ -30,12 +30,11 @@ fun isNativeCustomerSignupPhoneValid(phone: String): Boolean =
     phone.replace(Regex("[-\\s]"), "").matches(Regex("0[0-9]{9}"))
 
 const val NATIVE_PASSWORD_POLICY_MESSAGE =
-    "รหัสผ่านต้องมีอย่างน้อย 12 ตัว และมี A-Z, a-z, ตัวเลข และสัญลักษณ์"
+    "รหัสผ่านต้องมีอย่างน้อย 10 ตัว ใช้ตัวเลขอย่างเดียวได้"
 
+// Retain the shared API name for existing callers; owner-approved signup policy.
 fun isNativeStrongPassword(password: String): Boolean =
-    password.length >= 12 && password.any { it in 'a'..'z' } &&
-        password.any { it in 'A'..'Z' } && password.any { it in '0'..'9' } &&
-        password.any { it !in 'a'..'z' && it !in 'A'..'Z' && it !in '0'..'9' }
+    password.length >= 10 && password.isNotBlank()
 
 fun requireNativeStrongPassword(password: String) {
     require(isNativeStrongPassword(password)) { NATIVE_PASSWORD_POLICY_MESSAGE }

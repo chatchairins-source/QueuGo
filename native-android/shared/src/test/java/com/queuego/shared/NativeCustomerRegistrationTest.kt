@@ -19,6 +19,20 @@ class NativeCustomerRegistrationTest {
         throw AssertionError("Expected failure")
     }
 
+    @Test fun numericTenDigitPasswordAcceptedAcrossCustomerAndMerchantRegistration() {
+        val numeric = "0123456789"
+        form().copy(password = numeric, confirmation = numeric).validate()
+        NativeMerchantRegistration("เจ้าของร้าน", "ร้านทดสอบ", "food", emptySet(),
+            "0812345678", numeric, numeric, true, true, null).validate()
+        assertTrue(isNativeStrongPassword(numeric))
+        assertTrue(isNativeStrongPassword("GoodPassword12!"))
+        assertFalse(isNativeStrongPassword("123456789"))
+        assertFalse(isNativeStrongPassword("          "))
+        assertThrows(IllegalArgumentException::class.java) {
+            form().copy(password = numeric, confirmation = "9876543210").validate()
+        }
+    }
+
     @Test fun invalidInputsCannotSendSignup() = runBlocking {
         val server = MockWebServer(); server.start()
         try {

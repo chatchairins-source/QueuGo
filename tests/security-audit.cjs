@@ -21,11 +21,12 @@ const customer=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const merchant=fs.readFileSync(path.join(root,'merchant/index.html'),'utf8');
 const rider=fs.readFileSync(path.join(root,'rider/index.html'),'utf8');
 const passwordPolicy=fs.readFileSync(path.join(root,'queuego-password-policy.js'),'utf8');
-ok(/MIN_LENGTH=12/.test(passwordPolicy)&&/\[a-z\]/.test(passwordPolicy)&&/\[A-Z\]/.test(passwordPolicy)&&/\[0-9\]/.test(passwordPolicy),'Shared password policy must require 12 chars plus upper/lower/number/symbol');
+const passwordRules=require('../queuego-password-policy.js');
+ok(/MIN_LENGTH=10/.test(passwordPolicy)&&passwordRules.validate('0123456789')&&!passwordRules.validate('123456789')&&!passwordRules.validate('          '),'Owner-approved minimum 10 characters; numeric passwords accepted; shorter/blank rejected');
 for(const [role,source,inputId] of [['Customer',customer,'rw'],['Merchant',merchant,'reg-password'],['Rider',rider,'rr-password']]){
  ok(source.includes('queuego-password-policy.js')&&source.includes('QueueGoPasswordPolicy'),'Shared password policy must protect '+role+' signup');
- ok(new RegExp('id="'+inputId+'"[^>]*minlength="12"').test(source),role+' signup must require at least 12 characters');
+ ok(new RegExp('id="'+inputId+'"[^>]*minlength="10"').test(source),role+' signup must require at least 10 characters');
 }
 
-console.log(JSON.stringify({checks,failures:0,scope:'QueueGo pilot Data API/SECURITY DEFINER hardening, explicit server-only RLS deny, and shared 12-character signup password policy'}));
+console.log(JSON.stringify({checks,failures:0,scope:'QueueGo pilot Data API/SECURITY DEFINER hardening, explicit server-only RLS deny, and shared 10-character signup password policy'}));
 require('node:child_process').execFileSync(process.execPath,[path.join(root,'tests/financial-exposure-inventory.cjs')],{stdio:'inherit'});
