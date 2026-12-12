@@ -266,7 +266,7 @@ async function testCentralOfferCleanup(){
     )).rows;
     eq(batchGpRows.length,25,'all 25 batch orders receive an independent GP snapshot');
     eq(batchGpRows.map(row=>row.gp_rate),Array(25).fill(10),'each batch order snapshots the configured 10% rate');
-    eq(batchGpRows.map(row=>row.gp_amount),Array(25).fill(10),'each 100-baht order stores its own inclusive GP amount');
+    eq(batchGpRows.map(row=>row.gp_amount),Array(25).fill(9.09),'each 100-baht order stores its own inclusive 10% GP snapshot independently');
     const posGp=(await db.query('select gp_rate,gp_amount from public.orders where id=$1',[id(35)])).rows[0];
     eq(posGp,{gp_rate:null,gp_amount:null},'POS storefront order is excluded from QueueGo Delivery GP snapshot');
 
@@ -295,7 +295,7 @@ async function testCentralOfferCleanup(){
       [[id(31),id(32)]]
     )).rows;
     eq(gpBefore.map(x=>x.gp_rate),[10,10],'existing orders snapshot the configured 10% GP independently');
-    eq(gpBefore.map(x=>x.gp_amount),[10,20],'GP is 10% of gross subtotal and recorded per order, not as a deferred batch aggregate');
+    eq(gpBefore.map(x=>x.gp_amount),[9.09,18.18],'inclusive 10% GP is snapshotted per order, not as a deferred batch aggregate');
     const posGpAfterSnapshot=(await db.query('select gp_rate::float8 gp_rate,gp_amount::float8 gp_amount from public.orders where id=$1',[id(35)])).rows[0];
     eq(posGpAfterSnapshot,{gp_rate:null,gp_amount:null},'POS storefront order GP fields are not rewritten by the QueueGo Delivery snapshot trigger');
 
