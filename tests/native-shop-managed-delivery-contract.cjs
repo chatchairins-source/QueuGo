@@ -116,11 +116,12 @@ assert(canonicalGpSource.includes('CREATE OR REPLACE FUNCTION public.orders_set_
   canonicalGpSource.includes('old.gp_amount/old.subtotal'),
   'the existing Production orders_set_gp trigger remains the sole GP snapshot authority');
 assert(backendDeliveryTest.includes("const grossSubtotalGpMigration=read('supabase/migrations/20261212042000_queuego_delivery_gross_subtotal_gp.sql')") &&
-  backendDeliveryTest.includes('await db.exec(grossSubtotalGpMigration)') &&
+  backendDeliveryTest.includes('const grossSubtotalGpForPglite=grossSubtotalGpMigration.replace(') &&
+  backendDeliveryTest.includes('await db.exec(grossSubtotalGpForPglite)') &&
   backendDeliveryTest.includes("grossSubtotalGpMigration.includes('10::numeric/100::numeric')") &&
   backendDeliveryTest.includes('second GP snapshot remains independent at 10% of its subtotal') &&
   backendDeliveryTest.includes('canonical GP keeps DINE_IN/POS GP at zero without changing storefront pricing'),
-  'backend PGlite executes the gross-subtotal GP migration and verifies independent per-order snapshots plus POS isolation');
+  'backend PGlite executes the GP fixture derived from the migration and verifies independent per-order snapshots plus POS isolation');
 assert(foodDeliveryRuntimeTest.includes("const placed=await checkout(80)") &&
   foodDeliveryRuntimeTest.includes("eq(placed.id,id(80));eq(await state(),'searching_rider')") &&
   foodDeliveryRuntimeTest.includes("eq(replay.replayed,true)") &&
