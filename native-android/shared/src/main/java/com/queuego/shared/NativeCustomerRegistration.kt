@@ -1,5 +1,7 @@
 package com.queuego.shared
 
+import org.json.JSONObject
+
 data class NativeCustomerRegistration(
     val name: String,
     val phone: String,
@@ -176,3 +178,64 @@ class NativeMerchantSignupUncertainException(cause: Exception) : Exception(
         (cause.message ?: "เชื่อมต่อไม่สำเร็จ"), cause
 )
 
+
+
+/** New signups use a real Supabase phone identity; legacy aliases are login-only. */
+fun queueGoAuthIdentity(identifier: String): JSONObject {
+    val value = identifier.trim()
+    if ('@' in value) return JSONObject().put("email", value)
+    val digits = value.replace(Regex("[-\\s+]"), "")
+    val canonical = when {
+        digits.matches(Regex("0[0-9]{9}")) -> "66" + digits.drop(1)
+        digits.matches(Regex("66[0-9]{9}")) -> digits
+        else -> throw IllegalArgumentException("กรุณากรอกเบอร์โทรศัพท์ 10 หลัก")
+    }
+    return JSONObject().put("phone", "+" + canonical)
+}
+
+fun queueGoLegacyPhoneGrant(identifier: String, password: String): JSONObject {
+    val digits = identifier.filter(Char::isDigit)
+    require(digits.isNotBlank()) { "กรุณากรอกเบอร์โทรศัพท์" }
+    val local = if (digits.matches(Regex("66[0-9]{9}"))) "0" + digits.drop(2) else digits
+    return JSONObject().put("email", local + "@auth.queuetech.local").put("password", password)
+}
+
+fun queueGoMayUseLegacyPhoneGrant(status: Int, code: String): Boolean =
+    status in setOf(400, 401, 422) &&
+        code in setOf("invalid_credentials", "phone_provider_disabled")
+
+fun queueGoPasswordGrant(
+    identifier: String, password: String, allowLegacyPhoneFallback: Boolean = true,
+    mayFallback: (Exception) -> Boolean, request: (JSONObject) -> JSONObject
+): JSONObject {
+    val isPhone = '@' !in identifier
+    val primary = try {
+        queueGoAuthIdentity(identifier).put("password", password)
+    } catch (failure: IllegalArgumentException) {
+        if (isPhone && allowLegacyPhoneFallback) return request(queueGoLegacyPhoneGrant(identifier, password))
+        throw failure
+    }
+    return try {
+        request(primary)
+    } catch (failure: Exception) {
+        if (!isPhone || !allowLegacyPhoneFallback || !mayFallback(failure)) throw failure
+        request(queueGoLegacyPhoneGrant(identifier, password))
+    }
+}
+
+/** Fail closed before signup if the current no-SMS UI or duplicate guard is unsupported. */
+fun queueGoRequirePhoneSignupReady(
+    identifier: String, settings: () -> JSONObject, guardReady: () -> Boolean
+) {
+    if ('@' in identifier) return
+    queueGoAuthIdentity(identifier)
+    val config = settings()
+    require(!config.optBoolean("disable_signup", true) &&
+        config.optJSONObject("external")?.optBoolean("phone", false) == true) {
+        "ระบบสมัครด้วยเบอร์โทรศัพท์ยังไม่เปิดใช้งาน"
+    }
+    require(config.optBoolean("phone_autoconfirm", false)) {
+        "ระบบยังไม่พร้อมสำหรับการสมัครด้วยเบอร์โทรศัพท์แบบไม่ใช้ SMS"
+    }
+    require(guardReady()) { "ระบบตรวจสอบบัญชีเดิมยังไม่พร้อม กรุณาลองใหม่" }
+}

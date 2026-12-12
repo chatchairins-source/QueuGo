@@ -41,9 +41,9 @@ class NativeAuthApi(
     suspend fun registerCustomer(form: NativeCustomerRegistration, deviceId: String): NativeAuth {
         form.validate()
         val identifier = form.email?.trim() ?: form.phone.trim()
+        withContext(Dispatchers.IO) { requirePhoneSignupReady(identifier) }
         try { withContext(Dispatchers.IO) {
-            requestObject("POST", "/auth/v1/signup", null, JSONObject()
-                .put("email", form.email?.trim() ?: form.phone.filter(Char::isDigit) + "@auth.queuetech.local")
+            requestObject("POST", "/auth/v1/signup", null, queueGoAuthIdentity(identifier)
                 .put("password", form.password)
                 .put("data", JSONObject().put("name", form.name.trim())
                     .put("phone", form.phone.trim()).put("role", "customer")
@@ -54,7 +54,7 @@ class NativeAuthApi(
             throw NativeCustomerSignupUncertainException(failure)
         }
         return try {
-            signIn(identifier, form.password, "customer", deviceId)
+            signIn(identifier, form.password, "customer", deviceId, allowLegacyPhoneFallback = false)
         } catch (failure: Exception) {
             if (failure is kotlinx.coroutines.CancellationException) throw failure
             throw NativeCustomerSignupCompletedException(failure)
@@ -67,16 +67,16 @@ class NativeAuthApi(
         skipSignup: Boolean = false
     ): NativeAuth = withContext(Dispatchers.IO) {
         form.validate()
-        val authEmail = form.normalizedPhone + "@auth.queuetech.local"
+        val identifier = form.normalizedPhone
         var accountCheckpoint = skipSignup
         if (!skipSignup) {
+            requirePhoneSignupReady(identifier)
             try {
                 requestObject(
                     "POST",
                     "/auth/v1/signup",
                     null,
-                    JSONObject()
-                        .put("email", authEmail)
+                    queueGoAuthIdentity(identifier)
                         .put("password", form.password)
                         .put(
                             "data",
@@ -98,12 +98,7 @@ class NativeAuthApi(
         }
 
         try {
-            val auth = requestObject(
-                "POST",
-                "/auth/v1/token?grant_type=password",
-                null,
-                JSONObject().put("email", authEmail).put("password", form.password)
-            )
+            val auth = passwordGrant(identifier, form.password, allowLegacyPhoneFallback = skipSignup)
             val token = auth.getString("access_token")
             val authUserId = auth.getJSONObject("user").getString("id")
 
@@ -449,16 +444,16 @@ class NativeAuthApi(
         )
     }
 
-    private fun passwordGrant(identifier: String, password: String): JSONObject {
-        val email = if (identifier.contains("@")) identifier.trim()
-        else identifier.filter(Char::isDigit) + "@auth.queuetech.local"
-        return requestObject(
-            "POST",
-            "/auth/v1/token?grant_type=password",
-            null,
-            JSONObject().put("email", email).put("password", password)
-        )
-    }
+    private fun requirePhoneSignupReady(identifier: String) =
+        queueGoRequirePhoneSignupReady(identifier,
+            settings = { requestAny("GET", "/auth/v1/settings", null, null) as JSONObject },
+            guardReady = { requestAny("POST", "/rest/v1/rpc/queuego_phone_signup_ready", null, JSONObject()) == true })
+
+    private fun passwordGrant(identifier: String, password: String, allowLegacyPhoneFallback: Boolean = true): JSONObject =
+        queueGoPasswordGrant(identifier, password, allowLegacyPhoneFallback,
+            mayFallback = { failure -> failure is NativeAuthHttpException &&
+                queueGoMayUseLegacyPhoneGrant(failure.statusCode, failure.errorCode) },
+            request = { body -> requestObject("POST", "/auth/v1/token?grant_type=password", null, body) })
 
     private fun authGrant(response: JSONObject): JSONObject? {
         if (response.optString("access_token").isNotBlank()) return response
@@ -494,9 +489,10 @@ class NativeAuthApi(
         identifier: String,
         password: String,
         expectedRole: String,
-        deviceId: String
+        deviceId: String,
+        allowLegacyPhoneFallback: Boolean = true
     ): NativeAuth = withContext(Dispatchers.IO) {
-        val auth = passwordGrant(identifier, password)
+        val auth = passwordGrant(identifier, password, allowLegacyPhoneFallback)
         val token = auth.getString("access_token")
         val authUser = auth.getJSONObject("user")
         val authUserId = authUser.getString("id")
@@ -685,7 +681,7 @@ class NativeAuthApi(
                 if (path.startsWith("/auth/v1/token?grant_type=refresh_token") &&
                     authCode in setOf("refresh_token_not_found", "refresh_token_already_used", "session_not_found", "user_not_found", "user_banned"))
                     throw NativeSessionInvalidException(message)
-                throw NativeAuthHttpException(code, message)
+                throw NativeAuthHttpException(code, message, authCode)
             }
             if (text.isBlank()) return JSONObject()
             val value = text.trim()
