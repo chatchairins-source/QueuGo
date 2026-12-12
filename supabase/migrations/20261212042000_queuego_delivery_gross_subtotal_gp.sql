@@ -107,6 +107,14 @@ begin
       when new.sales_channel='QUEUEGO_DELIVERY' then round(coalesce(new.subtotal,0)*v_rate/100,2)
       else round(coalesce(new.subtotal,0)*v_rate/(100+v_rate),2)
     end;
+  elsif old.sales_channel is distinct from 'QUEUEGO_DELIVERY'
+        and new.sales_channel='QUEUEGO_DELIVERY' then
+    -- A row entering QueueGo Delivery receives the owner-approved gross-subtotal
+    -- snapshot on this transition as well as on INSERT. Checkout/import flows may
+    -- create the row before assigning its sales channel.
+    v_rate:=10::numeric;
+    new.gp_rate:=v_rate;
+    new.gp_amount:=round(coalesce(new.subtotal,0)*v_rate/100,2);
   else
     -- Never rewrite an existing order's GP rate. Preserve its historical snapshot.
     new.gp_rate:=old.gp_rate;
