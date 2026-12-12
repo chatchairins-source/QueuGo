@@ -1,15 +1,21 @@
 {
-  "renderer": "sharp 0.35.5",
+  "renderer": "Pillow/OpenCV",
   "safeRadiusDp": 33,
   "metrics": {
     "customer": {
-      "maxRadiusDp": 30.98
+      "maxRadiusDp": 30.99,
+      "sourceSha256": "5eee44e929dc48c85546cbad891d013a20dffa394f15683bec3a1d5b0c9382ca",
+      "approvedArtPixels": 72820
     },
     "merchant": {
-      "maxRadiusDp": 32.05
+      "maxRadiusDp": 31.02,
+      "sourceSha256": "7223f219d2a37b53a674e64a0b86ad98233ab60f4f5e74ef26486ea538628834",
+      "approvedArtPixels": 69862
     },
     "rider": {
-      "maxRadiusDp": 31.07
+      "maxRadiusDp": 31.13,
+      "sourceSha256": "4bede4fb1dc519b9c0044ac3bba5bca436d62b6b25c7b4d1bf085df72a47e60b",
+      "approvedArtPixels": 71178
     }
   }
 }

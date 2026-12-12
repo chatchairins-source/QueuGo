@@ -1,3 +1,5 @@
+// Owner-approved raster family guard (2026-12-12).
+if (require("fs").existsSync(require("path").join(__dirname,"approved-2026-12-12/original.png"))) { console.error("Approved raster assets are already installed. Do not regenerate the superseded vector family."); process.exit(1); }
 const fs = require('fs');
 const path = require('path');
 const sharp = require('sharp');

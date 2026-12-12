@@ -1351,3 +1351,4 @@ Later in the same continuation, secure Merchant sign-in succeeded. The visible a
 ## 2026-12-11 Keep Merchant review results visible after an Admin refresh error
 
 - Approval, request changes, and rejection now distinguish a failed write from a failed reload after the write succeeds. Local regression covers each of the three actions with a successful write, write failure, reload failure, and render failure. Live QueueGo-Testing review is still pending.
+- (2026-12-12 icon follow-up) Exact source tests passed on the approved icon patch: `tests/native-android-source.cjs` 500 checks and `tests/native-launcher-assets.cjs` 147 checks. APK build/device validation still depends on the existing Android workflow; do not claim runtime rendering from these local checks.
