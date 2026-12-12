@@ -40,7 +40,6 @@ const watchedPaths = [
   'supabase/migrations/20261201005000_shop_rider_membership_epoch_rls.sql',
   'supabase/migrations/20261201012000_shop_rider_assignment_identity_immutable.sql',
   'supabase/migrations/20261212042000_queuego_delivery_gross_subtotal_gp.sql',
-  'supabase/migrations/20261212042000_queuego_delivery_gross_subtotal_gp.sql',
   'supabase/migrations/20261017113000_passenger_ride_production_enable.sql',
   'supabase/migrations/20261201050000_shop_managed_assignment_clears_central_offers.sql',
   'tests/shop-managed-delivery.cjs',
