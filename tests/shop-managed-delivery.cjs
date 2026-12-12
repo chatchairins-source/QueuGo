@@ -173,6 +173,9 @@ async function testCentralOfferCleanup(){
        gpSnapshotMigration.includes('gp_amount') &&
        gpSnapshotMigration.includes('100+v_rate'),
        'QueueGo Delivery snapshots effective GP per order without touching POS storefront orders');
+    ok(!grossSubtotalGpMigration.includes('effective_gp_rate_at') &&
+       (grossSubtotalGpMigration.match(/v_rate:=10;/g)||[]).length===3,
+       'new QueueGo Delivery snapshots use fixed 10% regardless of shop overrides or global GP switch');
     await db.exec(gpSnapshotMigration);
     await db.exec(grossSubtotalGpMigration);
 
