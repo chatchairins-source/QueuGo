@@ -167,12 +167,14 @@ async function testCentralOfferCleanup(){
     );
 
     const gpSnapshotMigration=read('supabase/migrations/20261201042500_queuego_delivery_gp_snapshot.sql');
+    const grossSubtotalGpMigration=read('supabase/migrations/20261212230000_queuego_delivery_gp_gross_subtotal.sql');
     ok(gpSnapshotMigration.includes("new.sales_channel='QUEUEGO_DELIVERY'") &&
        gpSnapshotMigration.includes('effective_gp_rate_at') &&
        gpSnapshotMigration.includes('gp_amount') &&
        gpSnapshotMigration.includes('100+v_rate'),
        'QueueGo Delivery snapshots effective GP per order without touching POS storefront orders');
     await db.exec(gpSnapshotMigration);
+    await db.exec(grossSubtotalGpMigration);
 
     const transitionSource=read('QueueGo-Rider-Shop-Arrival-Notifications.sql');
     await db.exec(fn(transitionSource,'qg_v22_order_transition_guard'));
@@ -282,7 +284,7 @@ async function testCentralOfferCleanup(){
       [[id(31),id(32)]]
     )).rows;
     eq(gpBefore.map(x=>x.gp_rate),[10,10],'existing orders snapshot the configured 10% GP independently');
-    eq(gpBefore.map(x=>x.gp_amount),[9.09,18.18],'GP is recorded per order, not as a deferred batch aggregate');
+    eq(gpBefore.map(x=>x.gp_amount),[10,20],'GP is recorded per order, not as a deferred batch aggregate');
     const posGp=(await db.query('select gp_rate::float8 gp_rate,gp_amount::float8 gp_amount from public.orders where id=$1',[id(35)])).rows[0];
     eq(posGp,{gp_rate:null,gp_amount:null},'POS storefront order GP fields are not rewritten by the QueueGo Delivery snapshot trigger');
 
