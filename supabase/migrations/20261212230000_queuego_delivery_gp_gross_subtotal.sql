@@ -1,6 +1,7 @@
 -- Forward-only correction: QueueGo Delivery GP is 10% of merchandise subtotal.
 -- Existing snapshots are not backfilled or rewritten; POS/non-delivery rows are untouched.
--- New and subtotal-adjusted QueueGo Delivery orders use subtotal * rate / 100.
+-- New QueueGo Delivery orders use the owner-approved fixed 10% rate, independent of shop overrides and the global GP switch.
+-- Legacy snapshots remain immutable; missing legacy snapshots are initialized at 10% only when next guarded.
 
 create or replace function qg_private.queuego_delivery_gp_snapshot_guard()
 returns trigger
@@ -18,10 +19,7 @@ begin
     if new.shop_id is null then
       raise exception 'QueueGo Delivery GP snapshot requires a shop';
     end if;
-    v_rate:=public.effective_gp_rate_at(new.shop_id,now());
-    if v_rate is null or v_rate<0 or v_rate>100 then
-      raise exception 'invalid effective GP rate';
-    end if;
+    v_rate:=10;
     new.gp_rate:=v_rate;
     new.gp_amount:=case
       when v_rate=0 then 0
@@ -35,10 +33,7 @@ begin
     -- row has no snapshot, fill it on the next guarded update without changing
     -- storefront prices or payment state.
     if old.gp_rate is null or old.gp_amount is null then
-      v_rate:=public.effective_gp_rate_at(new.shop_id,now());
-      if v_rate is null or v_rate<0 or v_rate>100 then
-        raise exception 'invalid effective GP rate';
-      end if;
+      v_rate:=10;
       new.gp_rate:=v_rate;
       new.gp_amount:=case
         when v_rate=0 then 0
@@ -64,10 +59,7 @@ begin
     if new.shop_id is null then
       raise exception 'QueueGo Delivery GP snapshot requires a shop';
     end if;
-    v_rate:=public.effective_gp_rate_at(new.shop_id,now());
-    if v_rate is null or v_rate<0 or v_rate>100 then
-      raise exception 'invalid effective GP rate';
-    end if;
+    v_rate:=10;
     new.gp_rate:=v_rate;
     new.gp_amount:=case
       when v_rate=0 then 0
