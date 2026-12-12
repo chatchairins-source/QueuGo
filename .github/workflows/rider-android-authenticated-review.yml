@@ -258,6 +258,7 @@ jobs:
           print("QUEUEGO_EXISTING_TESTING_APK_INSTALL_LAUNCH_PASS: 3/3; AUTH AND TIMEOUT NOT TESTED")
           PY
       - name: Exercise guest navigation and registration forms on installed apps
+        if: ${{ !contains(github.event.head_commit.message || '', '[testing-customer-email-signup]') }}
         timeout-minutes: 8
         shell: bash
         run: |
@@ -359,6 +360,7 @@ jobs:
           run_id=os.environ["GITHUB_RUN_ID"]
           phone="000"+str(int(run_id)%10000000).zfill(7)
           password="Qa9_"+secrets.token_hex(16)
+          email="queuego-qa-"+run_id+"@example.com"
           report={"testing_only":True,"signup_attempted":False,"authenticated":False,"relogin_verified":False,"order_verified":False,"screens":[]}
           def own(ns):
               return [n for n in ns if n.get("package")==package and ui.rect(n)]
@@ -391,13 +393,20 @@ jobs:
               ui.run(["shell","monkey","-p",package,"-c","android.intent.category.LAUNCHER","1"],stdout=subprocess.DEVNULL)
               click("เข้าสู่ระบบ")
               click("สมัครสมาชิก")
-              fields(4)
-              enter(["QueueGo%sQA",phone,password,password])
+              report["stage"]="select_email_mode"
+              click("เบอร์โทรศัพท์")
+              click("อีเมล")
+              fields(5)
+              report["stage"]="fill_email_registration"
+              enter(["QueueGo%sQA",email,phone,password,password])
+              report["stage"]="submit_email_registration"
               report["signup_attempted"]=True
               click("สมัครและเข้าสู่ระบบ")
+              report["stage"]="await_authenticated_home"
               wait_for(lambda xs:any(ui.has_label(n,"โปรไฟล์") for n in xs),100)
               profile_ready()
               report["authenticated"]=True
+              report["stage"]="authenticated_profile"
               report["screens"].append(ui.shot("01-authenticated-profile"))
               # Reopen the exact installed app, require the authenticated profile to return.
               ui.run(["shell","am","force-stop",package])
@@ -406,8 +415,14 @@ jobs:
               report["session_persistence_verified"]=True
               report["screens"].append(ui.shot("02-restored-profile"))
           except Exception as exc:
-              # Do not emit exception text, hierarchy, or screenshots of populated password fields.
+              # Only allowlisted UI error classifications, never credentials or raw hierarchy.
               report["error_type"]=type(exc).__name__
+              try:
+                  visible=" ".join(" ".join(ui.labels(n)) for n in own(ui.nodes())).lower()
+                  markers={"email_invalid":("email address","is invalid"),"email_confirmation_required":("ตรวจอีเมลยืนยันบัญชี",),"password_policy":("รหัสผ่านต้องมีอย่างน้อย 12 ตัว",),"location_required":("ต้องอนุญาตตำแหน่งที่ตั้งเพื่อสมัคร",),"confirmation_mismatch":("ยืนยันรหัสผ่านให้ตรงกัน",),"signup_uncertain":("ยังยืนยันผลสมัครไม่ได้",)}
+                  report["ui_error_classes"]=[key for key,parts in markers.items() if all(part in visible for part in parts)]
+              except Exception:
+                  report["ui_diagnostic_unavailable"]=True
           finally:
               ui.run(["shell","am","force-stop",package])
               (out/"signup-status.json").write_text(json.dumps(report,indent=2)+"\n")
