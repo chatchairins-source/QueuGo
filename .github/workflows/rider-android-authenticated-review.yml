@@ -586,7 +586,7 @@ jobs:
                             else (os.environ["QG_TESTING_REVIEW_SCOPE"],))
           expected_phones = {"customer":"0111111111","merchant":"0222222222","rider":"0333333333"}
           for role in selected_roles:
-              expected_phone = expected_phones[role]:
+              expected_phone = expected_phones[role]
               prefix = "QG_" + role.upper() + "_REVIEW_"
               phone, password = (os.environ.get(prefix + key, "") for key in ("PHONE", "PASSWORD"))
               if phone != expected_phone or not password:
