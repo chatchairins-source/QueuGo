@@ -230,6 +230,122 @@ jobs:
           assert all(report.get(r,{}).get("screenshot") for r in ("customer","merchant","rider"))
           print("QUEUEGO_EXISTING_TESTING_APK_INSTALL_LAUNCH_PASS: 3/3; AUTH AND TIMEOUT NOT TESTED")
           PY
+      - name: Check out existing Android review scripts
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Review authenticated screens on the same Testing APKs
+        timeout-minutes: 20
+        env:
+          QG_CUSTOMER_REVIEW_PHONE: ${{ secrets.QG_TESTING_CUSTOMER_PHONE || secrets.QG_CUSTOMER_REVIEW_PHONE }}
+          QG_CUSTOMER_REVIEW_PASSWORD: ${{ secrets.QG_TESTING_CUSTOMER_PASSWORD || secrets.QG_CUSTOMER_REVIEW_PASSWORD }}
+          QG_MERCHANT_REVIEW_PHONE: ${{ secrets.QG_TESTING_MERCHANT_PHONE || secrets.QG_MERCHANT_REVIEW_PHONE }}
+          QG_MERCHANT_REVIEW_PASSWORD: ${{ secrets.QG_TESTING_MERCHANT_PASSWORD || secrets.QG_MERCHANT_REVIEW_PASSWORD }}
+          QG_RIDER_REVIEW_PHONE: ${{ secrets.QG_TESTING_RIDER_PHONE || secrets.QG_RIDER_REVIEW_PHONE }}
+          QG_RIDER_REVIEW_PASSWORD: ${{ secrets.QG_TESTING_RIDER_PASSWORD || secrets.QG_RIDER_REVIEW_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          adb -s emulator-5554 emu geo fix 103.12 14.94
+          python3 - <<'PY'
+          import importlib.util
+          import json
+          import os
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          root = Path(os.environ["QG_TEST_APKS"])
+          qa = Path("native-android/qa")
+          out = Path("artifacts/testing-artifact-install")
+          report = {}
+          sys.path.insert(0, str(qa))
+
+          def customer_review(phone, password):
+              spec = importlib.util.spec_from_file_location(
+                  "android_review", qa / "capture-merchant-authenticated-review.py"
+              )
+              ui = importlib.util.module_from_spec(spec)
+              spec.loader.exec_module(ui)
+              ui.OUT = out / "customer-authenticated"
+              ui.OUT.mkdir(exist_ok=True)
+              package = "com.queuego.customer"
+              def current():
+                  return [n for n in ui.nodes() if n.get("package") == package]
+
+              def wait_label(label):
+                  result = ui.wait(lambda ns: any(
+                      n.get("package") == package and ui.has_label(n, label) for n in ns
+                  ), 40)
+                  if not result:
+                      raise RuntimeError("Customer screen marker missing: " + label)
+                  return [n for n in result if n.get("package") == package]
+
+              ui.run(["shell", "monkey", "-p", package, "-c",
+                      "android.intent.category.LAUNCHER", "1"], stdout=subprocess.DEVNULL)
+              ui.tap_label(wait_label("เข้าสู่ระบบ"), "เข้าสู่ระบบ")
+              fields = ui.wait(lambda ns: sum(
+                  n.get("package") == package and n.get("class") == "android.widget.EditText"
+                  and bool(ui.rect(n)) for n in ns
+              ) >= 2, 40)
+              if not fields:
+                  raise RuntimeError("Customer login fields missing")
+              fields = sorted((n for n in fields if n.get("package") == package
+                               and n.get("class") == "android.widget.EditText" and ui.rect(n)),
+                              key=lambda n: ui.rect(n)[1])
+              for field, value in zip(fields, (phone, password)):
+                  ui.tap(field)
+                  ui.input_credential(value)
+              ui.run(["shell", "input", "keyevent", "4"])
+              ui.tap_label(wait_label("เข้าสู่ระบบ"), "เข้าสู่ระบบ")
+              ui.tap_label(wait_label("โปรไฟล์"), "โปรไฟล์")
+              wait_label("บัญชีและการใช้งาน")
+              ui.shot("profile")
+              ui.run(["shell", "input", "keyevent", "4"])
+              selected = ["profile"]
+              for label, name in (("หน้าหลัก", "home"), ("ค้นหา", "search"),
+                                  ("ตะกร้า", "cart"), ("ออเดอร์", "orders")):
+                  ui.tap_label(wait_label(label), label)
+                  if not current():
+                      raise RuntimeError("Customer app lost foreground")
+                  ui.shot(name)
+                  selected.append(name)
+              return selected
+
+          for role, expected_phone in (("customer", "0111111111"), ("merchant", "0222222222"),
+                                       ("rider", "0333333333")):
+              prefix = "QG_" + role.upper() + "_REVIEW_"
+              phone, password = (os.environ.get(prefix + key, "") for key in ("PHONE", "PASSWORD"))
+              if phone != expected_phone or not password:
+                  report[role] = {"status": "configured_testing_account_missing_or_mismatched"}
+                  continue
+              try:
+                  if role == "customer":
+                      report[role] = {"status": "captured", "screens": customer_review(phone, password)}
+                  else:
+                      apk, = root.glob(f"QueueGo-{role}-Testing-*.apk")
+                      target = Path(f"native-android/{role}/build/outputs/apk/debug/{role}-debug.apk")
+                      target.parent.mkdir(parents=True, exist_ok=True)
+                      target.symlink_to(apk)
+                      result = subprocess.run(
+                          [sys.executable, str(qa / f"capture-{role}-authenticated-review.py")],
+                          env={**os.environ, prefix + "PHONE": phone, prefix + "PASSWORD": password},
+                          timeout=420, capture_output=True, text=True,
+                      )
+                      evidence = Path(f"artifacts/{role}-authenticated-review")
+                      if evidence.exists():
+                          evidence.rename(out / evidence.name)
+                      report[role] = {"status": "captured" if result.returncode == 0 else "review_failed",
+                                      "exit_code": result.returncode}
+              except Exception as exc:
+                  report[role] = {"status": "review_failed", "error_type": type(exc).__name__}
+              finally:
+                  subprocess.run(["adb", "-s", "emulator-5554", "shell", "am", "force-stop",
+                                  "com.queuego." + role], timeout=20, capture_output=True)
+          (out / "authenticated-review-status.json").write_text(json.dumps(report, indent=2) + "\n")
+          print(json.dumps(report))
+          assert all(item["status"] == "captured" for item in report.values()), "Authenticated review incomplete"
+          PY
       - name: Retain actual installed Testing evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
