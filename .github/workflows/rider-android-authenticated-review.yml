@@ -8,6 +8,16 @@ on:
         required: false
         default: false
         type: boolean
+      auth_review_scope:
+        description: Authenticated role to review when installing existing Testing APKs
+        required: false
+        default: all
+        type: choice
+        options:
+          - all
+          - customer
+          - merchant
+          - rider
   pull_request:
     paths:
       - '.github/workflows/rider-android-authenticated-review.yml'
@@ -79,6 +89,7 @@ jobs:
     env:
       QG_TEST_FIREBASE_PROJECT_ID: ${{ vars.QG_PLAY_TESTING_FIREBASE_PROJECT_ID || 'queuego-testing' }}
       QG_PHONE_FIX_REVIEW: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[testing-phone-fix-review]') }}
+      QG_TESTING_REVIEW_SCOPE: ${{ inputs.auth_review_scope || 'all' }}
     steps:
       - name: Check out existing Android review scripts
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -246,7 +257,9 @@ jobs:
               return subprocess.check_output(adb+list(args),stderr=subprocess.STDOUT,timeout=180)
           report={}
           try:
-              for role in ("customer","merchant","rider"):
+              selected_roles = (("customer","merchant","rider") if os.environ.get("QG_TESTING_REVIEW_SCOPE","all") == "all"
+                                else (os.environ["QG_TESTING_REVIEW_SCOPE"],))
+              for role in selected_roles:
                   apk,=root.glob(f"QueueGo-{role}-Testing-*.apk")
                   package=f"com.queuego.{role}"
                   installed=call("install","-r","-g",str(apk)).decode()
@@ -298,11 +311,11 @@ jobs:
                   print(role+": installed and rendered actual Android UI")
           finally:
               (out/"installed-runtime.json").write_text(json.dumps({"roles":report,"authenticated_e2e_verified":False,"timeout_600s_verified":False,"production_approved":False},indent=2)+"\n")
-          assert all(report.get(r,{}).get("screenshot") for r in ("customer","merchant","rider"))
+          assert all(report.get(r,{}).get("screenshot") for r in selected_roles)
           print("QUEUEGO_EXISTING_TESTING_APK_INSTALL_LAUNCH_PASS: 3/3; AUTH AND TIMEOUT NOT TESTED")
           PY
       - name: Exercise guest navigation and registration forms on installed apps
-        if: env.QG_PHONE_FIX_REVIEW != 'true' && !contains(github.event.head_commit.message || '', '[testing-customer-email-signup]')
+        if: env.QG_PHONE_FIX_REVIEW != 'true' && !contains(github.event.head_commit.message || '', '[testing-customer-email-signup]') && (inputs.auth_review_scope == 'all' || inputs.auth_review_scope == '')
         timeout-minutes: 8
         shell: bash
         run: |
@@ -569,8 +582,11 @@ jobs:
                   selected.append(name)
               return selected
 
-          for role, expected_phone in (("customer", "0111111111"), ("merchant", "0222222222"),
-                                       ("rider", "0333333333")):
+          selected_roles = (("customer","merchant","rider") if os.environ.get("QG_TESTING_REVIEW_SCOPE","all") == "all"
+                            else (os.environ["QG_TESTING_REVIEW_SCOPE"],))
+          expected_phones = {"customer":"0111111111","merchant":"0222222222","rider":"0333333333"}
+          for role in selected_roles:
+              expected_phone = expected_phones[role]:
               prefix = "QG_" + role.upper() + "_REVIEW_"
               phone, password = (os.environ.get(prefix + key, "") for key in ("PHONE", "PASSWORD"))
               if phone != expected_phone or not password:
