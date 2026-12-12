@@ -179,6 +179,11 @@ async function testCentralOfferCleanup(){
     await db.exec(gpSnapshotMigration);
     await db.exec(grossSubtotalGpMigration);
 
+    // Prove the QueueGo Delivery snapshot is independent of both the global GP
+    // switch and a shop-specific zero-rate override. POS remains on its own path.
+    await db.exec("create or replace function public.queuego_feature_enabled(p_key text,p_at timestamptz) returns boolean language sql stable as $qg$ select false $qg$;");
+    await db.query("insert into public.shop_gp_rates(shop_user_id,rate_percent,updated_at) values($1,0,now())",[id(1)]);
+
     const transitionSource=read('QueueGo-Rider-Shop-Arrival-Notifications.sql');
     await db.exec(fn(transitionSource,'qg_v22_order_transition_guard'));
     await db.exec("create trigger qg_v22_order_transition_guard before update on public.orders for each row execute function public.qg_v22_order_transition_guard();");
@@ -216,6 +221,14 @@ async function testCentralOfferCleanup(){
        assignmentIdentityMigration.includes('before update of shop_id,customer_id,rider_id,delivery_assignment_source,rider_assigned_at,merchant_rider_membership_accepted_at'),
        'assignment identity migration freezes shop, customer and Rider ownership after merchant assignment');
     await db.exec(assignmentIdentityMigration);
+
+    const assignmentGpPolicyMigration=read('supabase/migrations/20261213060000_queuego_assignment_gp_policy_guard.sql');
+    ok(assignmentGpPolicyMigration.includes('/100::numeric,2') &&
+       assignmentGpPolicyMigration.includes('merchant_free_delivery_enabled is true') &&
+       assignmentGpPolicyMigration.includes('merchant_free_delivery_minimum') &&
+       assignmentGpPolicyMigration.includes('merchant_free_delivery_max_subsidy'),
+       'assignment RPC uses gross-subtotal GP and persisted per-order free-delivery policy');
+    await db.exec(assignmentGpPolicyMigration);
 
     await db.query("insert into public.users(id,auth_user_id,name,phone,role,status) values($1,$2,'Rider Three','0810000003','rider','active')",[id(6),id(106)]);
     await db.query("insert into public.rider_profiles(id,user_id,status,rider_name) values($1,$2,'active','Rider Three')",[id(23),id(6)]);
