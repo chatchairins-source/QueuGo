@@ -78,6 +78,7 @@ jobs:
     timeout-minutes: 55
     env:
       QG_TEST_FIREBASE_PROJECT_ID: ${{ vars.QG_PLAY_TESTING_FIREBASE_PROJECT_ID || 'queuego-testing' }}
+      QG_PHONE_FIX_REVIEW: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[testing-phone-fix-review]') }}
     steps:
       - name: Check out existing Android review scripts
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -91,14 +92,53 @@ jobs:
             printf 'QG_TEST_APKS=%s/queuego-test-apks\n' "$RUNNER_TEMP"
             printf 'ANDROID_AVD_HOME=%s/queuego-testing-artifact-avd\n' "$RUNNER_TEMP"
           } >> "$GITHUB_ENV"
-      - name: Download exactly the three completed Testing exports
+      - name: Verify Testing Phone Auth configuration before starting emulator
+        if: env.QG_PHONE_FIX_REVIEW == 'true'
+        env:
+          QG_TESTING_PUBLIC_KEY: ${{ secrets.QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/testing-artifact-install
+          python3 - <<'PY'
+          import json, os, urllib.request, urllib.error
+          from pathlib import Path
+          base="https://ddauuodnxnclabevwmgu.supabase.co"
+          key=os.environ.get("QG_TESTING_PUBLIC_KEY","")
+          report={"testing_only":True,"source_sha":"ef70520d4b605d3640d729ed34bb20badc5e89e5"}
+          try:
+              assert key.startswith("sb_publishable_")
+              def request(path,body=None):
+                  req=urllib.request.Request(base+path,data=body,headers={"apikey":key,"Content-Type":"application/json"})
+                  with urllib.request.urlopen(req,timeout=20) as response:
+                      return json.load(response)
+              settings=request("/auth/v1/settings")
+              report["phone_provider_enabled"]=settings.get("external",{}).get("phone") is True
+              report["phone_autoconfirm"]=settings.get("phone_autoconfirm") is True
+              report["signup_enabled"]=settings.get("disable_signup") is False
+              report["duplicate_identity_guard_ready"]=request("/rest/v1/rpc/queuego_phone_signup_ready",b"{}") is True
+          except urllib.error.HTTPError as exc:
+              report["http_status"]=exc.code
+          except Exception as exc:
+              report["error_type"]=type(exc).__name__
+          report["ready"]=all(report.get(k) is True for k in ("phone_provider_enabled","phone_autoconfirm","signup_enabled","duplicate_identity_guard_ready"))
+          Path("artifacts/testing-artifact-install/phone-auth-preflight.json").write_text(json.dumps(report,indent=2)+"\n")
+          print(json.dumps(report))
+          assert report["ready"], "Testing Phone Auth prerequisites are not enabled; no SMS or signup attempted"
+          PY
+      - name: Download exact completed Testing exports
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p "$QG_TEST_APKS"
-          for id in 16543079528 16545235201 16552005852 16552155563 16549892736; do
+          if [ "$QG_PHONE_FIX_REVIEW" = true ]; then
+            ids="16602175276"
+          else
+            ids="16543079528 16545235201 16552005852 16552155563 16549892736"
+          fi
+          for id in $ids; do
             gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$QG_TEST_APKS/$id.zip"
           done
       - name: Reassemble and independently verify all export manifests and SHA-256
@@ -116,6 +156,8 @@ jobs:
               "merchant": ("80063343251a8bd24a185b6319d22d9570914dca", [16545235201]),
               "rider": ("44953d29f746a5478c8889a4039054d1b9b27581", [16552005852,16552155563,16549892736]),
           }
+          if os.environ.get("QG_PHONE_FIX_REVIEW")=="true":
+              groups={"customer": ("ef70520d4b605d3640d729ed34bb20badc5e89e5", [16602175276])}
           for role,(sha,ids) in groups.items():
               name=f"QueueGo-{role}-Testing-{sha[:8]}.apk"
               target=root/name
@@ -145,7 +187,7 @@ jobs:
                   (root/f"{aid}.zip").unlink()
               report[role]={"source_sha":sha,"sha256":digest,"bytes":target.stat().st_size,"artifact_ids":ids,"testing_endpoint_verified":True}
           Path("artifacts/testing-artifact-install/apk-integrity.json").write_text(json.dumps(report,indent=2)+"\n")
-          print("QUEUEGO_EXISTING_TESTING_APK_SHA256_PASS: 3/3")
+          print(f"QUEUEGO_EXISTING_TESTING_APK_SHA256_PASS: {len(report)}/{len(groups)}")
           PY
       - name: Install Android tools and verify compiled app identity, signature and Testing Firebase
         shell: bash
@@ -161,7 +203,8 @@ jobs:
           tools=Path(os.environ["ANDROID_HOME"])/"build-tools/36.0.0"
           expected=os.environ["QG_TEST_FIREBASE_PROJECT_ID"]
           assert expected and expected=="queuego-testing", "Unexpected Firebase allowlist"
-          for role in ("customer","merchant","rider"):
+          roles=("customer",) if os.environ.get("QG_PHONE_FIX_REVIEW")=="true" else ("customer","merchant","rider")
+          for role in roles:
               apk,=root.glob(f"QueueGo-{role}-Testing-*.apk")
               subprocess.run([str(tools/"apksigner"),"verify",str(apk)],check=True)
               badging=subprocess.check_output([str(tools/"aapt"),"dump","badging",str(apk)],text=True)
@@ -188,7 +231,8 @@ jobs:
           done
           echo 'Android emulator did not finish boot'
           exit 1
-      - name: Install the exact three APKs and capture real pre-authentication screens
+      - name: Install and capture pre-authentication screens for selected APKs
+        if: env.QG_PHONE_FIX_REVIEW != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -258,7 +302,7 @@ jobs:
           print("QUEUEGO_EXISTING_TESTING_APK_INSTALL_LAUNCH_PASS: 3/3; AUTH AND TIMEOUT NOT TESTED")
           PY
       - name: Exercise guest navigation and registration forms on installed apps
-        if: ${{ !contains(github.event.head_commit.message || '', '[testing-customer-email-signup]') }}
+        if: env.QG_PHONE_FIX_REVIEW != 'true' && !contains(github.event.head_commit.message || '', '[testing-customer-email-signup]')
         timeout-minutes: 8
         shell: bash
         run: |
@@ -356,7 +400,7 @@ jobs:
           ui.OUT=out
           package="com.queuego.customer"
           # A separate synthetic QA identity, not an owner's existing review account.
-          # No SMS is sent by this phone-based signup path (Auth uses a local email alias).
+          # The phone-fix review only runs after no-SMS readiness has been independently verified.
           run_id=os.environ["GITHUB_RUN_ID"]
           phone="000"+str(int(run_id)%10000000).zfill(7)
           password="Qa9_"+secrets.token_hex(16)
@@ -385,6 +429,9 @@ jobs:
               click("โปรไฟล์")
               wait_for(lambda xs:any(ui.has_label(n,"บัญชีและการใช้งาน") for n in xs))
           try:
+              if os.environ.get("QG_PHONE_FIX_REVIEW")=="true":
+                  apk,=Path(os.environ["QG_TEST_APKS"]).glob("QueueGo-customer-Testing-*.apk")
+                  ui.run(["install","-r","-g",str(apk)],timeout=180,stdout=subprocess.DEVNULL)
               ui.run(["shell","am","force-stop",package])
               ui.run(["shell","pm","clear",package],stdout=subprocess.DEVNULL)
               for perm in ("ACCESS_FINE_LOCATION","ACCESS_COARSE_LOCATION"):
@@ -393,13 +440,19 @@ jobs:
               ui.run(["shell","monkey","-p",package,"-c","android.intent.category.LAUNCHER","1"],stdout=subprocess.DEVNULL)
               click("เข้าสู่ระบบ")
               click("สมัครสมาชิก")
-              report["stage"]="select_email_mode"
-              click("เบอร์โทรศัพท์")
-              click("อีเมล")
-              fields(5)
-              report["stage"]="fill_email_registration"
-              enter(["QueueGo%sQA",email,phone,password,password])
-              report["stage"]="submit_email_registration"
+              if os.environ.get("QG_PHONE_FIX_REVIEW")=="true":
+                  report["stage"]="fill_phone_registration"
+                  fields(4)
+                  enter(["QueueGo%sQA",phone,password,password])
+                  report["stage"]="submit_phone_registration"
+              else:
+                  report["stage"]="select_email_mode"
+                  click("เบอร์โทรศัพท์")
+                  click("อีเมล")
+                  fields(5)
+                  report["stage"]="fill_email_registration"
+                  enter(["QueueGo%sQA",email,phone,password,password])
+                  report["stage"]="submit_email_registration"
               report["signup_attempted"]=True
               click("สมัครและเข้าสู่ระบบ")
               report["stage"]="await_authenticated_home"
@@ -430,6 +483,7 @@ jobs:
           assert report["authenticated"] and report.get("session_persistence_verified"), "Customer registration/session not verified"
           PY
       - name: Review authenticated screens on the same Testing APKs
+        if: env.QG_PHONE_FIX_REVIEW != 'true'
         timeout-minutes: 20
         env:
           QG_CUSTOMER_REVIEW_PHONE: ${{ secrets.QG_TESTING_CUSTOMER_PHONE }}
