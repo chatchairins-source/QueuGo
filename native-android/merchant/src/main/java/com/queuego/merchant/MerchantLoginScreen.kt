@@ -94,8 +94,6 @@ fun MerchantProductionLogin(
                 )))
                 Column(Modifier.padding(start = copySide, end = 14.dp, top = if (short) 25.dp else 44.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        MerchantQueueGoMark(Modifier.size(42.dp))
-                        Spacer(Modifier.width(7.dp))
                         Text("Queue", color = Color.White, fontSize = 25.sp, lineHeight = 25.sp,
                             fontWeight = FontWeight(850), letterSpacing = (-0.5).sp)
                         Text("Market", color = Color(0xFFF0092D), fontSize = 25.sp, lineHeight = 25.sp,

@@ -593,8 +593,6 @@ private fun MerchantNativeAuthentication(
                 verticalArrangement = Arrangement.Center
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    MerchantQueueGoMark(Modifier.size(42.dp))
-                    Spacer(Modifier.size(8.dp))
                     Text("Queue", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
                     Text("Market", color = Color(0xFFF0092D), fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
                 }

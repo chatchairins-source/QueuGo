@@ -112,8 +112,6 @@ fun QueueGoBrand(modifier: Modifier = Modifier, suffix: String? = null) {
     }
     val name = when (role) { "merchant" -> "QueueMarket"; "rider" -> "Queue Rider"; else -> "QueueGo" }
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        QueueGoBrandMark(role, Modifier.size(32.dp))
-        Spacer(Modifier.size(8.dp))
         Text(name, color = QgRed, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleMedium)
         if (!suffix.isNullOrBlank()) {
             Text("  " + suffix, color = QgMuted, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelSmall)

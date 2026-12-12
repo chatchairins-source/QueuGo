@@ -1234,8 +1234,6 @@ fun MerchantPosScreen(
                 Modifier.weight(1f).semantics { contentDescription = "QueueMarket หน้าร้าน" },
                 horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
             ) {
-                com.queuego.shared.QueueGoBrandMark("merchant", Modifier.size(31.dp))
-                Spacer(Modifier.width(6.dp))
                 Text("QueueMarket", fontWeight = FontWeight.Black, fontSize = MerchantPageTitleSize)
                 Spacer(Modifier.width(4.dp))
                 Text("หน้าร้าน", color = QgMuted, fontSize = 13.sp, fontWeight = FontWeight.Bold)
@@ -2516,8 +2514,6 @@ private fun PosTabs(
                     Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    com.queuego.shared.QueueGoBrandMark("merchant", Modifier.size(31.dp))
-                    Spacer(Modifier.width(9.dp))
                     Text("QueueMarket", color = Color.White,
                         fontSize = 16.sp, fontWeight = FontWeight.Black)
                 }
