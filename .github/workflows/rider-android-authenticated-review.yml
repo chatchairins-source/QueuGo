@@ -75,7 +75,7 @@ jobs:
       group: queuego-testing-installed-artifacts
       cancel-in-progress: false
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 55
     env:
       QG_TEST_FIREBASE_PROJECT_ID: ${{ vars.QG_PLAY_TESTING_FIREBASE_PROJECT_ID || 'queuego-testing' }}
     steps:
@@ -335,6 +335,84 @@ jobs:
           (out/"coverage.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n")
           print(json.dumps(report,ensure_ascii=False))
           print("Guest/form screenshots only; no account submitted, no authenticated operation certified.")
+          PY
+      - name: Register a disposable Customer through the real Testing app
+        if: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[testing-customer-signup]') }}
+        timeout-minutes: 8
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, importlib.util, json, os, secrets, subprocess, sys, time
+          from pathlib import Path
+          qa=Path("native-android/qa")
+          sys.path.insert(0,str(qa))
+          spec=importlib.util.spec_from_file_location("qg_ui",qa/"capture-merchant-authenticated-review.py")
+          ui=importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(ui)
+          out=Path("artifacts/testing-artifact-install/customer-signup")
+          out.mkdir(parents=True,exist_ok=True)
+          ui.OUT=out
+          package="com.queuego.customer"
+          # A separate synthetic QA identity, not an owner's existing review account.
+          # No SMS is sent by this phone-based signup path (Auth uses a local email alias).
+          run_id=os.environ["GITHUB_RUN_ID"]
+          phone="000"+str(int(run_id)%10000000).zfill(7)
+          password="Qa9_"+secrets.token_hex(16)
+          report={"testing_only":True,"signup_attempted":False,"authenticated":False,"relogin_verified":False,"order_verified":False,"screens":[]}
+          def own(ns):
+              return [n for n in ns if n.get("package")==package and ui.rect(n)]
+          def wait_for(predicate,seconds=65):
+              result=ui.wait(lambda ns:predicate(own(ns)),seconds)
+              if not result: raise RuntimeError("Expected Customer UI marker missing")
+              return own(result)
+          def click(label):
+              ns=wait_for(lambda xs:any(ui.has_label(n,label) for n in xs))
+              ui.tap_label(ns,label)
+          def fields(count):
+              ns=wait_for(lambda xs:sum(n.get("class")=="android.widget.EditText" for n in xs)>=count)
+              return sorted([n for n in ns if n.get("class")=="android.widget.EditText"],key=lambda n:ui.rect(n)[1])
+          def enter(values):
+              for index,value in enumerate(values):
+                  # Reacquire field coordinates after the keyboard changes the viewport.
+                  fs=fields(len(values))
+                  ui.tap(fs[index])
+                  ui.input_credential(value)
+                  ui.run(["shell","input","keyevent","4"],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+          def profile_ready():
+              click("โปรไฟล์")
+              wait_for(lambda xs:any(ui.has_label(n,"บัญชีและการใช้งาน") for n in xs))
+          try:
+              ui.run(["shell","am","force-stop",package])
+              ui.run(["shell","pm","clear",package],stdout=subprocess.DEVNULL)
+              for perm in ("ACCESS_FINE_LOCATION","ACCESS_COARSE_LOCATION"):
+                  ui.run(["shell","pm","grant",package,"android.permission."+perm],stdout=subprocess.DEVNULL)
+              ui.run(["emu","geo","fix","103.12","14.94"])
+              ui.run(["shell","monkey","-p",package,"-c","android.intent.category.LAUNCHER","1"],stdout=subprocess.DEVNULL)
+              click("เข้าสู่ระบบ")
+              click("สมัครสมาชิก")
+              fields(4)
+              enter(["QueueGo%sQA",phone,password,password])
+              report["signup_attempted"]=True
+              click("สมัครและเข้าสู่ระบบ")
+              wait_for(lambda xs:any(ui.has_label(n,"โปรไฟล์") for n in xs),100)
+              profile_ready()
+              report["authenticated"]=True
+              report["screens"].append(ui.shot("01-authenticated-profile"))
+              # Reopen the exact installed app, require the authenticated profile to return.
+              ui.run(["shell","am","force-stop",package])
+              ui.run(["shell","monkey","-p",package,"-c","android.intent.category.LAUNCHER","1"],stdout=subprocess.DEVNULL)
+              profile_ready()
+              report["session_persistence_verified"]=True
+              report["screens"].append(ui.shot("02-restored-profile"))
+          except Exception as exc:
+              # Do not emit exception text, hierarchy, or screenshots of populated password fields.
+              report["error_type"]=type(exc).__name__
+          finally:
+              ui.run(["shell","am","force-stop",package])
+              (out/"signup-status.json").write_text(json.dumps(report,indent=2)+"\n")
+              print(json.dumps(report))
+          assert report["authenticated"] and report.get("session_persistence_verified"), "Customer registration/session not verified"
           PY
       - name: Review authenticated screens on the same Testing APKs
         timeout-minutes: 20
