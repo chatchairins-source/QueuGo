@@ -144,7 +144,19 @@ def capture_pos(screens, prefix):
         tap_label(ns,"หน้าหลัก")
         tap_label(scroll_to_label("หน้าร้าน POS"),"หน้าร้าน POS")
     ns=wait(lambda xs:any(has_label(n,"＋ รับออเดอร์") for n in xs),90)
-    assert ns, "Merchant POS failed to render"
+    if not ns:
+        last=nodes()
+        visible={text for node in last if rect(node) for text in labels(node)}
+        marker_allowlist=("＋ รับออเดอร์","หน้าร้าน POS","โต๊ะ","คิดเงิน","บัญชี","หน้าหลัก",
+                          "เข้าสู่ระบบ","กำลังโหลด","เกิดข้อผิดพลาด","ลองใหม่")
+        (OUT/"pos-status.json").write_text(json.dumps({
+            "node_count":len(last),
+            "home_visible":"หน้าหลัก" in visible,
+            "login_visible":"เข้าสู่ระบบ" in visible,
+            "known_markers":sorted(visible.intersection(marker_allowlist))
+        },ensure_ascii=False,indent=2)+"\\n")
+        shot("pos-render-blocker")
+        raise AssertionError("Merchant POS failed to render")
     tap_label(ns, "＋ รับออเดอร์")
     counter_markers = {"ค้นหาเมนู", "ค้นหาสินค้า"}
     ns = wait(lambda xs: any(has_label(n, label) for n in xs for label in counter_markers), 45)
