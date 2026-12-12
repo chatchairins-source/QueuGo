@@ -115,7 +115,7 @@ private fun RiderAccountCard(modifier: Modifier, badge: String?, title: String, 
                 shape = RoundedCornerShape(28.dp), color = Color.White
             ) {
                 Column(Modifier.padding(30.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    com.queuego.shared.QueueGoBrandMark("rider", Modifier.size(62.dp))
+                    Text("Queue Rider", color = Color(0xFFE6002D), fontSize = 24.sp, fontWeight = FontWeight.Bold)
                     if (badge != null) {
                     Spacer(Modifier.height(16.dp))
                     Text(badge, color = Color(0xFFE6002D),
