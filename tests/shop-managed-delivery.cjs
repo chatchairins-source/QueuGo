@@ -257,6 +257,19 @@ async function testCentralOfferCleanup(){
       await db.query("insert into public.deliveries(order_id,rider_id,status,delivery_fee) values($1,null,'pending',10)",[orderId]);
       await db.query("insert into public.queuego_cash_order_locks(order_id) values($1)",[orderId]);
     }
+    // Assert the merchant batch retains one immutable GP snapshot per order.
+    // GP is 10% of the gross QueueGo Delivery merchandise subtotal per order; do not
+    // reinterpret storefront prices or defer commission to a batch settlement.
+    const batchGpRows=(await db.query(
+      'select gp_rate::float8 gp_rate,gp_amount::float8 gp_amount from public.orders where id=any($1::uuid[]) order by id',
+      [batchOrderIds]
+    )).rows;
+    eq(batchGpRows.length,25,'all 25 batch orders receive an independent GP snapshot');
+    eq(batchGpRows.map(row=>row.gp_rate),Array(25).fill(10),'each batch order snapshots the configured 10% rate');
+    eq(batchGpRows.map(row=>row.gp_amount),Array(25).fill(10),'each 100-baht gross subtotal order snapshots GP 10 independently');
+    const posGp=(await db.query('select gp_rate,gp_amount from public.orders where id=$1',[id(35)])).rows[0];
+    eq(posGp,{gp_rate:null,gp_amount:null},'POS storefront order is excluded from QueueGo Delivery GP snapshot');
+
     // Seed one historical order with an explicit non-10% GP snapshot.
     // Disable only the GP INSERT trigger for this synthetic fixture row; normal
     // order creation and all later UPDATE guards remain enabled and are exercised.
@@ -282,9 +295,9 @@ async function testCentralOfferCleanup(){
       [[id(31),id(32)]]
     )).rows;
     eq(gpBefore.map(x=>x.gp_rate),[10,10],'existing orders snapshot the configured 10% GP independently');
-    eq(gpBefore.map(x=>x.gp_amount),[9.09,18.18],'GP is recorded per order, not as a deferred batch aggregate');
-    const posGp=(await db.query('select gp_rate::float8 gp_rate,gp_amount::float8 gp_amount from public.orders where id=$1',[id(35)])).rows[0];
-    eq(posGp,{gp_rate:null,gp_amount:null},'POS storefront order GP fields are not rewritten by the QueueGo Delivery snapshot trigger');
+    eq(gpBefore.map(x=>x.gp_amount),[10,20],'GP is 10% of gross subtotal snapshotted per order, not deferred to batch aggregate');
+    const posGpAfterSnapshot=(await db.query('select gp_rate::float8 gp_rate,gp_amount::float8 gp_amount from public.orders where id=$1',[id(35)])).rows[0];
+    eq(posGpAfterSnapshot,{gp_rate:null,gp_amount:null},'POS storefront order GP fields are not rewritten by the QueueGo Delivery snapshot trigger');
 
     await as(id(101));
     const invited=(await db.query('select public.qg_shop_invite_rider($1) result',['081-000-0001'])).rows[0].result;
