@@ -232,9 +232,10 @@ async function testCentralOfferCleanup(){
 
       -- The pre-correction baseline also has the legacy delivery-only trigger.
       -- Model it explicitly so the forward migration can remove that exact trigger.
-      create function public.qg_queuego_delivery_gp_snapshot()
+      create or replace function public.qg_queuego_delivery_gp_snapshot()
       returns trigger language plpgsql
       as $legacy$ begin return new; end $legacy$;
+      drop trigger if exists qg_queuego_delivery_gp_snapshot on public.orders;
       create trigger qg_queuego_delivery_gp_snapshot
       before insert or update on public.orders
       for each row execute function public.qg_queuego_delivery_gp_snapshot();
