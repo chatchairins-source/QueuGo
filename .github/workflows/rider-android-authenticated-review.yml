@@ -75,7 +75,7 @@ jobs:
       group: queuego-testing-installed-artifacts
       cancel-in-progress: false
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     env:
       QG_TEST_FIREBASE_PROJECT_ID: ${{ vars.QG_PLAY_TESTING_FIREBASE_PROJECT_ID || 'queuego-testing' }}
     steps:
@@ -256,6 +256,85 @@ jobs:
               (out/"installed-runtime.json").write_text(json.dumps({"roles":report,"authenticated_e2e_verified":False,"timeout_600s_verified":False,"production_approved":False},indent=2)+"\n")
           assert all(report.get(r,{}).get("screenshot") for r in ("customer","merchant","rider"))
           print("QUEUEGO_EXISTING_TESTING_APK_INSTALL_LAUNCH_PASS: 3/3; AUTH AND TIMEOUT NOT TESTED")
+          PY
+      - name: Exercise guest navigation and registration forms on installed apps
+        timeout-minutes: 8
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, re, subprocess, time, xml.etree.ElementTree as ET
+          from pathlib import Path
+          out=Path("artifacts/testing-artifact-install/guest-registration")
+          out.mkdir(parents=True,exist_ok=True)
+          adb=["adb","-s","emulator-5554"]
+          report={}
+          def run(*args, timeout=25):
+              return subprocess.check_output(adb+list(args),stderr=subprocess.STDOUT,timeout=timeout)
+          def nodes(package):
+              path="/sdcard/qg-guest-review.xml"
+              run("shell","rm","-f",path)
+              result=run("shell","uiautomator","dump",path)
+              if b"dumped to" not in result.lower():
+                  return []
+              return [n for n in ET.fromstring(run("exec-out","cat",path)).iter("node") if n.get("package")==package]
+          def labels(n):
+              return [n.get("text","").strip(),n.get("content-desc","").strip()]
+          def visible(n):
+              xy=list(map(int,re.findall(r"\d+",n.get("bounds",""))))
+              return xy if len(xy)==4 and xy[2]>xy[0] and xy[3]>xy[1] else None
+          def wait(package,predicate,seconds=35):
+              end=time.monotonic()+seconds
+              while time.monotonic()<end:
+                  try:
+                      ns=nodes(package)
+                      if predicate(ns): return ns
+                  except (subprocess.SubprocessError,ET.ParseError): pass
+                  time.sleep(1)
+              raise RuntimeError("Expected screen marker not visible")
+          def matches(ns,label):
+              return [n for n in ns if label in labels(n) and visible(n)]
+          def click(package,label):
+              ns=wait(package,lambda ns:bool(matches(ns,label)))
+              n=matches(ns,label)[-1]
+              a,b,c,d=visible(n)
+              run("shell","input","tap",str((a+c)//2),str((b+d)//2))
+          def launch(package):
+              run("shell","am","force-stop",package)
+              run("shell","monkey","-p",package,"-c","android.intent.category.LAUNCHER","1")
+          def capture(name,package,predicate):
+              try:
+                  wait(package,predicate)
+                  shot=run("exec-out","screencap","-p")
+                  assert shot.startswith(b"\x89PNG\r\n\x1a\n")
+                  (out/(name+".png")).write_bytes(shot)
+                  report[name]={"status":"rendered","evidence":name+".png"}
+              except Exception as exc:
+                  report[name]={"status":"not_verified","error_type":type(exc).__name__}
+          def has(*markers):
+              return lambda ns:all(matches(ns,m) for m in markers)
+          def route(name,pkg,actions,predicate):
+              try:
+                  launch(pkg)
+                  for label in actions: click(pkg,label)
+                  capture(name,pkg,predicate)
+              except Exception as exc:
+                  report[name]={"status":"not_verified","error_type":type(exc).__name__}
+          c="com.queuego.customer"
+          m="com.queuego.merchant"
+          r="com.queuego.rider"
+          route("customer-guest-home",c,[],has("หน้าหลัก","ค้นหา","ตะกร้า","เข้าสู่ระบบ"))
+          route("customer-guest-search",c,["ค้นหา"],lambda ns:any(n.get("class")=="android.widget.EditText" for n in ns) and bool(matches(ns,"ค้นหา")))
+          route("customer-guest-cart",c,["ตะกร้า"],has("ตะกร้าสินค้า"))
+          route("customer-orders-login-gate",c,["ออเดอร์"],has("รหัสผ่าน","สมัครสมาชิก"))
+          route("customer-registration",c,["เข้าสู่ระบบ","สมัครสมาชิก"],has("ชื่อ-นามสกุล","ยืนยันรหัสผ่าน"))
+          route("merchant-registration",m,["สมัครร้านค้าใหม่"],has("ประเภทร้านค้า *"))
+          route("merchant-password-recovery",m,["ลืมรหัสผ่าน?"],has("อีเมลบัญชีร้านค้า","ส่งลิงก์"))
+          route("rider-registration",r,["สมัครเป็นไรเดอร์"],has("กรอกข้อมูลให้ครบเพื่อส่งให้ Admin ตรวจสอบ"))
+          for package in (c,m,r): run("shell","am","force-stop",package)
+          (out/"coverage.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n")
+          print(json.dumps(report,ensure_ascii=False))
+          print("Guest/form screenshots only; no account submitted, no authenticated operation certified.")
           PY
       - name: Review authenticated screens on the same Testing APKs
         timeout-minutes: 20
