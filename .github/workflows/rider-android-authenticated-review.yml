@@ -79,6 +79,10 @@ jobs:
     env:
       QG_TEST_FIREBASE_PROJECT_ID: ${{ vars.QG_PLAY_TESTING_FIREBASE_PROJECT_ID || 'queuego-testing' }}
     steps:
+      - name: Check out existing Android review scripts
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
       - name: Set Testing APK and emulator paths
         shell: bash
         run: |
@@ -230,10 +234,6 @@ jobs:
           assert all(report.get(r,{}).get("screenshot") for r in ("customer","merchant","rider"))
           print("QUEUEGO_EXISTING_TESTING_APK_INSTALL_LAUNCH_PASS: 3/3; AUTH AND TIMEOUT NOT TESTED")
           PY
-      - name: Check out existing Android review scripts
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
       - name: Review authenticated screens on the same Testing APKs
         timeout-minutes: 20
         env:
