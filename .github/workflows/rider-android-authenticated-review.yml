@@ -148,6 +148,8 @@ jobs:
         run: |
           set -eu
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0" "platform-tools" "emulator" "system-images;android-30;google_apis;x86_64" >/dev/null
+          test -x "$ANDROID_HOME/platform-tools/adb"
+          printf '%s\n' "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           python3 - <<'PY'
           import json, os, re, subprocess
           from pathlib import Path
