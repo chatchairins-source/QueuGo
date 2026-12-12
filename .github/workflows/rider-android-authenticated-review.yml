@@ -78,9 +78,15 @@ jobs:
     timeout-minutes: 35
     env:
       QG_TEST_FIREBASE_PROJECT_ID: ${{ vars.QG_PLAY_TESTING_FIREBASE_PROJECT_ID || 'queuego-testing' }}
-      QG_TEST_APKS: ${{ runner.temp }}/queuego-test-apks
-      ANDROID_AVD_HOME: ${{ runner.temp }}/queuego-testing-artifact-avd
     steps:
+      - name: Set Testing APK and emulator paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            printf 'QG_TEST_APKS=%s/queuego-test-apks\n' "$RUNNER_TEMP"
+            printf 'ANDROID_AVD_HOME=%s/queuego-testing-artifact-avd\n' "$RUNNER_TEMP"
+          } >> "$GITHUB_ENV"
       - name: Download exactly the three completed Testing exports
         env:
           GH_TOKEN: ${{ github.token }}
