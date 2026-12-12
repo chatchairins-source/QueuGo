@@ -89,7 +89,7 @@ jobs:
     env:
       QG_TEST_FIREBASE_PROJECT_ID: ${{ vars.QG_PLAY_TESTING_FIREBASE_PROJECT_ID || 'queuego-testing' }}
       QG_PHONE_FIX_REVIEW: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[testing-phone-fix-review]') }}
-      QG_TESTING_REVIEW_SCOPE: ${{ inputs.auth_review_scope || 'all' }}
+      QG_TESTING_REVIEW_SCOPE: ${{ contains(github.event.head_commit.message || '', '[testing-merchant-review]') && 'merchant' || inputs.auth_review_scope || 'all' }}
     steps:
       - name: Check out existing Android review scripts
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -315,7 +315,7 @@ jobs:
           print("QUEUEGO_EXISTING_TESTING_APK_INSTALL_LAUNCH_PASS: 3/3; AUTH AND TIMEOUT NOT TESTED")
           PY
       - name: Exercise guest navigation and registration forms on installed apps
-        if: env.QG_PHONE_FIX_REVIEW != 'true' && !contains(github.event.head_commit.message || '', '[testing-customer-email-signup]') && (inputs.auth_review_scope == 'all' || inputs.auth_review_scope == '')
+        if: env.QG_PHONE_FIX_REVIEW != 'true' && !contains(github.event.head_commit.message || '', '[testing-customer-email-signup]') && env.QG_TESTING_REVIEW_SCOPE == 'all'
         timeout-minutes: 8
         shell: bash
         run: |
