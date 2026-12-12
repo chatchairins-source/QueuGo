@@ -468,6 +468,12 @@ jobs:
               profile_ready()
               report["session_persistence_verified"]=True
               report["screens"].append(ui.shot("02-restored-profile"))
+              report["authenticated_pages"]=[]
+              for label,name in (("หน้าหลัก","home"),("ค้นหา","search"),("ตะกร้า","cart"),("ออเดอร์","orders")):
+                  click(label)
+                  wait_for(lambda xs:any(ui.has_label(n,label) for n in xs),35)
+                  report["authenticated_pages"].append(name)
+                  report["screens"].append(ui.shot("03-"+name))
           except Exception as exc:
               # Only allowlisted UI error classifications, never credentials or raw hierarchy.
               report["error_type"]=type(exc).__name__
@@ -482,9 +488,10 @@ jobs:
               (out/"signup-status.json").write_text(json.dumps(report,indent=2)+"\n")
               print(json.dumps(report))
           assert report["authenticated"] and report.get("session_persistence_verified"), "Customer registration/session not verified"
+          assert report.get("authenticated_pages")==["home","search","cart","orders"], "Customer authenticated page review incomplete"
           PY
       - name: Review authenticated screens on the same Testing APKs
-        if: env.QG_PHONE_FIX_REVIEW != 'true'
+        if: ${{ env.QG_PHONE_FIX_REVIEW != 'true' && !contains(github.event.head_commit.message || '', '[testing-customer-email-signup]') }}
         timeout-minutes: 20
         env:
           QG_CUSTOMER_REVIEW_PHONE: ${{ secrets.QG_TESTING_CUSTOMER_PHONE }}
