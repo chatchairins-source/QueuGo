@@ -1246,6 +1246,12 @@ private fun CustomerShell(
                                                 require(submittedShop != null && submittedLocation != null && submittedLocation.address.isNotBlank()) {
                                                     "กรุณาเลือกตำแหน่งและกรอกที่อยู่จัดส่ง"
                                                 }
+                                                val quote = api.quoteCashOrder(
+                                                    auth,
+                                                    submittedShop.id,
+                                                    submittedCart,
+                                                    submittedLocation
+                                                )
                                                 cartStore.pending(
                                                     api.checkoutBody(
                                                         auth,
@@ -1253,7 +1259,8 @@ private fun CustomerShell(
                                                         submittedShop,
                                                         submittedCart,
                                                         submittedLocation,
-                                                        submittedNote
+                                                        submittedNote,
+                                                        quote
                                                     ),
                                                     submittedCart
                                                 )
