@@ -476,7 +476,7 @@ async function testCentralOfferCleanup(){
     eq(order31.merchant_delivery_funded,true,'store-funded free delivery is snapshotted');
     eq(order31.subsidy,30,'subsidy is recorded on this order only');
     eq(order31.gp_rate,10,'per-order GP rate is unchanged');
-    eq(order31.gp_amount,9.09,'per-order GP amount is unchanged');
+    eq(order31.gp_amount,10,'new order keeps its own fixed 10% GP snapshot after assignment');
 
     const order32=(await db.query(
       'select delivery_fee::float8 delivery_fee,total_amount::float8 total_amount,rider_delivery_payout::float8 rider_delivery_payout,merchant_delivery_subsidy_amount::float8 subsidy,gp_amount::float8 gp_amount from public.orders where id=$1',
@@ -486,7 +486,7 @@ async function testCentralOfferCleanup(){
     eq(order32.total_amount,200,'second customer total is reduced by its own fee');
     eq(order32.rider_delivery_payout,20,'second Rider payout remains per order');
     eq(order32.subsidy,20,'second subsidy is not merged into an aggregate');
-    eq(order32.gp_amount,18.18,'second GP snapshot remains independent');
+    eq(order32.gp_amount,20,'second new order keeps its own fixed 10% GP snapshot independently');
 
     eq((await db.query('select amount::float8 from public.payments where order_id=$1',[id(31)])).rows[0].amount,100,'only pending payment amount is repriced');
     eq((await db.query('select delivery_fee::float8 from public.deliveries where order_id=$1',[id(31)])).rows[0].delivery_fee,0,'delivery record matches customer zero-fee snapshot');
