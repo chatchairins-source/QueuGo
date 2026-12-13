@@ -179,6 +179,30 @@ async function testCentralOfferCleanup(){
     await db.exec(gpSnapshotMigration);
     await db.exec(grossSubtotalGpMigration);
 
+    // GP snapshot immutability: a legacy NULL remains NULL after an unrelated
+    // update; a populated historical snapshot remains unchanged after subtotal
+    // correction. New delivery inserts still snapshot 10% of gross subtotal.
+    await db.query(
+      "insert into public.orders(id,shop_id,sales_channel,subtotal,gp_rate,gp_amount,status) values($1,$2,'QUEUEGO_DELIVERY',100,null,null,'pending')",
+      [id(9901),id(11)]
+    );
+    await db.query("update public.orders set status='accepted' where id=$1",[id(9901)]);
+    const legacyNull=(await db.query("select gp_rate,gp_amount from public.orders where id=$1",[id(9901)])).rows[0];
+    eq(legacyNull,{gp_rate:null,gp_amount:null},"legacy NULL GP snapshot is not backfilled by an unrelated update");
+    await db.query(
+      "insert into public.orders(id,shop_id,sales_channel,subtotal,gp_rate,gp_amount,status) values($1,$2,'QUEUEGO_DELIVERY',100,10,10,'pending')",
+      [id(9902),id(11)]
+    );
+    await db.query("update public.orders set subtotal=200,status='accepted' where id=$1",[id(9902)]);
+    const historical=(await db.query("select subtotal::float8,gp_rate::float8,gp_amount::float8 from public.orders where id=$1",[id(9902)])).rows[0];
+    eq(historical,{subtotal:200,gp_rate:10,gp_amount:10},"populated historical GP snapshot remains immutable when subtotal changes");
+    await db.query(
+      "insert into public.orders(id,shop_id,sales_channel,subtotal,status) values($1,$2,'QUEUEGO_DELIVERY',200,'pending')",
+      [id(9903),id(11)]
+    );
+    const fresh=(await db.query("select gp_rate::float8,gp_amount::float8 from public.orders where id=$1",[id(9903)])).rows[0];
+    eq(fresh,{gp_rate:10,gp_amount:20},"new QueueGo Delivery order snapshots 10% of gross subtotal");
+
     const transitionSource=read('QueueGo-Rider-Shop-Arrival-Notifications.sql');
     await db.exec(fn(transitionSource,'qg_v22_order_transition_guard'));
     await db.exec("create trigger qg_v22_order_transition_guard before update on public.orders for each row execute function public.qg_v22_order_transition_guard();");
