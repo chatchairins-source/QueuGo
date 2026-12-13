@@ -2038,7 +2038,8 @@ ok(
   authenticatedReviewWorkflow.includes('native_pilot_run_id:') &&
   authenticatedReviewWorkflow.includes('QG_NATIVE_PILOT_RUN_ID:') &&
   authenticatedReviewWorkflow.includes('run.get("status")=="completed" and run.get("conclusion")=="success"') &&
-  authenticatedReviewWorkflow.includes('run.get("head_branch")=="main" and run.get("path")==".github/workflows/build-native-rider-pilot.yml"') &&
+  authenticatedReviewWorkflow.includes('assert run.get("head_branch")=="main"') &&
+  authenticatedReviewWorkflow.includes('workflow_path in (".github/workflows/build-native-rider-pilot.yml", ".github/workflows/internal-app-sharing-aabs.yml")') &&
   authenticatedReviewWorkflow.includes('a.get("workflow_run",{}).get("head_sha")==sha') &&
   authenticatedReviewWorkflow.includes('QG_EXPECTED_TEST_SOURCE_SHA') &&
   authenticatedReviewWorkflow.includes('"rider_a"') &&
