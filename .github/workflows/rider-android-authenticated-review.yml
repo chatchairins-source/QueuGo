@@ -8,8 +8,13 @@ on:
         required: false
         default: false
         type: boolean
+      native_pilot_run_id:
+        description: Completed successful main Native Pilot run whose Testing APKs should be authenticated on Android
+        required: false
+        default: ''
+        type: string
       auth_review_scope:
-        description: Authenticated role to review when installing existing Testing APKs
+        description: Authenticated role to review when installing Testing APKs
         required: false
         default: all
         type: choice
@@ -79,7 +84,7 @@ permissions:
 jobs:
   testing-artifact-install:
     # Only the previously isolated, SHA-verified Testing exports; never the held review credentials.
-    if: ${{ github.repository == 'chatchairins-source/QueuGo' && github.ref == 'refs/heads/main' && ((github.event_name == 'push' && contains(github.event.head_commit.message, '[testing-artifact-install]')) || (github.event_name == 'workflow_dispatch' && inputs.testing_artifacts_only)) }}
+    if: ${{ github.repository == 'chatchairins-source/QueuGo' && github.ref == 'refs/heads/main' && ((github.event_name == 'push' && contains(github.event.head_commit.message, '[testing-artifact-install]')) || (github.event_name == 'workflow_dispatch' && (inputs.testing_artifacts_only || inputs.native_pilot_run_id != ''))) }}
     environment: queuego-testing
     concurrency:
       group: queuego-testing-installed-artifacts
@@ -88,6 +93,7 @@ jobs:
     timeout-minutes: 55
     env:
       QG_TEST_FIREBASE_PROJECT_ID: ${{ vars.QG_PLAY_TESTING_FIREBASE_PROJECT_ID || 'queuego-testing' }}
+      QG_NATIVE_PILOT_RUN_ID: ${{ inputs.native_pilot_run_id || '' }}
       QG_PHONE_FIX_REVIEW: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[testing-phone-fix-review]') }}
       QG_TESTING_REVIEW_SCOPE: ${{ contains(github.event.head_commit.message || '', '[testing-merchant-review]') && 'merchant' || inputs.auth_review_scope || 'all' }}
     steps:
@@ -144,7 +150,33 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$QG_TEST_APKS"
-          if [ "$QG_PHONE_FIX_REVIEW" = true ]; then
+          if [ -n "$QG_NATIVE_PILOT_RUN_ID" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$QG_NATIVE_PILOT_RUN_ID" > "$QG_TEST_APKS/native-run.json"
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$QG_NATIVE_PILOT_RUN_ID/artifacts?per_page=100" > "$QG_TEST_APKS/native-artifacts.json"
+            python3 - "$QG_TEST_APKS" "$QG_NATIVE_PILOT_RUN_ID" <<'PY'
+          import json, sys
+          from pathlib import Path
+          root=Path(sys.argv[1]); run_id=int(sys.argv[2])
+          run=json.loads((root/"native-run.json").read_text())
+          assert run.get("id")==run_id and run.get("status")=="completed" and run.get("conclusion")=="success", "Selected Native Pilot run must be completed successfully"
+          assert run.get("head_branch")=="main" and run.get("path")==".github/workflows/build-native-rider-pilot.yml", "Selected run must be the existing main Native Pilot workflow"
+          sha=run.get("head_sha","")
+          assert len(sha)==40 and all(c in "0123456789abcdef" for c in sha), "Selected Native Pilot source SHA is invalid"
+          items=json.loads((root/"native-artifacts.json").read_text()).get("artifacts",[])
+          names={"customer":"queuego-tested-customer-apk","merchant":"queuego-tested-merchant-apk","rider_a":"queuego-tested-rider-apk-part-a","rider_b":"queuego-tested-rider-apk-part-b"}
+          selected={}
+          for role,name in names.items():
+              matches=[a for a in items if a.get("name")==name and not a.get("expired") and a.get("workflow_run",{}).get("id")==run_id and a.get("workflow_run",{}).get("head_sha")==sha]
+              assert len(matches)==1, f"Expected exactly one unexpired {name} from selected run"
+              selected[role]=matches[0]["id"]
+          (root/"selected-native-pilot-apks.json").write_text(json.dumps({"source_sha":sha,"artifacts":selected},separators=(",",":"))+"\n")
+          with open("$GITHUB_ENV","a") as env:
+              env.write("QG_EXPECTED_TEST_SOURCE_SHA="+sha+"\n")
+              env.write("QG_TEST_ARTIFACT_IDS="+json.dumps(selected,separators=(",",":"))+"\n")
+          print("Selected exact successful main Native Pilot run and four Testing APK artifact parts; credentials remain scoped to the next authenticated review step.")
+          PY
+            ids="$(python3 -c 'import json,os; x=json.loads(os.environ["QG_TEST_ARTIFACT_IDS"]); print(" ".join(str(x[k]) for k in ("customer","merchant","rider_a","rider_b")))')"
+          elif [ "$QG_PHONE_FIX_REVIEW" = true ]; then
             ids="16602175276"
           else
             ids="16543079528 16545235201 16552005852 16552155563 16549892736"
@@ -167,6 +199,10 @@ jobs:
               "merchant": ("80063343251a8bd24a185b6319d22d9570914dca", [16545235201]),
               "rider": ("44953d29f746a5478c8889a4039054d1b9b27581", [16552005852,16552155563,16549892736]),
           }
+          if os.environ.get("QG_EXPECTED_TEST_SOURCE_SHA"):
+              sha=os.environ["QG_EXPECTED_TEST_SOURCE_SHA"]
+              ids=json.loads(os.environ["QG_TEST_ARTIFACT_IDS"])
+              groups={"customer":(sha,[ids["customer"]]),"merchant":(sha,[ids["merchant"]]),"rider":(sha,[ids["rider_a"],ids["rider_b"]])}
           if os.environ.get("QG_PHONE_FIX_REVIEW")=="true":
               groups={"customer": ("ef70520d4b605d3640d729ed34bb20badc5e89e5", [16602175276])}
           for role,(sha,ids) in groups.items():
