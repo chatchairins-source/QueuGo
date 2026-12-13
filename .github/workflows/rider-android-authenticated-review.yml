@@ -154,7 +154,7 @@ jobs:
             gh api "repos/$GITHUB_REPOSITORY/actions/runs/$QG_NATIVE_PILOT_RUN_ID" > "$QG_TEST_APKS/native-run.json"
             gh api "repos/$GITHUB_REPOSITORY/actions/runs/$QG_NATIVE_PILOT_RUN_ID/artifacts?per_page=100" > "$QG_TEST_APKS/native-artifacts.json"
             python3 - "$QG_TEST_APKS" "$QG_NATIVE_PILOT_RUN_ID" <<'PY'
-          import json, sys
+          import json, os, sys
           from pathlib import Path
           root=Path(sys.argv[1]); run_id=int(sys.argv[2])
           run=json.loads((root/"native-run.json").read_text())
@@ -170,7 +170,7 @@ jobs:
               assert len(matches)==1, f"Expected exactly one unexpired {name} from selected run"
               selected[role]=matches[0]["id"]
           (root/"selected-native-pilot-apks.json").write_text(json.dumps({"source_sha":sha,"artifacts":selected},separators=(",",":"))+"\n")
-          with open("$GITHUB_ENV","a") as env:
+          with open(os.environ["GITHUB_ENV"],"a") as env:
               env.write("QG_EXPECTED_TEST_SOURCE_SHA="+sha+"\n")
               env.write("QG_TEST_ARTIFACT_IDS="+json.dumps(selected,separators=(",",":"))+"\n")
           print("Selected exact successful main Native Pilot run and four Testing APK artifact parts; credentials remain scoped to the next authenticated review step.")
