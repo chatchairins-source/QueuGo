@@ -204,7 +204,7 @@ begin
     end if;
 
     -- The owner contract is a 10% GP snapshot on every order, never a batch total.
-    -- Match the existing orders_set_gp() inclusive-price formula (10 / 110).
+    -- QueueGo Delivery GP is fixed at 10% of gross item subtotal (10 / 100).
     if v_order.gp_rate is distinct from 10::numeric
        or v_order.gp_amount is distinct from round(
          coalesce(v_order.subtotal,0)*10::numeric/100::numeric,2
