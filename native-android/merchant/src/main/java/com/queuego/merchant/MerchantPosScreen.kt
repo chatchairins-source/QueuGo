@@ -2631,6 +2631,16 @@ private fun PosTabs(
                     }
                 }
             }
+            if (stockEnabled) {
+                OutlinedButton(
+                    onClick = { onNavigateApp("market-stock") },
+                    modifier = Modifier.heightIn(min = 48.dp)
+                        .semantics { contentDescription = "פתחสต๊อกสินค้า" },
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)
+                ) {
+                    Text("▦ สต๊อกสินค้า", fontSize = 14.sp, maxLines = 1)
+                }
+            }
             tabs.forEach { (key, label) ->
                 val active = key == current
                 val tabModifier = Modifier.widthIn(min = if (narrow) 0.dp else 88.dp).heightIn(min = tabHeight)
