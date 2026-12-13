@@ -237,7 +237,8 @@ async function main(){
   const beforeAcl=(await db.query('SELECT proowner,proacl::text FROM pg_proc WHERE oid=$1::regprocedure',[payment])).rows[0];
   const deployedGuard=fs.readFileSync('supabase/migrations/20261213130000_pos_payment_finite_cash_tender_guard.sql','utf8');
   const reviewCandidate=fs.readFileSync('ops/p0/pos-payment-finite-review-only.sql','utf8');
-  assert.equal(deployedGuard.split('\\n').slice(3).join('\\n'),reviewCandidate.split('\\n').slice(3).join('\\n'),'release migration must match the reviewed SQL body');checks++;
+  const executableSql=source=>source.replace(/^(?:[^\\n]*\\n){3}/,'');
+  assert.equal(executableSql(deployedGuard),executableSql(reviewCandidate),'release migration must match the reviewed SQL body');checks++;
   await db.exec(deployedGuard);
   assert.deepEqual((await db.query('SELECT proowner,proacl::text FROM pg_proc WHERE oid=$1::regprocedure',[payment])).rows[0],beforeAcl);checks++;
   const beforePaymentAudit=await auditCount();
