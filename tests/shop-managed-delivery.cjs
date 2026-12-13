@@ -336,6 +336,13 @@ async function testProductionShapeGpMigration(){
       await db.query("insert into public.deliveries(order_id,rider_id,status,delivery_fee) values($1,null,'pending',10)",[orderId]);
       await db.query("insert into public.queuego_cash_order_locks(order_id) values($1)",[orderId]);
     }
+    const batchGpRows=(await db.query(
+      'select gp_rate::float8 gp_rate,gp_amount::float8 gp_amount from public.orders where id=any($1::uuid[]) order by id',
+      [batchOrderIds]
+    )).rows;
+    eq(batchGpRows.length,25,'all 25 batch orders receive an independent GP snapshot');
+    eq(batchGpRows.map(row=>row.gp_rate),Array(25).fill(10),'each batch order snapshots the 10% gross-subtotal rate');
+    eq(batchGpRows.map(row=>row.gp_amount),Array(25).fill(10),'each 100-baht gross-subtotal order records GP 10 independently');
     // Seed one historical order with an explicit non-10% GP snapshot.
     // Disable only the GP INSERT trigger for this synthetic fixture row; normal
     // order creation and all later UPDATE guards remain enabled and are exercised.
