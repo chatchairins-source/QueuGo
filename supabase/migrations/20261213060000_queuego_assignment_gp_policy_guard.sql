@@ -66,6 +66,9 @@ declare
   v_note text;
   v_batch_limit integer;
   v_active_limit integer;
+  v_policy_enabled boolean;
+  v_policy_minimum numeric;
+  v_policy_max_subsidy numeric;
 begin
   select u.id,sp.id,sp.shop_name,sp.delivery_enabled into v_user,v_shop_id,v_shop_name,v_delivery_enabled
   from public.users u
@@ -218,19 +221,25 @@ begin
     if p_store_funded_free_delivery then
       -- Re-read the persistent shop-owned policy for every order in this RPC.
       -- This is intentionally server-side; client flags/settings are never authoritative.
-      if not exists (
-        select 1
-        from public.shop_profiles sp
-        where sp.id=v_shop_id
-          and sp.merchant_free_delivery_enabled is true
-          and coalesce(v_order.subtotal,0)>=coalesce(sp.merchant_free_delivery_minimum,0)
-          and (
-            sp.merchant_free_delivery_max_subsidy is null
-            or greatest(coalesce(v_order.rider_delivery_payout,v_order.delivery_fee),0)
-               <=sp.merchant_free_delivery_max_subsidy
-          )
-      ) then
-        raise exception 'merchant free delivery is disabled or order is outside the saved policy';
+      select sp.merchant_free_delivery_enabled,
+             sp.merchant_free_delivery_minimum,
+             sp.merchant_free_delivery_max_subsidy
+        into v_policy_enabled,v_policy_minimum,v_policy_max_subsidy
+      from public.shop_profiles sp
+      where sp.id=v_shop_id
+        and sp.status='active'
+        and sp.archived_at is null
+      for share;
+
+      if not found or v_policy_enabled is distinct from true then
+        raise exception 'merchant free delivery is disabled for this shop';
+      end if;
+      if coalesce(v_order.subtotal,0)<coalesce(v_policy_minimum,0) then
+        raise exception 'order subtotal is below the shop free-delivery minimum';
+      end if;
+      if v_policy_max_subsidy is not null
+         and greatest(coalesce(v_order.rider_delivery_payout,v_order.delivery_fee),0)>v_policy_max_subsidy then
+        raise exception 'rider subsidy exceeds the shop free-delivery cap';
       end if;
       if v_order.merchant_delivery_funded then
         raise exception 'store-funded free delivery is already recorded';
