@@ -87,11 +87,13 @@ ok(/onMode = \{ next ->[\s\S]*?if \(busy \|\| pendingPosRequestId != null \|\| p
    /onTable = \{ id ->[\s\S]*?if \(busy \|\| pendingPosRequestId != null \|\| pendingEdit != null \|\| pendingEditError != null\)/.test(native)&&
    /onNoTable = \{[\s\S]*?if \(busy \|\| pendingPosRequestId != null \|\| pendingEdit != null \|\| pendingEditError != null\)/.test(native),
    'Host callbacks must reject mode and table changes while a bill mutation or uncertain creation is pending');
-ok(/listOf\("DINE_IN" to "ทานที่ร้าน", "TAKEAWAY" to "รับกลับ"\)\.forEach/.test(counter)&&
-   /heightIn\(min = 54\.dp\)[\s\S]*?clickable\(enabled = canSwitchContext\) \{ onMode\(key\) \}/.test(counter)&&
-   /val choices: List<PosTable\?> = listOf\(null\) \+ snapshot\.tables\.filter \{ it\.active \}/.test(counter)&&
-   /heightIn\(min = 104\.dp\)[\s\S]*?clickable\(enabled = canSwitchContext\) \{[\s\S]*?if \(table == null\) onNoTable\(\) else onTable\(table\.id\)/.test(counter),
-   'Actual POS mode/table touch targets must disable while a bill mutation is outstanding');
+ok(/PosChoiceButton\("🍽 ทานที่ร้าน",[\s\S]*?enabled = canSwitchContext/.test(counter)&&
+   /PosChoiceButton\("🛍 รับกลับ",[\s\S]*?enabled = canSwitchContext/.test(counter)&&
+   /PosTableChoiceButton\([\s\S]*?selected = noTable,[\s\S]*?enabled = canSwitchContext/.test(counter)&&
+   /PosTableChoiceButton\(\s*label,\s*status,\s*tableId == table.id,\s*enabled = canSwitchContext/.test(counter)&&
+   /private fun PosTableChoiceButton\([\s\S]*?Button\([\s\S]*?enabled = enabled/.test(native)&&
+   /enabled: Boolean = true/.test(choice),
+   'Actual POS mode/table buttons must expose disabled state during bill mutations');
 
 const tablesView = native.split('private fun PosTablesView(')[1]?.split('private fun PosKitchenView(')[0] || '';
 ok(/canSwitchContext = !busy && pendingPosRequestId == null &&\s*pendingEdit == null && pendingEditError == null/.test(native)&&
@@ -128,15 +130,16 @@ for(const contract of ['onProduct(product)', 'onOpenBill(bill)', 'onPay', 'onDis
 }
 ok(/val wideWorkspace = maxWidth >= 1000\.dp && maxWidth > maxHeight/.test(native),'Landscape workspace must use large-screen layout without treating portrait tablets as desktops');
 ok(/PosTabs\([\s\S]*?vertical = true/.test(native),'Large screens must render actual native POS navigation rail');
-ok(/Color\(0xFF181B22\)/.test(native),'Navigation rail must preserve the reference charcoal-black palette');
+ok(/Color\(0xFFFBECEF\)/.test(native)&&/Modifier\.width\(164\.dp\)/.test(native)&&
+   /color = if \(selected\) QgRed else Color\.Transparent/.test(native),
+   'Landscape navigation rail must match the web POS light-pink surface and selected red item');
 ok(/Text\(\s*snap\.shopName,/.test(native)&&/screenWidthDp >= 700/.test(native)&&/TextOverflow\.Ellipsis/.test(native),
    'Tablet header must display the authenticated shop name without inventing multi-branch switching');
 ok(/vertical = false/.test(native),'Phones and portrait tablets must retain horizontal navigation');
 ok(/canOpenDelivery = snap\.owner/.test(native)&&/onOpenDelivery = \{[\s\S]*?pendingEdit == null && pendingEditError == null[\s\S]*?view = "delivery"/.test(native),'Delivery shortcut must navigate into the existing authorized module');
-ok(/listOf\("DINE_IN" to "ทานที่ร้าน", "TAKEAWAY" to "รับกลับ"\)\.forEach/.test(counter)&&
-   /val selected = mode == key/.test(counter)&&
-   /clickable\(enabled = canSwitchContext\) \{ onMode\(key\) \}/.test(counter),
-   'Dine-in and takeaway controls must select their original POS modes and respect unresolved-bill guards');
+ok(/PosChoiceButton\("🍽 ทานที่ร้าน",[\s\S]*?selected = mode == "DINE_IN"[\s\S]*?enabled = canSwitchContext[\s\S]*?onMode\("DINE_IN"\)/.test(counter)&&
+   /PosChoiceButton\("🛍 รับกลับ",[\s\S]*?selected = mode == "TAKEAWAY"[\s\S]*?enabled = canSwitchContext[\s\S]*?onMode\("TAKEAWAY"\)/.test(counter),
+   'Dine-in and takeaway buttons must preserve mode mapping and block switching during unresolved bills');
 ok(/val tabHeight = if \(mobile\) 48\.dp/.test(native),'Tabs need accessible 48dp targets');
 ok(/val labelSize = if \(mobile\) 14\.sp/.test(native),'Tablet/phone tab labels must remain readable');
 ok(/Text\("＋", fontSize = 19\.sp/.test(counter),'Compact red add affordance must remain visible on product cards');
@@ -159,7 +162,7 @@ ok(/val shortcuts = buildList/.test(tabs)&&/if \(showMerchantAppShortcuts\)/.tes
 ok(/onNavigateApp: \(String\) -> Unit/.test(native),'The POS must accept authenticated host navigation');
 ok(/shortcuts\.forEach/.test(native)&&/onNavigateApp\(route\)/.test(native),'Sidebar shortcuts must open existing Merchant routes');
 ok(/add\("orders" to "ออเดอร์ออนไลน์"\)/.test(native),'Online orders shortcut must be available');
-ok(/add\("products" to "สินค้า"\)/.test(native),'Products shortcut must be available');
+ok(/add\("products" to "สินค้าและสต็อก"\)/.test(native),'Products and existing stock controls must be clearly reachable');
 ok(/if \(stockEnabled\) add\("market-stock" to "สต็อกสินค้า"\)/.test(native),'Stock shortcut must respect shop type');
 ok(/add\("profile" to "ตั้งค่าร้าน"\)/.test(native),'Settings shortcut must be available');
 const merchantHost = fs.readFileSync('native-android/merchant/src/main/java/com/queuego/merchant/QueueGoMerchantApp.kt','utf8');
@@ -177,3 +180,4 @@ ok(/report\.dineIn \+ report\.takeaway/.test(reportView),'Report total must be c
 ok(!/Text\("กำไรสุทธิ"/.test(reportView),'Do not invent profit without actual cost-backed calculation');
 
 console.log(JSON.stringify({checks,failures:0,scope:'Native POS responsive landscape split / portrait expandable checkout with Web parity controls'}));
+

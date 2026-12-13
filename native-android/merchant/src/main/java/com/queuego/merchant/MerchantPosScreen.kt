@@ -1355,8 +1355,8 @@ fun MerchantPosScreen(
             return@Column
         }
 
-        // Reference POS layout: dark navigation rail on landscape tablets,
-        // compact horizontal tabs on portrait tablets and phones.
+        // Match the web POS red header and light shop-navigation surface.
+        // Keep landscape navigation on the rail and compact tabs on phones.
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
             val wideWorkspace = maxWidth >= 1000.dp && maxWidth > maxHeight
             Row(Modifier.fillMaxSize()) {
@@ -2508,7 +2508,7 @@ private fun PosTabs(
         if (showMerchantAppShortcuts) {
             add("orders" to "ออเดอร์ออนไลน์")
             add("notifications" to if (unreadNotifications > 0) "แจ้งเตือน (${unreadNotifications})" else "แจ้งเตือน")
-            add("products" to "สินค้า")
+            add("products" to "สินค้าและสต็อก")
             if (stockEnabled) add("market-stock" to "สต็อกสินค้า")
             add("profile" to "ตั้งค่าร้าน")
         }
@@ -2516,8 +2516,8 @@ private fun PosTabs(
     var shopMenuExpanded by rememberSaveable { mutableStateOf(false) }
     if (vertical) {
         Surface(
-            modifier = Modifier.width(186.dp).fillMaxHeight(),
-            color = Color(0xFF181B22)
+            modifier = Modifier.width(164.dp).fillMaxHeight(),
+            color = Color(0xFFFBECEF)
         ) {
             Column(
                 modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
@@ -2528,19 +2528,19 @@ private fun PosTabs(
                     Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("QueueMarket POS", color = Color.White,
+                    Text("QueueMarket POS", color = Color(0xFF30343A),
                         fontSize = 16.sp, fontWeight = FontWeight.Black)
                 }
                 Text(
                     if (connected) "● เชื่อมต่อออนไลน์" else "● ไม่มีอินเทอร์เน็ต",
-                    color = if (connected) Color(0xFF4ADE80) else Color(0xFFFBBF24),
+                    color = if (connected) Color(0xFF15803D) else Color(0xFFA16207),
                     fontSize = 11.sp,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
                 )
                 if (showMerchantAppShortcuts) {
                     Text(
                         "เมนูหลัก",
-                        color = Color(0xFFAAB3C3), fontSize = 11.sp,
+                        color = Color(0xFF747B85), fontSize = 11.sp,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
                     )
                 }
@@ -2565,7 +2565,7 @@ private fun PosTabs(
                 }
                 Text(
                     "ระบบขายและจัดการ POS",
-                    color = Color(0xFFAAB3C3), fontSize = 11.sp,
+                    color = Color(0xFF747B85), fontSize = 11.sp,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 9.dp)
                 )
                 tabs.forEach { (key, label) ->
@@ -2583,7 +2583,7 @@ private fun PosTabs(
                         ) {
                             Text(
                                 label,
-                                color = if (selected) Color.White else Color(0xFFE5E7EB),
+                                color = if (selected) Color.White else Color(0xFF30343A),
                                 fontSize = 13.sp,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                             )
@@ -2763,33 +2763,20 @@ private fun PosCounterView(
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (kitchenEnabled) {
-                Surface(
+                Row(
                     modifier = Modifier.weight(1f),
-                    color = Color(0xFFF0F0F2),
-                    shape = RoundedCornerShape(22.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Row(Modifier.padding(5.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        listOf("DINE_IN" to "ทานที่ร้าน", "TAKEAWAY" to "รับกลับ").forEach { (key, label) ->
-                            val selected = mode == key
-                            Surface(
-                                modifier = Modifier.weight(1f).heightIn(min = 54.dp)
-                                    .clip(RoundedCornerShape(18.dp))
-                                    .clickable(enabled = canSwitchContext) { onMode(key) },
-                                color = if (selected) Color.White else Color.Transparent,
-                                shape = RoundedCornerShape(18.dp),
-                                shadowElevation = if (selected) 2.dp else 0.dp
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Text(
-                                        label,
-                                        color = if (selected) QgRed else Color(0xFF30343A),
-                                        fontSize = 16.sp,
-                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                                    )
-                                }
-                            }
-                        }
-                    }
+                    PosChoiceButton("🍽 ทานที่ร้าน",
+                        selected = mode == "DINE_IN",
+                        modifier = Modifier.weight(1f),
+                        enabled = canSwitchContext
+                    ) { onMode("DINE_IN") }
+                    PosChoiceButton("🛍 รับกลับ",
+                        selected = mode == "TAKEAWAY",
+                        modifier = Modifier.weight(1f),
+                        enabled = canSwitchContext
+                    ) { onMode("TAKEAWAY") }
                 }
             } else {
                 Surface(
@@ -2842,59 +2829,27 @@ private fun PosCounterView(
                                     table == null -> "ทานที่ร้าน"
                                     else -> "ว่าง"
                                 }
-                                Surface(
-                                    modifier = Modifier.weight(1f).heightIn(min = 104.dp)
-                                        .clip(RoundedCornerShape(18.dp))
-                                        .clickable(enabled = canSwitchContext) {
-                                            if (table == null) onNoTable() else onTable(table.id)
-                                        },
-                                    color = if (selected) Color(0xFFFFF1F3) else Color.White,
-                                    shape = RoundedCornerShape(18.dp),
-                                    border = BorderStroke(
-                                        if (selected) 2.dp else 1.dp,
-                                        if (selected) QgRed else Color(0xFFE5E7EB)
+                                if (table == null) {
+                                    PosTableChoiceButton(
+                                        label = label,
+                                        status = status,
+                                        selected = noTable,
+                                        enabled = canSwitchContext,
+                                        modifier = Modifier.weight(1f).heightIn(min = 104.dp),
+                                        billNumber = bill?.number,
+                                        noTable = true,
+                                        onClick = onNoTable
                                     )
-                                ) {
-                                    Column(
-                                        Modifier.fillMaxSize().padding(12.dp),
-                                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        Row(
-                                            Modifier.fillMaxWidth(),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(5.dp)
-                                        ) {
-                                            Text(
-                                                label,
-                                                modifier = Modifier.weight(1f),
-                                                color = if (table == null) Color(0xFF1687E8) else QgInk,
-                                                fontSize = 16.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                maxLines = 2,
-                                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                                            )
-                                            Surface(
-                                                color = if (bill == null) Color(0xFFEAF7F0) else Color(0xFFFFE9ED),
-                                                shape = RoundedCornerShape(100.dp)
-                                            ) {
-                                                Text(
-                                                    status,
-                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
-                                                    color = if (bill == null) Color(0xFF18835B) else QgRed,
-                                                    fontSize = 11.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    maxLines = 1
-                                                )
-                                            }
-                                        }
-                                        Text(
-                                            if (bill == null) "แตะเพื่อเลือกโต๊ะ" else "บิล " + bill.number,
-                                            color = QgMuted,
-                                            fontSize = 12.sp,
-                                            maxLines = 1,
-                                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                                        )
-                                    }
+                                } else {
+                                    PosTableChoiceButton(
+                                        label,
+                                        status,
+                                        tableId == table.id,
+                                        enabled = canSwitchContext,
+                                        modifier = Modifier.weight(1f).heightIn(min = 104.dp),
+                                        billNumber = bill?.number,
+                                        onClick = { onTable(table.id) }
+                                    )
                                 }
                             }
                             repeat(columns - rowChoices.size) { Spacer(Modifier.weight(1f)) }
@@ -4545,6 +4500,77 @@ private fun PosChoiceButton(
 }
 
 @Composable
+private fun PosTableChoiceButton(
+    label: String,
+    status: String,
+    selected: Boolean,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    billNumber: String? = null,
+    noTable: Boolean = false,
+    onClick: () -> Unit
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier,
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(
+            if (selected) 2.dp else 1.dp,
+            if (selected) QgRed else Color(0xFFE5E7EB)
+        ),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (selected) Color(0xFFFFF1F3) else Color.White,
+            contentColor = QgInk,
+            disabledContainerColor = Color(0xFFF3F4F6),
+            disabledContentColor = Color(0xFF9CA3AF)
+        ),
+        contentPadding = PaddingValues(12.dp)
+    ) {
+        Column(
+            Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Text(
+                    label,
+                    modifier = Modifier.weight(1f),
+                    color = if (noTable && enabled) Color(0xFF1687E8) else Color.Unspecified,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                )
+                Surface(
+                    color = if (billNumber == null) Color(0xFFEAF7F0) else Color(0xFFFFE9ED),
+                    shape = RoundedCornerShape(100.dp)
+                ) {
+                    Text(
+                        status,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                        color = if (billNumber == null) Color(0xFF18835B) else QgRed,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
+                    )
+                }
+            }
+            Text(
+                if (billNumber == null) "แตะเพื่อเลือกโต๊ะ" else "บิล " + billNumber,
+                color = QgMuted,
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
 private fun PosReportLine(label: String, value: Double, strong: Boolean = false) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         Text(label, Modifier.weight(1f), fontWeight = if (strong) FontWeight.Black else FontWeight.Normal)
@@ -4747,3 +4773,4 @@ private fun posNetworkValidated(context: Context): Boolean = try {
     capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
         capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
 } catch (_: Exception) { false }
+
