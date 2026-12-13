@@ -1684,7 +1684,7 @@ ok(
 );
 ok(
   merchantPosApi.includes('http.rpc(\n            "pos_register_shift_history"') &&
-  merchantPosScreen.includes('add("shifts" to "กะรับเงิน")') &&
+  merchantPosScreen.includes('add("shifts" to "กะเงินสด")') &&
   merchantPosScreen.includes('"shifts" -> MerchantPosShiftHistoryScreen(') &&
   merchantPosScreen.includes('cashierEnabled = can("close_bill") || can("view_sales")') &&
   require('node:fs').readFileSync(require('node:path').join(root, 'merchant/src/main/java/com/queuego/merchant/MerchantPosShiftHistory.kt'), 'utf8').includes('api.shiftHistory(auth, 20)'),
