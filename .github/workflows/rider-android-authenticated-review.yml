@@ -180,7 +180,7 @@ jobs:
                   role_ids.append(matches[0]["id"])
               assert role_ids, f"No APK artifacts found for {role}"
               selected[role]=role_ids
-          (root/"selected-main-apks.json").write_text(json.dumps({"source_sha":sha,"workflow_path":workflow_path,"artifacts":selected},separators=(",",":"))+"\\n")
+          (root/"selected-main-apks.json").write_text(json.dumps({"source_sha":sha,"workflow_path":workflow_path,"artifacts":selected},separators=(",",":"))+"\n")
           with open(os.environ["GITHUB_ENV"],"a") as env:
               env.write("QG_EXPECTED_TEST_SOURCE_SHA="+sha+"\n")
               env.write("QG_TEST_ARTIFACT_IDS="+json.dumps(selected,separators=(",",":"))+"\n")
