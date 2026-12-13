@@ -1354,8 +1354,8 @@ fun MerchantPosScreen(
             return@Column
         }
 
-        // Reference POS layout: dark navigation rail on landscape tablets,
-        // compact horizontal tabs on portrait tablets and phones.
+        // Match the web POS red header and light shop-navigation surface.
+        // Keep landscape navigation on the rail and compact tabs on phones.
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
             val wideWorkspace = maxWidth >= 1000.dp && maxWidth > maxHeight
             Row(Modifier.fillMaxSize()) {
@@ -2507,7 +2507,7 @@ private fun PosTabs(
         if (showMerchantAppShortcuts) {
             add("orders" to "ออเดอร์ออนไลน์")
             add("notifications" to if (unreadNotifications > 0) "แจ้งเตือน (${unreadNotifications})" else "แจ้งเตือน")
-            add("products" to "สินค้า")
+            add("products" to "สินค้าและสต็อก")
             if (stockEnabled) add("market-stock" to "สต็อกสินค้า")
             add("profile" to "ตั้งค่าร้าน")
         }
@@ -2515,8 +2515,8 @@ private fun PosTabs(
     var shopMenuExpanded by rememberSaveable { mutableStateOf(false) }
     if (vertical) {
         Surface(
-            modifier = Modifier.width(186.dp).fillMaxHeight(),
-            color = Color(0xFF181B22)
+            modifier = Modifier.width(164.dp).fillMaxHeight(),
+            color = Color(0xFFFBECEF)
         ) {
             Column(
                 modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
@@ -2527,19 +2527,19 @@ private fun PosTabs(
                     Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("QueueMarket POS", color = Color.White,
+                    Text("QueueMarket POS", color = Color(0xFF30343A),
                         fontSize = 16.sp, fontWeight = FontWeight.Black)
                 }
                 Text(
                     if (connected) "● เชื่อมต่อออนไลน์" else "● ไม่มีอินเทอร์เน็ต",
-                    color = if (connected) Color(0xFF4ADE80) else Color(0xFFFBBF24),
+                    color = if (connected) Color(0xFF15803D) else Color(0xFFA16207),
                     fontSize = 11.sp,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
                 )
                 if (showMerchantAppShortcuts) {
                     Text(
                         "เมนูหลัก",
-                        color = Color(0xFFAAB3C3), fontSize = 11.sp,
+                        color = Color(0xFF747B85), fontSize = 11.sp,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
                     )
                 }
@@ -2564,7 +2564,7 @@ private fun PosTabs(
                 }
                 Text(
                     "ระบบขายและจัดการ POS",
-                    color = Color(0xFFAAB3C3), fontSize = 11.sp,
+                    color = Color(0xFF747B85), fontSize = 11.sp,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 9.dp)
                 )
                 tabs.forEach { (key, label) ->
@@ -2582,7 +2582,7 @@ private fun PosTabs(
                         ) {
                             Text(
                                 label,
-                                color = if (selected) Color.White else Color(0xFFE5E7EB),
+                                color = if (selected) Color.White else Color(0xFF30343A),
                                 fontSize = 13.sp,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                             )

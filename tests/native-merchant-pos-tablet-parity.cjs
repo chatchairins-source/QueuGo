@@ -129,7 +129,9 @@ for(const contract of ['onProduct(product)', 'onOpenBill(bill)', 'onPay', 'onDis
 }
 ok(/val wideWorkspace = maxWidth >= 1000\.dp && maxWidth > maxHeight/.test(native),'Landscape workspace must use large-screen layout without treating portrait tablets as desktops');
 ok(/PosTabs\([\s\S]*?vertical = true/.test(native),'Large screens must render actual native POS navigation rail');
-ok(/Color\(0xFF181B22\)/.test(native),'Navigation rail must preserve the reference charcoal-black palette');
+ok(/Color\(0xFFFBECEF\)/.test(native)&&/Modifier\.width\(164\.dp\)/.test(native)&&
+   /color = if \(selected\) QgRed else Color\.Transparent/.test(native),
+   'Landscape navigation rail must match the web POS light-pink surface and selected red item');
 ok(/Text\(\s*snap\.shopName,/.test(native)&&/screenWidthDp >= 700/.test(native)&&/TextOverflow\.Ellipsis/.test(native),
    'Tablet header must display the authenticated shop name without inventing multi-branch switching');
 ok(/vertical = false/.test(native),'Phones and portrait tablets must retain horizontal navigation');
@@ -158,7 +160,7 @@ ok(/val shortcuts = buildList/.test(tabs)&&/if \(showMerchantAppShortcuts\)/.tes
 ok(/onNavigateApp: \(String\) -> Unit/.test(native),'The POS must accept authenticated host navigation');
 ok(/shortcuts\.forEach/.test(native)&&/onNavigateApp\(route\)/.test(native),'Sidebar shortcuts must open existing Merchant routes');
 ok(/add\("orders" to "ออเดอร์ออนไลน์"\)/.test(native),'Online orders shortcut must be available');
-ok(/add\("products" to "สินค้า"\)/.test(native),'Products shortcut must be available');
+ok(/add\("products" to "สินค้าและสต็อก"\)/.test(native),'Products and existing stock controls must be clearly reachable');
 ok(/if \(stockEnabled\) add\("market-stock" to "สต็อกสินค้า"\)/.test(native),'Stock shortcut must respect shop type');
 ok(/add\("profile" to "ตั้งค่าร้าน"\)/.test(native),'Settings shortcut must be available');
 const merchantHost = fs.readFileSync('native-android/merchant/src/main/java/com/queuego/merchant/QueueGoMerchantApp.kt','utf8');
