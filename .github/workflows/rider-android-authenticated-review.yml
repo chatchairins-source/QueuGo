@@ -186,7 +186,7 @@ jobs:
               env.write("QG_TEST_ARTIFACT_IDS="+json.dumps(selected,separators=(",",":"))+"\n")
           print("Selected exact-source isolated Testing APK artifacts from a successful Main build; credentials remain scoped to the next authenticated review step.")
           PY
-            ids="$(python3 -c 'import json,pathlib; x=json.loads((pathlib.Path(os.environ["QG_TEST_APKS"])/"selected-main-apks.json").read_text())["artifacts"]; print(" ".join(str(aid) for role in ("customer","merchant","rider") for aid in x[role]))')"
+            ids="$(python3 -c 'import json,pathlib,os; x=json.loads((pathlib.Path(os.environ["QG_TEST_APKS"])/"selected-main-apks.json").read_text())["artifacts"]; print(" ".join(str(aid) for role in ("customer","merchant","rider") for aid in x[role]))')"
           elif [ "$QG_PHONE_FIX_REVIEW" = true ]; then
             ids="16602175276"
           else
