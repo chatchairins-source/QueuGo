@@ -1,10 +1,28 @@
 name: QueueGo Inventory Recovery Rehearsal Isolated
 on:
+  workflow_dispatch:
   pull_request:
+    branches:
+      - main
     paths:
       - 'ops/p0/pilot-inventory-owner-recovery-rehearsal.sql'
       - 'tests/backend/inventory-recovery-*.sql'
       - '.github/workflows/pilot-inventory-recovery-rehearsal.yml'
+      - 'supabase/migrations/20261022105255_pos_kitchen_staff_capability_guard.sql'
+      - 'supabase/migrations/20261022141117_pos_inventory_adjustments.sql'
+      - 'supabase/migrations/20261022145405_pos_market_inventory_owner_guard.sql'
+      - 'QueueGo-Market-Base-Migration.sql'
+  push:
+    branches:
+      - main
+    paths:
+      - 'ops/p0/pilot-inventory-owner-recovery-rehearsal.sql'
+      - 'tests/backend/inventory-recovery-*.sql'
+      - '.github/workflows/pilot-inventory-recovery-rehearsal.yml'
+      - 'supabase/migrations/20261022105255_pos_kitchen_staff_capability_guard.sql'
+      - 'supabase/migrations/20261022141117_pos_inventory_adjustments.sql'
+      - 'supabase/migrations/20261022145405_pos_market_inventory_owner_guard.sql'
+      - 'QueueGo-Market-Base-Migration.sql'
 permissions:
   contents: read
 jobs:
