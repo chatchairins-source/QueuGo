@@ -166,6 +166,14 @@ async function testCentralOfferCleanup(){
       "grant update on public.orders,public.payments,public.deliveries to service_role;"
     );
 
+    // Seed a pre-migration delivery order with no GP snapshot. New delivery
+    // inserts after the guard is installed must receive 10%, so this legacy row
+    // has to exist before either GP trigger is created.
+    await db.query(
+      "insert into public.orders(id,shop_id,sales_channel,subtotal,gp_rate,gp_amount,status) values($1,$2,'QUEUEGO_DELIVERY',100,null,null,'pending')",
+      [id(9901),id(11)]
+    );
+
     const gpSnapshotMigration=read('supabase/migrations/20261201042500_queuego_delivery_gp_snapshot.sql');
     const grossSubtotalGpMigration=read('supabase/migrations/20261212230000_queuego_delivery_gp_gross_subtotal.sql');
     ok(gpSnapshotMigration.includes("new.sales_channel='QUEUEGO_DELIVERY'") &&
@@ -180,13 +188,8 @@ async function testCentralOfferCleanup(){
     await db.exec(gpSnapshotMigration);
     await db.exec(grossSubtotalGpMigration);
 
-    // GP snapshot immutability: a legacy NULL remains NULL after an unrelated
-    // update; a populated historical snapshot remains unchanged after subtotal
-    // correction. New delivery inserts still snapshot 10% of gross subtotal.
-    await db.query(
-      "insert into public.orders(id,shop_id,sales_channel,subtotal,gp_rate,gp_amount,status) values($1,$2,'QUEUEGO_DELIVERY',100,null,null,'pending')",
-      [id(9901),id(11)]
-    );
+    // GP snapshot immutability: a pre-migration legacy NULL remains NULL after
+    // an unrelated update; populated historical snapshots remain unchanged.
     await db.query("update public.orders set subtotal=200,status='accepted' where id=$1",[id(9901)]);
     const legacyNull=(await db.query("select gp_rate,gp_amount from public.orders where id=$1",[id(9901)])).rows[0];
     eq(legacyNull,{gp_rate:null,gp_amount:null},"legacy NULL GP snapshot is not backfilled by an unrelated update");
