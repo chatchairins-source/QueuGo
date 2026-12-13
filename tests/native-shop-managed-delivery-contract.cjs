@@ -8,6 +8,7 @@ const riderRosterMigration = read('supabase/migrations/20261130172314_shop_rider
 const membershipEpochMigration = read('supabase/migrations/20261201005000_shop_rider_membership_epoch_rls.sql');
 const assignmentIdentityMigration = read('supabase/migrations/20261201012000_shop_rider_assignment_identity_immutable.sql');
 const canonicalGpSource = read('supabase/migrations/20261017113000_passenger_ride_production_enable.sql');
+const grossSubtotalGpMigration = read('supabase/migrations/20261212042000_queuego_delivery_gross_subtotal_gp.sql');
 const centralOfferCleanupMigration = read('supabase/migrations/20261201050000_shop_managed_assignment_clears_central_offers.sql');
 const backendDeliveryTest = read('tests/shop-managed-delivery.cjs');
 const foodDeliveryRuntimeTest = read('tests/food-delivery-flow-runtime.cjs');
@@ -38,7 +39,7 @@ const watchedPaths = [
   'supabase/migrations/20261130172314_shop_rider_membership_roster_rpc.sql',
   'supabase/migrations/20261201005000_shop_rider_membership_epoch_rls.sql',
   'supabase/migrations/20261201012000_shop_rider_assignment_identity_immutable.sql',
-  'supabase/migrations/20261201042500_queuego_delivery_gp_snapshot.sql',
+  'supabase/migrations/20261212042000_queuego_delivery_gross_subtotal_gp.sql',
   'supabase/migrations/20261017113000_passenger_ride_production_enable.sql',
   'supabase/migrations/20261201050000_shop_managed_assignment_clears_central_offers.sql',
   'tests/shop-managed-delivery.cjs',
@@ -107,17 +108,25 @@ assert(merchant.includes('settingsDraftDirty') && merchant.includes('policyReady
 assert(merchant.includes('pendingRequestId == null'), 'free-delivery policy edits are locked while a batch receipt is pending');
 assert(merchant.includes('minimumOrderAmount') && merchant.includes('maxSubsidyAmount'), 'Native Merchant exposes the minimum order and per-order subsidy cap');
 
-assert(migration.includes('round(') && migration.includes('10::numeric/110::numeric'), 'shop assignment validates the existing per-order 10% inclusive-price snapshot');
+assert(grossSubtotalGpMigration.includes('round(') && grossSubtotalGpMigration.includes('10::numeric/100::numeric'), 'shop assignment validates the owner-approved 10% gross-subtotal snapshot per order');
+assert(grossSubtotalGpMigration.includes('execute replace(v_source,v_old_expression,v_new_expression)') &&
+  !grossSubtotalGpMigration.includes('create or replace function public.qg_shop_assign_orders'),
+  'GP correction patches only the current assignment formula and preserves the live RPC implementation');
+assert(grossSubtotalGpMigration.includes("'2114a63a7764f5b248b574473a8f75b8'") &&
+  grossSubtotalGpMigration.includes('drop trigger if exists qg_queuego_delivery_gp_snapshot'),
+  'GP correction accepts the already-fixed Testing function and handles an absent duplicate trigger');
 assert(canonicalGpSource.includes('CREATE OR REPLACE FUNCTION public.orders_set_gp()') &&
   canonicalGpSource.includes("new.fulfillment_vertical='ride'") &&
   canonicalGpSource.includes('public.effective_gp_rate_at') &&
   canonicalGpSource.includes('old.gp_amount/old.subtotal'),
   'the existing Production orders_set_gp trigger remains the sole GP snapshot authority');
-assert(backendDeliveryTest.includes("const gpSnapshotMigration=read('supabase/migrations/20261201042500_queuego_delivery_gp_snapshot.sql')") &&
-  backendDeliveryTest.includes("await db.exec(gpSnapshotMigration)") &&
-  backendDeliveryTest.includes('GP is recorded per order, not as a deferred batch aggregate') &&
-  backendDeliveryTest.includes('POS storefront order GP fields are not rewritten by the QueueGo Delivery snapshot trigger'),
-  'backend PGlite executes the QueueGo Delivery GP snapshot migration and verifies per-order GP plus POS isolation');
+assert(backendDeliveryTest.includes("const grossSubtotalGpMigration=read('supabase/migrations/20261212042000_queuego_delivery_gross_subtotal_gp.sql')") &&
+  backendDeliveryTest.includes('await db.exec(grossSubtotalGpMigration)') &&
+  !backendDeliveryTest.includes('grossSubtotalGpMigration.replace(/do \\$preflight') &&
+  backendDeliveryTest.includes("grossSubtotalGpMigration.includes(\"v_new_expression text:='coalesce(v_order.subtotal,0)*10::numeric/100::numeric,2'\")") &&
+  backendDeliveryTest.includes('second GP snapshot remains independent at 10% of its subtotal') &&
+  backendDeliveryTest.includes('canonical GP keeps DINE_IN/POS GP at zero without changing storefront pricing'),
+  'backend PGlite executes the GP fixture derived from the migration and verifies independent per-order snapshots plus POS isolation');
 assert(foodDeliveryRuntimeTest.includes("const placed=await checkout(80)") &&
   foodDeliveryRuntimeTest.includes("eq(placed.id,id(80));eq(await state(),'searching_rider')") &&
   foodDeliveryRuntimeTest.includes("eq(replay.replayed,true)") &&
@@ -155,8 +164,8 @@ assert(merchant.includes('internal const val MERCHANT_SHOP_DELIVERY_BATCH_LIMIT 
 assert(merchant.includes('UUID.nameUUIDFromBytes'), 'each transport chunk must replay with a deterministic idempotency receipt');
 assert(merchant.includes('offset=$offset'), 'Native Merchant must paginate unassigned and assigned order reads');
 assert(!merchant.includes('selectedOrderIds.intersect(selectableIds).take(20)') && !merchant.includes('selectedOrderIds.size >= (state?.batchLimit'), 'Native Merchant must not impose a 20-order selection cap');
-assert(merchant.includes('gpAmount') && merchant.includes('subtotal * 10.0 / 110.0'), 'Merchant UI must display the existing per-order GP snapshot');
-assert(!merchant.includes('subtotal * 0.10'), 'do not recompute GP as 10% of subtotal');
+assert(merchant.includes('gpAmount') && merchant.includes('subtotal * 10.0 / 100.0'), 'Merchant UI must display the owner-approved gross-subtotal GP snapshot');
+assert(!merchant.includes('subtotal * 10.0 / 110.0') && !merchant.includes('subtotal * 0.10'), 'do not validate gross-subtotal GP using a VAT-inclusive divisor or recompute historical snapshots');
 assert(merchant.includes('lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED)'), 'Merchant shop-delivery polling must pause when the app is backgrounded');
 assert(merchant.includes('shop.deliveryEnabled'), 'existing POS Delivery opt-in remains authoritative');
 assert(merchant.includes('paymentCanBeRepriced'), 'free delivery is limited to unsettled orders');
