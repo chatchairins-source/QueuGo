@@ -2766,14 +2766,12 @@ private fun PosCounterView(
                     modifier = Modifier.weight(1f),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    PosChoiceButton(
-                        "🍽 ทานที่ร้าน",
+                    PosChoiceButton("🍽 ทานที่ร้าน",
                         selected = mode == "DINE_IN",
                         modifier = Modifier.weight(1f),
                         enabled = canSwitchContext
                     ) { onMode("DINE_IN") }
-                    PosChoiceButton(
-                        "🛍 รับกลับ",
+                    PosChoiceButton("🛍 รับกลับ",
                         selected = mode == "TAKEAWAY",
                         modifier = Modifier.weight(1f),
                         enabled = canSwitchContext
