@@ -554,11 +554,15 @@ class CustomerApi(private val http: QueueGoNativeApi = QueueGoNativeApi()) {
         shop: CustomerShop,
         lines: List<CartLine>,
         location: CustomerLocation,
-        note: String?
+        note: String?,
+        deliveryQuote: CustomerDeliveryQuote
     ): JSONObject {
         require(lines.isNotEmpty()) { "ตะกร้าว่าง" }
-        val subtotal = lines.sumOf { it.product.deliveryPrice * it.quantity }
-        val fee = deliveryFee(shop, location)
+        require(deliveryQuote.subtotal.isFinite() && deliveryQuote.subtotal >= 0.0)
+        require(deliveryQuote.customerDeliveryFee.isFinite() && deliveryQuote.customerDeliveryFee >= 0.0)
+        require(deliveryQuote.totalAmount.isFinite() && deliveryQuote.totalAmount >= 0.0)
+        val subtotal = deliveryQuote.subtotal
+        val fee = deliveryQuote.customerDeliveryFee
         val items = JSONArray()
         lines.forEach { items.put(JSONObject().put("product_id", it.product.id).put("qty", it.quantity)) }
         val body = JSONObject()
