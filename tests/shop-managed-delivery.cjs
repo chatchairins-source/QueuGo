@@ -173,6 +173,10 @@ async function testCentralOfferCleanup(){
       "insert into public.orders(id,shop_id,sales_channel,subtotal,gp_rate,gp_amount,status) values($1,$2,'QUEUEGO_DELIVERY',100,null,null,'pending')",
       [id(9901),id(11)]
     );
+    await db.query(
+      "insert into public.orders(id,shop_id,sales_channel,subtotal,gp_rate,gp_amount,status) values($1,$2,'QUEUEGO_DELIVERY',100,15,15,'pending')",
+      [id(9904),id(11)]
+    );
 
     const gpSnapshotMigration=read('supabase/migrations/20261201042500_queuego_delivery_gp_snapshot.sql');
     const grossSubtotalGpMigration=read('supabase/migrations/20261212230000_queuego_delivery_gp_gross_subtotal.sql');
@@ -193,6 +197,9 @@ async function testCentralOfferCleanup(){
     await db.query("update public.orders set subtotal=200,status='accepted' where id=$1",[id(9901)]);
     const legacyNull=(await db.query("select gp_rate,gp_amount from public.orders where id=$1",[id(9901)])).rows[0];
     eq(legacyNull,{gp_rate:null,gp_amount:null},"legacy NULL GP snapshot is not backfilled by an unrelated update");
+    await db.query("update public.orders set subtotal=200,status='accepted' where id=$1",[id(9904)]);
+    const legacyNonTen=(await db.query("select subtotal::float8,gp_rate::float8,gp_amount::float8 from public.orders where id=$1",[id(9904)])).rows[0];
+    eq(legacyNonTen,{subtotal:200,gp_rate:15,gp_amount:15},"legacy non-10% GP snapshot remains unchanged and is not silently normalized");
     await db.query(
       "insert into public.orders(id,shop_id,sales_channel,subtotal,gp_rate,gp_amount,status) values($1,$2,'QUEUEGO_DELIVERY',100,10,10,'pending')",
       [id(9902),id(11)]
