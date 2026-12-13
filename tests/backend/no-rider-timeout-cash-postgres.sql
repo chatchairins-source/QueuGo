@@ -375,5 +375,9 @@ INSERT INTO public.users VALUES
  ('00000000-0000-4000-8000-000000009001','00000000-0000-4000-8000-000000001299','rider','active');
 INSERT INTO public.rider_profiles(id,user_id,status,metadata) VALUES
  ('00000000-0000-4000-8000-000000001298','00000000-0000-4000-8000-000000009001','active','{"online":true,"available":true}');
+-- The claim deadline candidate now composes with the persisted Pilot clock.
+-- This disposable fixture must model that nullable Production column before
+-- installing the review-only function body.
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS pilot_rider_search_deadline_at timestamptz;
 \ir ../fixtures/rider-claims-production-20261121.sql
 \ir ../../ops/p0/rider-claim-deadline-review-only.sql
