@@ -35,18 +35,18 @@ await db.exec(`create schema extensions;
 create table public.qg_table_sessions(id uuid primary key,device_hash text not null,revoked_at timestamptz,expires_at timestamptz not null,table_id uuid not null,shop_id uuid not null);
 create table public.pos_tables(id uuid primary key,active boolean not null);
 create table public.products(id uuid primary key,shop_id uuid not null,name text not null,description text,image text,category text,pos_price numeric,price numeric not null,available boolean not null,delivery_available boolean not null,pos_available boolean not null);
-create function extensions.digest(p_value text,p_type text) returns bytea language sql immutable as $
+create function extensions.digest(p_value text,p_type text) returns bytea language sql immutable as $fn$
 select case when p_value='20000000-0000-0000-0000-000000000001' then decode('aabb','hex') else decode('bbcc','hex') end
-$;
+$fn$;
 create function public.qg_table_catalog(p_session uuid,p_device_key uuid)
-returns jsonb language plpgsql security definer set search_path=public,pg_temp as $
+returns jsonb language plpgsql security definer set search_path=public,pg_temp as $fn$
 declare v public.qg_table_sessions%rowtype;
 begin
  select * into v from public.qg_table_sessions where id=p_session and device_hash=encode(extensions.digest(p_device_key::text,'sha256'),'hex') and revoked_at is null and expires_at>now();
  if not found or not exists(select 1 from public.pos_tables where id=v.table_id and active) then raise exception 'table session invalid'; end if;
  return (select coalesce(jsonb_agg(jsonb_build_object('id',p.id,'name',p.name,'description',p.description,'image',p.image,'category',p.category,'price',coalesce(p.pos_price,p.price)) order by p.name),'[]'::jsonb)
  from public.products p where p.shop_id=v.shop_id and p.available and p.delivery_available);
-end $;
+end $fn$;
 insert into public.qg_table_sessions values('10000000-0000-0000-0000-000000000001','aabb',null,now()+interval '1 hour','30000000-0000-0000-0000-000000000001','40000000-0000-0000-0000-000000000001');
 insert into public.pos_tables values('30000000-0000-0000-0000-000000000001',true);
 insert into public.products values
