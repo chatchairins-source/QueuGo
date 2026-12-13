@@ -1047,6 +1047,18 @@ ok(
 const authenticatedReviewCapture=read('qa/capture-rider-authenticated-review.py');
 const pilotWorkflow=fs.readFileSync(path.resolve(root,'..','.github','workflows','build-native-rider-pilot.yml'),'utf8');
 ok(
+  pilotWorkflow.includes('QG_DEBUG_BACKEND_URL: https://ddauuodnxnclabevwmgu.supabase.co') &&
+  pilotWorkflow.includes('QG_DEBUG_BACKEND_PUBLISHABLE_KEY: sb_publishable_'),
+  'Native Pilot Debug APKs must be configured with the existing Supabase Testing project instead of localhost or Production'
+);
+ok(
+  runtimeCapture.includes('def assert_no_backend_connection_error(nodes, context: str):') &&
+  runtimeCapture.includes('assert_no_backend_connection_error(ui_nodes, f"{role} {viewport} launch")') &&
+  runtimeCapture.includes('assert_no_backend_connection_error(nodes, "Customer Market browse")') &&
+  runtimeCapture.includes('existing Supabase Testing project; no rows submitted'),
+  'installed Native Pilot capture must fail on visible backend connection errors and identify Testing as its data source'
+);
+ok(
   authenticatedReviewCapture.includes('def node_exact(n,marker):') &&
   authenticatedReviewCapture.includes('any(node_exact(n,title) and rect(n) for n in xs)') &&
   authenticatedReviewCapture.includes('not any(node_exact(n,title) and rect(n) for n in xs)') &&
@@ -2022,6 +2034,17 @@ ok(merchantPosScreen.indexOf('amount > 999999999.0') >= 0 &&
   'Cashier must reject amounts outside RPC bounds before persisting an unreplayable cash intent');
 
 const authenticatedReviewWorkflow=fs.readFileSync(path.join(__dirname,'../.github/workflows/rider-android-authenticated-review.yml'),'utf8');
+ok(
+  authenticatedReviewWorkflow.includes('native_pilot_run_id:') &&
+  authenticatedReviewWorkflow.includes('QG_NATIVE_PILOT_RUN_ID:') &&
+  authenticatedReviewWorkflow.includes('run.get("status")=="completed" and run.get("conclusion")=="success"') &&
+  authenticatedReviewWorkflow.includes('run.get("head_branch")=="main" and run.get("path")==".github/workflows/build-native-rider-pilot.yml"') &&
+  authenticatedReviewWorkflow.includes('a.get("workflow_run",{}).get("head_sha")==sha') &&
+  authenticatedReviewWorkflow.includes('QG_EXPECTED_TEST_SOURCE_SHA') &&
+  authenticatedReviewWorkflow.includes('"rider_a"') &&
+  authenticatedReviewWorkflow.includes('QG_TEST_ARTIFACT_IDS'),
+  'authenticated Testing review must install exact successful main Native Pilot APK artifacts and verify their source SHA before login'
+);
 ok(authenticatedReviewWorkflow.includes("- name: Fetch the exact offline-tested Rider candidate\n        if: ${{ needs.credential-check.outputs.merchant_only != 'true' }}") &&
   authenticatedReviewWorkflow.includes('REVIEW_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}') &&
   authenticatedReviewWorkflow.includes('urllib.request.urlopen(request, timeout=20)') &&
