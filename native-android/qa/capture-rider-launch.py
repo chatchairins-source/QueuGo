@@ -196,8 +196,8 @@ def read_ui(path: Path):
 
 def assert_no_backend_connection_error(nodes, context: str):
     errors = [n.get("text", "").strip() for n in nodes
-              if n.get("text", "").strip().startswith("Failed to connect to ")]
-    assert not errors, f"{context} shows a backend connection error: {errors[0]}"
+              if n.get("text", "").strip().startswith(("Failed to connect to ", "permission denied for table "))]
+    assert not errors, f"{context} shows a backend access error: {errors[0]}"
 
 
 def wait_ui(path: Path, predicate, timeout_seconds=30):
