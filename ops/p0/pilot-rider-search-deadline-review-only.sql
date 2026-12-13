@@ -2,16 +2,26 @@
 -- Checkout must establish the delivery route before it can opt in.
 BEGIN;
 
-ALTER TABLE public.orders ADD COLUMN pilot_rider_search_deadline_at timestamptz;
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS pilot_rider_search_deadline_at timestamptz;
 
-ALTER TABLE public.orders ADD CONSTRAINT orders_pilot_rider_deadline_clock_check
-  CHECK (
-    pilot_rider_search_deadline_at IS NULL
-    OR (
-      rider_search_started_at IS NOT NULL
-      AND pilot_rider_search_deadline_at = rider_search_started_at + interval '10 minutes'
-    )
-  );
+DO $constraint$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid='public.orders'::regclass
+      AND conname='orders_pilot_rider_deadline_clock_check'
+  ) THEN
+    ALTER TABLE public.orders ADD CONSTRAINT orders_pilot_rider_deadline_clock_check
+      CHECK (
+        pilot_rider_search_deadline_at IS NULL
+        OR (
+          rider_search_started_at IS NOT NULL
+          AND pilot_rider_search_deadline_at = rider_search_started_at + interval '10 minutes'
+        )
+      );
+  END IF;
+END
+$constraint$;
 
 CREATE FUNCTION qg_private.keep_pilot_rider_search_deadline()
 RETURNS trigger

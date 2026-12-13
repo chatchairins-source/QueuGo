@@ -15,6 +15,7 @@ CREATE TABLE public.shop_profiles(id uuid PRIMARY KEY,user_id uuid);
 CREATE TABLE public.orders(
  id uuid PRIMARY KEY,order_type text,fulfillment_vertical text,status text,
  rider_id uuid,created_at timestamptz,rider_search_started_at timestamptz,
+ pilot_rider_search_deadline_at timestamptz,
  merchant_accepted_at timestamptz,rider_assigned_at timestamptz,market_order_id uuid,
  updated_at timestamptz,note text,customer_id uuid,shop_id uuid
 );
@@ -154,5 +155,30 @@ BEGIN
    RAISE EXCEPTION 'expired claim must leave the order unassigned';
  END IF;
 END $test$;
+-- The Pilot's persisted ten-minute deadline must dominate the configurable
+-- legacy timeout. Restoring the latter to 30 minutes cannot reopen a group.
+UPDATE public.orders SET status='completed'
+ WHERE id IN('00000000-0000-4000-8000-000000000006','00000000-0000-4000-8000-000000000007');
+UPDATE public.system_settings SET value='{"orderTimeout":"30"}'::jsonb WHERE key='app';
+INSERT INTO public.orders(id,order_type,fulfillment_vertical,status,created_at,rider_search_started_at,
+ pilot_rider_search_deadline_at,customer_id,shop_id,market_order_id)
+VALUES
+ ('00000000-0000-4000-8000-000000000010','shopping','market','searching_rider',now()-interval '15 minutes',now()-interval '12 minutes',now()-interval '2 minutes','00000000-0000-4000-8000-000000000905','00000000-0000-4000-8000-000000000904','00000000-0000-4000-8000-000000000098'),
+ ('00000000-0000-4000-8000-000000000011','shopping','market','searching_rider',now()-interval '15 minutes',now()-interval '12 minutes',now()-interval '2 minutes','00000000-0000-4000-8000-000000000905','00000000-0000-4000-8000-000000000904','00000000-0000-4000-8000-000000000098');
+INSERT INTO public.deliveries(order_id,rider_id,status,updated_at)
+VALUES('00000000-0000-4000-8000-000000000010',NULL,'pending',NULL),
+      ('00000000-0000-4000-8000-000000000011',NULL,'pending',NULL);
+DO $pilot_group$
+BEGIN
+  BEGIN
+    PERFORM public.market_rider_claim_group('00000000-0000-4000-8000-000000000010');
+    RAISE EXCEPTION 'expected immutable Pilot market group deadline rejection';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM NOT LIKE '%market rider search deadline%' THEN RAISE; END IF;
+  END;
+  IF EXISTS(SELECT 1 FROM public.orders WHERE market_order_id='00000000-0000-4000-8000-000000000098' AND rider_id IS NOT NULL)
+  THEN RAISE EXCEPTION 'market group must stay unassigned after the stored Pilot deadline'; END IF;
+END
+$pilot_group$;
 ROLLBACK;
-SELECT 'RIDER_CLAIM_WALL_CLOCK_DEADLINE_PASS' AS evidence;
+SELECT 'RIDER_CLAIM_WALL_CLOCK_AND_PILOT_GROUP_DEADLINE_PASS' AS evidence;

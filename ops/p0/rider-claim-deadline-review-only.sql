@@ -4,6 +4,11 @@
 BEGIN;
 DO $preflight$
 BEGIN
+ IF NOT EXISTS (
+   SELECT 1 FROM information_schema.columns
+   WHERE table_schema='public' AND table_name='orders'
+     AND column_name='pilot_rider_search_deadline_at'
+ ) THEN RAISE EXCEPTION 'Pilot Rider deadline column missing'; END IF;
  IF md5(pg_get_functiondef('public.rider_claim_order(uuid)'::regprocedure))
       <> 'b487a093bfeebf0bac165e87cb080f02' THEN RAISE EXCEPTION 'rider_claim_order production source drift'; END IF;
  IF md5(pg_get_functiondef('public.market_rider_claim_group(uuid)'::regprocedure))
@@ -45,7 +50,10 @@ begin
        or o.rider_search_started_at > v_checked_at
        or o.rider_search_started_at < o.created_at
        or (o.merchant_accepted_at is not null and o.rider_search_started_at < o.merchant_accepted_at)
-       or v_checked_at >= o.rider_search_started_at + make_interval(mins=>v_timeout_minutes)
+       or v_checked_at >= coalesce(
+         o.pilot_rider_search_deadline_at,
+         o.rider_search_started_at + make_interval(mins=>v_timeout_minutes)
+       )
      )
  ) then
    raise exception 'market rider search deadline elapsed or clock invalid';
