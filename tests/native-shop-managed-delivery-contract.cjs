@@ -155,8 +155,8 @@ assert(merchant.includes('internal const val MERCHANT_SHOP_DELIVERY_BATCH_LIMIT 
 assert(merchant.includes('UUID.nameUUIDFromBytes'), 'each transport chunk must replay with a deterministic idempotency receipt');
 assert(merchant.includes('offset=$offset'), 'Native Merchant must paginate unassigned and assigned order reads');
 assert(!merchant.includes('selectedOrderIds.intersect(selectableIds).take(20)') && !merchant.includes('selectedOrderIds.size >= (state?.batchLimit'), 'Native Merchant must not impose a 20-order selection cap');
-assert(merchant.includes('gpAmount') && merchant.includes('subtotal * 10.0 / 110.0'), 'Merchant UI must display the existing per-order GP snapshot');
-assert(!merchant.includes('subtotal * 0.10'), 'do not recompute GP as 10% of subtotal');
+assert(merchant.includes('gpAmount') && merchant.includes('subtotal * 10.0 / 110.0'), 'Merchant UI must validate the canonical VAT-inclusive per-order GP snapshot for the 10% rate');
+assert(!merchant.includes('subtotal * 10.0 / 100.0') && !merchant.includes('subtotal * 0.10'), 'do not replace the canonical VAT-inclusive GP snapshot with a subtotal-only recomputation');
 assert(merchant.includes('lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED)'), 'Merchant shop-delivery polling must pause when the app is backgrounded');
 assert(merchant.includes('shop.deliveryEnabled'), 'existing POS Delivery opt-in remains authoritative');
 assert(merchant.includes('paymentCanBeRepriced'), 'free delivery is limited to unsettled orders');
