@@ -1717,7 +1717,7 @@ ok(
   merchantPosApi.includes('suspend fun lookupProductCode(') &&
   merchantPosApi.includes('"pos_product_code_save"') &&
   merchantPosApi.includes('"pos_product_code_remove"') &&
-  merchantPosScreen.includes('add("codes" to "บาร์โค้ด/SKU")') &&
+  merchantPosScreen.includes('add("codes" to "รหัสสินค้า")') &&
   merchantPosScreen.includes('codesEnabled = can("manage_staff")') &&
   merchantPosScreen.includes('"codes" -> MerchantPosCodesScreen(') &&
   read('merchant/src/main/java/com/queuego/merchant/MerchantPosCodesScreen.kt').includes('api.saveProductCode(auth, product.id, codeType, codeText)') &&
