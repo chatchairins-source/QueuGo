@@ -187,7 +187,7 @@ async function testCentralOfferCleanup(){
       "insert into public.orders(id,shop_id,sales_channel,subtotal,gp_rate,gp_amount,status) values($1,$2,'QUEUEGO_DELIVERY',100,null,null,'pending')",
       [id(9901),id(11)]
     );
-    await db.query("update public.orders set status='accepted' where id=$1",[id(9901)]);
+    await db.query("update public.orders set subtotal=200,status='accepted' where id=$1",[id(9901)]);
     const legacyNull=(await db.query("select gp_rate,gp_amount from public.orders where id=$1",[id(9901)])).rows[0];
     eq(legacyNull,{gp_rate:null,gp_amount:null},"legacy NULL GP snapshot is not backfilled by an unrelated update");
     await db.query(
