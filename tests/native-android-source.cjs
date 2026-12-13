@@ -1047,6 +1047,18 @@ ok(
 const authenticatedReviewCapture=read('qa/capture-rider-authenticated-review.py');
 const pilotWorkflow=fs.readFileSync(path.resolve(root,'..','.github','workflows','build-native-rider-pilot.yml'),'utf8');
 ok(
+  pilotWorkflow.includes('QG_DEBUG_BACKEND_URL: https://ddauuodnxnclabevwmgu.supabase.co') &&
+  pilotWorkflow.includes('QG_DEBUG_BACKEND_PUBLISHABLE_KEY: sb_publishable_'),
+  'Native Pilot Debug APKs must be configured with the existing Supabase Testing project instead of localhost or Production'
+);
+ok(
+  runtimeCapture.includes('def assert_no_backend_connection_error(nodes, context: str):') &&
+  runtimeCapture.includes('assert_no_backend_connection_error(ui_nodes, f"{role} {viewport} launch")') &&
+  runtimeCapture.includes('assert_no_backend_connection_error(nodes, "Customer Market browse")') &&
+  runtimeCapture.includes('existing Supabase Testing project; no rows submitted'),
+  'installed Native Pilot capture must fail on visible backend connection errors and identify Testing as its data source'
+);
+ok(
   authenticatedReviewCapture.includes('def node_exact(n,marker):') &&
   authenticatedReviewCapture.includes('any(node_exact(n,title) and rect(n) for n in xs)') &&
   authenticatedReviewCapture.includes('not any(node_exact(n,title) and rect(n) for n in xs)') &&
