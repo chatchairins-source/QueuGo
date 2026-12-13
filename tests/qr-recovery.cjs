@@ -64,10 +64,10 @@ const live=await query();
 eq(live.map(x=>x.name),['Both','POS only']);
 eq(live.find(x=>x.name==='Both').price,7);
 eq(live.find(x=>x.name==='POS only').price,5);
-await assert.rejects(()=>query('20000000-0000-0000-0000-000000000002'),/table session invalid/);checks++;
+await assert.rejects(()=>query('20000000-0000-0000-0000-000000000002'),/หมดอายุแล้ว/);checks++;
 await db.exec("update public.pos_tables set active=false");
-await assert.rejects(()=>query(),/table session invalid/);checks++;
+await assert.rejects(()=>query(),/หมดอายุแล้ว/);checks++;
 await db.exec("update public.pos_tables set active=true; update public.qg_table_sessions set expires_at=now()-interval '1 second'");
-await assert.rejects(()=>query(),/table session invalid/);checks++;
+await assert.rejects(()=>query(),/หมดอายุแล้ว/);checks++;
 }finally{await db.close()}
 console.log(JSON.stringify({checks,failures:0,scope:'isolated QR cart, ambiguous result and expired-session replay plus POS catalog eligibility parity; no physical scan/geofence certification'}));})().catch(e=>{console.error(e);process.exit(1)});
