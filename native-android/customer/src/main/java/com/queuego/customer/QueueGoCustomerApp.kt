@@ -1246,6 +1246,11 @@ private fun CustomerShell(
                                                 require(submittedShop != null && submittedLocation != null && submittedLocation.address.isNotBlank()) {
                                                     "กรุณาเลือกตำแหน่งและกรอกที่อยู่จัดส่ง"
                                                 }
+                                                // Persist the backend-authoritative quote in the retry journal.
+                                                // A retry reuses this exact payload; it never recalculates local delivery pricing.
+                                                val deliveryQuote = api.quoteCashOrder(
+                                                    auth, submittedShop.id, submittedCart, submittedLocation
+                                                )
                                                 cartStore.pending(
                                                     api.checkoutBody(
                                                         auth,
@@ -1253,7 +1258,8 @@ private fun CustomerShell(
                                                         submittedShop,
                                                         submittedCart,
                                                         submittedLocation,
-                                                        submittedNote
+                                                        submittedNote,
+                                                        deliveryQuote
                                                     ),
                                                     submittedCart
                                                 )
