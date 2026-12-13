@@ -3,12 +3,17 @@ const formatter=fs.readFileSync(path.resolve(__dirname,'../queuego-order-number.
 (async()=>{let checks=0;const eq=(a,b)=>{assert.deepEqual(a,b);checks++};
 const qrCanonical=fs.readFileSync(path.resolve(__dirname,'../QueueGo-Table-QR-v1-Migration.sql'),'utf8');
 const qrForward=fs.readFileSync(path.resolve(__dirname,'../supabase/migrations/20261213150000_pos_qr_catalog_pos_eligibility.sql'),'utf8');
-const qrCatalog=source=>{const start=source.indexOf('create or replace function public.qg_table_catalog(');if(start<0)throw new Error('qg_table_catalog missing');const end=source.indexOf('$;',start);if(end<0)throw new Error('qg_table_catalog body missing');return source.slice(start,end+3).replace(/\r\n/g,'\n').trim()};
+const qrCatalog=source=>{const start=source.indexOf('create or replace function public.qg_table_catalog(');if(start<0)throw new Error('qg_table_catalog missing');const end=source.indexOf('end '+String.fromCharCode(36).repeat(2)+';',start);if(end<0)throw new Error('qg_table_catalog body missing');return source.slice(start,end+7).replace(/\r\n/g,'\n').trim()};
 const qrFunction=qrCatalog(qrForward);
 eq(qrCatalog(qrCanonical),qrFunction);
 eq(/p\.available\s+and\s+p\.pos_available/.test(qrFunction),true);
 eq(/p\.delivery_available/.test(qrFunction),false);
-eq(/device_hash/.test(qrFunction)&&/expires_at/.test(qrFunction)&&/pos_tables/.test(qrFunction),true);const product={id:'product',name:'Food',price:100},session={session_id:'session',shop_id:'shop',table_id:'table',shop_name:'Shop',table_name:'1',active:true,expires_at:new Date(Date.now()+3600000).toISOString()};
+eq(/device_hash/.test(qrFunction)&&/expires_at/.test(qrFunction)&&/pos_tables/.test(qrFunction),true);
+const qrCheckoutStart=qrCanonical.indexOf('create or replace function public.qg_table_checkout(');
+const qrCheckoutEnd=qrCanonical.indexOf('end '+String.fromCharCode(36).repeat(2)+';',qrCheckoutStart);
+if(qrCheckoutStart<0||qrCheckoutEnd<0)throw new Error('qg_table_checkout body missing');
+const qrCheckout=qrCanonical.slice(qrCheckoutStart,qrCheckoutEnd+7);
+eq(/and available and pos_available/.test(qrCheckout),true);const product={id:'product',name:'Food',price:100},session={session_id:'session',shop_id:'shop',table_id:'table',shop_name:'Shop',table_name:'1',active:true,expires_at:new Date(Date.now()+3600000).toISOString()};
 const saved={'queuego-table-session-v1':JSON.stringify({session:'session',device:'device'})};
 function boot(data=saved,{active=true,checkout=async()=>({order_id:'order',order_number:'QT-20261007-4321'}),online=true,hash='table-order',gpsFail=false}={}){const d=new JSDOM('<div id="app">กำลังโหลด…</div>',{url:'https://queuego.test/table-order.html#'+hash,runScripts:'outside-only'}),w=d.window,calls=[];for(const [k,v] of Object.entries(data))w.localStorage.setItem(k,v);w.crypto.randomUUID=()=>crypto.randomUUID();w.AbortSignal=AbortSignal;w.scrollTo=()=>{};w.confirm=()=>true;Object.defineProperty(w.navigator,'onLine',{value:online});let gps=0;w.navigator.geolocation={getCurrentPosition:(ok,fail)=>{gps++;gpsFail?fail({message:'denied'}):ok({coords:{latitude:13,longitude:100}})}};w.fetch=async(url,opts)=>{const name=url.split('/').pop(),body=JSON.parse(opts.body);calls.push({name,body,signal:opts.signal});let value;if(name==='qg_table_session_status'||name==='qg_table_scan')value={...session,active};else if(name==='qg_table_catalog')value=[product];else value=await checkout(body);return {ok:!value?.error,status:value?.error?400:200,json:async()=>value?.error?{message:value.error}:value}};vm.runInContext(formatter,d.getInternalVMContext());vm.runInContext(script,d.getInternalVMContext());return {d,w,calls,gps:()=>gps,save:()=>Object.fromEntries(Object.keys(w.localStorage).map(k=>[k,w.localStorage.getItem(k)]))}}
 async function settle(){for(let i=0;i<8;i++)await tick()}
