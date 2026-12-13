@@ -224,7 +224,8 @@ async function testCentralOfferCleanup(){
 
     const assignmentGpPolicyMigration=read('supabase/migrations/20261213060000_queuego_assignment_gp_policy_guard.sql');
     ok(assignmentGpPolicyMigration.includes('/100::numeric,2') &&
-       assignmentGpPolicyMigration.includes('merchant_free_delivery_enabled is true') &&
+       assignmentGpPolicyMigration.includes('merchant_free_delivery_enabled') &&
+       assignmentGpPolicyMigration.includes('v_policy_enabled is distinct from true') &&
        assignmentGpPolicyMigration.includes('merchant_free_delivery_minimum') &&
        assignmentGpPolicyMigration.includes('merchant_free_delivery_max_subsidy'),
        'assignment RPC uses gross-subtotal GP and persisted per-order free-delivery policy');
