@@ -389,7 +389,7 @@ async function testCentralOfferCleanup(){
 
     await rejects(
       db.query('select public.qg_shop_assign_orders($1,$2,$3::uuid[],true)',[id(299),id(21),[id(33)]]),
-      /merchant free delivery is disabled/,
+      /free delivery cannot be selected before the shop enables its policy/,
       'free delivery cannot be selected before the shop enables its policy'
     );
     eq((await db.query('select status,rider_id from public.orders where id=$1',[id(33)])).rows[0],
