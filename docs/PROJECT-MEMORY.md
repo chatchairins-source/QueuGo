@@ -1,11 +1,12 @@
-Warning: truncated output (original token count: 60919)
-Total output lines: 1361
+Warning: truncated output (original token count: 61035)
+Total output lines: 1362
 
 ## 2026-12-13 Fix the installed guest Market permission error
 
 - The real Android launch artifact from Native Pilot run 49116366855 was configured for QueueGo-Testing and rendered Customer Home, but its Market screen showed `permission denied for table queuego_platform_rules`. Testing metadata showed RLS enabled with no client table grants or policies; the table and required pricing columns exist. Production metadata was read-only and unchanged.
-- Added `20261213143000_queuego_market_pricing_public_read.sql`: grant SELECT to anon/authenticated under RLS, restricted to the four Market pricing keys queried by the existing Customer app. No write policy and no unrelated platform rules are exposed. Applied only to QueueGo-Testing; its migration ledger recorded the migration as `20261213141236`. Role checks confirmed anon/authenticated can query without permission errors, currently see zero Market pricing rows, and anon has no write privileges.
-- Added an isolated PGlite regression covering both roles, hidden platform rules, denied writes and idempotent replay (10 checks PASS). `tests/native-android-source.cjs` passed 504 checks before this small follow-up; Python compile and `git diff --check` passed. The Android capture gate now fails on table permission errors as well as loopback connection errors.
+- Added `20261213143000_queuego_market_pricing_public_read.sql` and `20261213150000_queuego_market_rules_admin_scope.sql`. Public client reads are limited to four Market prices plus `feature.market_multi_shop`; active Admins retain full read through the existing SECURITY DEFINER `is_active_admin()` helper. The hardening migration removes the legacy unconditional reader. Applied only to QueueGo-Testing; ledger versions `20261213141236` and `20261213142214`. RLS, role grants, and the split public/Admin policies were verified; current Testing has no seeded Market pricing rows. No Production data or schema was changed.
+- Read-only Production metadata showed the old SELECT policy was unconditional. The new source migrations narrow it when a future reviewed migration rollout occurs, while preserving Admin access. This change is not deployed to Production and does not resolve the separate #1444 reconciliation/backup gate.
+- Added an isolated PGlite regression covering anon/authenticated visibility, hidden platform rules, active Admin visibility, denied writes and idempotent replay (12 checks PASS). `tests/native-android-source.cjs` passed 504 checks before the follow-up; Python compile and `git diff --check` passed. The Android capture gate now fails on table permission errors as well as loopback connection errors.
 - The initial screenshot was taken before the Testing policy migration and remains valid evidence of the discovered defect, not a post-fix pass. Exact-main installed recapture is still pending. No Production writes, no customer data, and authenticated all-role E2E remains unverified.
 
 ## 2026-12-04 Wire Pilot enrollment to the reviewed server checkout (#1268)
@@ -342,13 +343,7 @@ Total output lines: 1361
 - PR #715 source `d9020643e050033d35640aaabeb952054b74ff0c`, merged into main at `beb7438a3e36afe9991a37689660fe469b26cb32`.
 - User requests direct access to downloadable HTML for Customer/Shop/Rider and bold professional icons for Customer and Shop. Existing live app entry points are `/`, `/merchant/`, `/rider/`; HTML files require internet and their QueueGo services/assets.
 - Customer and Shop now have distinct bold PWA SVG icons and manifests; all three apps declare a manifest. `/apps.html` lists launch links and same-origin HTML downloads. Downloaded entry pages need internet and hosted assets/services.
-- Exact-head RC #3337 / `40103741633` and main RC #3338 / `40104022905` passed. Pages #1694 / `40104022142` succeeded. Public app links, Customer/Shop manifests and SVG assets were verified.
-- No Production data changed. **NEXT:** optional owner-side PWA install/display acceptance on a physical device.
-
-## 2026-10-24 Shared Web map camera rotation and tilt — DONE
-
-- PR #714 source `2cfed544bf12caa5d967896f886953957b13ee5b` merged at `03ce3d5d4ebfff9f9aef150dec946ca12f54ecd6`.
-- Exact-head RC #3335 / run `40103081891` passed all npm and mobile…28919 tokens truncated…physical iPhone not claimed.
+- Exact-head RC #3337 / `40103741633` and main RC #3338 / `40104022905` passed. Pages #…29035 tokens truncated…physical iPhone not claimed.
 - Deployment receipt: PR494 main1b224025 Pages39397596995 and RC39397597468 SUCCESS.
 - NEXT: complete regression, exact hosted WebKit, merge and verify served CSS. Continue Native491 diagnostic CI separately; do not merge Web-only tree onto Native.
 

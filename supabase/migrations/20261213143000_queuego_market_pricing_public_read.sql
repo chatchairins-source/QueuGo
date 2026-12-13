@@ -29,7 +29,8 @@ CREATE POLICY queuego_market_pricing_public_read
     'pricing.market_base_fee',
     'pricing.market_distance_step_fee',
     'pricing.market_second_shop_fee',
-    'pricing.market_additional_shop_fee'
+    'pricing.market_additional_shop_fee',
+    'feature.market_multi_shop'
   ));
 
 COMMIT;
