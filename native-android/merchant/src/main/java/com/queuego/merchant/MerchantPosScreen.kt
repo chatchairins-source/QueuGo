@@ -1240,8 +1240,8 @@ fun MerchantPosScreen(
                 Modifier.weight(1f).semantics { contentDescription = "QueueMarket POS" },
                 verticalArrangement = Arrangement.Center
             ) {
-                Text("QueueMarket POS", color = Color.White,
-                    fontWeight = FontWeight.Black, fontSize = 21.sp, maxLines = 1)
+                Text("QueueMarket หน้าร้าน", color = Color.White,
+                    fontWeight = FontWeight.Bold, fontSize = MerchantPageTitleSize, lineHeight = 23.sp, maxLines = 1)
                 if (snap != null && context.resources.configuration.screenWidthDp >= 700) {
                     Text(snap.shopName, color = Color.White.copy(alpha = 0.82f),
                         fontSize = 12.sp, maxLines = 1,
