@@ -88,9 +88,9 @@ ok(/onMode = \{ next ->[\s\S]*?if \(busy \|\| pendingPosRequestId != null \|\| p
    /onNoTable = \{[\s\S]*?if \(busy \|\| pendingPosRequestId != null \|\| pendingEdit != null \|\| pendingEditError != null\)/.test(native),
    'Host callbacks must reject mode and table changes while a bill mutation or uncertain creation is pending');
 ok(/listOf\("DINE_IN" to "ทานที่ร้าน", "TAKEAWAY" to "รับกลับ"\)\.forEach/.test(counter)&&
-   /heightIn\(min = 54\.dp\)[\\s\\S]*?clickable\(enabled = canSwitchContext\) \{ onMode\(key\) \}/.test(counter)&&
-   /val choices: List<PosTable\\?> = listOf\(null\) \+ snapshot\.tables\.filter \{ it\.active \}/.test(counter)&&
-   /heightIn\(min = 104\.dp\)[\\s\\S]*?clickable\(enabled = canSwitchContext\) \{[\\s\\S]*?if \(table == null\) onNoTable\(\) else onTable\(table\.id\)/.test(counter),
+   /heightIn\(min = 54\.dp\)[\s\S]*?clickable\(enabled = canSwitchContext\) \{ onMode\(key\) \}/.test(counter)&&
+   /val choices: List<PosTable\?> = listOf\(null\) \+ snapshot\.tables\.filter \{ it\.active \}/.test(counter)&&
+   /heightIn\(min = 104\.dp\)[\s\S]*?clickable\(enabled = canSwitchContext\) \{[\s\S]*?if \(table == null\) onNoTable\(\) else onTable\(table\.id\)/.test(counter),
    'Actual POS mode/table touch targets must disable while a bill mutation is outstanding');
 
 const tablesView = native.split('private fun PosTablesView(')[1]?.split('private fun PosKitchenView(')[0] || '';
