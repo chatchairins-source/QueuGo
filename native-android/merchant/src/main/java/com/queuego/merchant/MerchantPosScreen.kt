@@ -2762,33 +2762,22 @@ private fun PosCounterView(
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (kitchenEnabled) {
-                Surface(
+                Row(
                     modifier = Modifier.weight(1f),
-                    color = Color(0xFFF0F0F2),
-                    shape = RoundedCornerShape(22.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Row(Modifier.padding(5.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        listOf("DINE_IN" to "ทานที่ร้าน", "TAKEAWAY" to "รับกลับ").forEach { (key, label) ->
-                            val selected = mode == key
-                            Surface(
-                                modifier = Modifier.weight(1f).heightIn(min = 54.dp)
-                                    .clip(RoundedCornerShape(18.dp))
-                                    .clickable(enabled = canSwitchContext) { onMode(key) },
-                                color = if (selected) Color.White else Color.Transparent,
-                                shape = RoundedCornerShape(18.dp),
-                                shadowElevation = if (selected) 2.dp else 0.dp
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Text(
-                                        label,
-                                        color = if (selected) QgRed else Color(0xFF30343A),
-                                        fontSize = 16.sp,
-                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                                    )
-                                }
-                            }
-                        }
-                    }
+                    PosChoiceButton(
+                        "🍽 ทานที่ร้าน",
+                        selected = mode == "DINE_IN",
+                        modifier = Modifier.weight(1f),
+                        enabled = canSwitchContext
+                    ) { onMode("DINE_IN") }
+                    PosChoiceButton(
+                        "🛍 รับกลับ",
+                        selected = mode == "TAKEAWAY",
+                        modifier = Modifier.weight(1f),
+                        enabled = canSwitchContext
+                    ) { onMode("TAKEAWAY") }
                 }
             } else {
                 Surface(
@@ -2841,59 +2830,27 @@ private fun PosCounterView(
                                     table == null -> "ทานที่ร้าน"
                                     else -> "ว่าง"
                                 }
-                                Surface(
-                                    modifier = Modifier.weight(1f).heightIn(min = 104.dp)
-                                        .clip(RoundedCornerShape(18.dp))
-                                        .clickable(enabled = canSwitchContext) {
-                                            if (table == null) onNoTable() else onTable(table.id)
-                                        },
-                                    color = if (selected) Color(0xFFFFF1F3) else Color.White,
-                                    shape = RoundedCornerShape(18.dp),
-                                    border = BorderStroke(
-                                        if (selected) 2.dp else 1.dp,
-                                        if (selected) QgRed else Color(0xFFE5E7EB)
+                                if (table == null) {
+                                    PosTableChoiceButton(
+                                        label = label,
+                                        status = status,
+                                        selected = noTable,
+                                        enabled = canSwitchContext,
+                                        modifier = Modifier.weight(1f).heightIn(min = 104.dp),
+                                        billNumber = bill?.number,
+                                        noTable = true,
+                                        onClick = onNoTable
                                     )
-                                ) {
-                                    Column(
-                                        Modifier.fillMaxSize().padding(12.dp),
-                                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        Row(
-                                            Modifier.fillMaxWidth(),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(5.dp)
-                                        ) {
-                                            Text(
-                                                label,
-                                                modifier = Modifier.weight(1f),
-                                                color = if (table == null) Color(0xFF1687E8) else QgInk,
-                                                fontSize = 16.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                maxLines = 2,
-                                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                                            )
-                                            Surface(
-                                                color = if (bill == null) Color(0xFFEAF7F0) else Color(0xFFFFE9ED),
-                                                shape = RoundedCornerShape(100.dp)
-                                            ) {
-                                                Text(
-                                                    status,
-                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
-                                                    color = if (bill == null) Color(0xFF18835B) else QgRed,
-                                                    fontSize = 11.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    maxLines = 1
-                                                )
-                                            }
-                                        }
-                                        Text(
-                                            if (bill == null) "แตะเพื่อเลือกโต๊ะ" else "บิล " + bill.number,
-                                            color = QgMuted,
-                                            fontSize = 12.sp,
-                                            maxLines = 1,
-                                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                                        )
-                                    }
+                                } else {
+                                    PosTableChoiceButton(
+                                        label,
+                                        status,
+                                        tableId == table.id,
+                                        enabled = canSwitchContext,
+                                        modifier = Modifier.weight(1f).heightIn(min = 104.dp),
+                                        billNumber = bill?.number,
+                                        onClick = { onTable(table.id) }
+                                    )
                                 }
                             }
                             repeat(columns - rowChoices.size) { Spacer(Modifier.weight(1f)) }
@@ -4540,6 +4497,77 @@ private fun PosChoiceButton(
         Button(onClick = onClick, enabled = enabled, modifier = target) { Text(label, fontSize = 14.sp, maxLines = 2) }
     } else {
         OutlinedButton(onClick = onClick, enabled = enabled, modifier = target) { Text(label, fontSize = 14.sp, maxLines = 2) }
+    }
+}
+
+@Composable
+private fun PosTableChoiceButton(
+    label: String,
+    status: String,
+    selected: Boolean,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    billNumber: String? = null,
+    noTable: Boolean = false,
+    onClick: () -> Unit
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier,
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(
+            if (selected) 2.dp else 1.dp,
+            if (selected) QgRed else Color(0xFFE5E7EB)
+        ),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (selected) Color(0xFFFFF1F3) else Color.White,
+            contentColor = QgInk,
+            disabledContainerColor = Color(0xFFF3F4F6),
+            disabledContentColor = Color(0xFF9CA3AF)
+        ),
+        contentPadding = PaddingValues(12.dp)
+    ) {
+        Column(
+            Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Text(
+                    label,
+                    modifier = Modifier.weight(1f),
+                    color = if (noTable && enabled) Color(0xFF1687E8) else Color.Unspecified,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                )
+                Surface(
+                    color = if (billNumber == null) Color(0xFFEAF7F0) else Color(0xFFFFE9ED),
+                    shape = RoundedCornerShape(100.dp)
+                ) {
+                    Text(
+                        status,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                        color = if (billNumber == null) Color(0xFF18835B) else QgRed,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
+                    )
+                }
+            }
+            Text(
+                if (billNumber == null) "แตะเพื่อเลือกโต๊ะ" else "บิล " + billNumber,
+                color = QgMuted,
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+            )
+        }
     }
 }
 
