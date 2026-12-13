@@ -131,6 +131,9 @@ concurrency:
 # Web map. Production release builds still require an explicit validated URL.
 env:
   QG_MAP_SERVICE_BASE_URL: ${{ vars.QG_MAP_SERVICE_BASE_URL || 'https://queuego-map-buriram.onrender.com' }}
+  # Debug Pilot APKs must reach the existing Supabase Testing project, never the local loopback fallback or Production.
+  QG_DEBUG_BACKEND_URL: https://ddauuodnxnclabevwmgu.supabase.co
+  QG_DEBUG_BACKEND_PUBLISHABLE_KEY: sb_publishable_4hRckrx-pJmKgn8zu1hdVg_SovXHTt2
 
 jobs:
   # Independent role jobs use bounded parallelism; one role must not cancel
