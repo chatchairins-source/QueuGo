@@ -2034,6 +2034,17 @@ ok(merchantPosScreen.indexOf('amount > 999999999.0') >= 0 &&
   'Cashier must reject amounts outside RPC bounds before persisting an unreplayable cash intent');
 
 const authenticatedReviewWorkflow=fs.readFileSync(path.join(__dirname,'../.github/workflows/rider-android-authenticated-review.yml'),'utf8');
+ok(
+  authenticatedReviewWorkflow.includes('native_pilot_run_id:') &&
+  authenticatedReviewWorkflow.includes('QG_NATIVE_PILOT_RUN_ID:') &&
+  authenticatedReviewWorkflow.includes('run.get("status")=="completed" and run.get("conclusion")=="success"') &&
+  authenticatedReviewWorkflow.includes('run.get("head_branch")=="main" and run.get("path")==".github/workflows/build-native-rider-pilot.yml"') &&
+  authenticatedReviewWorkflow.includes('a.get("workflow_run",{}).get("head_sha")==sha') &&
+  authenticatedReviewWorkflow.includes('QG_EXPECTED_TEST_SOURCE_SHA') &&
+  authenticatedReviewWorkflow.includes('"rider_a"') &&
+  authenticatedReviewWorkflow.includes('QG_TEST_ARTIFACT_IDS'),
+  'authenticated Testing review must install exact successful main Native Pilot APK artifacts and verify their source SHA before login'
+);
 ok(authenticatedReviewWorkflow.includes("- name: Fetch the exact offline-tested Rider candidate\n        if: ${{ needs.credential-check.outputs.merchant_only != 'true' }}") &&
   authenticatedReviewWorkflow.includes('REVIEW_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}') &&
   authenticatedReviewWorkflow.includes('urllib.request.urlopen(request, timeout=20)') &&
