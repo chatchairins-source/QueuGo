@@ -137,10 +137,9 @@ ok(/Text\(\s*snap\.shopName,/.test(native)&&/screenWidthDp >= 700/.test(native)&
    'Tablet header must display the authenticated shop name without inventing multi-branch switching');
 ok(/vertical = false/.test(native),'Phones and portrait tablets must retain horizontal navigation');
 ok(/canOpenDelivery = snap\.owner/.test(native)&&/onOpenDelivery = \{[\s\S]*?pendingEdit == null && pendingEditError == null[\s\S]*?view = "delivery"/.test(native),'Delivery shortcut must navigate into the existing authorized module');
-ok(/listOf\("DINE_IN" to "ทานที่ร้าน", "TAKEAWAY" to "รับกลับ"\)\.forEach/.test(counter)&&
-   /val selected = mode == key/.test(counter)&&
-   /clickable\(enabled = canSwitchContext\) \{ onMode\(key\) \}/.test(counter),
-   'Dine-in and takeaway controls must select their original POS modes and respect unresolved-bill guards');
+ok(/PosChoiceButton\("🍽 ทานที่ร้าน",[\s\S]*?selected = mode == "DINE_IN"[\s\S]*?enabled = canSwitchContext[\s\S]*?onMode\("DINE_IN"\)/.test(counter)&&
+   /PosChoiceButton\("🛍 รับกลับ",[\s\S]*?selected = mode == "TAKEAWAY"[\s\S]*?enabled = canSwitchContext[\s\S]*?onMode\("TAKEAWAY"\)/.test(counter),
+   'Dine-in and takeaway buttons must preserve mode mapping and block switching during unresolved bills');
 ok(/val tabHeight = if \(mobile\) 48\.dp/.test(native),'Tabs need accessible 48dp targets');
 ok(/val labelSize = if \(mobile\) 14\.sp/.test(native),'Tablet/phone tab labels must remain readable');
 ok(/Text\("＋", fontSize = 19\.sp/.test(counter),'Compact red add affordance must remain visible on product cards');
