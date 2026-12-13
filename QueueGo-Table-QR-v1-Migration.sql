@@ -136,7 +136,7 @@ begin
  update public.qg_table_sessions set revoked_at=now() where table_id=p_table and revoked_at is null and expires_at>now();
  return v_token;
 end $$;
-revoke all on function public.qg_table_scan(uuid,uuid,double precision,double precision),public.qg_table_session_status(uuid,uuid),public.qg_table_catalog(uuid,uuid),public.qg_table_checkout(uuid,uuid,uuid,jsonb,double precision,double precision),public.qg_table_rotate_qr(uuid) from public;
+revoke all on function public.qg_table_scan(uuid,uuid,double precision,double precision),public.qg_table_session_status(uuid,uuid),public.qg_table_catalog(uuid,uuid),public.qg_table_checkout(uuid,uuid,uuid,jsonb,double precision,double precision),public.qg_table_rotate_qr(uuid) from public,anon;
 grant execute on function public.qg_table_scan(uuid,uuid,double precision,double precision),public.qg_table_session_status(uuid,uuid),public.qg_table_catalog(uuid,uuid),public.qg_table_checkout(uuid,uuid,uuid,jsonb,double precision,double precision) to anon,authenticated;
 grant execute on function public.qg_table_rotate_qr(uuid) to authenticated;
 commit;

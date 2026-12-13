@@ -1497,8 +1497,6 @@ private fun CustomerTopBar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(Modifier.clickable(onClick = onHome), verticalAlignment = Alignment.CenterVertically) {
-                com.queuego.shared.QueueGoBrandMark("customer", Modifier.size(28.dp))
-                Spacer(Modifier.size(6.dp))
                 Text(
                     "Queue",
                     color = androidx.compose.ui.graphics.Color(0xFF17191D),

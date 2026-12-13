@@ -3,6 +3,10 @@ package com.queuego.rider
 import com.queuego.shared.QueueGoNativeApi
 import com.queuego.shared.QueueGoPlaceSearchResult
 import com.queuego.shared.nativeOrderNumber
+import com.queuego.shared.queueGoAuthIdentity
+import com.queuego.shared.queueGoPasswordGrant
+import com.queuego.shared.queueGoMayUseLegacyPhoneGrant
+import com.queuego.shared.queueGoRequirePhoneSignupReady
 
 import android.content.Context
 import android.net.Uri
@@ -786,17 +790,13 @@ class QueueGoApi {
             "rider_arrived_shop_at,rider_arrived_customer_at"
     }
 
-    suspend fun signIn(identifier: String, password: String, deviceId: String): QueueGoAuth =
+    suspend fun signIn(identifier: String, password: String, deviceId: String,
+                       allowLegacyPhoneFallback: Boolean = true): QueueGoAuth =
         withContext(Dispatchers.IO) {
-            val email = if (identifier.contains("@")) identifier.trim()
-            else identifier.filter(Char::isDigit) + "@auth.queuetech.local"
-
-            val auth = requestObject(
-                "POST",
-                "/auth/v1/token?grant_type=password",
-                null,
-                JSONObject().put("email", email).put("password", password)
-            )
+            val auth = queueGoPasswordGrant(identifier, password, allowLegacyPhoneFallback,
+                mayFallback = { failure -> failure is RiderHttpException &&
+                    queueGoMayUseLegacyPhoneGrant(failure.statusCode, failure.errorCode) },
+                request = { body -> requestObject("POST", "/auth/v1/token?grant_type=password", null, body) })
             val accessToken = auth.getString("access_token")
             val authUserId = auth.getJSONObject("user").getString("id")
             val users = requestArray(
@@ -848,16 +848,19 @@ class QueueGoApi {
         for (step in 0..2) require(form.validate(step, password, documents.keys, existing != null) == null) {
             form.validate(step, password, documents.keys, existing != null).orEmpty()
         }
-        val email = form.email.trim().lowercase().ifBlank { form.normalizedPhone + "@auth.queuetech.local" }
+        val identifier = form.email.trim().lowercase().ifBlank { form.normalizedPhone }
         val auth = if (existing != null) validate(existing) else {
+            queueGoRequirePhoneSignupReady(identifier,
+                settings = { requestAny("GET", "/auth/v1/settings", null, null) as JSONObject },
+                guardReady = { requestAny("POST", "/rest/v1/rpc/queuego_phone_signup_ready", null, JSONObject()) == true })
             // No automatic signup replay: if Auth succeeded but its reply was lost,
             // the owner can log in with the same credentials and resume this draft.
             val signup = requestObject("POST", "/auth/v1/signup", null,
-                JSONObject().put("email", email).put("password", password)
+                queueGoAuthIdentity(identifier).put("password", password)
                     .put("data", JSONObject().put("name", form.name.trim()).put("phone", form.normalizedPhone).put("role", "rider")))
             val token = signup.optString("access_token").ifBlank {
                 requestObject("POST", "/auth/v1/token?grant_type=password", null,
-                    JSONObject().put("email",email).put("password",password)).getString("access_token")
+                    queueGoAuthIdentity(identifier).put("password",password)).getString("access_token")
             }
             val authId = signup.optJSONObject("user")?.optString("id").orEmpty()
             require(authId.isNotBlank()) { "สร้างบัญชี Supabase Authentication ไม่สำเร็จ" }
@@ -865,7 +868,7 @@ class QueueGoApi {
             if (users.length() == 0) requestAny("POST", "/rest/v1/users", token,
                 JSONObject().put("auth_user_id",authId).put("role","rider").put("name",form.name.trim())
                     .put("phone",form.normalizedPhone).put("status","pending"))
-            signIn(email, password, deviceId)
+            signIn(identifier, password, deviceId, allowLegacyPhoneFallback = false)
         }
         require(auth.user.role == "rider" && auth.user.status == "pending") { "บัญชีนี้ไม่ใช่ใบสมัครไรเดอร์ที่รออนุมัติ" }
         checkpoint(auth)
@@ -2804,7 +2807,8 @@ class QueueGoApi {
             if (code !in 200..299) {
                 val message = runCatching { JSONObject(text).optString("message") }.getOrNull()
                     ?.takeIf { it.isNotBlank() } ?: "HTTP " + code
-                throw RiderHttpException(code, message)
+                val authCode = runCatching { JSONObject(text).optString("error_code").ifBlank { JSONObject(text).optString("code") } }.getOrDefault("")
+                throw RiderHttpException(code, message, authCode)
             }
 
             val result: Any = if (text.isBlank()) {

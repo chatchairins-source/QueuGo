@@ -100,8 +100,6 @@ internal fun RiderLoginScreen(
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        com.queuego.shared.QueueGoBrandMark("rider", Modifier.size(58.dp))
-                        Spacer(Modifier.width(12.dp))
                         Text("Queue Rider", style = authText(28, 36, FontWeight.Bold))
                     }
                     Spacer(Modifier.height(24.dp))

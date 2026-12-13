@@ -174,8 +174,6 @@ fun CustomerAuthenticationScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        com.queuego.shared.QueueGoBrandMark("customer", Modifier.size(28.dp))
-                        Spacer(Modifier.size(6.dp))
                         Text("Queue", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold,
                             letterSpacing = (-0.4).sp, color = QgInk)
                         Text("Go", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold,
@@ -226,7 +224,7 @@ fun CustomerAuthenticationScreen(
                         Spacer(Modifier.height(10.dp))
                         if (emailMode) CustomerAuthInput(email, { email = it }, "อีเมล", busy, type = KeyboardType.Email)
                         CustomerAuthInput(phone, { phone = it }, "เบอร์โทร", busy, type = KeyboardType.Phone)
-                        CustomerAuthInput(password, { password = it }, "อย่างน้อย 12 ตัว: A-Z, a-z, ตัวเลข, สัญลักษณ์", busy, password = true)
+                        CustomerAuthInput(password, { password = it }, "อย่างน้อย 10 ตัว ใช้ตัวเลขอย่างเดียวได้", busy, password = true)
                         CustomerAuthInput(confirmation, { confirmation = it }, "ยืนยันรหัสผ่าน", busy,
                             password = true, done = ::submitRegistration)
                         Text("ต้องอนุญาตตำแหน่งที่ตั้งเพื่อสมัครสมาชิก", fontSize = 10.5.sp, color = QgMuted)

@@ -4,6 +4,7 @@ on:
   pull_request:
     branches:
       - 'work-native-**'
+      - 'main'
     paths:
       - 'QueueGo-POS-Tax-Foundation-Migration.sql'
       - 'QueueGo-POS-Tax-Checkout-Integration-Migration.sql'
@@ -11,6 +12,7 @@ on:
       - 'tests/fixtures/pos-order-guards-prod-20261122.json'
       - 'tests/fixtures/pos-payment-prod-20261122.json'
       - 'ops/p0/pos-payment-finite-review-only.sql'
+      - 'supabase/migrations/20261213130000_pos_payment_finite_cash_tender_guard.sql'
       - '.github/workflows/pos-tax-backend-isolated.yml'
   push:
     branches:

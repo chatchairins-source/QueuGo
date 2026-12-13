@@ -1219,47 +1219,59 @@ fun MerchantPosScreen(
         if (!kitchenEnabled && view == "kitchen") view = "counter"
     }
 
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Column(Modifier.fillMaxSize().background(Color(0xFFFCF7F8))) {
         Row(
-            Modifier.fillMaxWidth().height(62.dp).padding(horizontal = 10.dp),
+            Modifier.fillMaxWidth().height(72.dp).background(Color(0xFFC8102E))
+                .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             TextButton(
-                onClick = onBack, modifier = Modifier.size(40.dp).semantics { contentDescription = "กลับ" },
-                shape = RoundedCornerShape(12.dp), contentPadding = PaddingValues(0.dp),
-                colors = ButtonDefaults.textButtonColors(containerColor = Color.White, contentColor = QgRed)
-            ) { Text("‹", fontSize = 24.sp) }
-            Row(
+                onClick = onBack,
+                modifier = Modifier.size(48.dp).semantics { contentDescription = "กลับ" },
+                shape = RoundedCornerShape(16.dp),
+                contentPadding = PaddingValues(0.dp),
+                colors = ButtonDefaults.textButtonColors(
+                    containerColor = Color.White.copy(alpha = 0.14f),
+                    contentColor = Color.White
+                )
+            ) { Text("‹", fontSize = 27.sp, fontWeight = FontWeight.Medium) }
+            Column(
                 Modifier.weight(1f).semantics { contentDescription = "QueueMarket หน้าร้าน" },
-                horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.Center
             ) {
-                com.queuego.shared.QueueGoBrandMark("merchant", Modifier.size(31.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("QueueMarket", fontWeight = FontWeight.Black, fontSize = MerchantPageTitleSize)
-                Spacer(Modifier.width(4.dp))
-                Text("หน้าร้าน", color = QgMuted, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                // Identify the authenticated shop on larger POS displays; this is not
-                // a fake multi-branch selector (there is no verified switch contract).
+                Text("QueueMarket หน้าร้าน", color = Color.White,
+                    fontWeight = FontWeight.Black, fontSize = MerchantPageTitleSize,
+                    lineHeight = 23.sp, maxLines = 1)
                 if (snap != null && context.resources.configuration.screenWidthDp >= 700) {
-                    Spacer(Modifier.width(9.dp))
-                    Text(
-                        snap.shopName,
-                        color = QgMuted,
-                        fontSize = 13.sp,
-                        maxLines = 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                        modifier = Modifier.widthIn(max = 210.dp)
-                    )
+                    Text(snap.shopName, color = Color.White.copy(alpha = 0.82f),
+                        fontSize = 12.sp, maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
             }
-            if (busy) Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-            } else TextButton(
-                onClick = { reload() }, modifier = Modifier.size(40.dp).semantics { contentDescription = "โหลดข้อมูลใหม่" },
-                shape = RoundedCornerShape(12.dp), contentPadding = PaddingValues(0.dp),
-                colors = ButtonDefaults.textButtonColors(containerColor = Color.White, contentColor = QgRed)
-            ) { Text("↻", fontSize = 24.sp) }
+            if (busy) {
+                Box(
+                    Modifier.size(48.dp).background(Color.White.copy(alpha = 0.14f), RoundedCornerShape(16.dp)),
+                    contentAlignment = Alignment.Center
+                ) { CircularProgressIndicator(Modifier.size(21.dp), strokeWidth = 2.dp, color = Color.White) }
+            } else {
+                TextButton(
+                    onClick = { reload() },
+                    modifier = Modifier.size(48.dp).semantics { contentDescription = "โหลดข้อมูลใหม่" },
+                    shape = RoundedCornerShape(16.dp), contentPadding = PaddingValues(0.dp),
+                    colors = ButtonDefaults.textButtonColors(
+                        containerColor = Color.White.copy(alpha = 0.14f), contentColor = Color.White
+                    )
+                ) { Text("↻", fontSize = 25.sp) }
+            }
+            TextButton(
+                onClick = { view = "printer"; message = null },
+                modifier = Modifier.size(48.dp).semantics { contentDescription = "เครื่องพิมพ์" },
+                shape = RoundedCornerShape(16.dp), contentPadding = PaddingValues(0.dp),
+                colors = ButtonDefaults.textButtonColors(
+                    containerColor = Color.White.copy(alpha = 0.14f), contentColor = Color.White
+                )
+            ) { Text("🖨️", fontSize = 21.sp) }
         }
 
         if (!message.isNullOrBlank()) {
@@ -1343,8 +1355,8 @@ fun MerchantPosScreen(
             return@Column
         }
 
-        // Reference POS layout: dark navigation rail on landscape tablets,
-        // compact horizontal tabs on portrait tablets and phones.
+        // Match the web POS red header and light shop-navigation surface.
+        // Keep landscape navigation on the rail and compact tabs on phones.
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
             val wideWorkspace = maxWidth >= 1000.dp && maxWidth > maxHeight
             Row(Modifier.fillMaxSize()) {
@@ -2470,14 +2482,14 @@ private fun PosTabs(
     vertical: Boolean = false
 ) {
     val tabs = buildList {
-        add("counter" to "＋ รับออเดอร์")
+        add("counter" to "ขายหน้าร้าน")
         if (kitchenEnabled) {
             add("tables" to "โต๊ะ")
             add("kitchen" to "ครัว")
         }
         add("bills" to "คิดเงิน")
-        if (cashierEnabled) add("shifts" to "กะรับเงิน")
-        if (codesEnabled) add("codes" to "บาร์โค้ด/SKU")
+        if (cashierEnabled) add("shifts" to "กะเงินสด")
+        if (codesEnabled) add("codes" to "รหัสสินค้า")
         if (owner) {
             add("reports" to "ยอดขาย")
             add("credit" to "เครดิตร้านค้า")
@@ -2496,7 +2508,7 @@ private fun PosTabs(
         if (showMerchantAppShortcuts) {
             add("orders" to "ออเดอร์ออนไลน์")
             add("notifications" to if (unreadNotifications > 0) "แจ้งเตือน (${unreadNotifications})" else "แจ้งเตือน")
-            add("products" to "สินค้า")
+            add("products" to "สินค้าและสต็อก")
             if (stockEnabled) add("market-stock" to "สต็อกสินค้า")
             add("profile" to "ตั้งค่าร้าน")
         }
@@ -2504,8 +2516,8 @@ private fun PosTabs(
     var shopMenuExpanded by rememberSaveable { mutableStateOf(false) }
     if (vertical) {
         Surface(
-            modifier = Modifier.width(186.dp).fillMaxHeight(),
-            color = Color(0xFF181B22)
+            modifier = Modifier.width(164.dp).fillMaxHeight(),
+            color = Color(0xFFFBECEF)
         ) {
             Column(
                 modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
@@ -2516,21 +2528,19 @@ private fun PosTabs(
                     Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    com.queuego.shared.QueueGoBrandMark("merchant", Modifier.size(31.dp))
-                    Spacer(Modifier.width(9.dp))
-                    Text("QueueMarket", color = Color.White,
+                    Text("QueueMarket POS", color = Color(0xFF30343A),
                         fontSize = 16.sp, fontWeight = FontWeight.Black)
                 }
                 Text(
                     if (connected) "● เชื่อมต่อออนไลน์" else "● ไม่มีอินเทอร์เน็ต",
-                    color = if (connected) Color(0xFF4ADE80) else Color(0xFFFBBF24),
+                    color = if (connected) Color(0xFF15803D) else Color(0xFFA16207),
                     fontSize = 11.sp,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
                 )
                 if (showMerchantAppShortcuts) {
                     Text(
                         "เมนูหลัก",
-                        color = Color(0xFFAAB3C3), fontSize = 11.sp,
+                        color = Color(0xFF747B85), fontSize = 11.sp,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
                     )
                 }
@@ -2555,7 +2565,7 @@ private fun PosTabs(
                 }
                 Text(
                     "ระบบขายและจัดการ POS",
-                    color = Color(0xFFAAB3C3), fontSize = 11.sp,
+                    color = Color(0xFF747B85), fontSize = 11.sp,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 9.dp)
                 )
                 tabs.forEach { (key, label) ->
@@ -2573,7 +2583,7 @@ private fun PosTabs(
                         ) {
                             Text(
                                 label,
-                                color = if (selected) Color.White else Color(0xFFE5E7EB),
+                                color = if (selected) Color.White else Color(0xFF30343A),
                                 fontSize = 13.sp,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                             )
@@ -2622,6 +2632,16 @@ private fun PosTabs(
                     }
                 }
             }
+            if (stockEnabled) {
+                OutlinedButton(
+                    onClick = { onNavigateApp("market-stock") },
+                    modifier = Modifier.heightIn(min = 48.dp)
+                        .semantics { contentDescription = "פתחสต๊อกสินค้า" },
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)
+                ) {
+                    Text("▦ สต๊อกสินค้า", fontSize = 14.sp, maxLines = 1)
+                }
+            }
             tabs.forEach { (key, label) ->
                 val active = key == current
                 val tabModifier = Modifier.widthIn(min = if (narrow) 0.dp else 88.dp).heightIn(min = tabHeight)
@@ -2638,9 +2658,9 @@ private fun PosTabs(
                     }
                 if (active) {
                     Button(onClick = { onSelect(key) }, modifier = tabModifier, shape = shape,
-                        colors = ButtonDefaults.buttonColors(containerColor = Color.White,
-                            contentColor = if (mobile) Color(0xFFD20B32) else Color(0xFFED163D)),
-                        border = if (mobile) null else BorderStroke(1.dp, Color(0xFFF0D5DA)),
+                        colors = ButtonDefaults.buttonColors(containerColor = QgRed,
+                            contentColor = Color.White),
+                        border = null,
                         contentPadding = padding
                     ) { Text(label, fontSize = labelSize, lineHeight = labelLine, fontWeight = FontWeight.Bold) }
                 } else {
@@ -2738,14 +2758,26 @@ private fun PosCounterView(
             Spacer(Modifier.height(8.dp))
         }
         Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
-                .padding(bottom = 4.dp),
+            Modifier.fillMaxWidth().padding(bottom = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (kitchenEnabled) {
-                PosChoiceButton("🍽 ทานที่ร้าน", mode == "DINE_IN", enabled = canSwitchContext) { onMode("DINE_IN") }
-                PosChoiceButton("🛍 รับกลับ", mode == "TAKEAWAY", enabled = canSwitchContext) { onMode("TAKEAWAY") }
+                Row(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    PosChoiceButton("🍽 ทานที่ร้าน",
+                        selected = mode == "DINE_IN",
+                        modifier = Modifier.weight(1f),
+                        enabled = canSwitchContext
+                    ) { onMode("DINE_IN") }
+                    PosChoiceButton("🛍 รับกลับ",
+                        selected = mode == "TAKEAWAY",
+                        modifier = Modifier.weight(1f),
+                        enabled = canSwitchContext
+                    ) { onMode("TAKEAWAY") }
+                }
             } else {
                 Surface(
                     color = QgRed,
@@ -2778,20 +2810,51 @@ private fun PosCounterView(
                     }
                 }
             }
-            Row(
-                Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(7.dp)
-            ) {
-                PosChoiceButton("ไม่ระบุโต๊ะ", noTable, enabled = canSwitchContext,
-                    onClick = onNoTable)
-                snapshot.tables.filter { it.active }.forEach { table ->
-                    val bill = openBills.firstOrNull { it.tableId == table.id }
-                    PosChoiceButton(
-                        table.label + if (bill != null) " · " + bill.number else "",
-                        tableId == table.id,
-                        enabled = canSwitchContext,
-                        onClick = { onTable(table.id) }
-                    )
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val columns = when {
+                    maxWidth >= 900.dp -> 4
+                    maxWidth >= 500.dp -> 3
+                    else -> 2
+                }
+                val choices: List<PosTable?> = listOf(null) + snapshot.tables.filter { it.active }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    choices.chunked(columns).forEach { rowChoices ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            rowChoices.forEach { table ->
+                                val bill = table?.let { item -> openBills.firstOrNull { it.tableId == item.id } }
+                                val selected = if (table == null) noTable else tableId == table.id
+                                val label = table?.label ?: "ไม่ระบุโต๊ะ"
+                                val status = when {
+                                    bill != null -> "ไม่ว่าง"
+                                    table == null -> "ทานที่ร้าน"
+                                    else -> "ว่าง"
+                                }
+                                if (table == null) {
+                                    PosTableChoiceButton(
+                                        label = label,
+                                        status = status,
+                                        selected = noTable,
+                                        enabled = canSwitchContext,
+                                        modifier = Modifier.weight(1f).heightIn(min = 104.dp),
+                                        billNumber = bill?.number,
+                                        noTable = true,
+                                        onClick = onNoTable
+                                    )
+                                } else {
+                                    PosTableChoiceButton(
+                                        label,
+                                        status,
+                                        tableId == table.id,
+                                        enabled = canSwitchContext,
+                                        modifier = Modifier.weight(1f).heightIn(min = 104.dp),
+                                        billNumber = bill?.number,
+                                        onClick = { onTable(table.id) }
+                                    )
+                                }
+                            }
+                            repeat(columns - rowChoices.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
                 }
             }
         }
@@ -4437,6 +4500,77 @@ private fun PosChoiceButton(
 }
 
 @Composable
+private fun PosTableChoiceButton(
+    label: String,
+    status: String,
+    selected: Boolean,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    billNumber: String? = null,
+    noTable: Boolean = false,
+    onClick: () -> Unit
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier,
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(
+            if (selected) 2.dp else 1.dp,
+            if (selected) QgRed else Color(0xFFE5E7EB)
+        ),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (selected) Color(0xFFFFF1F3) else Color.White,
+            contentColor = QgInk,
+            disabledContainerColor = Color(0xFFF3F4F6),
+            disabledContentColor = Color(0xFF9CA3AF)
+        ),
+        contentPadding = PaddingValues(12.dp)
+    ) {
+        Column(
+            Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Text(
+                    label,
+                    modifier = Modifier.weight(1f),
+                    color = if (noTable && enabled) Color(0xFF1687E8) else Color.Unspecified,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                )
+                Surface(
+                    color = if (billNumber == null) Color(0xFFEAF7F0) else Color(0xFFFFE9ED),
+                    shape = RoundedCornerShape(100.dp)
+                ) {
+                    Text(
+                        status,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                        color = if (billNumber == null) Color(0xFF18835B) else QgRed,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
+                    )
+                }
+            }
+            Text(
+                if (billNumber == null) "แตะเพื่อเลือกโต๊ะ" else "บิล " + billNumber,
+                color = QgMuted,
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
 private fun PosReportLine(label: String, value: Double, strong: Boolean = false) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         Text(label, Modifier.weight(1f), fontWeight = if (strong) FontWeight.Black else FontWeight.Normal)
@@ -4639,3 +4773,4 @@ private fun posNetworkValidated(context: Context): Boolean = try {
     capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
         capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
 } catch (_: Exception) { false }
+

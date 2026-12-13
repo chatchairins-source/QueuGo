@@ -15,7 +15,7 @@ class NativePosStaffAuthTest {
         val error = assertThrows(IllegalArgumentException::class.java) {
             runBlocking {
                 NativeAuthApi("http://127.0.0.1:1")
-                    .joinPosStaff("พนักงาน", "staff@example.com", "password123", "secret")
+                    .joinPosStaff("พนักงาน", "staff@example.com", "123456789", "secret")
             }
         }
         assertEquals(NATIVE_PASSWORD_POLICY_MESSAGE, error.message)

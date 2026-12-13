@@ -9,6 +9,7 @@ const {PGlite}=require('@electric-sql/pglite');
 
 const read=p=>fs.readFileSync(path.resolve(__dirname,'..',p),'utf8');
 const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
+const canonicalGpSource=read('supabase/migrations/20261017113000_passenger_ride_production_enable.sql');
 function fn(source,name){
   const start=source.search(new RegExp('create or replace function public\\.'+name+'\\s*\\(','i'));
   assert(start>=0,'missing function '+name);
@@ -76,8 +77,48 @@ async function testCentralOfferCleanup(){
   }
 }
 
+async function testProductionShapeGpMigration(){
+  // Reproduce the inspected Production shape: the canonical GP trigger exists,
+  // while the shop assignment RPC and legacy delivery-only GP trigger do not.
+  const db=new PGlite();
+  try{
+    await db.exec(`
+      create role anon;
+      create role authenticated;
+      create role service_role bypassrls;
+      create table public.shop_profiles(id uuid,user_id uuid);
+      create table public.shop_gp_rates(shop_user_id uuid,rate_percent numeric,promo_until date);
+      create table public.system_settings(key text,value jsonb);
+      create function public.queuego_feature_enabled(text,timestamptz) returns boolean language sql stable as $$select false$$;
+      create function public.queuego_rule_numeric(text,numeric,timestamptz) returns numeric language sql stable as $$select null::numeric$$;
+      create table public.orders(
+        id uuid primary key, fulfillment_vertical text, order_type text, sales_channel text,
+        shop_id uuid, subtotal numeric, gp_rate numeric, gp_amount numeric
+      );
+    `);
+    const gpSnapshot=read('supabase/migrations/20261201042500_queuego_delivery_gp_snapshot.sql');
+    await db.exec(fn(gpSnapshot,'effective_gp_rate_at'));
+    await db.exec(fn(canonicalGpSource,'orders_set_gp'));
+    await db.exec("create trigger orders_set_gp_trg before insert or update on public.orders for each row execute function public.orders_set_gp(); revoke all on function public.orders_set_gp() from public,anon,authenticated; grant execute on function public.orders_set_gp() to service_role;");
+    const before=(await db.query("select md5(pg_get_functiondef('public.orders_set_gp()'::regprocedure)) gp,md5(pg_get_functiondef('public.effective_gp_rate_at(uuid,timestamptz)'::regprocedure)) effective")).rows[0];
+    assert.deepEqual(before,{gp:'38a122f7703552847a46f47b8d525ac2',effective:'a394bccf0b423d1840dd2b7f97616ba7'});
+
+    await db.exec(read('supabase/migrations/20261212042000_queuego_delivery_gross_subtotal_gp.sql'));
+    const delivery=(await db.query("insert into public.orders(id,fulfillment_vertical,order_type,sales_channel,subtotal) values($1,'food','shopping','QUEUEGO_DELIVERY',150) returning gp_rate::float8 gp_rate,gp_amount::float8 gp_amount",[id(9911)])).rows[0];
+    assert.deepEqual(delivery,{gp_rate:10,gp_amount:15});
+    const pos=(await db.query("insert into public.orders(id,fulfillment_vertical,order_type,sales_channel,subtotal) values($1,'food','DINE_IN','POS',150) returning gp_rate::float8 gp_rate,gp_amount::float8 gp_amount",[id(9912)])).rows[0];
+    assert.deepEqual(pos,{gp_rate:0,gp_amount:0});
+    assert.equal((await db.query("select count(*)::int n from pg_trigger where tgrelid='public.orders'::regclass and not tgisinternal and tgenabled='O' and tgfoid='public.orders_set_gp()'::regprocedure")).rows[0].n,1);
+    assert.equal((await db.query("select to_regprocedure('public.qg_shop_assign_orders(uuid,uuid,uuid[],boolean)') is null absent")).rows[0].absent,true);
+    console.log(JSON.stringify({checks:5,failures:0,scope:'Production-shaped isolated GP migration; canonical trigger only, no legacy trigger or shop RPC'}));
+  }finally{
+    await db.close();
+  }
+}
+
 (async()=>{
   await testCentralOfferCleanup();
+  await testProductionShapeGpMigration();
   const db=new PGlite();
   let checks=0;
   const eq=(a,b,message)=>{assert.deepEqual(a,b,message);checks++};
@@ -213,19 +254,18 @@ async function testCentralOfferCleanup(){
        'assignment identity migration freezes shop, customer and Rider ownership after merchant assignment');
     await db.exec(assignmentIdentityMigration);
     ok(grossSubtotalGpMigration.includes('38a122f7703552847a46f47b8d525ac2') &&
-       grossSubtotalGpMigration.includes('2e23f5c053df31907d00c29d477aead3') &&
+       grossSubtotalGpMigration.includes('2114a63a7764f5b248b574473a8f75b8') &&
        grossSubtotalGpMigration.includes('a394bccf0b423d1840dd2b7f97616ba7') &&
-       grossSubtotalGpMigration.includes('10::numeric/100::numeric'),
-       'gross-subtotal GP migration source-locks the current canonical trigger and assignment RPC');
+       grossSubtotalGpMigration.includes('pg_get_functiondef') &&
+       grossSubtotalGpMigration.includes("v_new_expression text:='coalesce(v_order.subtotal,0)*10::numeric/100::numeric,2'"),
+       'gross-subtotal GP migration locks known canonical GP states and patches only the assignment formula');
     // Normalize the pre-correction fixture to one canonical trigger and one
     // legacy delivery-only trigger, regardless of whether an earlier migration
     // in the isolated schema already installed the legacy trigger.
+    await db.exec(fn(canonicalGpSource,'orders_set_gp'));
+    await db.exec("revoke all on function public.orders_set_gp() from public,anon,authenticated; grant execute on function public.orders_set_gp() to service_role;");
     await db.exec(`
       drop trigger if exists qg_queuego_delivery_gp_snapshot on public.orders;
-      create or replace function public.orders_set_gp()
-      returns trigger language plpgsql security definer
-      set search_path to 'public','pg_temp'
-      as $function$ begin return new; end $function$;
       create trigger orders_set_gp
       before insert or update on public.orders
       for each row execute function public.orders_set_gp();
@@ -245,8 +285,7 @@ async function testCentralOfferCleanup(){
     eq(await count("select count(*)::int n from pg_trigger where tgrelid='public.orders'::regclass and not tgisinternal and tgname='qg_queuego_delivery_gp_snapshot'"),1,
       'isolated baseline includes the legacy delivery-only GP trigger');
 
-    const grossSubtotalGpForPglite=grossSubtotalGpMigration.replace(/do \$preflight\$[\s\S]*?\$preflight\$;/i,'');
-    await db.exec(grossSubtotalGpForPglite);
+    await db.exec(grossSubtotalGpMigration);
     eq(await count("select count(*)::int n from pg_trigger where tgrelid='public.orders'::regclass and not tgisinternal and tgfoid='public.orders_set_gp()'::regprocedure"),1,
       'gross-subtotal GP retains exactly one canonical GP trigger');
     eq(await count("select count(*)::int n from pg_trigger where tgrelid='public.orders'::regclass and not tgisinternal and tgname='qg_queuego_delivery_gp_snapshot'"),0,

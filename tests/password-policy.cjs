@@ -1,9 +1,11 @@
 const fs=require('fs'),assert=require('assert');
 const policy=require('../queuego-password-policy.js');
 let checks=0;const ok=(v,m)=>{assert.ok(v,m);checks++};
-ok(policy.MIN_LENGTH===12,'Password minimum must be 12');
-ok(policy.validate('QueueGo#2026Secure'),'Strong password must pass');
-for(const weak of ['12345678','queuegoqueuego1!','QUEUEGOQUEUEGO1!','QueueGoQueueGo!!','QueueGoQueueGo12']){
+ok(policy.MIN_LENGTH===10,'Password minimum must be 10');
+ok(policy.validate('QueueGo#2026Secure'),'Existing mixed password remains valid');
+ok(policy.validate('0123456789'),'Ten-digit numeric password including leading zero must pass');
+ok(policy.requireStrong('0123456789')==='0123456789','Numeric password must not be converted into a number');
+for(const weak of ['12345678','123456789','          ','']){
   ok(!policy.validate(weak),'Weak password must fail: '+weak);
 }
 for(const p of ['index.html','merchant/index.html','rider/index.html']){
@@ -14,9 +16,9 @@ for(const p of ['index.html','merchant/index.html','rider/index.html']){
 const customer=fs.readFileSync('index.html','utf8');
 const merchant=fs.readFileSync('merchant/index.html','utf8');
 const rider=fs.readFileSync('rider/index.html','utf8');
-ok(/id="rw"[^>]*minlength="12"/.test(customer),'Customer registration must require 12 chars');
-ok(/id="reg-password"[^>]*minlength="12"/.test(merchant),'Merchant registration must require 12 chars');
-ok(/id="rr-password"[^>]*minlength="12"/.test(rider),'Rider registration must require 12 chars');
+ok(/id="rw"[^>]*minlength="10"/.test(customer),'Customer registration must require 10 chars');
+ok(/id="reg-password"[^>]*minlength="10"/.test(merchant),'Merchant registration must require 10 chars');
+ok(/id="rr-password"[^>]*minlength="10"/.test(rider),'Rider registration must require 10 chars');
 const manifest=JSON.parse(fs.readFileSync('docs/pilot-recovery-manifest.json','utf8'));
 ok(manifest?.release_gates?.security_platform_auth==='PASS_FREE_PLAN_CONTROLS','Free-plan Pilot Auth gate must be explicit');
 ok(manifest?.security?.leaked_password_protection_enabled===false,'Manifest must not claim leaked-password protection is enabled');
@@ -26,10 +28,7 @@ ok(manifest?.android?.auth_gate_accepts_free_plan_compensating_controls===true,'
 // Native Kotlin/Compose apps share an explicit password contract, not the
 // retired Capacitor workflows. Keep validating both Web and Android signup.
 const nativePolicy=fs.readFileSync('native-android/shared/src/main/java/com/queuego/shared/NativeCustomerRegistration.kt','utf8');
-ok(nativePolicy.includes('password.length >= 12'),'Native password policy must require at least 12 characters');
-for(const required of ["password.any { it in 'a'..'z' }","password.any { it in 'A'..'Z' }","password.any { it in '0'..'9' }","password.any { it !in 'a'..'z'"]){
-  ok(nativePolicy.includes(required),'Native password must require upper/lower/digit/symbol: '+required);
-}
+ok(nativePolicy.includes('password.length >= 10 && password.isNotBlank()'),'Native password must accept ten nonblank characters without character-class requirements');
 ok(nativePolicy.includes('requireNativeStrongPassword(password)'),'Native registration models must enforce the common policy');
 const nativeAuth=fs.readFileSync('native-android/shared/src/main/java/com/queuego/shared/NativeAuthApi.kt','utf8');
 ok(nativeAuth.includes('requireNativeStrongPassword(password)'),'Native Auth service must reject weak passwords before signup');
@@ -42,4 +41,4 @@ ok(nativeRiderUi.includes('PasswordVisualTransformation()')&&nativeRiderUi.inclu
 for(const retired of ['.github/workflows/build-queuego-pilot-apks.yml','.github/workflows/build-queuego-apks.yml']){
   ok(!fs.existsSync(retired),'Retired Capacitor Android release workflow must remain absent: '+retired);
 }
-console.log(JSON.stringify({checks,failures:0,scope:'shared 12-character password policy across Customer, Merchant, Rider and Android bundles'}));
+console.log(JSON.stringify({checks,failures:0,scope:'shared 10-character password policy across Customer, Merchant, Rider and Android bundles'}));

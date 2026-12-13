@@ -1,4 +1,10 @@
-# Approved QueueGo native launcher family
+# QueueGo native launcher family
+
+## Latest owner decision — 2026-12-12
+
+The owner approved the latest red rounded-square, white Q icon set with shopping bag (QueueGo), storefront (QueueMarket), and curved road (Queue Rider) replacing the previous design. The exact approved reference remains in the ChatGPT conversation image `file_00000000f4688211a188e61be8f995f9` (PNG SHA-256 `e85a029c72f73393cc7fd34b4a45223526b82c11675cc9ec3876dd3131bd4113`). Use that artwork, not a new interpretation. In-app brand headers must show app names as text only, without the logo graphic. Launcher assets below are historical until the exact approved PNGs are integrated and rebuilt.
+
+## Previous launcher implementation (2026-11-08)
 
 Owner selected the connected-symbol red family on 2026-11-08; the selected visual reference remains in the conversation; `family-preview.png` shows the native vector implementation.
 

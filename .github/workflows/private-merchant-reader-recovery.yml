@@ -1,0 +1,28 @@
+name: Private Merchant reader recovery tooling
+on:
+  pull_request:
+    paths:
+      - 'scripts/*merchant*reader*.py'
+      - 'ops/testing/pilot-merchant-order-reader-review-only.sql'
+      - '.github/workflows/private-merchant-reader-recovery.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/*merchant*reader*.py'
+      - 'ops/testing/pilot-merchant-order-reader-review-only.sql'
+      - '.github/workflows/private-merchant-reader-recovery.yml'
+permissions:
+  contents: read
+jobs:
+  synthetic-contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Test private staging and rollback-only composition (synthetic only)
+        run: python3 -m unittest discover -s scripts -p 'test_*merchant*reader*.py' -v
+      - name: Verify reviewed patch identity
+        run: |
+          echo 'c0512617cb3771aae8a3e58ac05d092c600e318d82cf3b6ec51f0cc723f123da  ops/testing/pilot-merchant-order-reader-review-only.sql' | sha256sum -c -

@@ -121,7 +121,7 @@ ok(/targetSdk\s*=\s*36/.test(gradle),'targetSdk 36');
 
 const riderIcon=read('rider/src/main/res/drawable/ic_queuego_foreground.xml');
 const riderAdaptive33=read('rider/src/main/res/mipmap-anydpi-v33/ic_queuego_launcher.xml');
-ok(riderIcon.includes('#FFFFFFFF')&&riderIcon.includes('fillType="evenOdd"')&&read('rider/src/main/res/drawable/ic_queuego_background.xml').includes('#EF1717'),
+ok(riderIcon.includes('@drawable/ic_queuego_approved_foreground')&&read('rider/src/main/res/drawable/ic_queuego_background.xml').includes('@drawable/ic_queuego_approved_background'),
    'Rider launcher must use the approved white circular Q on red');
 ok(riderAdaptive33.includes('<monochrome android:drawable="@drawable/ic_queuego_monochrome"'),
    'Rider launcher must expose Android 13+ monochrome icon support');
@@ -1684,7 +1684,7 @@ ok(
 );
 ok(
   merchantPosApi.includes('http.rpc(\n            "pos_register_shift_history"') &&
-  merchantPosScreen.includes('add("shifts" to "กะรับเงิน")') &&
+  merchantPosScreen.includes('add("shifts" to "กะเงินสด")') &&
   merchantPosScreen.includes('"shifts" -> MerchantPosShiftHistoryScreen(') &&
   merchantPosScreen.includes('cashierEnabled = can("close_bill") || can("view_sales")') &&
   require('node:fs').readFileSync(require('node:path').join(root, 'merchant/src/main/java/com/queuego/merchant/MerchantPosShiftHistory.kt'), 'utf8').includes('api.shiftHistory(auth, 20)'),
@@ -1717,7 +1717,7 @@ ok(
   merchantPosApi.includes('suspend fun lookupProductCode(') &&
   merchantPosApi.includes('"pos_product_code_save"') &&
   merchantPosApi.includes('"pos_product_code_remove"') &&
-  merchantPosScreen.includes('add("codes" to "บาร์โค้ด/SKU")') &&
+  merchantPosScreen.includes('add("codes" to "รหัสสินค้า")') &&
   merchantPosScreen.includes('codesEnabled = can("manage_staff")') &&
   merchantPosScreen.includes('"codes" -> MerchantPosCodesScreen(') &&
   read('merchant/src/main/java/com/queuego/merchant/MerchantPosCodesScreen.kt').includes('api.saveProductCode(auth, product.id, codeType, codeText)') &&
