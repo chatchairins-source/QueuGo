@@ -16,8 +16,15 @@ class CustomerCheckoutRpcContractTest {
     )
     private val shop = CustomerShop("shop", "", "food", null, null, null, 15.0, 103.0, true)
     private val product = CustomerProduct("product", "shop", "", null, 50.0, 50.0, null, true)
+    private val quote = CustomerDeliveryQuote(
+        subtotal = 100.0, baseDeliveryFee = 30.0, customerDeliveryFee = 12.0,
+        storeSubsidyAmount = 18.0, riderDeliveryPayout = 30.0, totalAmount = 112.0,
+        freeDeliveryEligible = true, freeDeliveryApplied = false, minimumOrderAmount = 100.0,
+        freeDeliveryReason = null
+    )
     private fun body(note: String?) = api.checkoutBody(
-        auth, "request", shop, listOf(CartLine(product, 2)), CustomerLocation(15.0, 103.0, "address"), note
+        auth, "request", shop, listOf(CartLine(product, 2)),
+        CustomerLocation(15.0, 103.0, "address"), note, quote
     )
 
     @Test fun absentAndBlankNotesKeepRequiredNamedArgumentAfterWireSerialization() {
@@ -30,6 +37,7 @@ class CustomerCheckoutRpcContractTest {
             assertEquals("request", payload.getString("p_order_id"))
             assertEquals(2, payload.getJSONArray("p_items").getJSONObject(0).getInt("qty"))
             assertEquals(100.0, payload.getDouble("p_expected_subtotal"), 0.0)
+            assertEquals(12.0, payload.getDouble("p_expected_delivery_fee"), 0.0)
         }
     }
 
