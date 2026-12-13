@@ -1237,11 +1237,12 @@ fun MerchantPosScreen(
                 )
             ) { Text("‹", fontSize = 27.sp, fontWeight = FontWeight.Medium) }
             Column(
-                Modifier.weight(1f).semantics { contentDescription = "QueueMarket POS" },
+                Modifier.weight(1f).semantics { contentDescription = "QueueMarket หน้าร้าน" },
                 verticalArrangement = Arrangement.Center
             ) {
                 Text("QueueMarket หน้าร้าน", color = Color.White,
-                    fontWeight = FontWeight.Bold, fontSize = MerchantPageTitleSize, lineHeight = 23.sp, maxLines = 1)
+                    fontWeight = FontWeight.Black, fontSize = MerchantPageTitleSize,
+                    lineHeight = 23.sp, maxLines = 1)
                 if (snap != null && context.resources.configuration.screenWidthDp >= 700) {
                     Text(snap.shopName, color = Color.White.copy(alpha = 0.82f),
                         fontSize = 12.sp, maxLines = 1,
@@ -4772,3 +4773,4 @@ private fun posNetworkValidated(context: Context): Boolean = try {
     capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
         capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
 } catch (_: Exception) { false }
+
