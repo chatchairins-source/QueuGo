@@ -235,7 +235,10 @@ async function main(){
   assert.equal((await db.query('SELECT * FROM payments')).rows.length,0);checks++;
   assert.equal((await db.query('SELECT payment_status FROM orders WHERE id=$1',[uuid(301)])).rows[0].payment_status,'UNPAID');checks++;
   const beforeAcl=(await db.query('SELECT proowner,proacl::text FROM pg_proc WHERE oid=$1::regprocedure',[payment])).rows[0];
-  await db.exec(fs.readFileSync('ops/p0/pos-payment-finite-review-only.sql','utf8'));
+  const deployedGuard=fs.readFileSync('supabase/migrations/20261213130000_pos_payment_finite_cash_tender_guard.sql','utf8');
+  const reviewCandidate=fs.readFileSync('ops/p0/pos-payment-finite-review-only.sql','utf8');
+  assert.equal(deployedGuard.split('\\n').slice(3).join('\\n'),reviewCandidate.split('\\n').slice(3).join('\\n'),'release migration must match the reviewed SQL body');checks++;
+  await db.exec(deployedGuard);
   assert.deepEqual((await db.query('SELECT proowner,proacl::text FROM pg_proc WHERE oid=$1::regprocedure',[payment])).rows[0],beforeAcl);checks++;
   const beforePaymentAudit=await auditCount();
   for(const special of ['NaN','Infinity','-Infinity']){
