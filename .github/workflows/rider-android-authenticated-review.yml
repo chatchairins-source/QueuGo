@@ -9,7 +9,7 @@ on:
         default: false
         type: boolean
       native_pilot_run_id:
-        description: Completed successful main Native Pilot run whose Testing APKs should be authenticated on Android
+        description: Completed successful main Native Pilot or isolated Testing APK packaging run whose artifacts should be authenticated on Android
         required: false
         default: ''
         type: string
@@ -159,23 +159,34 @@ jobs:
           root=Path(sys.argv[1]); run_id=int(sys.argv[2])
           run=json.loads((root/"native-run.json").read_text())
           assert run.get("id")==run_id and run.get("status")=="completed" and run.get("conclusion")=="success", "Selected Native Pilot run must be completed successfully"
-          assert run.get("head_branch")=="main" and run.get("path")==".github/workflows/build-native-rider-pilot.yml", "Selected run must be the existing main Native Pilot workflow"
+          assert run.get("head_branch")=="main", "Selected artifact run must use Main"
+          workflow_path=run.get("path","")
+          assert workflow_path in (".github/workflows/build-native-rider-pilot.yml", ".github/workflows/internal-app-sharing-aabs.yml"), "Selected run must be an approved existing Main APK workflow"
           sha=run.get("head_sha","")
-          assert len(sha)==40 and all(c in "0123456789abcdef" for c in sha), "Selected Native Pilot source SHA is invalid"
+          assert len(sha)==40 and all(c in "0123456789abcdef" for c in sha), "Selected artifact source SHA is invalid"
           items=json.loads((root/"native-artifacts.json").read_text()).get("artifacts",[])
-          names={"customer":"queuego-tested-customer-apk","merchant":"queuego-tested-merchant-apk","rider_a":"queuego-tested-rider-apk-part-a","rider_b":"queuego-tested-rider-apk-part-b"}
+          if workflow_path==".github/workflows/build-native-rider-pilot.yml":
+              names={"customer":["queuego-tested-customer-apk"],"merchant":["queuego-tested-merchant-apk"],"rider":["queuego-tested-rider-apk-part-a","queuego-tested-rider-apk-part-b"]}
+          else:
+              names={"customer":[f"queuego-testing-apk-customer-{sha}"],"merchant":[f"queuego-testing-apk-merchant-{sha}"],"rider":[f"queuego-testing-apk-rider-part{i}-{sha}" for i in range(1,5)]}
           selected={}
-          for role,name in names.items():
-              matches=[a for a in items if a.get("name")==name and not a.get("expired") and a.get("workflow_run",{}).get("id")==run_id and a.get("workflow_run",{}).get("head_sha")==sha]
-              assert len(matches)==1, f"Expected exactly one unexpired {name} from selected run"
-              selected[role]=matches[0]["id"]
-          (root/"selected-native-pilot-apks.json").write_text(json.dumps({"source_sha":sha,"artifacts":selected},separators=(",",":"))+"\n")
+          for role,artifact_names in names.items():
+              role_ids=[]
+              for name in artifact_names:
+                  matches=[a for a in items if a.get("name")==name and not a.get("expired") and a.get("workflow_run",{}).get("id")==run_id and a.get("workflow_run",{}).get("head_sha")==sha]
+                  if role=="rider" and workflow_path==".github/workflows/internal-app-sharing-aabs.yml" and not matches:
+                      continue
+                  assert len(matches)==1, f"Expected exactly one unexpired {name} from selected run"
+                  role_ids.append(matches[0]["id"])
+              assert role_ids, f"No APK artifacts found for {role}"
+              selected[role]=role_ids
+          (root/"selected-main-apks.json").write_text(json.dumps({"source_sha":sha,"workflow_path":workflow_path,"artifacts":selected},separators=(",",":"))+"\\n")
           with open(os.environ["GITHUB_ENV"],"a") as env:
               env.write("QG_EXPECTED_TEST_SOURCE_SHA="+sha+"\n")
               env.write("QG_TEST_ARTIFACT_IDS="+json.dumps(selected,separators=(",",":"))+"\n")
-          print("Selected exact successful main Native Pilot run and four Testing APK artifact parts; credentials remain scoped to the next authenticated review step.")
+          print("Selected exact-source isolated Testing APK artifacts from a successful Main build; credentials remain scoped to the next authenticated review step.")
           PY
-            ids="$(python3 -c 'import json,os; x=json.loads(os.environ["QG_TEST_ARTIFACT_IDS"]); print(" ".join(str(x[k]) for k in ("customer","merchant","rider_a","rider_b")))')"
+            ids="$(python3 -c 'import json,os; x=json.loads(os.environ["QG_TEST_ARTIFACT_IDS"]); print(" ".join(str(aid) for role in ("customer","merchant","rider") for aid in x[role]))')"
           elif [ "$QG_PHONE_FIX_REVIEW" = true ]; then
             ids="16602175276"
           else
@@ -202,7 +213,7 @@ jobs:
           if os.environ.get("QG_EXPECTED_TEST_SOURCE_SHA"):
               sha=os.environ["QG_EXPECTED_TEST_SOURCE_SHA"]
               ids=json.loads(os.environ["QG_TEST_ARTIFACT_IDS"])
-              groups={"customer":(sha,[ids["customer"]]),"merchant":(sha,[ids["merchant"]]),"rider":(sha,[ids["rider_a"],ids["rider_b"]])}
+              groups={"customer":(sha,ids["customer"]),"merchant":(sha,ids["merchant"]),"rider":(sha,ids["rider"])}
           if os.environ.get("QG_PHONE_FIX_REVIEW")=="true":
               groups={"customer": ("ef70520d4b605d3640d729ed34bb20badc5e89e5", [16602175276])}
           for role,(sha,ids) in groups.items():
