@@ -89,10 +89,11 @@ ok(/onMode = \{ next ->[\s\S]*?if \(busy \|\| pendingPosRequestId != null \|\| p
    'Host callbacks must reject mode and table changes while a bill mutation or uncertain creation is pending');
 ok(/PosChoiceButton\("🍽 ทานที่ร้าน",[\s\S]*?enabled = canSwitchContext/.test(counter)&&
    /PosChoiceButton\("🛍 รับกลับ",[\s\S]*?enabled = canSwitchContext/.test(counter)&&
-   /PosChoiceButton\("ไม่ระบุโต๊ะ",[\s\S]*?enabled = canSwitchContext/.test(counter)&&
-   /tableId == table.id,\s*enabled = canSwitchContext/.test(counter)&&
+   /PosTableChoiceButton\([\s\S]*?selected = noTable,[\s\S]*?enabled = canSwitchContext/.test(counter)&&
+   /PosTableChoiceButton\(\s*label,\s*status,\s*tableId == table.id,\s*enabled = canSwitchContext/.test(counter)&&
+   /private fun PosTableChoiceButton\([\s\S]*?Button\([\s\S]*?enabled = enabled/.test(native)&&
    /enabled: Boolean = true/.test(choice),
-   'Actual POS mode/table buttons must disable while a bill mutation is outstanding');
+   'Actual POS mode/table buttons must expose disabled state during bill mutations');
 
 const tablesView = native.split('private fun PosTablesView(')[1]?.split('private fun PosKitchenView(')[0] || '';
 ok(/canSwitchContext = !busy && pendingPosRequestId == null &&\s*pendingEdit == null && pendingEditError == null/.test(native)&&
