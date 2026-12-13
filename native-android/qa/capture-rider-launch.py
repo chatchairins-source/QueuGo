@@ -194,6 +194,12 @@ def read_ui(path: Path):
     return list(ET.parse(path).getroot().iter("node"))
 
 
+def assert_no_backend_connection_error(nodes, context: str):
+    errors = [n.get("text", "").strip() for n in nodes
+              if n.get("text", "").strip().startswith("Failed to connect to ")]
+    assert not errors, f"{context} shows a backend connection error: {errors[0]}"
+
+
 def wait_ui(path: Path, predicate, timeout_seconds=30):
     deadline = time.monotonic() + timeout_seconds
     last_error = None
@@ -212,10 +218,11 @@ def wait_ui(path: Path, predicate, timeout_seconds=30):
 
 
 def capture_customer_market(directory: Path, dimensions: str):
-    """Public Production reads and actual UI taps; no account/cart/order inserted."""
+    """Supabase Testing reads and actual UI taps; no account/cart/order inserted."""
     width, height = map(int, dimensions.split("x"))
     path = directory / "market-home-navigation.xml"
     nodes = read_ui(path)
+    assert_no_backend_connection_error(nodes, "Customer guest Home")
     target = None
     category_labels = {"อาหาร", "เครื่องดื่ม", "ร้านขายของชำ", "ฝากซัก", "ตลาดสด", "ช้อปปิ้ง"}
 
@@ -243,6 +250,7 @@ def capture_customer_market(directory: Path, dimensions: str):
         assert bounds[0] <= x <= bounds[2] and bounds[1] < end_y < start_y < bounds[3]
         run(adb + ["shell", "input", "swipe", str(x), str(start_y), str(x), str(end_y), "350"])
         nodes = read_ui(path)
+        assert_no_backend_connection_error(nodes, "Customer guest Home")
 
     for _ in range(6):
         target = next((n for n in nodes if n.get("text") == "ตลาดสด"), None)
@@ -257,6 +265,7 @@ def capture_customer_market(directory: Path, dimensions: str):
         y = (bounds[1] + bounds[3]) // 2
         run(adb + ["shell", "input", "swipe", str(width - 40), str(y), "40", str(y), "350"])
         nodes = read_ui(path)
+        assert_no_backend_connection_error(nodes, "Customer guest Home")
     assert target is not None, "Market category did not become visible after bounded vertical/horizontal swipes"
     bounds = [int(x) for x in re.findall(r"\d+", target.get("bounds", ""))]
     assert len(bounds) == 4 and bounds[2] > bounds[0] and bounds[3] > bounds[1]
@@ -266,6 +275,7 @@ def capture_customer_market(directory: Path, dimensions: str):
         any(n.get("clickable") == "true" and n.get("enabled") == "true" and
             any("⌄" in (child.get("text", "") + child.get("content-desc", "")) for child in n.iter("node"))
             for n in ns))
+    assert_no_backend_connection_error(nodes, "Customer Market browse")
     assert not any(n.get("text") in ("ที่อยู่ / จุดสังเกต", "ยืนยันสั่งซื้อ") for n in nodes), "Market browse leaked checkout form"
     assert not any(n.get("class") == "android.widget.EditText" for n in nodes), "Market browse added a search/checkout field"
     with (directory / "market-browse.png").open("wb") as png:
@@ -273,7 +283,7 @@ def capture_customer_market(directory: Path, dimensions: str):
     run(adb + ["shell", "input", "keyevent", "4"])
     wait_ui(directory / "market-back.xml", lambda ns: any(n.get("text") == "ค้นหาร้านค้าจากทุกหมวด" for n in ns))
     return {"state": "guest Market browse", "single_back_to_home": "PASS",
-            "data_source": "existing Production public RPCs; no rows submitted",
+            "data_source": "existing Supabase Testing project; no rows submitted",
             "screenshot_sha256": hashlib.sha256((directory / "market-browse.png").read_bytes()).hexdigest(),
             "populated_cart_e2e_certified": False, "visual_parity_certified": False}
 
@@ -648,6 +658,7 @@ def capture_role_viewports(roles=("customer", "merchant", "rider")):
             ui_path = directory / "launch.xml"
             run(adb + ["pull", "/sdcard/queuego-launch.xml", str(ui_path)])
             ui_nodes = list(ET.parse(ui_path).getroot().iter("node"))
+            assert_no_backend_connection_error(ui_nodes, f"{role} {viewport} launch")
             if role == "customer":
                 # The actual fresh Customer entry is public Home; authentication is explicit.
                 assert any(n.get("text") == "ตะกร้า" for n in ui_nodes), "Customer guest Home navigation missing"
