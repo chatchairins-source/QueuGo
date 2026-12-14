@@ -89,7 +89,7 @@ permissions:
 jobs:
   testing-artifact-install:
     # Only the previously isolated, SHA-verified Testing exports; never the held review credentials.
-    if: ${{ github.repository == 'chatchairins-source/QueuGo' && github.ref == 'refs/heads/main' && ((github.event_name == 'push' && contains(github.event.head_commit.message, '[testing-artifact-install]')) || (github.event_name == 'workflow_dispatch' && (inputs.testing_artifacts_only || inputs.native_pilot_run_id != ''))) }}
+    if: ${{ github.repository == 'chatchairins-source/QueuGo' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && ((github.event_name == 'push' && contains(github.event.head_commit.message, '[testing-artifact-install]')) || (github.event_name == 'workflow_dispatch' && (inputs.testing_artifacts_only || inputs.native_pilot_run_id != ''))) }}
     environment: queuego-testing
     concurrency:
       group: queuego-testing-installed-artifacts
@@ -488,7 +488,16 @@ jobs:
               if not field_labels:
                   raise ValueError("Unknown Customer registration field set")
               ns=wait_for(lambda xs:all(any(ui.has_label(n,label) for n in xs) for label in field_labels))
-              return [next(n for n in ns if ui.has_label(n,label)) for label in field_labels]
+              # In email mode both the selector and the actual email EditText expose
+              # the label "อีเมล". The selector appears first in the accessibility
+              # tree; choose the lower matching field so text goes into the EditText.
+              selected=[]
+              for label in field_labels:
+                  matches=[n for n in ns if ui.has_label(n,label)]
+                  if not matches:
+                      raise RuntimeError("Customer registration field missing")
+                  selected.append(max(matches,key=lambda n:ui.rect(n)[1]))
+              return selected
           def enter(values):
               for index,value in enumerate(values):
                   # Reacquire field coordinates after the keyboard changes the viewport.
@@ -499,17 +508,57 @@ jobs:
           def profile_ready():
               click("โปรไฟล์")
               wait_for(lambda xs:any(ui.has_label(n,"บัญชีและการใช้งาน") for n in xs))
+
+          def allow_location_permission_prompt():
+              # The app must request location permission as part of real signup.
+              # Approve only the Android location permission dialog on this isolated emulator.
+              allow_labels=("While using the app","Allow only while using the app",
+                            "Allow while using the app","ขณะใช้แอป",
+                            "อนุญาตขณะใช้แอป","อนุญาตเฉพาะขณะใช้แอป")
+              for _ in range(24):
+                  try:
+                      ns=ui.nodes()
+                      if any(ui.has_label(n,"โปรไฟล์") for n in own(ns)):
+                          return True
+                      for node in ns:
+                          package_name=node.get("package","").lower()
+                          if "permissioncontroller" not in package_name and "packageinstaller" not in package_name:
+                              continue
+                          labels=ui.labels(node)
+                          if any(any(token.casefold() in label.casefold() for token in allow_labels)
+                                 for label in labels) and ui.rect(node):
+                              ui.tap(node)
+                              time.sleep(1)
+                              return True
+                  except Exception:
+                      pass
+                  time.sleep(0.5)
+              return False
           try:
               if os.environ.get("QG_PHONE_FIX_REVIEW")=="true":
                   apk,=Path(os.environ["QG_TEST_APKS"]).glob("QueueGo-customer-Testing-*.apk")
                   ui.run(["install","-r","-g",str(apk)],timeout=180,stdout=subprocess.DEVNULL)
+              report["stage"]="prepare_testing_app"
               ui.run(["shell","am","force-stop",package])
               ui.run(["shell","pm","clear",package],stdout=subprocess.DEVNULL)
+              permission_state={}
               for perm in ("ACCESS_FINE_LOCATION","ACCESS_COARSE_LOCATION"):
-                  ui.run(["shell","pm","grant",package,"android.permission."+perm],stdout=subprocess.DEVNULL)
+                  full="android.permission."+perm
+                  report["stage"]="revoke_"+perm.lower()
+                  ui.run(["shell","pm","revoke",package,full],stdout=subprocess.DEVNULL)
+                  report["stage"]="verify_revoked_"+perm.lower()
+                  checked=ui.run(["shell","dumpsys","package","check-permission",full,package],capture_output=True,text=True)
+                  permission_state[perm]=checked.stdout.strip()!="0"
+              report["location_permissions_revoked_before_signup"]=all(permission_state.values())
+              if not report["location_permissions_revoked_before_signup"]:
+                  raise RuntimeError("Customer location permission reset failed")
+              report["stage"]="enable_emulator_location"
               ui.run(["shell","settings","put","secure","location_mode","3"])
+              report["stage"]="seed_emulator_location"
               ui.run(["emu","geo","fix","103.12","14.94"])
+              report["stage"]="launch_customer_app"
               ui.run(["shell","monkey","-p",package,"-c","android.intent.category.LAUNCHER","1"],stdout=subprocess.DEVNULL)
+              report["stage"]="open_login"
               click("เข้าสู่ระบบ")
               click("สมัครสมาชิก")
               if os.environ.get("QG_PHONE_FIX_REVIEW")=="true":
@@ -527,6 +576,13 @@ jobs:
                   report["stage"]="submit_email_registration"
               report["signup_attempted"]=True
               click("สมัครและเข้าสู่ระบบ")
+              # The location subscription starts on submit; re-send the isolated
+              # emulator fix after subscription instead of relying on an old fix
+              # seeded before registration began.
+              for _ in range(3):
+                  ui.run(["emu","geo","fix","103.12","14.94"],stdout=subprocess.DEVNULL)
+                  time.sleep(0.6)
+              report["location_permission_prompt_handled"]=allow_location_permission_prompt()
               report["stage"]="await_authenticated_home"
               wait_for(lambda xs:any(ui.has_label(n,"โปรไฟล์") for n in xs),100)
               profile_ready()
@@ -548,9 +604,13 @@ jobs:
           except Exception as exc:
               # Only allowlisted UI error classifications, never credentials or raw hierarchy.
               report["error_type"]=type(exc).__name__
+              if isinstance(exc, subprocess.CalledProcessError):
+                  report["command_exit_code"]=exc.returncode
               try:
-                  visible=" ".join(" ".join(ui.labels(n)) for n in own(ui.nodes())).lower()
-                  markers={"email_invalid":("email address","is invalid"),"email_confirmation_required":("ตรวจอีเมลยืนยันบัญชี",),"password_policy":("รหัสผ่านต้องมีอย่างน้อย 12 ตัว",),"location_required":("ต้องอนุญาตตำแหน่งที่ตั้งเพื่อสมัคร",),"confirmation_mismatch":("ยืนยันรหัสผ่านให้ตรงกัน",),"signup_uncertain":("ยังยืนยันผลสมัครไม่ได้",)}
+                  visible_labels=[label.strip().lower() for node in own(ui.nodes()) for label in ui.labels(node)]
+                  visible=" ".join(visible_labels)
+                  # Registration guidance is always visible; classify only exact actionable errors.
+                  markers={"registration_fields_missing":("กรอกข้อมูลสมัครสมาชิกให้ครบ",),"email_invalid":("กรุณากรอกอีเมลให้ถูกต้อง",),"phone_invalid":("กรุณากรอกเบอร์โทรศัพท์ 10 หลัก",),"password_policy":("รหัสผ่านต้องมีอย่างน้อย 10 ตัว",),"location_required":("ต้องอนุญาตตำแหน่งที่ตั้งเพื่อสมัคร",),"location_fix_failed":("อ่านพิกัดไม่สำเร็จ",),"location_provider_disabled":("กรุณาอนุญาตตำแหน่งและเปิด gps",),"confirmation_mismatch":("ยืนยันรหัสผ่านให้ตรงกัน",),"signup_uncertain":("ยังยืนยันผลสมัครไม่ได้",)}
                   report["ui_error_classes"]=[key for key,parts in markers.items() if all(part in visible for part in parts)]
               except Exception:
                   report["ui_diagnostic_unavailable"]=True
@@ -562,7 +622,7 @@ jobs:
           assert report.get("authenticated_pages")==["home","search","cart","orders"], "Customer authenticated page review incomplete"
           PY
       - name: Review authenticated screens on the same Testing APKs
-        if: ${{ env.QG_PHONE_FIX_REVIEW != 'true' && !contains(github.event.head_commit.message || '', '[testing-customer-email-signup]') }}
+        if: ${{ env.QG_PHONE_FIX_REVIEW != 'true' && !inputs.testing_customer_signup && !contains(github.event.head_commit.message || '', '[testing-customer-email-signup]') }}
         timeout-minutes: 20
         env:
           QG_CUSTOMER_REVIEW_PHONE: ${{ secrets.QG_TESTING_CUSTOMER_PHONE }}
