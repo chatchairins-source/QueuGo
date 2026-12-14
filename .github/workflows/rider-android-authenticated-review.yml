@@ -596,8 +596,10 @@ jobs:
               if isinstance(exc, subprocess.CalledProcessError):
                   report["command_exit_code"]=exc.returncode
               try:
-                  visible=" ".join(" ".join(ui.labels(n)) for n in own(ui.nodes())).lower()
-                  markers={"email_invalid":("email address","is invalid"),"email_confirmation_required":("ตรวจอีเมลยืนยันบัญชี",),"password_policy":("รหัสผ่านต้องมีอย่างน้อย 12 ตัว",),"location_required":("ต้องอนุญาตตำแหน่งที่ตั้งเพื่อสมัคร",),"confirmation_mismatch":("ยืนยันรหัสผ่านให้ตรงกัน",),"signup_uncertain":("ยังยืนยันผลสมัครไม่ได้",)}
+                  visible_labels=[label.strip().lower() for node in own(ui.nodes()) for label in ui.labels(node)]
+                  visible=" ".join(visible_labels)
+                  # Registration guidance is always visible; classify only exact actionable errors.
+                  markers={"email_invalid":("email address","is invalid"),"email_confirmation_required":("ตรวจอีเมลยืนยันบัญชี",),"password_policy":("รหัสผ่านต้องมีอย่างน้อย 12 ตัว",),"location_fix_failed":("อ่านพิกัดไม่สำเร็จ",),"location_provider_disabled":("กรุณาอนุญาตตำแหน่งและเปิด gps",),"confirmation_mismatch":("ยืนยันรหัสผ่านให้ตรงกัน",),"signup_uncertain":("ยังยืนยันผลสมัครไม่ได้",)}
                   report["ui_error_classes"]=[key for key,parts in markers.items() if all(part in visible for part in parts)]
               except Exception:
                   report["ui_diagnostic_unavailable"]=True
