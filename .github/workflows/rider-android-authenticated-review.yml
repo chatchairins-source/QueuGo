@@ -538,8 +538,8 @@ jobs:
                   report["stage"]="grant_"+perm.lower()
                   ui.run(["shell","pm","grant",package,full],stdout=subprocess.DEVNULL)
                   report["stage"]="verify_"+perm.lower()
-                  checked=ui.run(["shell","pm","check-permission",full,package],capture_output=True,text=True)
-                  permission_state[perm]=checked.stdout.strip()=="granted"
+                  checked=ui.run(["shell","dumpsys","package","check-permission",full,package],capture_output=True,text=True)
+                  permission_state[perm]=checked.stdout.strip()=="0"
               report["location_permissions_granted"]=permission_state
               report["stage"]="enable_emulator_location"
               ui.run(["shell","settings","put","secure","location_mode","3"])
