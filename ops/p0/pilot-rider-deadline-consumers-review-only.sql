@@ -26,7 +26,7 @@ BEGIN
      ARRAY[
        $new$v_checked_at >= coalesce(v_order.pilot_rider_search_deadline_at, v_order.rider_search_started_at + make_interval(mins=>v_timeout_minutes))$new$
      ]),
-    ('public.queuego_guard_cash_order()'::regprocedure, '5fed5ad02b0620f877d22dee8f223f60',
+    ('public.queuego_guard_cash_order()'::regprocedure, '600efa9c9cbf1f23d61f5cebd7fe2547',
      ARRAY[
        $old$AND now()>=old.rider_search_started_at+make_interval(mins=>coalesce($old$,
        $old$FROM public.system_settings s WHERE s.key='app'),30))$old$
