@@ -115,6 +115,24 @@ BEGIN
  IF (SELECT amount FROM public.payments WHERE order_id='00000000-0000-4000-8000-000000001005')<>100
  THEN RAISE EXCEPTION 'cash amount must remain unchanged'; END IF;
 END $check$;
+-- Missing Testing app settings must use the 10-minute Pilot fallback.
+-- Keep the prior 14-minute policy fixture recent so this assertion isolates 11/9.
+SELECT set_config('qg.test_actor_role','admin',false);
+UPDATE public.orders SET rider_search_started_at=now()-interval '5 minutes'
+ WHERE id='00000000-0000-4000-8000-000000001006';
+SELECT set_config('qg.test_actor_role','',false);
+DELETE FROM public.system_settings WHERE key='app';
+SELECT public.qg_test_seed_timeout('00000000-0000-4000-8000-000000001007',11);
+SELECT public.qg_test_seed_timeout('00000000-0000-4000-8000-000000001008',9);
+DO $pilot_fallback$
+DECLARE n integer;
+BEGIN
+ n:=qg_private.cancel_rider_timeout_cash(20);
+ IF n<>1
+ OR (SELECT status FROM public.orders WHERE id='00000000-0000-4000-8000-000000001007')<>'cancelled'
+ OR (SELECT status FROM public.orders WHERE id='00000000-0000-4000-8000-000000001008')<>'searching_rider'
+ THEN RAISE EXCEPTION 'missing setting must enforce exact 10-minute fallback; cancelled %',n; END IF;
+END $pilot_fallback$;
 -- A public/authenticated caller cannot execute the private server-owned RPC.
 SET ROLE authenticated;
 DO $check$
