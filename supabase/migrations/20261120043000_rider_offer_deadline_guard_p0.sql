@@ -33,7 +33,7 @@ $preflight$;
 -- notifies when its INSERT FOUND a row, prevents further stale notifications).
 -- The existing stranded order must be resolved through authorized operations.
 --
--- Admin: system_settings.key='app', value.orderTimeout is minutes (currently 30).
+-- Admin: system_settings.key='app', value.orderTimeout is minutes (Pilot default 10; Admin may choose 15 or 30).
 -- Searching clock MUST be the persisted rider_search_started_at. Missing,
 -- future or contradictory clocks fail closed, matching Rider claim and timeout
 -- cancellation. Never fabricate time from merchant acceptance or creation.
@@ -46,7 +46,7 @@ AS $qg$
 DECLARE
   v_order record;
   v_timeout_raw text;
-  v_timeout_minutes integer := 30;
+  v_timeout_minutes integer := 10;
   v_deadline timestamptz;
   -- Date/time safety must use wall clock, never the frozen BEGIN timestamp.
   v_checked_at timestamptz := pg_catalog.clock_timestamp();
@@ -79,8 +79,8 @@ BEGIN
     FROM public.system_settings s
    WHERE s.key = 'app';
 
-  -- Missing, malformed and out-of-bounds settings use a finite 30-minute
-  -- default; never interpret invalid configuration as unlimited dispatch.
+  -- Missing, malformed and out-of-bounds settings use the finite 10-minute
+  -- Pilot default; never interpret invalid configuration as unlimited dispatch.
   IF v_timeout_raw ~ '^[0-9]{1,4}$' THEN
     IF v_timeout_raw::integer BETWEEN 1 AND 1440 THEN
       v_timeout_minutes := v_timeout_raw::integer;
