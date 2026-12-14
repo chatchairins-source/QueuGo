@@ -390,7 +390,7 @@ internal fun CustomerCheckoutScreen(
                 totalLabel = "ยอดรวมที่ลูกค้าชำระ",
                 total = if (checkoutPending) {
                     if (fee == null) subtotal else subtotal + fee
-                } else deliveryQuote?.totalAmount,
+                } else (deliveryQuote?.totalAmount ?: subtotal),
                 nullAmountLabel = "รอราคาเสนอจากระบบ"
             )
             if (!checkoutPending && deliveryQuote?.freeDeliveryEligible == true) {
