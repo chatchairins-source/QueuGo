@@ -137,8 +137,11 @@ internal fun merchantShopDeliveryBatches(
     require(runCatching { UUID.fromString(requestId) }.isSuccess) {
         "รหัสคำขอมอบหมายไม่ถูกต้อง"
     }
+    require(orderIds.isNotEmpty()) { "กรุณาเลือกออเดอร์อย่างน้อยหนึ่งรายการ" }
+    require(orderIds.all { it.isNotBlank() && it == it.trim() }) {
+        "รายการออเดอร์มีรหัสว่างหรือมีช่องว่างส่วนเกิน"
+    }
     val normalizedOrderIds = orderIds.distinct().sorted()
-    require(normalizedOrderIds.isNotEmpty()) { "กรุณาเลือกออเดอร์อย่างน้อยหนึ่งรายการ" }
     return normalizedOrderIds.chunked(MERCHANT_SHOP_DELIVERY_BATCH_LIMIT).mapIndexed { index, chunk ->
         MerchantShopDeliveryBatch(
             requestId = UUID.nameUUIDFromBytes(
