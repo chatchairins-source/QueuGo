@@ -35,4 +35,26 @@ class MerchantShopDeliveryScopeTest {
             merchantShopDeliveryBatches(requestId, emptyList())
         }
     }
+
+    @Test fun persistedFingerprintRestoresExactRetryPayload() {
+        val fingerprint = merchantShopDeliveryRequestFingerprint(
+            "rider-17", listOf("order-b", "order-a"), true
+        )
+        val restored = merchantShopDeliveryRequestPayload(fingerprint)
+        assertNotNull(restored)
+        assertEquals("rider-17", restored!!.riderId)
+        assertEquals(listOf("order-a", "order-b"), restored.orderIds)
+        assertTrue(restored.storeFundedFreeDelivery)
+        assertNull(merchantShopDeliveryRequestPayload("rider-17|order-a|maybe"))
+        assertNull(merchantShopDeliveryRequestPayload(null))
+    }
+
+    @Test fun pendingRetryStorageIsIsolatedByUserAndShop() {
+        val ownerA = merchantShopDeliveryPendingStorageKey("user-a", "shop-a")
+        val ownerB = merchantShopDeliveryPendingStorageKey("user-b", "shop-a")
+        val shopB = merchantShopDeliveryPendingStorageKey("user-a", "shop-b")
+        assertNotEquals(ownerA, ownerB)
+        assertNotEquals(ownerA, shopB)
+        assertEquals(ownerA, merchantShopDeliveryPendingStorageKey("user-a", "shop-a"))
+    }
 }
