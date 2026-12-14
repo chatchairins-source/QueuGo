@@ -84,11 +84,15 @@ async function main() {
 
   await db.exec("UPDATE public.system_settings SET value='{\"orderTimeout\":\"unlimited\"}'::jsonb WHERE key='app'");
   await seed(8, 'searching_rider', null, '40 minutes');
-  await equal(await offer(8), false, 'malformed timeout falls back to finite 30 minutes');
+  await equal(await offer(8), false, 'malformed timeout falls back to finite 10 minutes');
   await db.exec("UPDATE public.system_settings SET value='{\"orderTimeout\":0}'::jsonb WHERE key='app'");
   await equal(await offer(8), false, 'zero timeout is never unlimited');
   await db.exec("DELETE FROM public.system_settings WHERE key='app'");
   await equal(await offer(8), false, 'missing setting defaults to bounded timeout');
+  await seed(21, 'searching_rider', null, '11 minutes');
+  await equal(await offer(21), false, 'missing Admin setting uses the exact 10-minute Pilot fallback');
+  await seed(22, 'searching_rider', null, '9 minutes');
+  await equal(await offer(22), true, 'missing-setting Pilot fallback still allows an order before 10 minutes');
 
   await db.exec("INSERT INTO public.orders(id,status,rider_search_started_at,created_at) VALUES('" + id(9) + "','searching_rider',NULL,now()-interval '1 hour')");
   await equal(await offer(9), false, 'missing search start may not fall back to created timestamp');
