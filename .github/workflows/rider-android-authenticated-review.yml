@@ -488,7 +488,16 @@ jobs:
               if not field_labels:
                   raise ValueError("Unknown Customer registration field set")
               ns=wait_for(lambda xs:all(any(ui.has_label(n,label) for n in xs) for label in field_labels))
-              return [next(n for n in ns if ui.has_label(n,label)) for label in field_labels]
+              # In email mode both the selector and the actual email EditText expose
+              # the label "อีเมล". The selector appears first in the accessibility
+              # tree; choose the lower matching field so text goes into the EditText.
+              selected=[]
+              for label in field_labels:
+                  matches=[n for n in ns if ui.has_label(n,label)]
+                  if not matches:
+                      raise RuntimeError("Customer registration field missing")
+                  selected.append(max(matches,key=lambda n:ui.rect(n)[1]))
+              return selected
           def enter(values):
               for index,value in enumerate(values):
                   # Reacquire field coordinates after the keyboard changes the viewport.
