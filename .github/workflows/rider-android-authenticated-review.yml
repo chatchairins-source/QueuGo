@@ -476,8 +476,14 @@ jobs:
               ns=wait_for(lambda xs:any(ui.has_label(n,label) for n in xs))
               ui.tap_label(ns,label)
           def fields(count):
-              ns=wait_for(lambda xs:sum(n.get("class")=="android.widget.EditText" for n in xs)>=count)
-              return sorted([n for n in ns if n.get("class")=="android.widget.EditText"],key=lambda n:ui.rect(n)[1])
+              field_labels = {
+                  4: ("ชื่อ-นามสกุล", "เบอร์โทร", "อย่างน้อย 10 ตัว ใช้ตัวเลขอย่างเดียวได้", "ยืนยันรหัสผ่าน"),
+                  5: ("ชื่อ-นามสกุล", "อีเมล", "เบอร์โทร", "อย่างน้อย 10 ตัว ใช้ตัวเลขอย่างเดียวได้", "ยืนยันรหัสผ่าน"),
+              }.get(count)
+              if not field_labels:
+                  raise ValueError("Unknown Customer registration field set")
+              ns=wait_for(lambda xs:all(any(ui.has_label(n,label) for n in xs) for label in field_labels))
+              return [next(n for n in ns if ui.has_label(n,label)) for label in field_labels]
           def enter(values):
               for index,value in enumerate(values):
                   # Reacquire field coordinates after the keyboard changes the viewport.
