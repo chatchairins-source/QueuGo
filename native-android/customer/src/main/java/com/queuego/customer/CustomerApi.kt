@@ -554,24 +554,34 @@ class CustomerApi(private val http: QueueGoNativeApi = QueueGoNativeApi()) {
         shop: CustomerShop,
         lines: List<CartLine>,
         location: CustomerLocation,
+        quote: CustomerDeliveryQuote,
         note: String?
     ): JSONObject {
         require(lines.isNotEmpty()) { "ตะกร้าว่าง" }
-        val subtotal = lines.sumOf { it.product.deliveryPrice * it.quantity }
-        val fee = deliveryFee(shop, location)
+        require(lines.all { it.quantity in 1..99 && it.product.shopId == shop.id }) {
+            "สินค้าไม่ตรงกับร้านค้าหรือจำนวนไม่ถูกต้อง"
+        }
+        val clientSubtotal = lines.sumOf { it.product.deliveryPrice * it.quantity }
+        require(clientSubtotal.isFinite() && clientSubtotal >= 0.0) { "ยอดสินค้าไม่ถูกต้อง" }
+        require(kotlin.math.abs(quote.subtotal - clientSubtotal) <= 0.01) {
+            "ราคาสินค้าเปลี่ยนแปลง กรุณาตรวจสอบตะกร้าอีกครั้ง"
+        }
+        require(kotlin.math.abs(quote.totalAmount - (quote.subtotal + quote.customerDeliveryFee)) <= 0.01 &&
+            kotlin.math.abs(quote.storeSubsidyAmount + quote.customerDeliveryFee - quote.baseDeliveryFee) <= 0.01) {
+            "รายละเอียดราคาเสนอไม่ถูกต้อง"
+        }
         val items = JSONArray()
         lines.forEach { items.put(JSONObject().put("product_id", it.product.id).put("qty", it.quantity)) }
-        val body = JSONObject()
+        return JSONObject()
             .put("p_order_id", requestId)
             .put("p_shop_id", shop.id)
             .put("p_items", items)
             .put("p_delivery_lat", location.latitude)
             .put("p_delivery_lng", location.longitude)
             .put("p_delivery_address", location.address)
-            .put("p_expected_subtotal", subtotal)
-            .put("p_expected_delivery_fee", fee)
+            .put("p_expected_subtotal", quote.subtotal)
+            .put("p_expected_delivery_fee", quote.customerDeliveryFee)
             .put("p_note", note?.trim()?.takeIf { it.isNotBlank() } ?: JSONObject.NULL)
-        return body
     }
 
     suspend fun placeOrder(auth: NativeAuth, body: JSONObject): CustomerOrder {
