@@ -140,14 +140,15 @@ def scroll_to_label(label):
 
 def capture_pos(screens, prefix):
     ns=nodes()
-    if not any(has_label(n,"＋ รับออเดอร์") for n in ns):
+    if not any(has_label(n,"QueueMarket หน้าร้าน") for n in ns):
         tap_label(ns,"หน้าหลัก")
         tap_label(scroll_to_label("หน้าร้าน POS"),"หน้าร้าน POS")
-    ns=wait(lambda xs:any(has_label(n,"＋ รับออเดอร์") for n in xs),90)
+    ns=wait(lambda xs:any(has_label(n,"QueueMarket หน้าร้าน") for n in xs),90)
     if not ns:
         last=nodes()
         visible={text for node in last if rect(node) for text in labels(node)}
-        marker_allowlist=("＋ รับออเดอร์","หน้าร้าน POS","โต๊ะ","คิดเงิน","บัญชี","หน้าหลัก",
+        marker_allowlist=("QueueMarket หน้าร้าน","ขายหน้าร้าน","ค้นหาเมนู","ค้นหาสินค้า",
+                          "หน้าร้าน POS","โต๊ะ","คิดเงิน","บัญชี","หน้าหลัก",
                           "เข้าสู่ระบบ","กำลังโหลด","เกิดข้อผิดพลาด","ลองใหม่")
         (OUT/"pos-status.json").write_text(json.dumps({
             "node_count":len(last),
@@ -156,8 +157,8 @@ def capture_pos(screens, prefix):
             "known_markers":sorted(visible.intersection(marker_allowlist))
         },ensure_ascii=False,indent=2)+"\\n")
         shot("pos-render-blocker")
-        raise AssertionError("Merchant POS failed to render")
-    tap_label(ns, "＋ รับออเดอร์")
+        raise AssertionError("Merchant POS screen did not render")
+
     counter_markers = {"ค้นหาเมนู", "ค้นหาสินค้า"}
     ns = wait(lambda xs: any(has_label(n, label) for n in xs for label in counter_markers), 45)
     assert ns, "Merchant POS counter content did not render"
@@ -180,7 +181,6 @@ def capture_pos(screens, prefix):
         screens.append({"screen": expected[-1], "account": "merchant-test", "read_only": True,
                         **shot(prefix + "pos-" + name)})
     return {"mode": "food_service" if food_service else "retail", "expected_screens": expected}
-
 def recover_merchant_session(screens):
     """Require actual process death and authenticated server-backed home recovery."""
     run(["shell", "am", "force-stop", PKG])
