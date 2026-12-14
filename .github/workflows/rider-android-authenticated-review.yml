@@ -8,6 +8,11 @@ on:
         required: false
         default: false
         type: boolean
+      testing_customer_signup:
+        description: Register a disposable Customer by email using the verified Testing APK on Main
+        required: false
+        default: false
+        type: boolean
       native_pilot_run_id:
         description: Completed successful main Native Pilot or isolated Testing APK packaging run whose artifacts should be authenticated on Android
         required: false
@@ -442,7 +447,7 @@ jobs:
           print("Guest/form screenshots only; no account submitted, no authenticated operation certified.")
           PY
       - name: Register a disposable Customer through the real Testing app
-        if: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[testing-customer-signup]') }}
+        if: ${{ (github.event_name == 'push' && contains(github.event.head_commit.message, '[testing-customer-signup]')) || (github.event_name == 'workflow_dispatch' && inputs.testing_customer_signup) }}
         timeout-minutes: 8
         shell: bash
         run: |
