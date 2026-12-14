@@ -2038,6 +2038,11 @@ ok(authenticatedReviewWorkflow.includes('field_labels = ("เบอร์โท�
   authenticatedReviewWorkflow.includes('ui.has_label(n, label)') &&
   !authenticatedReviewWorkflow.includes('n.get("class") == "android.widget.EditText"'),
   'Customer auth review must target the Compose fields by their native accessibility labels');
+ok(authenticatedReviewWorkflow.includes('4: ("ชื่อ-นามสกุล", "เบอร์โทร", "อย่างน้อย 10 ตัว ใช้ตัวเลขอย่างเดียวได้", "ยืนยันรหัสผ่าน")') &&
+  authenticatedReviewWorkflow.includes('5: ("ชื่อ-นามสกุล", "อีเมล", "เบอร์โทร", "อย่างน้อย 10 ตัว ใช้ตัวเลขอย่างเดียวได้", "ยืนยันรหัสผ่าน")') &&
+  authenticatedReviewWorkflow.includes('ns=wait_for(lambda xs:all(any(ui.has_label(n,label) for n in xs) for label in field_labels))') &&
+  !authenticatedReviewWorkflow.includes('n.get("class")=="android.widget.EditText"'),
+  'Customer signup review must target the phone and email Compose fields by accessibility labels');
 ok(
   authenticatedReviewWorkflow.includes('native_pilot_run_id:') &&
   authenticatedReviewWorkflow.includes('QG_NATIVE_PILOT_RUN_ID:') &&
