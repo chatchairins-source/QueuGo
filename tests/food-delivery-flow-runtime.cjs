@@ -13,7 +13,7 @@ create table products(id uuid primary key,shop_id uuid,name text,description tex
 create table order_items(order_id uuid,product_id uuid,item_type text,item_name text,description text,quantity integer,unit_price numeric,total_price numeric);
 alter table orders add column sales_channel text,add column created_by uuid,add column delivery_assignment_source text not null default 'central',add column rider_search_started_at timestamptz,add column picked_up_at timestamptz,add column delivering_at timestamptz,add column completed_at timestamptz;
 alter table deliveries add primary key(order_id),add column pickup_address text,add column pickup_latitude float8,add column pickup_longitude float8,add column delivery_address text,add column delivery_latitude float8,add column delivery_longitude float8,add column distance_km numeric,add column note text,add column picked_up_at timestamptz;
-alter table payments add column payer_id uuid,add column note text;
+alter table payments add column payer_id uuid,add column note text,add column transaction_reference text;
 create table queuego_cash_order_locks(order_id uuid primary key);
 alter table rider_cash_advances add primary key(order_id);
 alter table merchant_cash_receipts add primary key(order_id),add column confirmed_by uuid;
@@ -32,6 +32,7 @@ await db.exec(read('QueueGo-Market-Checkout-Migration.sql'));
 await db.exec(read('supabase/migrations/20261013023547_grocery_cash_checkout_lock_order.sql'));
 await db.exec(read('supabase/migrations/20261014234500_rider_continuous_dispatch_phase1.sql'));
 await db.exec(fn('QueueGo-Rider-Shop-Arrival-Notifications.sql','queuego_shop_delivery_transition'));
+await db.exec(read('supabase/migrations/20261215053000_merchant_cancel_close_cash.sql'));
 await db.exec(read('supabase/migrations/20261005205000_merchant_order_action_repeat_safe.sql'));
 await db.exec(read('supabase/migrations/20261005181500_merchant_order_action_reliability.sql'));
 await db.exec(fn('supabase/migrations/20261005211000_rider_legacy_action_repeat_safe.sql','rider_order_action'));
@@ -156,6 +157,15 @@ eq((await checkout(81)).replayed,true);
 eq(await searchClock(81),{deadline:null,seconds:null});
 await db.query("update public.orders set delivery_assignment_source='merchant' where id=$1",[id(81)]);
 eq((await db.query('select delivery_assignment_source from public.orders where id=$1',[id(81)])).rows[0].delivery_assignment_source,'merchant');
+
+// Merchant cancellation must close the cash payment through the real RPC.
+await actor(151);
+const cancelPayload=JSON.stringify({p_order_id:id(81),p_action:'cancel',p_reason:'Isolated cancellation check'});
+const cancelled=(await db.query("select qg_merchant_action_once($1,'order',$2::jsonb) r",[id(210),cancelPayload])).rows[0].r;
+eq(cancelled.status,'cancelled');
+eq((await db.query('select status from payments where order_id=$1',[id(81)])).rows[0].status,'cancelled');
+eq((await db.query('select status from orders where id=$1',[id(81)])).rows[0].status,'cancelled');
+eq((await db.query("select qg_merchant_action_once($1,'order',$2::jsonb) r",[id(210),cancelPayload])).rows[0].r.replayed,true);
 
 console.log(JSON.stringify({checks,failures:0,scope:'Single isolated PGlite engine, actual checkout/dispatch/claim/merchant/proof/cash ledger RPC SQL; real checkout enrollment with synthetic shop opt-in and Merchant reader, no hosted or Production acceptance'}));
 }finally{await db.close()}})().catch(e=>{console.error(e);process.exit(1)});
