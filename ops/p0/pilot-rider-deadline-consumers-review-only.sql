@@ -37,7 +37,7 @@ BEGIN
    ELSE now()>=old.rider_search_started_at+make_interval(mins=>coalesce($new$,
        $new$FROM public.system_settings s WHERE s.key='app'),30)) END)$new$
      ]),
-    ('qg_private.cancel_rider_timeout_cash(integer)'::regprocedure, '5e3db1cc7d7570148eddf16afcf627dc',
+    ('qg_private.cancel_rider_timeout_cash(integer)'::regprocedure, '63a06732f4d1852daa280ed2e67fd87b',
      ARRAY[
        $old$SELECT o.id,o.customer_id,o.shop_id,o.total_amount$old$,
        $old$AND now()>=o.rider_search_started_at+make_interval(mins=>v_minutes)$old$,
