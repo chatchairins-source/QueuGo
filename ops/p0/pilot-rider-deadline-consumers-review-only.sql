@@ -10,7 +10,7 @@ DECLARE
   i integer;
 BEGIN
   FOR target IN SELECT * FROM (VALUES
-    ('qg_private.guard_rider_offer_deadline()'::regprocedure, '575765e2647986ac47000375676077d8',
+    ('qg_private.guard_rider_offer_deadline()'::regprocedure, 'c1d5be738dfa753b9638470d8ad2cebe',
      ARRAY[
        $old$o.rider_search_started_at AS started_at$old$,
        $old$v_order.started_at + make_interval(mins => v_timeout_minutes)$old$
