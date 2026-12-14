@@ -32,10 +32,17 @@ class MerchantPrimaryTabVisualGateTest(unittest.TestCase):
             ("food_service", "ค้นหาเมนู", ["counter", "tables", "cashier"]),
         ):
             with self.subTest(mode=mode):
-                pages = [pos, pos + [node(marker)]]
+                counter_page = pos + [node(marker)]
+                cashier_tab = [node("คิดเงิน")]
                 if mode == "food_service":
-                    pages += [pos + [node(marker)], pos + [node("จัดการโต๊ะ")]]
-                pages += [pos + [node(marker)], pos + [node("บิลรอคิดเงิน")]]
+                    tables_and_cashier = [node("โต๊ะ"), node("คิดเงิน")]
+                    pages = [pos, counter_page, counter_page + tables_and_cashier,
+                             pos + [node("จัดการโต๊ะ")],
+                             counter_page + tables_and_cashier,
+                             pos + [node("บิลรอคิดเงิน")]]
+                else:
+                    pages = [pos, counter_page, counter_page + cashier_tab,
+                             pos + [node("บิลรอคิดเงิน")]]
 
                 def wait_for_page(predicate, seconds):
                     page = pages.pop(0)
