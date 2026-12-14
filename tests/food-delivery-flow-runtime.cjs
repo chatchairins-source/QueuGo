@@ -32,7 +32,7 @@ await db.exec(read('QueueGo-Market-Checkout-Migration.sql'));
 await db.exec(read('supabase/migrations/20261013023547_grocery_cash_checkout_lock_order.sql'));
 await db.exec(read('supabase/migrations/20261014234500_rider_continuous_dispatch_phase1.sql'));
 await db.exec(fn('QueueGo-Rider-Shop-Arrival-Notifications.sql','queuego_shop_delivery_transition'));
-await db.exec(read('supabase/migrations/20261215053000_merchant_cancel_close_cash.sql'));
+await db.exec(read('supabase/migrations/20261214223141_merchant_cancel_close_cash.sql'));
 await db.exec(read('supabase/migrations/20261005205000_merchant_order_action_repeat_safe.sql'));
 await db.exec(read('supabase/migrations/20261005181500_merchant_order_action_reliability.sql'));
 await db.exec(fn('supabase/migrations/20261005211000_rider_legacy_action_repeat_safe.sql','rider_order_action'));
