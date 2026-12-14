@@ -48,6 +48,10 @@ import kotlin.math.abs
 
 internal const val MERCHANT_SHOP_DELIVERY_BATCH_LIMIT = 20
 
+/** A missing or mismatched server-resolved shop must never authorize shop delivery access. */
+internal fun merchantShopDeliveryScopeMatches(expectedShopId: String, canonicalShopId: String?): Boolean =
+    expectedShopId.isNotBlank() && canonicalShopId == expectedShopId
+
 internal data class MerchantShopRiderMember(
     val membershipId: String,
     val riderId: String,
@@ -202,7 +206,7 @@ internal class MerchantShopDeliveryApi(
         val settings = http.obj(
             http.rpc("qg_shop_delivery_settings", auth.session.accessToken, JSONObject())
         )
-        check(settings.optString("shop_id") == shopId) {
+        check(merchantShopDeliveryScopeMatches(shopId, settings.optString("shop_id").takeIf { it.isNotBlank() })) {
             "ร้านที่เลือกไม่ตรงกับร้านที่ระบบกำหนดสำหรับการจัดส่ง กรุณาโหลดข้อมูลร้านใหม่"
         }
     }
@@ -211,7 +215,7 @@ internal class MerchantShopDeliveryApi(
         val token = auth.session.accessToken
         // Resolve canonical scope before reading any membership or order data.
         val settingsJson = http.obj(http.rpc("qg_shop_delivery_settings", token, JSONObject()))
-        check(settingsJson.optString("shop_id") == shop.id) {
+        check(merchantShopDeliveryScopeMatches(shop.id, settingsJson.optString("shop_id").takeIf { it.isNotBlank() })) {
             "ร้านที่เลือกไม่ตรงกับร้านที่ระบบกำหนดสำหรับการจัดส่ง กรุณาออกจากระบบและเข้าสู่ระบบร้านที่ถูกต้อง"
         }
         val memberRows = http.array(
