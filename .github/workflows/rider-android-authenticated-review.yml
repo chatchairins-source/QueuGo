@@ -499,6 +499,32 @@ jobs:
           def profile_ready():
               click("โปรไฟล์")
               wait_for(lambda xs:any(ui.has_label(n,"บัญชีและการใช้งาน") for n in xs))
+
+          def allow_location_permission_prompt():
+              # The app must request location permission as part of real signup.
+              # Approve only the Android location permission dialog on this isolated emulator.
+              allow_labels=("While using the app","Allow only while using the app",
+                            "Allow while using the app","ขณะใช้แอป",
+                            "อนุญาตขณะใช้แอป","อนุญาตเฉพาะขณะใช้แอป")
+              for _ in range(24):
+                  try:
+                      ns=ui.nodes()
+                      if any(ui.has_label(n,"โปรไฟล์") for n in own(ns)):
+                          return True
+                      for node in ns:
+                          package_name=node.get("package","").lower()
+                          if "permissioncontroller" not in package_name and "packageinstaller" not in package_name:
+                              continue
+                          labels=ui.labels(node)
+                          if any(any(token.casefold() in label.casefold() for token in allow_labels)
+                                 for label in labels) and ui.rect(node):
+                              ui.tap(node)
+                              time.sleep(1)
+                              return True
+                  except Exception:
+                      pass
+                  time.sleep(0.5)
+              return False
           try:
               if os.environ.get("QG_PHONE_FIX_REVIEW")=="true":
                   apk,=Path(os.environ["QG_TEST_APKS"]).glob("QueueGo-customer-Testing-*.apk")
@@ -527,6 +553,7 @@ jobs:
                   report["stage"]="submit_email_registration"
               report["signup_attempted"]=True
               click("สมัครและเข้าสู่ระบบ")
+              report["location_permission_prompt_handled"]=allow_location_permission_prompt()
               report["stage"]="await_authenticated_home"
               wait_for(lambda xs:any(ui.has_label(n,"โปรไฟล์") for n in xs),100)
               profile_ready()
@@ -562,7 +589,7 @@ jobs:
           assert report.get("authenticated_pages")==["home","search","cart","orders"], "Customer authenticated page review incomplete"
           PY
       - name: Review authenticated screens on the same Testing APKs
-        if: ${{ env.QG_PHONE_FIX_REVIEW != 'true' && !contains(github.event.head_commit.message || '', '[testing-customer-email-signup]') }}
+        if: ${{ env.QG_PHONE_FIX_REVIEW != 'true' && !inputs.testing_customer_signup && !contains(github.event.head_commit.message || '', '[testing-customer-email-signup]') }}
         timeout-minutes: 20
         env:
           QG_CUSTOMER_REVIEW_PHONE: ${{ secrets.QG_TESTING_CUSTOMER_PHONE }}
