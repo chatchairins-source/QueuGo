@@ -8,6 +8,11 @@ on:
         required: false
         default: false
         type: boolean
+      testing_customer_signup:
+        description: Register a disposable Customer by email using the verified Testing APK on Main
+        required: false
+        default: false
+        type: boolean
       native_pilot_run_id:
         description: Completed successful main Native Pilot or isolated Testing APK packaging run whose artifacts should be authenticated on Android
         required: false
@@ -442,7 +447,7 @@ jobs:
           print("Guest/form screenshots only; no account submitted, no authenticated operation certified.")
           PY
       - name: Register a disposable Customer through the real Testing app
-        if: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[testing-customer-signup]') }}
+        if: ${{ (github.event_name == 'push' && contains(github.event.head_commit.message, '[testing-customer-signup]')) || (github.event_name == 'workflow_dispatch' && inputs.testing_customer_signup) }}
         timeout-minutes: 8
         shell: bash
         run: |
@@ -476,8 +481,14 @@ jobs:
               ns=wait_for(lambda xs:any(ui.has_label(n,label) for n in xs))
               ui.tap_label(ns,label)
           def fields(count):
-              ns=wait_for(lambda xs:sum(n.get("class")=="android.widget.EditText" for n in xs)>=count)
-              return sorted([n for n in ns if n.get("class")=="android.widget.EditText"],key=lambda n:ui.rect(n)[1])
+              field_labels = {
+                  4: ("ชื่อ-นามสกุล", "เบอร์โทร", "อย่างน้อย 10 ตัว ใช้ตัวเลขอย่างเดียวได้", "ยืนยันรหัสผ่าน"),
+                  5: ("ชื่อ-นามสกุล", "อีเมล", "เบอร์โทร", "อย่างน้อย 10 ตัว ใช้ตัวเลขอย่างเดียวได้", "ยืนยันรหัสผ่าน"),
+              }.get(count)
+              if not field_labels:
+                  raise ValueError("Unknown Customer registration field set")
+              ns=wait_for(lambda xs:all(any(ui.has_label(n,label) for n in xs) for label in field_labels))
+              return [next(n for n in ns if ui.has_label(n,label)) for label in field_labels]
           def enter(values):
               for index,value in enumerate(values):
                   # Reacquire field coordinates after the keyboard changes the viewport.
@@ -601,15 +612,16 @@ jobs:
               ui.run(["shell", "monkey", "-p", package, "-c",
                       "android.intent.category.LAUNCHER", "1"], stdout=subprocess.DEVNULL)
               ui.tap_label(wait_label("เข้าสู่ระบบ"), "เข้าสู่ระบบ")
-              fields = ui.wait(lambda ns: sum(
-                  n.get("package") == package and n.get("class") == "android.widget.EditText"
-                  and bool(ui.rect(n)) for n in ns
-              ) >= 2, 40)
+              field_labels = ("เบอร์โทรหรืออีเมล", "รหัสผ่าน")
+              fields = ui.wait(lambda ns: all(any(
+                  n.get("package") == package and ui.has_label(n, label) for n in ns
+              ) for label in field_labels), 40)
               if not fields:
-                  raise RuntimeError("Customer login fields missing")
-              fields = sorted((n for n in fields if n.get("package") == package
-                               and n.get("class") == "android.widget.EditText" and ui.rect(n)),
-                              key=lambda n: ui.rect(n)[1])
+                  raise RuntimeError("Customer login fields are not accessible by their native labels")
+              fields = [
+                  next(n for n in fields if n.get("package") == package and ui.has_label(n, label))
+                  for label in field_labels
+              ]
               for field, value in zip(fields, (phone, password)):
                   ui.tap(field)
                   ui.input_credential(value)
