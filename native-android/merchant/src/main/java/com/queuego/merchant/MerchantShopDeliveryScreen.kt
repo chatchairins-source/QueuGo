@@ -197,8 +197,23 @@ internal class MerchantShopDeliveryApi(
         return result
     }
 
+    private suspend fun requireCanonicalShop(auth: NativeAuth, shopId: String) {
+        require(shopId.isNotBlank()) { "ไม่พบรหัสร้านที่เลือก" }
+        val settings = http.obj(
+            http.rpc("qg_shop_delivery_settings", auth.session.accessToken, JSONObject())
+        )
+        check(settings.optString("shop_id") == shopId) {
+            "ร้านที่เลือกไม่ตรงกับร้านที่ระบบกำหนดสำหรับการจัดส่ง กรุณาโหลดข้อมูลร้านใหม่"
+        }
+    }
+
     suspend fun load(auth: NativeAuth, shop: MerchantShop): MerchantShopDeliveryState {
         val token = auth.session.accessToken
+        // Resolve canonical scope before reading any membership or order data.
+        val settingsJson = http.obj(http.rpc("qg_shop_delivery_settings", token, JSONObject()))
+        check(settingsJson.optString("shop_id") == shop.id) {
+            "ร้านที่เลือกไม่ตรงกับร้านที่ระบบกำหนดสำหรับการจัดส่ง กรุณาออกจากระบบและเข้าสู่ระบบร้านที่ถูกต้อง"
+        }
         val memberRows = http.array(
             http.rpc("qg_shop_rider_memberships", token, JSONObject())
         )
@@ -277,9 +292,6 @@ internal class MerchantShopDeliveryApi(
             }
         }
 
-        val settingsJson = http.obj(
-            http.rpc("qg_shop_delivery_settings", token, JSONObject())
-        )
         val maxSubsidyValue = settingsJson.opt("max_subsidy_amount")
         val settings = MerchantShopDeliverySettings(
             enabled = settingsJson.optBoolean("enabled", false),
@@ -303,6 +315,7 @@ internal class MerchantShopDeliveryApi(
 
     suspend fun updateSettings(
         auth: NativeAuth,
+        shop: MerchantShop,
         enabled: Boolean,
         minimumOrderAmount: Double,
         maxSubsidyAmount: Double?
@@ -313,6 +326,7 @@ internal class MerchantShopDeliveryApi(
         require(maxSubsidyAmount == null || (
             maxSubsidyAmount.isFinite() && maxSubsidyAmount in 0.0..999999.99
         )) { "วงเงินอุดหนุนไม่ถูกต้อง" }
+        requireCanonicalShop(auth, shop.id)
         http.rpc(
             "qg_shop_update_delivery_settings",
             auth.session.accessToken,
@@ -323,12 +337,13 @@ internal class MerchantShopDeliveryApi(
         )
     }
 
-    suspend fun invite(auth: NativeAuth, phone: String) {
+    suspend fun invite(auth: NativeAuth, shop: MerchantShop, phone: String) {
         val rawDigits = phone.filter(Char::isDigit)
         val digits = if (rawDigits.length == 11 && rawDigits.startsWith("66")) {
             "0" + rawDigits.drop(2)
         } else rawDigits
         require(digits.length in 9..10) { "กรุณากรอกเบอร์โทรของบัญชี Queue Rider ให้ครบ" }
+        requireCanonicalShop(auth, shop.id)
         http.rpc(
             "qg_shop_invite_rider",
             auth.session.accessToken,
@@ -336,7 +351,8 @@ internal class MerchantShopDeliveryApi(
         )
     }
 
-    suspend fun revoke(auth: NativeAuth, riderId: String) {
+    suspend fun revoke(auth: NativeAuth, shop: MerchantShop, riderId: String) {
+        requireCanonicalShop(auth, shop.id)
         http.rpc(
             "qg_shop_revoke_rider",
             auth.session.accessToken,
@@ -346,12 +362,15 @@ internal class MerchantShopDeliveryApi(
 
     suspend fun assign(
         auth: NativeAuth,
+        shop: MerchantShop,
         requestId: String,
         riderId: String,
         orderIds: List<String>,
         storeFundedFreeDelivery: Boolean
     ) {
         merchantShopDeliveryBatches(requestId, orderIds).forEach { batch ->
+            // Revalidate immediately before every chunk, including receipt replay.
+            requireCanonicalShop(auth, shop.id)
             http.rpc(
                 "qg_shop_assign_orders",
                 auth.session.accessToken,
@@ -413,6 +432,8 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            // Never leave stale shop data or mutation controls usable after a scope failure.
+            state = null
             error = e.message ?: "โหลดข้อมูลไรเดอร์ของร้านไม่สำเร็จ"
         } finally {
             loading = false
@@ -430,6 +451,10 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
 
     fun mutate(successMessage: String, action: suspend () -> Unit) {
         if (busy) return
+        if (state == null) {
+            error = "ยังยืนยันสิทธิ์ร้านไม่ได้ กรุณาโหลดข้อมูลใหม่ก่อนดำเนินการ"
+            return
+        }
         busy = true
         message = null
         scope.launch {
@@ -501,7 +526,7 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                     enabled = !busy && shop.deliveryEnabled && phone.filter(Char::isDigit).let { it.length in 9..10 || (it.length == 11 && it.startsWith("66")) },
                     onClick = {
                         mutate("ส่งคำเชิญแล้ว") {
-                            api.invite(auth, phone)
+                            api.invite(auth, shop, phone)
                             phone = ""
                         }
                     }
@@ -534,7 +559,7 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                         if (rider.status == "accepted" || rider.status == "pending") {
                             TextButton(
                                 enabled = !busy,
-                                onClick = { mutate("ถอนสิทธิ์ร้านแล้ว") { api.revoke(auth, rider.riderId) } }
+                                onClick = { mutate("ถอนสิทธิ์ร้านแล้ว") { api.revoke(auth, shop, rider.riderId) } }
                             ) { Text("ถอนสิทธิ์") }
                         }
                     }
@@ -603,7 +628,7 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                             return@Button
                         }
                         mutate("บันทึกนโยบายส่งฟรีแล้ว") {
-                            api.updateSettings(auth, freeDeliveryEnabled, minimum, cap)
+                            api.updateSettings(auth, shop, freeDeliveryEnabled, minimum, cap)
                             settingsDraftDirty = false
                             storeFundedFreeDelivery = false
                         }
@@ -796,6 +821,7 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                         mutate("มอบหมาย " + payload.orderIds.size + " ออเดอร์แล้ว · GP แยกรายออเดอร์") {
                             api.assign(
                                 auth,
+                                shop,
                                 requestId,
                                 payload.riderId,
                                 payload.orderIds,
