@@ -1234,6 +1234,9 @@ private fun CustomerShell(
                     address = address,
                     note = note,
                     busy = busy,
+                    quoteDelivery = { quotedShop, lines, point ->
+                        api.quoteCashOrder(auth, quotedShop.id, lines, point)
+                    },
                     resolveAddress = { latitude, longitude -> api.reverseGeocode(latitude, longitude) },
                     onBack = { screen = "cart" },
                     onGps = ::requestGps,
