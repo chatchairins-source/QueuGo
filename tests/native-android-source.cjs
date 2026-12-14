@@ -2034,6 +2034,10 @@ ok(merchantPosScreen.indexOf('amount > 999999999.0') >= 0 &&
   'Cashier must reject amounts outside RPC bounds before persisting an unreplayable cash intent');
 
 const authenticatedReviewWorkflow=fs.readFileSync(path.join(__dirname,'../.github/workflows/rider-android-authenticated-review.yml'),'utf8');
+ok(authenticatedReviewWorkflow.includes('field_labels = ("เบอร์โทรหรืออีเมล", "รหัสผ่าน")') &&
+  authenticatedReviewWorkflow.includes('ui.has_label(n, label)') &&
+  !authenticatedReviewWorkflow.includes('n.get("class") == "android.widget.EditText"'),
+  'Customer auth review must target the Compose fields by their native accessibility labels');
 ok(
   authenticatedReviewWorkflow.includes('native_pilot_run_id:') &&
   authenticatedReviewWorkflow.includes('QG_NATIVE_PILOT_RUN_ID:') &&
