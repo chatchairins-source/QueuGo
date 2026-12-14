@@ -561,13 +561,23 @@ class CustomerApi(private val http: QueueGoNativeApi = QueueGoNativeApi()) {
         require(lines.all { it.quantity in 1..99 && it.product.shopId == shop.id }) {
             "สินค้าไม่ตรงกับร้านค้าหรือจำนวนไม่ถูกต้อง"
         }
-        val clientSubtotal = lines.sumOf { it.product.deliveryPrice * it.quantity }
-        require(clientSubtotal.isFinite() && clientSubtotal >= 0.0) { "ยอดสินค้าไม่ถูกต้อง" }
-        require(kotlin.math.abs(quote.subtotal - clientSubtotal) <= 0.01) {
-            "ราคาสินค้าเปลี่ยนแปลง กรุณาตรวจสอบตะกร้าอีกครั้ง"
+        // The catalog's client-side deliveryPrice is display data, not a checkout authority.
+        // The server quote is the sole source for subtotal and customer delivery fee.
+        val quoteAmounts = listOf(
+            quote.subtotal,
+            quote.baseDeliveryFee,
+            quote.customerDeliveryFee,
+            quote.storeSubsidyAmount,
+            quote.riderDeliveryPayout,
+            quote.totalAmount,
+            quote.minimumOrderAmount
+        )
+        require(quoteAmounts.all { it.isFinite() && it >= 0.0 }) {
+            "ข้อมูลราคาเสนอไม่ถูกต้อง"
         }
         require(kotlin.math.abs(quote.totalAmount - (quote.subtotal + quote.customerDeliveryFee)) <= 0.01 &&
-            kotlin.math.abs(quote.storeSubsidyAmount + quote.customerDeliveryFee - quote.baseDeliveryFee) <= 0.01) {
+            kotlin.math.abs(quote.storeSubsidyAmount + quote.customerDeliveryFee - quote.baseDeliveryFee) <= 0.01 &&
+            quote.riderDeliveryPayout + 0.01 >= quote.baseDeliveryFee) {
             "รายละเอียดราคาเสนอไม่ถูกต้อง"
         }
         val items = JSONArray()
