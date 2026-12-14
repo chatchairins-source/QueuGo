@@ -89,7 +89,7 @@ permissions:
 jobs:
   testing-artifact-install:
     # Only the previously isolated, SHA-verified Testing exports; never the held review credentials.
-    if: ${{ github.repository == 'chatchairins-source/QueuGo' && github.ref == 'refs/heads/main' && ((github.event_name == 'push' && contains(github.event.head_commit.message, '[testing-artifact-install]')) || (github.event_name == 'workflow_dispatch' && (inputs.testing_artifacts_only || inputs.native_pilot_run_id != ''))) }}
+    if: ${{ github.repository == 'chatchairins-source/QueuGo' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && ((github.event_name == 'push' && contains(github.event.head_commit.message, '[testing-artifact-install]')) || (github.event_name == 'workflow_dispatch' && (inputs.testing_artifacts_only || inputs.native_pilot_run_id != ''))) }}
     environment: queuego-testing
     concurrency:
       group: queuego-testing-installed-artifacts
