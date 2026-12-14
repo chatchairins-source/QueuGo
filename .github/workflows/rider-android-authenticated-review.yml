@@ -601,15 +601,16 @@ jobs:
               ui.run(["shell", "monkey", "-p", package, "-c",
                       "android.intent.category.LAUNCHER", "1"], stdout=subprocess.DEVNULL)
               ui.tap_label(wait_label("เข้าสู่ระบบ"), "เข้าสู่ระบบ")
-              fields = ui.wait(lambda ns: sum(
-                  n.get("package") == package and n.get("class") == "android.widget.EditText"
-                  and bool(ui.rect(n)) for n in ns
-              ) >= 2, 40)
+              field_labels = ("เบอร์โทรหรืออีเมล", "รหัสผ่าน")
+              fields = ui.wait(lambda ns: all(any(
+                  n.get("package") == package and ui.has_label(n, label) for n in ns
+              ) for label in field_labels), 40)
               if not fields:
-                  raise RuntimeError("Customer login fields missing")
-              fields = sorted((n for n in fields if n.get("package") == package
-                               and n.get("class") == "android.widget.EditText" and ui.rect(n)),
-                              key=lambda n: ui.rect(n)[1])
+                  raise RuntimeError("Customer login fields are not accessible by their native labels")
+              fields = [
+                  next(n for n in fields if n.get("package") == package and ui.has_label(n, label))
+                  for label in field_labels
+              ]
               for field, value in zip(fields, (phone, password)):
                   ui.tap(field)
                   ui.input_credential(value)
