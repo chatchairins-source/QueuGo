@@ -535,7 +535,7 @@ jobs:
               for perm in ("ACCESS_FINE_LOCATION","ACCESS_COARSE_LOCATION"):
                   full="android.permission."+perm
                   ui.run(["shell","pm","grant",package,full],stdout=subprocess.DEVNULL)
-                  checked=ui.run(["shell","pm","check-permission",package,full],capture_output=True,text=True)
+                  checked=ui.run(["shell","pm","check-permission",full,package],capture_output=True,text=True)
                   permission_state[perm]=checked.stdout.strip()=="granted"
               report["location_permissions_granted"]=permission_state
               ui.run(["shell","settings","put","secure","location_mode","3"])
