@@ -10,7 +10,7 @@ DECLARE
   i integer;
 BEGIN
   FOR target IN SELECT * FROM (VALUES
-    ('qg_private.guard_rider_offer_deadline()'::regprocedure, '575765e2647986ac47000375676077d8',
+    ('qg_private.guard_rider_offer_deadline()'::regprocedure, 'c1d5be738dfa753b9638470d8ad2cebe',
      ARRAY[
        $old$o.rider_search_started_at AS started_at$old$,
        $old$v_order.started_at + make_interval(mins => v_timeout_minutes)$old$
@@ -26,10 +26,10 @@ BEGIN
      ARRAY[
        $new$v_checked_at >= coalesce(v_order.pilot_rider_search_deadline_at, v_order.rider_search_started_at + make_interval(mins=>v_timeout_minutes))$new$
      ]),
-    ('public.queuego_guard_cash_order()'::regprocedure, '5fed5ad02b0620f877d22dee8f223f60',
+    ('public.queuego_guard_cash_order()'::regprocedure, '600efa9c9cbf1f23d61f5cebd7fe2547',
      ARRAY[
        $old$AND now()>=old.rider_search_started_at+make_interval(mins=>coalesce($old$,
-       $old$FROM public.system_settings s WHERE s.key='app'),30))$old$
+       $old$FROM public.system_settings s WHERE s.key='app'),10))$old$
      ],
      ARRAY[
        $new$AND (CASE WHEN old.pilot_rider_search_deadline_at IS NOT NULL
@@ -37,7 +37,7 @@ BEGIN
    ELSE now()>=old.rider_search_started_at+make_interval(mins=>coalesce($new$,
        $new$FROM public.system_settings s WHERE s.key='app'),30)) END)$new$
      ]),
-    ('qg_private.cancel_rider_timeout_cash(integer)'::regprocedure, '5e3db1cc7d7570148eddf16afcf627dc',
+    ('qg_private.cancel_rider_timeout_cash(integer)'::regprocedure, '63a06732f4d1852daa280ed2e67fd87b',
      ARRAY[
        $old$SELECT o.id,o.customer_id,o.shop_id,o.total_amount$old$,
        $old$AND now()>=o.rider_search_started_at+make_interval(mins=>v_minutes)$old$,
