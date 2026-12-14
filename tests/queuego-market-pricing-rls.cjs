@@ -6,8 +6,11 @@ const fs=require('fs'),assert=require('node:assert/strict'),{PGlite}=require('@e
   const capture=fs.readFileSync('native-android/qa/capture-rider-launch.py','utf8');
   assert(capture.includes('startswith(("Failed to connect to ", "permission denied for table "))'));
   const migration=fs.readFileSync('supabase/migrations/20261213143000_queuego_market_pricing_public_read.sql','utf8');
-  const hardening=fs.readFileSync('supabase/migrations/20261213150000_queuego_market_rules_admin_scope.sql','utf8');
-  let checks=1;
+  const hardening=fs.readFileSync('supabase/migrations/20261213142214_queuego_market_rules_admin_scope.sql','utf8');
+  const migrationNames=fs.readdirSync('supabase/migrations').filter(name => /^\d{14}_.+\.sql$/.test(name));
+  const migrationVersions=migrationNames.map(name => name.slice(0,14));
+  assert.equal(new Set(migrationVersions).size,migrationVersions.length,'Supabase migration versions must be unique');
+  let checks=2;
   const eq=(a,b)=>{assert.deepEqual(a,b);checks++};
   const reject=async(sql)=>{await assert.rejects(()=>db.query(sql),/permission denied/);checks++};
   await db.exec(`
