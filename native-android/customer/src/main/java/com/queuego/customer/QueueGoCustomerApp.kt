@@ -572,16 +572,34 @@ private fun CustomerShell(
         if (gpsReading) return
         gpsReading = true
         scope.launch {
+            var gpsResolved = false
             try {
                 // A cached fix may belong to a previous trip. Never silently
                 // apply it to a new Laundry, Market or checkout destination.
                 val p = customerRegistrationLocation(context)
-                location = CustomerLocation(p.latitude, p.longitude, address)
-                message = "อ่านตำแหน่ง GPS ปัจจุบันแล้ว"
+                gpsResolved = true
+                val resolvedAddress = runCatching {
+                    api.reverseGeocode(p.latitude, p.longitude)
+                }.getOrNull()?.trim()?.takeIf { it.isNotEmpty() } ?: address
+                val picked = CustomerLocation(p.latitude, p.longitude, resolvedAddress)
+                api.saveLocation(auth, picked)
+                location = picked
+                address = picked.address
+                val cacheFailure = try {
+                    withContext(Dispatchers.IO) { locationStore.save(picked) }
+                    null
+                } catch (failure: CancellationException) {
+                    throw failure
+                } catch (failure: Exception) {
+                    failure
+                }
+                message = if (cacheFailure == null) "อ่านตำแหน่ง GPS และบันทึกที่อยู่แล้ว"
+                    else "บันทึกที่อยู่ในบัญชีแล้ว แต่บันทึกในเครื่องไม่สำเร็จ"
             } catch (failure: CancellationException) {
                 throw failure
             } catch (_: Exception) {
-                message = "อ่านตำแหน่งปัจจุบันไม่สำเร็จ เลือกจุดบนแผนที่แทนได้"
+                message = if (gpsResolved) "อ่านตำแหน่ง GPS แล้ว แต่บันทึกที่อยู่ในบัญชีไม่สำเร็จ"
+                    else "อ่านตำแหน่งปัจจุบันไม่สำเร็จ เลือกจุดบนแผนที่แทนได้"
             } finally {
                 gpsReading = false
             }
@@ -600,6 +618,13 @@ private fun CustomerShell(
             Manifest.permission.ACCESS_FINE_LOCATION,
             Manifest.permission.ACCESS_COARSE_LOCATION
         ))
+    }
+
+    LaunchedEffect(auth.user.id, localStateLoaded) {
+        // Customer signup requires location permission. Reuse that allowed GPS
+        // fix on the authenticated home and persist it through the real API so
+        // nearby shops and later orders use the same saved delivery location.
+        if (localStateLoaded && location == null && hasLocation(context)) readFreshGps()
     }
 
     fun openShopFromHome(shop: CustomerShop, returnTo: String = screen) {
