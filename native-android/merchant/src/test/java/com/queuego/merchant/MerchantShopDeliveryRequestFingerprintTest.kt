@@ -85,4 +85,32 @@ class MerchantShopDeliveryRequestFingerprintTest {
         assertEquals(firstAttempt, retry)
         assertNotEquals(firstAttempt[0].requestId, firstAttempt[1].requestId)
     }
+    @Test
+    fun invalidOrderIdentifiersAreRejectedBeforeBatchCreation() {
+        val requestId = "7a5e9a8e-6f30-4c70-95d1-0c2b7f7b7d11"
+
+        assertEquals(true, runCatching {
+            merchantShopDeliveryBatches(requestId, emptyList())
+        }.isFailure)
+        assertEquals(true, runCatching {
+            merchantShopDeliveryBatches(requestId, listOf("order-a", ""))
+        }.isFailure)
+        assertEquals(true, runCatching {
+            merchantShopDeliveryBatches(requestId, listOf("order-a", "   "))
+        }.isFailure)
+        assertEquals(true, runCatching {
+            merchantShopDeliveryBatches(requestId, listOf(" order-a"))
+        }.isFailure)
+        assertEquals(true, runCatching {
+            merchantShopDeliveryBatches(requestId, listOf("order-a "))
+        }.isFailure)
+    }
+
+    @Test
+    fun invalidParentRequestIdIsRejectedBeforeBatchCreation() {
+        assertEquals(true, runCatching {
+            merchantShopDeliveryBatches("not-a-uuid", listOf("order-a"))
+        }.isFailure)
+    }
+
 }
