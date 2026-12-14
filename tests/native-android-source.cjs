@@ -2042,7 +2042,7 @@ ok(
   authenticatedReviewWorkflow.includes('workflow_path in (".github/workflows/build-native-rider-pilot.yml", ".github/workflows/internal-app-sharing-aabs.yml")') &&
   authenticatedReviewWorkflow.includes('a.get("workflow_run",{}).get("head_sha")==sha') &&
   authenticatedReviewWorkflow.includes('QG_EXPECTED_TEST_SOURCE_SHA') &&
-  authenticatedReviewWorkflow.includes('x["rider"]') || authenticatedReviewWorkflow.includes('("customer","merchant","rider")') &&
+  (authenticatedReviewWorkflow.includes('x["rider"]') || authenticatedReviewWorkflow.includes('("customer","merchant","rider")')) &&
   authenticatedReviewWorkflow.includes('QG_TEST_ARTIFACT_IDS'),
   'authenticated Testing review must install exact successful main Native Pilot APK artifacts and verify their source SHA before login'
 );
