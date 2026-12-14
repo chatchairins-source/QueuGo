@@ -151,6 +151,7 @@ internal fun CustomerCheckoutScreen(
     address: String,
     note: String,
     busy: Boolean,
+    quoteDelivery: suspend (CustomerShop, List<CartLine>, CustomerLocation) -> CustomerDeliveryQuote,
     resolveAddress: suspend (Double, Double) -> String?,
     onBack: () -> Unit,
     onGps: () -> Unit,
@@ -210,13 +211,42 @@ internal fun CustomerCheckoutScreen(
     val subtotal = pendingBody?.optDouble("p_expected_subtotal")
         ?.takeIf { it.isFinite() }
         ?: cart.sumOf { it.product.deliveryPrice * it.quantity }
+    var deliveryQuote by remember { mutableStateOf<CustomerDeliveryQuote?>(null) }
+    var quoteLoading by remember { mutableStateOf(false) }
+    var quoteError by remember { mutableStateOf<String?>(null) }
+    val quoteCartKey = cart.joinToString("|") { "${it.product.id}:${it.quantity}" }
+
+    LaunchedEffect(
+        checkoutPending,
+        shop?.id,
+        quoteCartKey,
+        selected?.latitude,
+        selected?.longitude
+    ) {
+        deliveryQuote = null
+        quoteError = null
+        if (checkoutPending || shop == null || cart.isEmpty() || selected == null ||
+            !validCheckoutPoint(selected!!.latitude, selected!!.longitude)
+        ) {
+            quoteLoading = false
+            return@LaunchedEffect
+        }
+        quoteLoading = true
+        try {
+            deliveryQuote = quoteDelivery(shop, cart, selected!!.copy(address = address))
+        } catch (failure: CancellationException) {
+            throw failure
+        } catch (failure: Exception) {
+            quoteError = failure.message ?: "ตรวจสอบราคาและค่าส่งไม่สำเร็จ"
+        } finally {
+            quoteLoading = false
+        }
+    }
+
     val fee = if (checkoutPending) {
         pendingBody?.optDouble("p_expected_delivery_fee")?.takeIf { it.isFinite() }
     } else {
-        runCatching {
-            if (shop != null && selected != null) CustomerApi().deliveryFee(shop, selected!!.copy(address = address))
-            else null
-        }.getOrNull()
+        deliveryQuote?.customerDeliveryFee
     }
     val pendingMessage = if (checkoutPending) {
         "คำขอนี้ยังไม่ได้รับผลยืนยัน ระบบจะใช้รายการและที่อยู่เดิมเพื่อป้องกันออเดอร์ซ้ำ"
@@ -321,15 +351,56 @@ internal fun CustomerCheckoutScreen(
             }
 
             Spacer(Modifier.height(10.dp))
+            if (!checkoutPending && quoteLoading) {
+                Text(
+                    "กำลังตรวจสอบราคาสินค้าและเงื่อนไขค่าส่งจากระบบ...",
+                    color = QgMuted,
+                    fontSize = 11.sp,
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp)
+                )
+            }
+            if (!checkoutPending && quoteError != null) {
+                Text(
+                    quoteError.orEmpty(),
+                    color = MaterialTheme.colorScheme.error,
+                    fontSize = 11.sp,
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp)
+                )
+            }
             CustomerSummaryCard(
-                rows = listOf(
-                    "ค่าสินค้า" to subtotal,
-                    "ค่าจัดส่ง" to fee
-                ),
-                totalLabel = "ยอดรวม",
-                total = if (fee == null) subtotal else subtotal + fee,
-                nullAmountLabel = "เลือกตำแหน่งจัดส่ง"
+                rows = if (checkoutPending) {
+                    listOf(
+                        "ค่าสินค้า" to subtotal,
+                        "ค่าจัดส่ง" to fee
+                    )
+                } else {
+                    buildList {
+                        add("ค่าสินค้า" to (deliveryQuote?.subtotal ?: subtotal))
+                        deliveryQuote?.let { quote ->
+                            add("ค่าจัดส่งปกติ" to quote.baseDeliveryFee)
+                            if (quote.storeSubsidyAmount > 0.0) {
+                                add("ร้านสนับสนุนค่าส่ง" to -quote.storeSubsidyAmount)
+                            }
+                            add("ลูกค้าชำระค่าส่ง" to quote.customerDeliveryFee)
+                        }
+                    }
+                },
+                totalLabel = "ยอดรวมที่ลูกค้าชำระ",
+                total = if (checkoutPending) {
+                    if (fee == null) subtotal else subtotal + fee
+                } else deliveryQuote?.totalAmount,
+                nullAmountLabel = "รอราคาเสนอจากระบบ"
             )
+            if (!checkoutPending && deliveryQuote?.freeDeliveryEligible == true) {
+                Text(
+                    if (deliveryQuote?.freeDeliveryApplied == true)
+                        "ร้านค้าสนับสนุนค่าจัดส่งตามเงื่อนไข"
+                    else deliveryQuote?.freeDeliveryReason ?: "ร้านค้ามีเงื่อนไขสนับสนุนค่าจัดส่ง",
+                    color = QgMuted,
+                    fontSize = 10.sp,
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
+                )
+            }
             Spacer(Modifier.height(28.dp))
         }
 
@@ -339,7 +410,7 @@ internal fun CustomerCheckoutScreen(
                 checkoutPending -> "ตรวจผลคำสั่งซื้อเดิม"
                 else -> "ยืนยันสั่งซื้อ"
             },
-            enabled = !busy && (checkoutPending || (selected != null && address.isNotBlank() && fee != null && cart.isNotEmpty())),
+            enabled = !busy && (checkoutPending || (selected != null && address.isNotBlank() && deliveryQuote != null && !quoteLoading && quoteError == null && cart.isNotEmpty())),
             onClick = onPlace
         )
     }
