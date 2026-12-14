@@ -535,12 +535,14 @@ jobs:
               permission_state={}
               for perm in ("ACCESS_FINE_LOCATION","ACCESS_COARSE_LOCATION"):
                   full="android.permission."+perm
-                  report["stage"]="grant_"+perm.lower()
-                  ui.run(["shell","pm","grant",package,full],stdout=subprocess.DEVNULL)
-                  report["stage"]="verify_"+perm.lower()
+                  report["stage"]="revoke_"+perm.lower()
+                  ui.run(["shell","pm","revoke",package,full],stdout=subprocess.DEVNULL)
+                  report["stage"]="verify_revoked_"+perm.lower()
                   checked=ui.run(["shell","dumpsys","package","check-permission",full,package],capture_output=True,text=True)
-                  permission_state[perm]=checked.stdout.strip()=="0"
-              report["location_permissions_granted"]=permission_state
+                  permission_state[perm]=checked.stdout.strip()!="0"
+              report["location_permissions_revoked_before_signup"]=all(permission_state.values())
+              if not report["location_permissions_revoked_before_signup"]:
+                  raise RuntimeError("Customer location permission reset failed")
               report["stage"]="enable_emulator_location"
               ui.run(["shell","settings","put","secure","location_mode","3"])
               report["stage"]="seed_emulator_location"
@@ -599,7 +601,7 @@ jobs:
                   visible_labels=[label.strip().lower() for node in own(ui.nodes()) for label in ui.labels(node)]
                   visible=" ".join(visible_labels)
                   # Registration guidance is always visible; classify only exact actionable errors.
-                  markers={"email_invalid":("email address","is invalid"),"email_confirmation_required":("ตรวจอีเมลยืนยันบัญชี",),"password_policy":("รหัสผ่านต้องมีอย่างน้อย 12 ตัว",),"location_fix_failed":("อ่านพิกัดไม่สำเร็จ",),"location_provider_disabled":("กรุณาอนุญาตตำแหน่งและเปิด gps",),"confirmation_mismatch":("ยืนยันรหัสผ่านให้ตรงกัน",),"signup_uncertain":("ยังยืนยันผลสมัครไม่ได้",)}
+                  markers={"registration_fields_missing":("กรอกข้อมูลสมัครสมาชิกให้ครบ",),"email_invalid":("กรุณากรอกอีเมลให้ถูกต้อง",),"phone_invalid":("กรุณากรอกเบอร์โทรศัพท์ 10 หลัก",),"password_policy":("รหัสผ่านต้องมีอย่างน้อย 10 ตัว",),"location_required":("ต้องอนุญาตตำแหน่งที่ตั้งเพื่อสมัคร",),"location_fix_failed":("อ่านพิกัดไม่สำเร็จ",),"location_provider_disabled":("กรุณาอนุญาตตำแหน่งและเปิด gps",),"confirmation_mismatch":("ยืนยันรหัสผ่านให้ตรงกัน",),"signup_uncertain":("ยังยืนยันผลสมัครไม่ได้",)}
                   report["ui_error_classes"]=[key for key,parts in markers.items() if all(part in visible for part in parts)]
               except Exception:
                   report["ui_diagnostic_unavailable"]=True
