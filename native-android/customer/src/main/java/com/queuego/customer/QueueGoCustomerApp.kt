@@ -1246,13 +1246,18 @@ private fun CustomerShell(
                                                 require(submittedShop != null && submittedLocation != null && submittedLocation.address.isNotBlank()) {
                                                     "กรุณาเลือกตำแหน่งและกรอกที่อยู่จัดส่ง"
                                                 }
+                                                val checkoutRequestId = UUID.randomUUID().toString()
+                                                val authoritativeQuote = api.quoteCashOrder(
+                                                    auth, submittedShop.id, submittedCart, submittedLocation
+                                                )
                                                 cartStore.pending(
                                                     api.checkoutBody(
                                                         auth,
-                                                        UUID.randomUUID().toString(),
+                                                        checkoutRequestId,
                                                         submittedShop,
                                                         submittedCart,
                                                         submittedLocation,
+                                                        authoritativeQuote,
                                                         submittedNote
                                                     ),
                                                     submittedCart
