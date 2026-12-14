@@ -531,8 +531,13 @@ jobs:
                   ui.run(["install","-r","-g",str(apk)],timeout=180,stdout=subprocess.DEVNULL)
               ui.run(["shell","am","force-stop",package])
               ui.run(["shell","pm","clear",package],stdout=subprocess.DEVNULL)
+              permission_state={}
               for perm in ("ACCESS_FINE_LOCATION","ACCESS_COARSE_LOCATION"):
-                  ui.run(["shell","pm","grant",package,"android.permission."+perm],stdout=subprocess.DEVNULL)
+                  full="android.permission."+perm
+                  ui.run(["shell","pm","grant",package,full],stdout=subprocess.DEVNULL)
+                  checked=ui.run(["shell","pm","check-permission",package,full],capture_output=True,text=True)
+                  permission_state[perm]=checked.stdout.strip()=="granted"
+              report["location_permissions_granted"]=permission_state
               ui.run(["shell","settings","put","secure","location_mode","3"])
               ui.run(["emu","geo","fix","103.12","14.94"])
               ui.run(["shell","monkey","-p",package,"-c","android.intent.category.LAUNCHER","1"],stdout=subprocess.DEVNULL)
@@ -553,6 +558,12 @@ jobs:
                   report["stage"]="submit_email_registration"
               report["signup_attempted"]=True
               click("สมัครและเข้าสู่ระบบ")
+              # The location subscription starts on submit; re-send the isolated
+              # emulator fix after subscription instead of relying on an old fix
+              # seeded before registration began.
+              for _ in range(3):
+                  ui.run(["emu","geo","fix","103.12","14.94"],stdout=subprocess.DEVNULL)
+                  time.sleep(0.6)
               report["location_permission_prompt_handled"]=allow_location_permission_prompt()
               report["stage"]="await_authenticated_home"
               wait_for(lambda xs:any(ui.has_label(n,"โปรไฟล์") for n in xs),100)
