@@ -42,7 +42,7 @@ begin
  (SELECT CASE WHEN (s.value->>'orderTimeout') ~ '^[0-9]{1,4}$'
  AND (s.value->>'orderTimeout')::integer BETWEEN 1 AND 1440
  THEN (s.value->>'orderTimeout')::integer END
- FROM public.system_settings s WHERE s.key='app'),30))
+ FROM public.system_settings s WHERE s.key='app'),10))
   AND (to_jsonb(new)-ARRAY['status','cancelled_at','updated_at']::text[])
      =(to_jsonb(old)-ARRAY['status','cancelled_at','updated_at']::text[])
   THEN RETURN NEW; END IF;
@@ -432,7 +432,7 @@ BEGIN
  SELECT coalesce((SELECT CASE WHEN (value->>'orderTimeout') ~ '^[0-9]{1,4}$'
    AND (value->>'orderTimeout')::integer BETWEEN 1 AND 1440
    THEN (value->>'orderTimeout')::integer END
-   FROM public.system_settings WHERE key='app'),30) INTO v_minutes;
+   FROM public.system_settings WHERE key='app'),10) INTO v_minutes;
  FOR v IN SELECT o.id,o.customer_id,o.shop_id,o.total_amount
  FROM public.orders o
  WHERE o.order_type='shopping' AND o.sales_channel='QUEUEGO_DELIVERY'
