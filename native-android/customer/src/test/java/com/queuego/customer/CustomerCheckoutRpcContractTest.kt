@@ -45,12 +45,29 @@ class CustomerCheckoutRpcContractTest {
         assertEquals("ไม่เผ็ด", JSONObject(body("  ไม่เผ็ด  ").toString()).getString("p_note"))
     }
 
-    @Test fun checkoutBodyRejectsQuoteForDifferentCartSubtotal() {
-        try {
-            api.checkoutBody(auth, "request", shop, listOf(CartLine(product, 2)),
-                CustomerLocation(15.0, 103.0, "address"), quote.copy(subtotal = 99.0, totalAmount = 111.0), null)
-            fail("stale quote must not be journaled")
-        } catch (_: IllegalArgumentException) { }
+    @Test fun checkoutBodyUsesServerQuoteWhenClientCatalogPriceIsStale() {
+        val staleCatalogProduct = product.copy(deliveryPrice = 999.0)
+        val payload = api.checkoutBody(
+            auth, "request", shop, listOf(CartLine(staleCatalogProduct, 2)),
+            CustomerLocation(15.0, 103.0, "address"), quote, null
+        )
+        assertEquals(100.0, payload.getDouble("p_expected_subtotal"), 0.0)
+        assertEquals(12.0, payload.getDouble("p_expected_delivery_fee"), 0.0)
+    }
+
+    @Test fun checkoutBodyRejectsNegativeOrNonFiniteQuoteAmounts() {
+        val invalidQuotes = listOf(
+            quote.copy(baseDeliveryFee = Double.NaN),
+            quote.copy(customerDeliveryFee = -1.0),
+            quote.copy(riderDeliveryPayout = Double.POSITIVE_INFINITY)
+        )
+        invalidQuotes.forEach { invalid ->
+            try {
+                api.checkoutBody(auth, "request", shop, listOf(CartLine(product, 2)),
+                    CustomerLocation(15.0, 103.0, "address"), invalid, null)
+                fail("invalid server quote must not be journaled")
+            } catch (_: IllegalArgumentException) { }
+        }
     }
 
     @Test fun checkoutBodyRejectsInvalidQuoteBreakdown() {
