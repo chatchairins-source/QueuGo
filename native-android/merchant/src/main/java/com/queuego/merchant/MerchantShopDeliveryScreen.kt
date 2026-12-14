@@ -432,6 +432,8 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            // Never leave stale shop data or mutation controls usable after a scope failure.
+            state = null
             error = e.message ?: "โหลดข้อมูลไรเดอร์ของร้านไม่สำเร็จ"
         } finally {
             loading = false
@@ -449,6 +451,10 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
 
     fun mutate(successMessage: String, action: suspend () -> Unit) {
         if (busy) return
+        if (state == null) {
+            error = "ยังยืนยันสิทธิ์ร้านไม่ได้ กรุณาโหลดข้อมูลใหม่ก่อนดำเนินการ"
+            return
+        }
         busy = true
         message = null
         scope.launch {
