@@ -287,6 +287,16 @@ ok(
   rideScreenWebParity.includes('customerRegistrationLocation(context)'),
   'Customer picker and Ride quick pickup must wait for a fresh GPS fix or allow manual selection'
 );
+const customerLocationApi=read('customer/src/main/java/com/queuego/customer/CustomerApi.kt');
+ok(
+  customerLocationApi.includes('delivery_latitude,delivery_longitude,delivery_address,metadata') &&
+  customerLocationApi.includes('"delivery_latitude", location.latitude') &&
+  customerLocationApi.includes('"delivery_longitude", location.longitude') &&
+  customerLocationApi.includes('"delivery_address", location.address.take(500)') &&
+  !customerLocationApi.includes('metadata.put("lat", location.latitude)'),
+  'Customer saved delivery location must use bounded dedicated columns instead of replacing profile metadata'
+);
+
 ok(
   customerGpsSource.includes('val fineGranted = ContextCompat.checkSelfPermission(') &&
   customerGpsSource.includes('val coarseGranted = ContextCompat.checkSelfPermission(') &&

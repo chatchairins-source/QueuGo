@@ -372,27 +372,34 @@ class CustomerApi(private val http: QueueGoNativeApi = QueueGoNativeApi()) {
 
     suspend fun loadSavedLocation(auth: NativeAuth): CustomerLocation? {
         val rows = http.array(http.get(
-            "users?select=metadata&id=eq." + http.enc(auth.user.id) + "&limit=1",
+            "users?select=delivery_latitude,delivery_longitude,delivery_address,metadata&id=eq." +
+                http.enc(auth.user.id) + "&limit=1",
             auth.session.accessToken
         ))
-        val metadata = rows.optJSONObject(0)?.optJSONObject("metadata") ?: return null
-        val lat = metadata.optDoubleOrNull("lat") ?: return null
-        val lng = metadata.optDoubleOrNull("lng") ?: return null
-        return CustomerLocation(lat, lng, metadata.optString("address"))
+        val row = rows.optJSONObject(0) ?: return null
+        val metadata = row.optJSONObject("metadata") ?: JSONObject()
+        val lat = row.optDoubleOrNull("delivery_latitude") ?: metadata.optDoubleOrNull("lat") ?: return null
+        val lng = row.optDoubleOrNull("delivery_longitude") ?: metadata.optDoubleOrNull("lng") ?: return null
+        val address = row.optNullable("delivery_address") ?: metadata.optString("address")
+        return CustomerLocation(lat, lng, address)
     }
 
     suspend fun saveLocation(auth: NativeAuth, location: CustomerLocation) {
-        val rows = http.array(http.get(
-            "users?select=metadata&id=eq." + http.enc(auth.user.id) + "&limit=1",
-            auth.session.accessToken
-        ))
-        val metadata = rows.optJSONObject(0)?.optJSONObject("metadata") ?: JSONObject()
-        metadata.put("lat", location.latitude).put("lng", location.longitude).put("address", location.address)
-        http.patch(
+        require(location.latitude.isFinite() && location.latitude in -90.0..90.0) {
+            "พิกัดละติจูดไม่ถูกต้อง"
+        }
+        require(location.longitude.isFinite() && location.longitude in -180.0..180.0) {
+            "พิกัดลองจิจูดไม่ถูกต้อง"
+        }
+        val saved = http.patch(
             "users?id=eq." + http.enc(auth.user.id),
             auth.session.accessToken,
-            JSONObject().put("metadata", metadata)
+            JSONObject()
+                .put("delivery_latitude", location.latitude)
+                .put("delivery_longitude", location.longitude)
+                .put("delivery_address", location.address.take(500))
         )
+        if (saved is JSONArray && saved.length() == 0) error("บัญชีลูกค้าไม่ได้รับการยืนยันให้บันทึกที่อยู่")
     }
 
     suspend fun searchPlaces(query: String): List<QueueGoPlaceSearchResult> =
