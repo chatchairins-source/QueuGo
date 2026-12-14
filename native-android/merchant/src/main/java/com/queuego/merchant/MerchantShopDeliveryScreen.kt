@@ -280,6 +280,12 @@ internal class MerchantShopDeliveryApi(
         val settingsJson = http.obj(
             http.rpc("qg_shop_delivery_settings", token, JSONObject())
         )
+        // The current RPC resolves the merchant's canonical active shop server-side.
+        // Fail closed if the app's selected shop differs; never render one shop's
+        // queue/settings while subsequent assignment RPCs target another shop.
+        check(settingsJson.optString("shop_id") == shop.id) {
+            "ร้านที่เลือกไม่ตรงกับร้านที่ระบบกำหนดสำหรับการจัดส่ง กรุณาออกจากระบบและเข้าสู่ระบบร้านที่ถูกต้อง"
+        }
         val maxSubsidyValue = settingsJson.opt("max_subsidy_amount")
         val settings = MerchantShopDeliverySettings(
             enabled = settingsJson.optBoolean("enabled", false),
