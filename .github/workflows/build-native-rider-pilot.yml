@@ -120,6 +120,8 @@ on:
       # Review selectors have a focused Python test and do not alter APK bytes.
       - '!native-android/qa/capture-rider-authenticated-review.py'
       - '!native-android/qa/test_rider_authenticated_review_tabs.py'
+      - '!.github/workflows/release-secret-readiness.yml'
+      - '!.github/workflows/build-native-rider-pilot.yml'
 
 permissions:
   contents: read

@@ -124,6 +124,11 @@ jobs:
           else
             echo "Rider review selectors unchanged"
           fi
+          if [[ -z "${BASE_SHA}" || "${BASE_SHA}" =~ ^0+$ ]] ||
+             ! git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null ||
+             ! git diff --quiet "${BASE_SHA}" "${HEAD_SHA}" -- .github/workflows/rider-android-authenticated-review.yml; then
+            node tests/native-android-source.cjs
+          fi
 
   testing-artifact-install:
     # Only the previously isolated, SHA-verified Testing exports; never the held review credentials.
@@ -731,10 +736,7 @@ jobs:
               assert ns, "Merchant login unavailable"
               by_desc = {n.get("content-desc", "").strip(): n for n in ns if ui.rect(n)}
               fields = [by_desc.get("เบอร์โทรศัพท์ / อีเมล"), by_desc.get("รหัสผ่าน")]
-              if any(field is None for field in fields):
-                  fields = sorted([n for n in ns if n.get("class") == "android.widget.EditText" and ui.rect(n)],
-                                  key=lambda n: ui.rect(n)[1])
-              assert len(fields) >= 2, "Merchant login fields unavailable"
+              assert all(field is not None for field in fields), "Merchant login fields unavailable"
               for field, value in zip(fields[:2], (phone, password)):
                   ui.tap(field)
                   ui.input_credential(value)
