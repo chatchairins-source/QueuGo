@@ -95,14 +95,14 @@ permissions:
   actions: read
 
 jobs:
-  testing-rider-inspection-status:
-    if: ${{ github.repository == 'chatchairins-source/QueuGo' && github.ref == 'refs/heads/main' && github.event_name == 'push' && contains(github.event.head_commit.message, '[testing-rider-inspection-status]') }}
+  testing-rider-reverification-status:
+    if: ${{ github.repository == 'chatchairins-source/QueuGo' && github.ref == 'refs/heads/main' && github.event_name == 'push' && contains(github.event.head_commit.message, '[testing-rider-reverification-status]') }}
     environment: queuego-testing
     permissions: {}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Verify restored Rider inspection status with the Testing account
+      - name: Verify restored Rider identity status with the Testing account
         env:
           QG_TESTING_PUBLIC_KEY: ${{ secrets.QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY }}
           QG_RIDER_PHONE: ${{ secrets.QG_TESTING_RIDER_PHONE }}
@@ -139,10 +139,10 @@ jobs:
           users = api("/rest/v1/users?select=role,status&auth_user_id=eq." + uid, token)
           if len(users) != 1 or users[0]["role"] != "rider" or users[0]["status"] != "active":
               raise SystemExit("Unexpected Testing Rider")
-          status = api("/rest/v1/rpc/qg_rider_vehicle_inspection_status", token, {})
+          status = api("/rest/v1/rpc/qg_rider_reverification_status", token, {})
           if not isinstance(status, dict) or not isinstance(status.get("required"), bool):
-              raise SystemExit("Invalid inspection status response")
-          print(json.dumps({"inspection_status_verified": True, "inspection_required": status["required"]}))
+              raise SystemExit("Invalid identity status response")
+          print(json.dumps({"reverification_status_verified": True, "reverification_required": status["required"]}))
           PY
 
   testing-pos-sale:
