@@ -1,0 +1,412 @@
+"""Run the missing real Android checkout and 600-second cancellation test on Testing."""
+import importlib.util
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.parse
+
+spec = importlib.util.spec_from_file_location("food_review", "native-android/qa/create-testing-food-product.py")
+review = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(review)
+ui = review.ui
+from adb_install_recovery import install_verified_apk
+
+OUT = Path("artifacts/testing-artifact-install/food-delivery")
+OUT.mkdir(parents=True, exist_ok=True)
+REPORT = {"environment": "Supabase Testing", "apk_source_sha": os.environ.get("QG_EXPECTED_TEST_SOURCE_SHA"),
+          "checkout_submitted": False, "rider_accept_verified": False, "merchant_ready_verified": False, "delivery_completed_verified": False}
+STAGE = "preflight"
+PKG = "com.queuego.customer"
+
+def mark(stage):
+    global STAGE
+    STAGE = stage
+    (OUT / "status.json").write_text(json.dumps({**REPORT, "stage": stage}, indent=2) + "\n")
+    print("Food checkout stage:", stage, flush=True)
+
+EMAIL = "queuego-food-e2e-20261215@example.com"
+PHONE = "0001512207"
+
+def customer_session(allow_missing=False):
+    key = os.environ.get("QG_TESTING_PUBLIC_KEY", "")
+    password = os.environ.get("QG_CUSTOMER_REVIEW_PASSWORD", "")
+    if not key.startswith("sb_publishable_") or not password:
+        raise RuntimeError("Testing customer credentials unavailable")
+    try:
+        grant = review.api("/auth/v1/token?grant_type=password", key, body={"email": EMAIL, "password": password})
+    except urllib.error.HTTPError as e:
+        if allow_missing and e.code in (400, 401):
+            return None
+        raise
+    token = grant["access_token"]
+    rows = review.api("/rest/v1/users?select=id,role,status&auth_user_id=eq."
+                      + urllib.parse.quote(grant["user"]["id"]), key, token)
+    if len(rows) != 1 or rows[0]["role"] != "customer" or rows[0]["status"] != "active":
+        raise RuntimeError("Unexpected Testing customer role")
+    return key, token, rows[0]["id"]
+
+def nodes():
+    return [n for n in ui.nodes() if n.get("package") == PKG]
+
+def find(label, seconds=45, scroll=False, contains=False):
+    deadline = time.monotonic() + seconds
+    swipes = 0
+    while time.monotonic() < deadline:
+        ns = nodes()
+        matches = [n for n in ns if ui.rect(n) and
+                   (any(label in t for t in ui.labels(n)) if contains else ui.has_label(n, label))]
+        if matches:
+            return matches[-1]
+        if scroll and swipes < 12:
+            ui.swipe_vertical("up")
+            swipes += 1
+        time.sleep(1)
+    raise RuntimeError("Expected Customer control unavailable")
+
+def tap(label, **kw):
+    ui.tap(find(label, **kw))
+
+def order_rows(key, token, customer):
+    return review.api("/rest/v1/orders?select=id,order_number,status,payment_status,created_at,cancelled_at,rider_id,rider_search_started_at"
+                      "&customer_id=eq." + urllib.parse.quote(customer) + "&order=created_at.desc&limit=30", key, token)
+
+
+def prepare_customer(info, lat, lng):
+    mark("install_existing_customer_apk")
+    apk, = Path(os.environ["QG_TEST_APKS"]).glob("QueueGo-customer-Testing-*.apk")
+    install_verified_apk(ui.ADB, apk, PKG)
+    ui.run(["shell", "pm", "clear", PKG], stdout=subprocess.DEVNULL, timeout=60)
+    ui.run(["shell", "pm", "grant", PKG, "android.permission.ACCESS_COARSE_LOCATION"],
+           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    ui.run(["shell", "pm", "grant", PKG, "android.permission.ACCESS_FINE_LOCATION"],
+           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    # Set the emulator near the approved Testing shop. Coordinates never enter logs.
+    ui.run(["emu", "geo", "fix", str(lng), str(lat + 0.0002)],
+           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    ui.run(["shell", "am", "start", "-W", "-n", PKG + "/.MainActivity"], stdout=subprocess.DEVNULL, timeout=60)
+    mark("customer_login")
+    tap("เข้าสู่ระบบ")
+    ui.tap(find("เบอร์โทรหรืออีเมล"))
+    ui.input_credential(EMAIL)
+    ui.tap(find("รหัสผ่าน"))
+    ui.input_credential(os.environ["QG_CUSTOMER_REVIEW_PASSWORD"])
+    ui.run(["shell", "input", "keyevent", "4"])
+    tap("เข้าสู่ระบบ")
+    find("หน้าหลัก", 100)
+    tap("โปรไฟล์")
+    find("บัญชีและการใช้งาน", 60)
+    ui.run(["shell", "input", "keyevent", "4"])
+    mark("find_testing_shop")
+    tap("ค้นหา")
+    mark("open_testing_shop")
+    tap(info[0]["shop_name"].strip(), seconds=90, scroll=True)
+    mark("verify_product_in_customer_shop")
+    find(review.PRODUCT, 90, scroll=True)
+    mark("add_product_to_cart")
+    tap("เพิ่ม")
+    tap("ดูตะกร้า", contains=True)
+    find(review.PRODUCT)
+    tap("ไปชำระเงิน")
+    mark("checkout_location")
+    find("ยืนยันคำสั่งซื้อ", 90)
+    tap("ใช้ตำแหน่ง GPS ปัจจุบัน", scroll=True)
+    time.sleep(5)
+    import re
+    position = find("Lat:", 45, scroll=True, contains=True).get("text", "")
+    match = re.search(r"Lat:\s*([-0-9.]+).*Lng:\s*([-0-9.]+)", position)
+    if not match or abs(float(match.group(1)) - lat) > 0.003 or abs(float(match.group(2)) - lng) > 0.003:
+        raise RuntimeError("Checkout GPS does not match the Testing shop vicinity")
+    # The address field is the first editable control below its visible heading.
+    heading = find("ที่อยู่จัดส่ง", 60, scroll=True)
+    candidates = [n for n in nodes() if n.get("class") == "android.widget.EditText"
+                  and ui.rect(n) and ui.rect(n)[1] >= ui.rect(heading)[1]]
+    if not candidates:
+        raise RuntimeError("Checkout address field unavailable")
+    address = sorted(candidates, key=lambda n: ui.rect(n)[1])[0]
+    if not address.get("text", "").strip():
+        ui.tap(address)
+        ui.input_credential("QueueGo%sTesting")
+        ui.run(["shell", "input", "keyevent", "4"])
+    confirm = find("ยืนยันสั่งซื้อ", 100, scroll=True)
+    if confirm.get("enabled") != "true":
+        raise RuntimeError("Checkout confirmation is disabled")
+
+def screenshot(name):
+    with (OUT / (name + ".png")).open("wb") as shot:
+        ui.run(["exec-out", "screencap", "-p"], stdout=shot)
+
+def pkg_nodes(package):
+    return [n for n in ui.nodes() if n.get("package") == package]
+
+def control(package, label, seconds=60, contains=False, scroll=False):
+    end = time.monotonic() + seconds
+    swipes = 0
+    while time.monotonic() < end:
+        ns = pkg_nodes(package)
+        matches = [n for n in ns if ui.rect(n) and
+                   (any(label in t for t in ui.labels(n)) if contains else ui.has_label(n, label))]
+        if matches:
+            return matches[-1]
+        if scroll and swipes < 6:
+            ui.swipe_vertical("up")
+            swipes += 1
+        time.sleep(0.5)
+    raise RuntimeError("Expected app control unavailable")
+
+def click(package, label, **kwargs):
+    ui.tap(control(package, label, **kwargs))
+
+def foreground(package):
+    ui.run(["shell", "am", "start", "-W", "-n", package + "/.MainActivity"],
+           stdout=subprocess.DEVNULL, timeout=60)
+
+def install(role, package, location=False):
+    apk, = Path(os.environ["QG_TEST_APKS"]).glob("QueueGo-" + role + "-Testing-*.apk")
+    install_verified_apk(ui.ADB, apk, package)
+    ui.run(["shell", "pm", "clear", package], stdout=subprocess.DEVNULL, timeout=60)
+    if location:
+        for permission in ("ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION"):
+            ui.run(["shell", "pm", "grant", package, "android.permission." + permission],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    foreground(package)
+
+def login(package, phone, password):
+    control(package, "เข้าสู่ระบบ")
+    fields = sorted([n for n in pkg_nodes(package) if n.get("class") == "android.widget.EditText"
+                     and ui.rect(n)], key=lambda n: ui.rect(n)[1])
+    if len(fields) < 2:
+        raise RuntimeError("App login fields unavailable")
+    for field, value in zip(fields[:2], (phone, password)):
+        ui.tap(field)
+        ui.input_credential(value)
+    ui.run(["shell", "input", "keyevent", "4"])
+    click(package, "เข้าสู่ระบบ")
+    control(package, "หน้าแรก" if package == "com.queuego.rider" else "หน้าหลัก", seconds=100)
+
+def rider_session():
+    key = os.environ.get("QG_TESTING_PUBLIC_KEY", "")
+    phone = os.environ.get("QG_RIDER_REVIEW_PHONE", "")
+    password = os.environ.get("QG_RIDER_REVIEW_PASSWORD", "")
+    if not key.startswith("sb_publishable_") or phone != "0333333333" or not password:
+        raise RuntimeError("Dedicated Testing Rider credentials unavailable")
+    try:
+        grant = review.api("/auth/v1/token?grant_type=password", key,
+                           body={"phone": "+66" + phone[1:], "password": password})
+    except urllib.error.HTTPError as e:
+        if e.code not in (400, 401, 422):
+            raise
+        grant = review.api("/auth/v1/token?grant_type=password", key,
+                           body={"email": phone + "@auth.queuetech.local", "password": password})
+    token = grant["access_token"]
+    users = review.api("/rest/v1/users?select=id,role,status&auth_user_id=eq." +
+                       urllib.parse.quote(grant["user"]["id"]), key, token)
+    if len(users) != 1 or users[0]["role"] != "rider" or users[0]["status"] != "active":
+        raise RuntimeError("Unexpected Testing Rider role")
+    profiles = review.api("/rest/v1/rider_profiles?select=id,status,metadata&user_id=eq." +
+                          urllib.parse.quote(users[0]["id"]), key, token)
+    if len(profiles) != 1 or profiles[0]["status"] != "active":
+        raise RuntimeError("Testing Rider profile unavailable")
+    return key, token, profiles[0]["id"], users[0]["id"]
+
+def rider_online(key, token, user_id, desired, seconds=45):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        rows = review.api("/rest/v1/rider_profiles?select=metadata&user_id=eq." +
+                          urllib.parse.quote(user_id), key, token)
+        if len(rows) == 1 and bool((rows[0]["metadata"] or {}).get("online", False)) == desired:
+            return True
+        time.sleep(2)
+    return False
+
+def location(lat, lng):
+    ui.run(["emu", "geo", "fix", str(lng), str(lat)], stdout=subprocess.DEVNULL,
+           stderr=subprocess.DEVNULL)
+
+def wait_order(key, token, customer, order_id, statuses, seconds=90):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        rows = order_rows(key, token, customer)
+        match = next((r for r in rows if r["id"] == order_id), None)
+        if match and match["status"] in statuses:
+            return match
+        time.sleep(2)
+    raise RuntimeError("Expected order transition not confirmed")
+
+def take_camera_photo(rider, label):
+    click(rider, label, seconds=60, scroll=True)
+    end = time.monotonic() + 30
+    camera_open = False
+    while time.monotonic() < end:
+        ns = ui.nodes()
+        if any("camera" in n.get("package", "").lower() for n in ns):
+            camera_open = True
+            break
+        time.sleep(1)
+    if not camera_open:
+        raise RuntimeError("Device camera did not open")
+    ui.run(["shell", "input", "keyevent", "27"])
+    end = time.monotonic() + 25
+    while time.monotonic() < end:
+        ns = ui.nodes()
+        done = [n for n in ns if ui.rect(n) and
+                (n.get("resource-id", "").endswith("/done_button") or
+                 n.get("content-desc", "").lower() in ("done", "ok", "ตกลง", "เสร็จสิ้น"))]
+        if done:
+            ui.tap(done[-1])
+            return
+        if any(n.get("package") == rider for n in ns):
+            return
+        time.sleep(1)
+    raise RuntimeError("Camera photo confirmation unavailable")
+
+def main():
+    mark("validate_dedicated_testing_accounts")
+    mkey, mtoken, shop = review.merchant_session()
+    products = review.products(mkey, mtoken, shop)
+    if len(products) != 1 or not products[0]["available"] or not products[0]["delivery_available"]:
+        raise RuntimeError("Existing Testing product unavailable")
+    info, = review.api("/rest/v1/shop_profiles?select=shop_name,latitude,longitude&id=eq." +
+                       urllib.parse.quote(shop["id"]), mkey, mtoken)
+    lat, lng = float(info["latitude"]), float(info["longitude"])
+    if not (5 <= lat <= 21 and 97 <= lng <= 106):
+        raise RuntimeError("Testing shop location unavailable")
+    key, token, customer = customer_session()
+    rkey, rtoken, rider_id, rider_user = rider_session()
+    rows = order_rows(key, token, customer)
+    terminal = {"cancelled", "canceled", "no_rider_available", "delivered", "completed", "rejected", "refunded"}
+    if any(r["status"] not in terminal for r in rows):
+        raise RuntimeError("Existing customer order must be resolved first")
+    existing = review.api("/rest/v1/orders?select=id,status&rider_id=eq." + urllib.parse.quote(rider_id) +
+                          "&status=in.(rider_assigned,assigned,preparing,ready,picked_up,in_progress)", rkey, rtoken)
+    if existing:
+        raise RuntimeError("Dedicated Rider already has an active order")
+    baseline = {r["id"] for r in rows}
+    rider, merchant = "com.queuego.rider", "com.queuego.merchant"
+    mark("prepare_customer_checkout")
+    prepare_customer(info, lat, lng)
+    mark("rider_login_and_online")
+    install("rider", rider, location=True)
+    location(lat, lng)
+    login(rider, os.environ["QG_RIDER_REVIEW_PHONE"], os.environ["QG_RIDER_REVIEW_PASSWORD"])
+    switch = control(rider, "พร้อมรับงาน", seconds=90)
+    if not rider_online(rkey, rtoken, rider_user, True, seconds=1):
+        ui.tap(switch)
+        if not rider_online(rkey, rtoken, rider_user, True):
+            raise RuntimeError("Rider online state not confirmed")
+    REPORT["rider_online_verified"] = True
+    screenshot("rider-online")
+    mark("submit_customer_order_once")
+    foreground(PKG)
+    confirm = find("ยืนยันสั่งซื้อ", 60, scroll=True)
+    if confirm.get("enabled") != "true":
+        raise RuntimeError("Customer confirmation disabled")
+    REPORT["checkout_submitted"] = True
+    mark("submission_pending_confirmation")
+    ui.tap(confirm)
+    end = time.monotonic() + 60
+    order = None
+    while time.monotonic() < end:
+        fresh = [r for r in order_rows(key, token, customer) if r["id"] not in baseline]
+        if len(fresh) == 1:
+            order = fresh[0]
+            break
+        if len(fresh) > 1:
+            raise RuntimeError("Ambiguous customer checkout")
+        time.sleep(1)
+    if order is None:
+        raise RuntimeError("Checkout not confirmed; do not resubmit")
+    REPORT["order_created"] = True
+    foreground(rider)
+    mark("wait_for_matching_rider_offer")
+    end = time.monotonic() + 120
+    offered = False
+    while time.monotonic() < end:
+        offers = review.api("/rest/v1/rpc/qg_get_my_rider_offer", rkey, rtoken, {})
+        if isinstance(offers, list) and any(o.get("order_id") == order["id"] for o in offers):
+            offered = True
+            break
+        current = next((r for r in order_rows(key, token, customer) if r["id"] == order["id"]), None)
+        if current and current["rider_id"]:
+            raise RuntimeError("Another Rider accepted the order")
+        time.sleep(2)
+    if not offered:
+        raise RuntimeError("Dedicated Rider offer was not received")
+    button = control(rider, "รับงาน ·", seconds=20, contains=True)
+    code = order["order_number"].strip().split("-")[-1]
+    visible_number = "QT-" + str(int(code, 10 if code.isdigit() else 36) % 10000).zfill(4)
+    control(rider, visible_number, seconds=5)
+    screenshot("rider-offer")
+    ui.tap(button)
+    end = time.monotonic() + 45
+    assigned = None
+    while time.monotonic() < end:
+        current = next((r for r in order_rows(key, token, customer) if r["id"] == order["id"]), None)
+        if current and current["rider_id"] == rider_id:
+            assigned = current
+            break
+        time.sleep(2)
+    if not assigned:
+        raise RuntimeError("Rider acceptance not confirmed")
+    REPORT["rider_accept_verified"] = True
+    mark("merchant_prepare_and_ready")
+    install("merchant", merchant)
+    login(merchant, os.environ["QG_MERCHANT_REVIEW_PHONE"], os.environ["QG_MERCHANT_REVIEW_PASSWORD"])
+    click(merchant, "คำสั่งซื้อ")
+    control(merchant, "ดูสถานะและจัดการออเดอร์ของร้าน")
+    click(merchant, visible_number, seconds=75, scroll=True)
+    click(merchant, "เริ่มเตรียมออเดอร์", seconds=60, scroll=True)
+    wait_order(key, token, customer, order["id"], {"preparing"})
+    click(merchant, "พร้อมส่ง ·", seconds=60, contains=True, scroll=True)
+    wait_order(key, token, customer, order["id"], {"ready"})
+    REPORT["merchant_ready_verified"] = True
+    screenshot("merchant-ready")
+    mark("rider_arrival_at_shop")
+    foreground(rider)
+    location(lat, lng)
+    click(rider, "ถึงร้านแล้ว", seconds=60, scroll=True)
+    time.sleep(3)
+    mark("rider_pickup_photo")
+    click(rider, "ตรวจสอบรายการ", seconds=60, scroll=True)
+    take_camera_photo(rider, "ถ่ายรูปใบเสร็จ")
+    click(rider, "ร้านเตรียมเสร็จแล้ว", seconds=60)
+    wait_order(key, token, customer, order["id"], {"picked_up"})
+    REPORT["pickup_verified"] = True
+    mark("rider_start_delivery")
+    click(rider, "เริ่มจัดส่ง", seconds=60, scroll=True)
+    wait_order(key, token, customer, order["id"], {"in_progress"})
+    location(lat + 0.0002, lng)
+    click(rider, "ถึงลูกค้าแล้ว", seconds=60, scroll=True)
+    time.sleep(3)
+    mark("rider_delivery_photo")
+    click(rider, "ส่งมอบสินค้า", seconds=60, scroll=True)
+    take_camera_photo(rider, "ถ่ายรูปตอนส่ง")
+    control(rider, "สไลด์เพื่อยืนยันรับเงินและจบงาน", seconds=60)
+    screenshot("rider-delivery-confirmation")
+    thumb = control(rider, "››", seconds=10)
+    b = ui.rect(thumb)
+    y = (b[1] + b[3]) // 2
+    size = ui.run(["shell", "wm", "size"], capture_output=True, text=True).stdout
+    import re
+    width = int(re.findall(r"(?:Physical|Override) size:\s*(\d+)x\d+", size)[-1])
+    ui.run(["shell", "input", "swipe", str((b[0]+b[2])//2), str(y), str(width-28), str(y), "1800"])
+    wait_order(key, token, customer, order["id"], {"completed"}, seconds=90)
+    REPORT["delivery_completed_verified"] = True
+    mark("delivery_completed")
+    # Restore the dedicated Rider's original offline state after completion.
+    foreground(rider)
+    click(rider, "พร้อมรับงาน", seconds=60)
+    REPORT["rider_offline_restored"] = rider_online(rkey, rtoken, rider_user, False)
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as error:
+        REPORT["error_type"] = type(error).__name__
+        if isinstance(error, urllib.error.HTTPError):
+            REPORT["http_status"] = error.code
+        mark("failed_at_" + STAGE)
+        sys.exit(1)
