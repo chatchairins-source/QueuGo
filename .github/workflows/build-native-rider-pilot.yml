@@ -121,7 +121,7 @@ on:
       - '!native-android/qa/capture-rider-authenticated-review.py'
       - '!native-android/qa/test_rider_authenticated_review_tabs.py'
       - '!.github/workflows/release-secret-readiness.yml'
-      - '!.github/workflows/build-native-rider-pilot.yml'
+      - '.github/workflows/build-native-rider-pilot.yml'
 
 permissions:
   contents: read
@@ -152,7 +152,8 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        role: ${{ fromJSON(github.event_name == 'push' && contains(github.event.head_commit.message, '[rider-offer-offset]') && '["rider"]' || '["customer","merchant","rider"]') }}
+        role: [customer, merchant, rider]
+        exclude: ${{ fromJSON(github.event_name == 'push' && contains(github.event.head_commit.message, '[rider-offer-offset]') && '[{"role":"customer"},{"role":"merchant"}]' || '[]') }}
     steps:
       - name: Checkout exact source HEAD
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
