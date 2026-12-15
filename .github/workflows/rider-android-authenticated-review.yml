@@ -698,7 +698,7 @@ jobs:
           QG_TESTING_PUBLIC_KEY: ${{ secrets.QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY }}
           QG_MERCHANT_REVIEW_PHONE: ${{ secrets.QG_TESTING_MERCHANT_PHONE }}
           QG_MERCHANT_REVIEW_PASSWORD: ${{ secrets.QG_TESTING_MERCHANT_PASSWORD }}
-        run: python3 native-android/qa/create-testing-food-product.py
+        run: python3 tools/qa/create-testing-food-product.py
       - name: Review authenticated screens on the same Testing APKs
         if: ${{ env.QG_FOOD_PRODUCT != 'true' && env.QG_PHONE_FIX_REVIEW != 'true' && !inputs.testing_customer_signup && !contains(github.event.head_commit.message || '', '[testing-customer-email-signup]') }}
         timeout-minutes: 20
