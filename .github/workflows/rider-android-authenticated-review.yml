@@ -95,14 +95,14 @@ permissions:
   actions: read
 
 jobs:
-  testing-rider-reverification-status:
-    if: ${{ github.repository == 'chatchairins-source/QueuGo' && github.ref == 'refs/heads/main' && github.event_name == 'push' && contains(github.event.head_commit.message, '[testing-rider-reverification-status]') }}
+  testing-rider-readiness:
+    if: ${{ github.repository == 'chatchairins-source/QueuGo' && github.ref == 'refs/heads/main' && github.event_name == 'push' && contains(github.event.head_commit.message, '[testing-rider-readiness]') }}
     environment: queuego-testing
     permissions: {}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Verify restored Rider identity status with the Testing account
+      - name: Verify Rider document and vehicle readiness with the Testing account
         env:
           QG_TESTING_PUBLIC_KEY: ${{ secrets.QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY }}
           QG_RIDER_PHONE: ${{ secrets.QG_TESTING_RIDER_PHONE }}
@@ -139,10 +139,15 @@ jobs:
           users = api("/rest/v1/users?select=role,status&auth_user_id=eq." + uid, token)
           if len(users) != 1 or users[0]["role"] != "rider" or users[0]["status"] != "active":
               raise SystemExit("Unexpected Testing Rider")
-          status = api("/rest/v1/rpc/qg_rider_reverification_status", token, {})
-          if not isinstance(status, dict) or not isinstance(status.get("required"), bool):
-              raise SystemExit("Invalid identity status response")
-          print(json.dumps({"reverification_status_verified": True, "reverification_required": status["required"]}))
+          documents = api("/rest/v1/rpc/qg_rider_document_readiness", token, {})
+          vehicles = api("/rest/v1/rpc/qg_rider_vehicle_list", token, {})
+          if not isinstance(documents, dict) or not isinstance(documents.get("blocking"), bool) or not isinstance(documents.get("items"), list):
+              raise SystemExit("Invalid document readiness response")
+          if not isinstance(vehicles, list):
+              raise SystemExit("Invalid vehicle list response")
+          print(json.dumps({"documents_verified": True, "documents_blocking": documents["blocking"],
+              "vehicles_verified": True, "vehicle_count": len(vehicles),
+              "selected_approved": any(v.get("is_selected") and v.get("status") == "approved" for v in vehicles)}))
           PY
 
   testing-pos-sale:
