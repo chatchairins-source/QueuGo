@@ -864,6 +864,8 @@ jobs:
         if: ${{ env.QG_FOOD_E2E != 'true' && env.QG_FOOD_PRODUCT != 'true' && env.QG_PHONE_FIX_REVIEW != 'true' && !inputs.testing_customer_signup && !contains(github.event.head_commit.message || '', '[testing-customer-email-signup]') }}
         timeout-minutes: 20
         env:
+          QG_POS_UI_REVIEW: ${{ contains(github.event.head_commit.message || '', '[testing-pos-ui]') }}
+          QG_TESTING_PUBLIC_KEY: ${{ secrets.QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY }}
           QG_CUSTOMER_REVIEW_PHONE: ${{ secrets.QG_TESTING_CUSTOMER_PHONE }}
           QG_CUSTOMER_REVIEW_PASSWORD: ${{ secrets.QG_TESTING_CUSTOMER_PASSWORD }}
           QG_MERCHANT_REVIEW_PHONE: ${{ secrets.QG_TESTING_MERCHANT_PHONE }}
@@ -913,6 +915,11 @@ jobs:
               ui.run(["shell", "input", "keyevent", "4"])
               ui.tap_label(ui.nodes(), "เข้าสู่ระบบ")
               assert ui.wait(ui.home_ready, 90), "Merchant home did not load"
+              if os.environ.get("QG_POS_UI_REVIEW") == "true":
+                  spec = importlib.util.spec_from_file_location("pos_ui", "tools/qa/testing-pos-ui.py")
+                  pos_ui = importlib.util.module_from_spec(spec)
+                  spec.loader.exec_module(pos_ui)
+                  return pos_ui.run(ui, phone, password)
               ui.tap_label(ui.scroll_to_label("หน้าร้าน POS"), "หน้าร้าน POS")
               assert ui.wait(lambda xs: any(ui.has_label(n, "QueueMarket หน้าร้าน") for n in xs), 60), "POS did not load"
               shortcut = ui.scroll_to_label("เปิดสต๊อกสินค้า")
