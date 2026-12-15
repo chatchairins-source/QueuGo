@@ -74,7 +74,7 @@ def order_rows(key, token, customer):
     return review.api("/rest/v1/orders?select=id,order_number,status,note,created_at,cancelled_at,rider_id,rider_search_started_at,pilot_rider_search_deadline_at"
                       "&customer_id=eq." + urllib.parse.quote(customer) + "&order=created_at.desc&limit=30", key, token)
 
-def merchant_cancel(order):
+def merchant_cancel(order, cancellation_confirmed):
     """Cancel only the previously created, un-enrolled dedicated test order in the app."""
     merchant = "com.queuego.merchant"
     apk, = Path(os.environ["QG_TEST_APKS"]).glob("QueueGo-merchant-Testing-*.apk")
@@ -146,7 +146,29 @@ def merchant_cancel(order):
         ui.run(["exec-out", "screencap", "-p"], stdout=shot)
     b = ui.rect(slider)
     y = (b[1] + b[3]) // 2
-    ui.run(["shell", "input", "swipe", str(b[0]+4), str(y), str(b[2]-2), str(y), "1000"])
+    print("Merchant slider bounds:", b, flush=True)
+    # A tap at the end is a standard Slider interaction. Confirm the server
+    # result before attempting a swipe, so the action is never duplicated.
+    ui.run(["shell", "input", "tap", str(b[2]-max(5, (b[2]-b[0])//100)), str(y)])
+    end = time.monotonic() + 20
+    while time.monotonic() < end:
+        if cancellation_confirmed():
+            return
+        time.sleep(2)
+    with (OUT / "merchant-cancel-after-tap.png").open("wb") as shot:
+        ui.run(["exec-out", "screencap", "-p"], stdout=shot)
+    ns = [n for n in ui.nodes() if n.get("package") == merchant]
+    sliders = [n for n in ns if n.get("class") == "android.widget.SeekBar" and
+               n.get("enabled") == "true" and ui.rect(n)]
+    if len(sliders) != 1:
+        raise RuntimeError("Merchant cancellation dialog changed without confirmation")
+    b = ui.rect(sliders[0])
+    y = (b[1] + b[3]) // 2
+    ui.run(["shell", "input", "swipe", str(b[0]+max(3,(b[2]-b[0])//100)), str(y),
+            str(b[2]-max(3,(b[2]-b[0])//100)), str(y), "1600"])
+    time.sleep(8)
+    with (OUT / "merchant-cancel-after-swipe.png").open("wb") as shot:
+        ui.run(["exec-out", "screencap", "-p"], stdout=shot)
     return
 
 def main():
@@ -196,7 +218,9 @@ def main():
         mark("testing_customer_preflight_ready")
         return
     if old and not old["pilot_rider_search_deadline_at"]:
-        merchant_cancel(old)
+        def cancelled():
+            return any(r["id"] == old["id"] and r["status"] == "cancelled" for r in order_rows(key, token, customer))
+        merchant_cancel(old, cancelled)
         end = time.monotonic() + 90
         while time.monotonic() < end:
             rows = order_rows(key, token, customer)
