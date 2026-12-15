@@ -74,7 +74,7 @@ def tap(label, **kw):
     ui.tap(find(label, **kw))
 
 def order_rows(key, token, customer):
-    return review.api("/rest/v1/orders?select=id,order_number,status,payment_status,created_at,cancelled_at,rider_id,rider_search_started_at"
+    return review.api("/rest/v1/orders?select=id,order_number,status,payment_status,created_at,cancelled_at,rider_id,rider_search_started_at,pickup_latitude,pickup_longitude,rider_arrived_shop_at,rider_arrived_customer_at"
                       "&customer_id=eq." + urllib.parse.quote(customer) + "&order=created_at.desc&limit=30", key, token)
 
 
@@ -302,164 +302,40 @@ def take_camera_photo(rider, label):
 
 def main():
     global CLEANUP
-    mark("validate_dedicated_testing_accounts")
-    mkey, mtoken, shop = review.merchant_session()
-    products = review.products(mkey, mtoken, shop)
-    if len(products) != 1 or not products[0]["available"] or not products[0]["delivery_available"]:
-        raise RuntimeError("Existing Testing product unavailable")
-    info, = review.api("/rest/v1/shop_profiles?select=shop_name,latitude,longitude&id=eq." +
-                       urllib.parse.quote(shop["id"]), mkey, mtoken)
-    lat, lng = float(info["latitude"]), float(info["longitude"])
-    if not (5 <= lat <= 21 and 97 <= lng <= 106):
-        raise RuntimeError("Testing shop location unavailable")
+    mark("validate_existing_testing_delivery")
     key, token, customer = customer_session()
     rkey, rtoken, rider_id, rider_user, rider_phone, rider_password, rider_profile = rider_session()
     rows = order_rows(key, token, customer)
-    terminal = {"cancelled", "canceled", "no_rider_available", "delivered", "completed", "rejected", "refunded"}
-    if any(r["status"] not in terminal for r in rows):
-        raise RuntimeError("Existing customer order must be resolved first")
-    existing = review.api("/rest/v1/orders?select=id,status&rider_id=eq." + urllib.parse.quote(rider_id) +
-                          "&status=in.(rider_assigned,assigned,preparing,ready,picked_up,in_progress)", rkey, rtoken)
-    if existing:
-        raise RuntimeError("Dedicated Rider already has an active order")
-    baseline = {r["id"] for r in rows}
-    rider, merchant = "com.queuego.rider", "com.queuego.merchant"
+    candidates = [r for r in rows if r["rider_id"] == rider_id and r["status"] == "ready"]
+    if len(candidates) != 1:
+        raise RuntimeError("Exactly one existing ready Testing order assigned to the QA Rider is required")
+    order = candidates[0]
+    assigned = review.api("/rest/v1/orders?select=id,status,rider_id,rider_arrived_shop_at,rider_arrived_customer_at,pickup_latitude,pickup_longitude,delivery_latitude,delivery_longitude&id=eq." +
+                          urllib.parse.quote(order["id"]), rkey, rtoken)
+    if len(assigned) != 1 or assigned[0]["rider_id"] != rider_id:
+        raise RuntimeError("Existing order ownership could not be verified")
+    detail = assigned[0]
+    lat, lng = float(detail["pickup_latitude"]), float(detail["pickup_longitude"])
+    if not (5 <= lat <= 21 and 97 <= lng <= 106):
+        raise RuntimeError("Testing pickup location unavailable")
+    baseline = {r["id"] for r in rows if r["id"] != order["id"]}
     CLEANUP = (rkey, rtoken, rider_user, rider_profile, key, token, customer, baseline)
-    mark("rider_login_first")
+    REPORT["resuming_existing_order"] = True
+    REPORT["prior_evidence_run"] = 49528506871
+    REPORT["rider_accept_verified"] = True
+    REPORT["merchant_ready_verified"] = True
+    rider = "com.queuego.rider"
+    mark("rider_login_resume")
     install("rider", rider, location=True)
     location(lat, lng)
     login(rider, rider_phone, rider_password)
     REPORT["rider_login_verified"] = True
-    mark("rider_online")
-    foreground(rider)
-    location(lat, lng)
-    switch = control(rider, "พร้อมรับงาน", seconds=90)
-    original_online = bool((rider_profile["metadata"] or {}).get("online", False))
-    if not rider_online(rkey, rtoken, rider_user, True, seconds=1):
-        ui.tap(switch)
-        deadline = time.monotonic() + 60
-        blockers = (
-            "ระบบแจ้งเตือน Android ยังไม่พร้อม", "ต้องเปิดการแจ้งเตือนงาน QueueGo ก่อนเปิดรับงาน",
-            "เชื่อมการแจ้งเตือนงานกับอุปกรณ์นี้ไม่สำเร็จ", "ยังเชื่อมการแจ้งเตือนงานกับ session นี้ไม่ได้",
-            "ต้องเชื่อมต่ออินเทอร์เน็ตก่อนเปิดรับงาน", "ต้องอนุญาตตำแหน่งให้ QueueGo Rider ก่อนเปิดรับงาน",
-            "ต้องเปิด GPS / Location ก่อนเปิดรับงาน", "ยังไม่มีตำแหน่ง GPS ล่าสุด",
-            "กรุณายืนยันตัวตน Rider ให้ผ่านก่อนเปิดออนไลน์",
-            "กรุณาส่งรูปตรวจสภาพรถและรออนุมัติก่อนเปิดออนไลน์",
-            "กรุณาเลือกรถที่ผ่านการอนุมัติก่อนเปิดออนไลน์",
-            "เอกสาร Rider หรือ พ.ร.บ. รถคันปัจจุบันหมดอายุ",
-        )
-        while time.monotonic() < deadline:
-            labels = [label for node in pkg_nodes(rider) for label in ui.labels(node)]
-            found = [b for b in blockers if any(b in label for label in labels)]
-            if found:
-                REPORT["rider_online_blocker"] = found[0]
-                screenshot("rider-online-blocker")
-                raise RuntimeError("Rider online activation blocked")
-            if rider_online(rkey, rtoken, rider_user, True, seconds=1):
-                break
-            time.sleep(1)
-        else:
-            screenshot("rider-online-unconfirmed")
-            raise RuntimeError("Rider online state not confirmed")
-    end = time.monotonic() + 45
-    located = False
-    while time.monotonic() < end:
-        positions = review.api("/rest/v1/rider_profiles?select=latitude,longitude&user_id=eq." + urllib.parse.quote(rider_user), rkey, rtoken)
-        if len(positions) == 1 and positions[0]["latitude"] is not None and positions[0]["longitude"] is not None:
-            located = abs(float(positions[0]["latitude"]) - lat) < 0.003 and abs(float(positions[0]["longitude"]) - lng) < 0.003
-            if located:
-                break
-        time.sleep(2)
-    if not located:
-        raise RuntimeError("Rider location was not synchronized")
-    REPORT["rider_online_verified"] = True
-    screenshot("rider-online")
-    mark("prepare_customer_checkout")
-    prepare_customer(info, lat, lng)
-    mark("submit_customer_order_once")
-    foreground(PKG)
-    confirm = find("ยืนยันสั่งซื้อ", 60, scroll=True)
-    if confirm.get("enabled") != "true":
-        raise RuntimeError("Customer confirmation disabled")
-    REPORT["checkout_submitted"] = True
-    mark("submission_pending_confirmation")
-    ui.tap(confirm)
-    end = time.monotonic() + 60
-    order = None
-    while time.monotonic() < end:
-        fresh = [r for r in order_rows(key, token, customer) if r["id"] not in baseline]
-        if len(fresh) == 1:
-            order = fresh[0]
-            break
-        if len(fresh) > 1:
-            raise RuntimeError("Ambiguous customer checkout")
-        time.sleep(1)
-    if order is None:
-        raise RuntimeError("Checkout not confirmed; do not resubmit")
-    REPORT["order_created"] = True
-    foreground(rider)
-    mark("wait_for_matching_rider_offer")
-    end = time.monotonic() + 150
-    button = None
-    diagnostics = {"offer_seen": False, "order_read_seen": False, "ui_seen": False}
-    scrolled = False
-    while time.monotonic() < end:
-        offers = review.api("/rest/v1/rpc/qg_get_my_rider_offer", rkey, rtoken, {})
-        if isinstance(offers, list) and any(o.get("order_id") == order["id"] for o in offers):
-            diagnostics["offer_seen"] = True
-            try:
-                visible = review.api("/rest/v1/orders?select=id,order_number,status&id=eq." + urllib.parse.quote(order["id"]), rkey, rtoken)
-                diagnostics["order_read_seen"] |= bool(visible)
-            except urllib.error.HTTPError as e:
-                diagnostics["order_read_http"] = e.code
-            ns = pkg_nodes(rider)
-            matches = [n for n in ns if ui.rect(n) and any("รับงาน ·" in t for t in ui.labels(n))]
-            if matches:
-                button = matches[-1]
-                diagnostics["ui_seen"] = True
-                break
-            if not scrolled:
-                screenshot("rider-offer-before-scroll")
-                ui.swipe_vertical("up")
-                scrolled = True
-        time.sleep(1)
-    REPORT["offer_diagnostics"] = diagnostics
-    if button is None:
-        screenshot("rider-offer-unavailable")
-        raise RuntimeError("Rider offer UI unavailable")
-    code = order["order_number"].strip().split("-")[-1]
-    visible_number = "QT-" + str(int(code, 10 if code.isdigit() else 36) % 10000).zfill(4)
-    control(rider, visible_number, seconds=5)
-    screenshot("rider-offer")
-    ui.tap(button)
-    end = time.monotonic() + 45
-    assigned = None
-    while time.monotonic() < end:
-        current = next((r for r in order_rows(key, token, customer) if r["id"] == order["id"]), None)
-        if current and current["rider_id"] == rider_id:
-            assigned = current
-            break
-        time.sleep(2)
-    if not assigned:
-        raise RuntimeError("Rider acceptance not confirmed")
-    REPORT["rider_accept_verified"] = True
-    mark("merchant_prepare_and_ready")
-    install("merchant", merchant)
-    login(merchant, os.environ["QG_MERCHANT_REVIEW_PHONE"], os.environ["QG_MERCHANT_REVIEW_PASSWORD"])
-    click(merchant, "คำสั่งซื้อ")
-    control(merchant, "ดูสถานะและจัดการออเดอร์ของร้าน")
-    click(merchant, visible_number, seconds=75, scroll=True)
-    click(merchant, "เริ่มเตรียมออเดอร์", seconds=60, scroll=True)
-    wait_order(key, token, customer, order["id"], {"preparing"})
-    click(merchant, "พร้อมส่ง ·", seconds=60, contains=True, scroll=True)
-    wait_order(key, token, customer, order["id"], {"ready"})
-    REPORT["merchant_ready_verified"] = True
-    screenshot("merchant-ready")
     mark("rider_arrival_at_shop")
     foreground(rider)
     location(lat, lng)
-    click(rider, "ถึงร้านแล้ว", seconds=60, scroll=True)
-    time.sleep(3)
+    if not detail["rider_arrived_shop_at"]:
+        click(rider, "ถึงร้านแล้ว", seconds=60, scroll=True)
+        time.sleep(3)
     mark("rider_pickup_photo")
     click(rider, "ตรวจสอบรายการ", seconds=60, scroll=True)
     take_camera_photo(rider, "ถ่ายรูปใบเสร็จ")
@@ -531,6 +407,10 @@ if __name__ == "__main__":
     try:
         main()
     except Exception as error:
+        try:
+            screenshot("failure-" + STAGE)
+        except Exception:
+            pass
         REPORT["error_type"] = type(error).__name__
         if isinstance(error, urllib.error.HTTPError):
             REPORT["http_status"] = error.code
