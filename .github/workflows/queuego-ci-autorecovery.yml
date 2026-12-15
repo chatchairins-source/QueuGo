@@ -98,6 +98,67 @@ jobs:
             fi
           fi
 
+  preserve-native-workflow-checks:
+    if: github.event_name == 'push'
+    permissions:
+      contents: read
+      actions: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Run full Native checks for functional workflow changes
+        env:
+          BEFORE: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          workflow=.github/workflows/build-native-rider-pilot.yml
+          if [[ ! "$BEFORE" =~ ^0+$ ]] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            if git diff --quiet "$BEFORE" "$GITHUB_SHA" -- "$workflow"; then
+              exit 0
+            fi
+            decision=$(python3 - "$BEFORE" "$GITHUB_SHA" "$workflow" <<'PY'
+          import subprocess, sys
+          before, after, path = sys.argv[1:]
+          scoped_lines = {
+              "      - '!tests/native-android-source.cjs'\n",
+              "      - '!tests/native-integration-ci.cjs'\n",
+              "      - '!.github/workflows/build-native-rider-pilot.yml'\n",
+              "      - '!.github/workflows/queuego-ci-autorecovery.yml'\n",
+              "      # Source-contract and selector-only changes use focused CI.\n",
+          }
+          def without_scoped_lines(revision):
+              source = subprocess.check_output(["git", "show", f"{revision}:{path}"], text=True)
+              return "".join(line for line in source.splitlines(keepends=True) if line not in scoped_lines)
+          print("scoped" if without_scoped_lines(before) == without_scoped_lines(after) else "full")
+          PY
+            )
+            if [ "$decision" = scoped ]; then
+              echo "Path selector changes are covered by focused source validation."
+              exit 0
+            fi
+          fi
+          # A simultaneous source change may already have started the Native workflow.
+          for attempt in 1 2 3; do
+            existing=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build-native-rider-pilot.yml/runs?head_sha=$GITHUB_SHA&per_page=100" --jq '[.workflow_runs[] | select(.event == "push" or .event == "workflow_dispatch")] | length')
+            if [ "$existing" -gt 0 ]; then
+              echo "Native checks already exist for this source."
+              exit 0
+            fi
+            sleep 5
+          done
+          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+          if [ "$current" != "$GITHUB_SHA" ]; then
+            echo "::error::Main advanced before Native workflow dispatch; inspect the newer source before dispatching."
+            exit 1
+          fi
+          gh workflow run build-native-rider-pilot.yml --repo "$GITHUB_REPOSITORY" --ref main
+
   triage-and-recover:
     if: >-
       github.event_name == 'workflow_dispatch' ||
