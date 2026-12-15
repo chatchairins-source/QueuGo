@@ -91,6 +91,15 @@ def main():
         raise RuntimeError("Testing shop coordinates invalid")
     mark("authenticate_existing_testing_customer")
     key, token, customer = customer_session()
+    mark("verify_customer_catalog_visibility")
+    shops = review.api("/rest/v1/shop_profiles?select=id,shop_name,public_category,public_subcategories,public_logo,public_cover,public_description,address,latitude,longitude,status,public_open_time,public_close_time&status=eq.active", key, token)
+    if not any(x["id"] == shop["id"] for x in shops):
+        raise RuntimeError("Testing shop is not visible to the Customer app")
+    menu = review.api("/rest/v1/products?select=id,shop_id,name,description,price,delivery_price,image,available,delivery_available&shop_id=eq."
+                      + urllib.parse.quote(shop["id"]) + "&delivery_available=eq.true&order=name.asc", key, token)
+    if not any(x["id"] == products[0]["id"] for x in menu):
+        raise RuntimeError("Testing product is not visible to the Customer app")
+    REPORT["customer_catalog_visible"] = True
     mark("read_customer_orders")
     rows = order_rows(key, token, customer)
     initial_rows = rows
@@ -132,7 +141,9 @@ def main():
     ui.run(["shell", "input", "keyevent", "4"])
     mark("find_testing_shop")
     tap("ค้นหา")
-    tap(info[0]["shop_name"], seconds=90, scroll=True)
+    mark("open_testing_shop")
+    tap(info[0]["shop_name"].strip(), seconds=90, scroll=True)
+    mark("verify_product_in_customer_shop")
     find(review.PRODUCT, 90, scroll=True)
     with (OUT / "customer-product.png").open("wb") as shot:
         ui.run(["exec-out", "screencap", "-p"], stdout=shot)
