@@ -137,26 +137,27 @@ jobs:
     env:
       QG_TEST_FIREBASE_PROJECT_ID: ${{ vars.QG_PLAY_TESTING_FIREBASE_PROJECT_ID || 'queuego-testing' }}
       QG_NATIVE_PILOT_RUN_ID: ${{ inputs.native_pilot_run_id || '' }}
+      QG_MERCHANT_STOCK_REVIEW_ONLY: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[merchant-stock-review:') }}
       QG_RIDER_PROFILE_REVIEW_ONLY: ${{ (github.event_name == 'workflow_dispatch' && inputs.rider_profile_only) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[rider-profile-review:')) || false }}
       QG_PHONE_FIX_REVIEW: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[testing-phone-fix-review]') }}
-      QG_TESTING_REVIEW_SCOPE: ${{ (github.event_name == 'push' && contains(github.event.head_commit.message, '[rider-profile-review:')) && 'rider' || contains(github.event.head_commit.message || '', '[testing-merchant-review]') && 'merchant' || inputs.auth_review_scope || 'all' }}
+      QG_TESTING_REVIEW_SCOPE: ${{ (github.event_name == 'push' && contains(github.event.head_commit.message, '[merchant-stock-review:')) && 'merchant' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[rider-profile-review:')) && 'rider' || contains(github.event.head_commit.message || '', '[testing-merchant-review]') && 'merchant' || inputs.auth_review_scope || 'all' }}
     steps:
       - name: Check out existing Android review scripts
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - name: Select existing Rider artifact run for a scoped review
-        if: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[rider-profile-review:') }}
+      - name: Select existing APK run for a scoped review
+        if: ${{ github.event_name == 'push' && (contains(github.event.head_commit.message, '[rider-profile-review:') || contains(github.event.head_commit.message, '[merchant-stock-review:')) }}
         env:
           REVIEW_COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           python3 - <<'PY'
           import os, re
-          match = re.search(r"\[rider-profile-review:([0-9]+)\]", os.environ["REVIEW_COMMIT_MESSAGE"])
+          match = re.search(r"\[(rider-profile-review|merchant-stock-review):([0-9]+)\]", os.environ["REVIEW_COMMIT_MESSAGE"])
           if not match:
-              raise SystemExit("Invalid Rider profile review run ID")
+              raise SystemExit("Invalid scoped review run ID")
           with open(os.environ["GITHUB_ENV"], "a") as env:
-              env.write("QG_NATIVE_PILOT_RUN_ID=" + match.group(1) + "\n")
+              env.write("QG_NATIVE_PILOT_RUN_ID=" + match.group(2) + "\n")
           PY
       - name: Set Testing APK and emulator paths
         shell: bash
@@ -234,6 +235,9 @@ jobs:
               names={"customer":[f"queuego-testing-apk-customer-{sha}"],"merchant":[f"queuego-testing-apk-merchant-{sha}"],"rider":[f"queuego-testing-apk-rider-part{i}-{sha}" for i in range(1,5)]}
           if os.environ.get("QG_RIDER_PROFILE_REVIEW_ONLY")=="true":
               names={"rider":names["rider"]}
+          if os.environ.get("QG_MERCHANT_STOCK_REVIEW_ONLY")=="true":
+              assert os.environ.get("QG_TESTING_REVIEW_SCOPE")=="merchant", "Merchant stock scope required"
+              names={"merchant":names["merchant"]}
           selected={}
           for role,artifact_names in names.items():
               role_ids=[]
@@ -326,7 +330,7 @@ jobs:
           tools=Path(os.environ["ANDROID_HOME"])/"build-tools/36.0.0"
           expected=os.environ["QG_TEST_FIREBASE_PROJECT_ID"]
           assert expected and expected=="queuego-testing", "Unexpected Firebase allowlist"
-          roles=("rider",) if os.environ.get("QG_RIDER_PROFILE_REVIEW_ONLY")=="true" else (("customer",) if os.environ.get("QG_PHONE_FIX_REVIEW")=="true" else ("customer","merchant","rider"))
+          roles=("merchant",) if os.environ.get("QG_MERCHANT_STOCK_REVIEW_ONLY")=="true" else (("rider",) if os.environ.get("QG_RIDER_PROFILE_REVIEW_ONLY")=="true" else (("customer",) if os.environ.get("QG_PHONE_FIX_REVIEW")=="true" else ("customer","merchant","rider")))
           for role in roles:
               apk,=root.glob(f"QueueGo-{role}-Testing-*.apk")
               subprocess.run([str(tools/"apksigner"),"verify",str(apk)],check=True)
@@ -355,7 +359,7 @@ jobs:
           echo 'Android emulator did not finish boot'
           exit 1
       - name: Install and capture pre-authentication screens for selected APKs
-        if: env.QG_PHONE_FIX_REVIEW != 'true' && env.QG_RIDER_PROFILE_REVIEW_ONLY != 'true'
+        if: env.QG_PHONE_FIX_REVIEW != 'true' && env.QG_RIDER_PROFILE_REVIEW_ONLY != 'true' && env.QG_MERCHANT_STOCK_REVIEW_ONLY != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -709,6 +713,56 @@ jobs:
           report = {}
           sys.path.insert(0, str(qa))
 
+          def merchant_stock_review(phone, password, apk):
+              spec = importlib.util.spec_from_file_location(
+                  "merchant_stock_ui", qa / "capture-merchant-authenticated-review.py"
+              )
+              ui = importlib.util.module_from_spec(spec)
+              spec.loader.exec_module(ui)
+              ui.OUT = out / "merchant-stock-review"
+              ui.OUT.mkdir(parents=True, exist_ok=True)
+              ui.run(["shell", "wm", "size", "1080x2280"])
+              ui.run(["shell", "wm", "density", "440"])
+              ui.install_verified_apk(ui.ADB, apk, ui.PKG)
+              ui.run(["shell", "pm", "clear", ui.PKG], timeout=60)
+              ui.run(["shell", "am", "start", "-W", "-n", ui.PKG + "/.MainActivity"],
+                     capture_output=True, text=True, timeout=60)
+              ns = ui.wait(lambda xs: any("เข้าสู่ระบบ" in (n.get("text", "") + n.get("content-desc", "")) for n in xs))
+              assert ns, "Merchant login unavailable"
+              by_desc = {n.get("content-desc", "").strip(): n for n in ns if ui.rect(n)}
+              fields = [by_desc.get("เบอร์โทรศัพท์ / อีเมล"), by_desc.get("รหัสผ่าน")]
+              if any(field is None for field in fields):
+                  fields = sorted([n for n in ns if n.get("class") == "android.widget.EditText" and ui.rect(n)],
+                                  key=lambda n: ui.rect(n)[1])
+              assert len(fields) >= 2, "Merchant login fields unavailable"
+              for field, value in zip(fields[:2], (phone, password)):
+                  ui.tap(field)
+                  ui.input_credential(value)
+              ui.run(["shell", "input", "keyevent", "4"])
+              ui.tap_label(ui.nodes(), "เข้าสู่ระบบ")
+              assert ui.wait(ui.home_ready, 90), "Merchant home did not load"
+              ui.tap_label(ui.scroll_to_label("หน้าร้าน POS"), "หน้าร้าน POS")
+              assert ui.wait(lambda xs: any(ui.has_label(n, "QueueMarket หน้าร้าน") for n in xs), 60), "POS did not load"
+              shortcut = ui.scroll_to_label("เปิดสต๊อกสินค้า")
+              screens = [{"screen": "stock_shortcut", **ui.shot("stock-shortcut")}]
+              ui.tap_label(shortcut, "เปิดสต๊อกสินค้า")
+              def destination(xs):
+                  visible = {label for n in xs if ui.rect(n) for label in ui.labels(n)}
+                  return ("สินค้าและสต๊อกตลาด" in visible and "ประวัติสต๊อกล่าสุด" in visible) or (
+                      bool(visible & {"สินค้าและเมนู", "สินค้าในร้าน"}) and "ค้นหาสินค้า..." in visible
+                  )
+              dest = ui.wait(destination, 60)
+              assert dest, "POS stock destination did not render"
+              screens.append({"screen": "stock_destination", **ui.shot("stock-destination")})
+              (ui.OUT / "metadata.json").write_text(json.dumps({
+                  "scope": "Merchant POS stock shortcut and destination",
+                  "apk_source_sha": os.environ["QG_EXPECTED_TEST_SOURCE_SHA"],
+                  "apk_sha256": __import__("hashlib").sha256(apk.read_bytes()).hexdigest(),
+                  "workflow_run": os.environ["GITHUB_RUN_ID"],
+                  "screens": screens, "read_only": True, "review_complete": True,
+              }, ensure_ascii=False, indent=2) + "\n")
+              return screens
+
           def customer_review(phone, password):
               spec = importlib.util.spec_from_file_location(
                   "android_review", qa / "capture-merchant-authenticated-review.py"
@@ -772,7 +826,10 @@ jobs:
                   report[role] = {"status": "configured_testing_account_missing_or_mismatched"}
                   continue
               try:
-                  if role == "customer":
+                  if role == "merchant" and os.environ.get("QG_MERCHANT_STOCK_REVIEW_ONLY") == "true":
+                      apk, = root.glob("QueueGo-merchant-Testing-*.apk")
+                      report[role] = {"status": "captured", "screens": merchant_stock_review(phone, password, apk)}
+                  elif role == "customer":
                       report[role] = {"status": "captured", "screens": customer_review(phone, password)}
                   else:
                       apk, = root.glob(f"QueueGo-{role}-Testing-*.apk")
