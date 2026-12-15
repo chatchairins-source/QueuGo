@@ -105,7 +105,7 @@ def run(ui, phone, password):
         while time.monotonic() < end:
             matches = [n for n in ui.nodes() if n.get("package") == ui.PKG and
                 n.get("text", "").strip() == PRODUCT and n.get("class") != "android.widget.EditText"
-                and ui.rect(n) and 450 < (ui.rect(n)[1] + ui.rect(n)[3]) // 2 < 1900]
+                and ui.rect(n) and 500 < (ui.rect(n)[1] + ui.rect(n)[3]) // 2 < 1250]
             if matches:
                 product_node = matches[-1]
                 break
@@ -114,6 +114,7 @@ def run(ui, phone, password):
         if product_node is None:
             raise RuntimeError("Visible POS product card unavailable")
         report["stage"] = "create_bill_once"; save()
+        ui.shot("product-before-sale")
         ui.tap(product_node)
         bill = wait_bill(lambda b: b["bill_status"] != "CLOSED")
         report["bill_created"] = True; save()
