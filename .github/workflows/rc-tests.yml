@@ -24,6 +24,7 @@ on:
       - '.github/workflows/**'
       # These CI-only selectors have their own focused validation.
       - '!.github/workflows/rc-tests.yml'
+      - '!.github/workflows/build-native-rider-pilot.yml'
       - '!.github/workflows/release-secret-readiness.yml'
       - '!.github/workflows/build-native-rider-pilot.yml'
       - '!.github/workflows/queuego-hourly-parallel-android.yml'

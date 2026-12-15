@@ -63,6 +63,7 @@ on:
       - 'index.html'
       - 'native-android/**'
       - 'tests/**'
+      - '!tests/test_queuego_ci_autorecovery.py'
       - 'package.json'
       - 'package-lock.json'
       - 'tests/native-android-source.cjs'
