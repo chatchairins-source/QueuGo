@@ -39,6 +39,33 @@ class RiderTabVisualGateTest(unittest.TestCase):
             self.assertIs(review.scroll_to_text("ตรวจสอบระบบ Rider"), ns)
         swipe.assert_not_called()
 
+    def test_profile_merged_accessibility_label_is_found_and_tapped(self):
+        label = "แจ้งปัญหา / ติดตามเรื่อง"
+        nav = self.bottom_nav()
+        row = {"content-desc": label + ", ติดต่อฝ่ายดูแล QueueGo",
+               "clickable": "true", "bounds": "[20,500][700,600]"}
+        ns = nav + [row]
+        with (patch.object(review, "nodes", return_value=ns),
+              patch.object(review, "swipe_vertical") as swipe,
+              patch.object(review, "tap") as tap):
+            self.assertIs(review.scroll_to_text(label), ns)
+            review.tap_label(ns, label)
+        swipe.assert_not_called()
+        tap.assert_called_once_with(row)
+
+    def test_merged_labels_do_not_match_partial_text_or_hidden_rows(self):
+        label = "แจ้งปัญหา / ติดตามเรื่อง"
+        self.assertFalse(review.label_matches(node(label + "อื่น"), label))
+        hidden = {"text": label + ", ติดต่อฝ่ายดูแล QueueGo",
+                  "bounds": "[0,0][0,0]"}
+        with (patch.object(review, "nodes", return_value=self.bottom_nav() + [hidden]),
+              patch.object(review, "swipe_vertical"),
+              patch.object(review.time, "sleep"),
+              patch.object(review, "shot"),
+              patch.object(Path, "write_text")):
+            with self.assertRaisesRegex(AssertionError, "not safely above"):
+                review.scroll_to_text(label)
+
     def test_profile_target_behind_navigation_icons_requires_scroll(self):
         nav = self.bottom_nav()
         blocked = nav + [node("ตรวจสอบระบบ Rider", "[20,840][300,870]")]
