@@ -137,14 +137,27 @@ jobs:
     env:
       QG_TEST_FIREBASE_PROJECT_ID: ${{ vars.QG_PLAY_TESTING_FIREBASE_PROJECT_ID || 'queuego-testing' }}
       QG_NATIVE_PILOT_RUN_ID: ${{ inputs.native_pilot_run_id || '' }}
-      QG_RIDER_PROFILE_REVIEW_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.rider_profile_only || false }}
+      QG_RIDER_PROFILE_REVIEW_ONLY: ${{ (github.event_name == 'workflow_dispatch' && inputs.rider_profile_only) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[rider-profile-review:')) || false }}
       QG_PHONE_FIX_REVIEW: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[testing-phone-fix-review]') }}
-      QG_TESTING_REVIEW_SCOPE: ${{ contains(github.event.head_commit.message || '', '[testing-merchant-review]') && 'merchant' || inputs.auth_review_scope || 'all' }}
+      QG_TESTING_REVIEW_SCOPE: ${{ (github.event_name == 'push' && contains(github.event.head_commit.message, '[rider-profile-review:')) && 'rider' || contains(github.event.head_commit.message || '', '[testing-merchant-review]') && 'merchant' || inputs.auth_review_scope || 'all' }}
     steps:
       - name: Check out existing Android review scripts
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+      - name: Select existing Rider artifact run for a scoped review
+        if: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[rider-profile-review:') }}
+        env:
+          REVIEW_COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          python3 - <<'PY'
+          import os, re
+          match = re.search(r"\[rider-profile-review:([0-9]+)\]", os.environ["REVIEW_COMMIT_MESSAGE"])
+          if not match:
+              raise SystemExit("Invalid Rider profile review run ID")
+          with open(os.environ["GITHUB_ENV"], "a") as env:
+              env.write("QG_NATIVE_PILOT_RUN_ID=" + match.group(1) + "\n")
+          PY
       - name: Set Testing APK and emulator paths
         shell: bash
         run: |
