@@ -8,6 +8,7 @@ on:
     paths:
       - 'ops/ci/queuego_autorecovery.py'
       - 'tests/test_queuego_ci_autorecovery.py'
+      - 'tests/native-android-source.cjs'
       - '.github/workflows/queuego-ci-autorecovery.yml'
   pull_request:
     branches: [main]
@@ -61,6 +62,35 @@ jobs:
         run: |
           python3 -m py_compile ops/ci/queuego_autorecovery.py
           python3 tests/test_queuego_ci_autorecovery.py
+
+  validate-native-source:
+    if: github.event_name == 'push'
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Validate changed Native source contracts
+        env:
+          BEFORE: ${{ github.event.before }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$BEFORE" =~ ^0+$ ]] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            changed=1
+          elif git diff --quiet "$BEFORE" "$GITHUB_SHA" -- tests/native-android-source.cjs; then
+            changed=0
+          else
+            changed=1
+          fi
+          if [ "$changed" = 1 ]; then
+            node tests/native-android-source.cjs
+            node tests/native-merchant-pos-tablet-parity.cjs
+          fi
 
   triage-and-recover:
     if: >-

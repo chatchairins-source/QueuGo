@@ -122,6 +122,7 @@ on:
       - '!native-android/qa/capture-rider-authenticated-review.py'
       - '!native-android/qa/test_rider_authenticated_review_tabs.py'
       - '!.github/workflows/release-secret-readiness.yml'
+      - '!tests/native-android-source.cjs'
       - '.github/workflows/build-native-rider-pilot.yml'
 
 permissions:

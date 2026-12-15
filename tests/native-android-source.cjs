@@ -1746,7 +1746,7 @@ ok(
   merchantPosScreen.includes('codesEnabled = can("manage_staff")') &&
   merchantPosScreen.includes('"codes" -> MerchantPosCodesScreen(') &&
   read('merchant/src/main/java/com/queuego/merchant/MerchantPosCodesScreen.kt').includes('api.saveProductCode(auth, product.id, codeType, codeText)') &&
-  read('merchant/src/main/java/com/queuego/merchant/MerchantPosCodesScreen.kt').includes('api.removeProductCode(auth, target.id)'),
+  read('merchant/src/main/java/com/queuego/merchant/MerchantPosCodesScreen.kt').includes('api.removeProductCode(auth, target.id)') &&
   merchantPosScreen.includes('onBarcodeLookup') && merchantPosScreen.includes('if (!kitchenEnabled)') &&
   merchantPosApi.includes('suspend fun lookupProductCode('),
   'Native POS keeps barcode/SKU management and exposes the real scanner only for retail counters'
