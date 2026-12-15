@@ -350,7 +350,9 @@ def main():
             raise RuntimeError("Customer arrival not confirmed")
     REPORT["customer_arrival_verified"] = True
     mark("rider_delivery_photo")
-    click(rider, "ส่งมอบสินค้า", seconds=60, scroll=True)
+    # Arrival opens verification automatically. On a resumed session, open it from the job card.
+    if detail["rider_arrived_customer_at"]:
+        click(rider, "ส่งมอบสินค้า", seconds=60, scroll=True)
     take_camera_photo(rider, "ถ่ายรูปตอนส่ง")
     mark("rider_delivery_confirmation")
     control(rider, "สไลด์เพื่อยืนยันรับเงินและจบงาน", seconds=60)
