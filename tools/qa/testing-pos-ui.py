@@ -117,23 +117,25 @@ def run(ui, phone, password):
         if not m:
             raise RuntimeError("Unexpected Testing bill display code")
         visible_code = "QT-" + str(int(m.group(1)[-4:], 16) % 10000).zfill(4)
-        end = time.monotonic() + 60
-        selected = False
-        while time.monotonic() < end:
-            matches = [n for n in ui.nodes() if n.get("package") == ui.PKG and
-                n.get("text", "").strip() == visible_code and ui.rect(n) and
-                470 < (ui.rect(n)[1]+ui.rect(n)[3])//2 < 2070]
-            if matches:
-                box = ui.rect(matches[-1])
-                y = (box[1]+box[3])//2
-                ui.run(["shell","input","tap","220",str(y)])
-                selected = True
-                break
+        # The cashier list sits below the shift panel. Scroll to the end first.
+        for _ in range(5):
             ui.run(["shell","input","swipe","900","1600","900","750","600"])
-            time.sleep(1)
-        if not selected:
+        time.sleep(2)
+        ns = ui.nodes()
+        matches = [n for n in ns if n.get("package") == ui.PKG and ui.rect(n)
+                   and any(visible_code in label for label in ui.labels(n))
+                   and 470 < (ui.rect(n)[1]+ui.rect(n)[3])//2 < 2080]
+        if not matches:
             raise RuntimeError("Existing POS bill not visible")
-        wait_label("คิดเงิน · " + visible_code, contains=True, scroll=True)
+        clickable = [n for n in matches if n.get("clickable") == "true"]
+        node = clickable[-1] if clickable else matches[-1]
+        box = ui.rect(node)
+        y = (box[1]+box[3])//2
+        ui.run(["shell","input","tap",str((box[0]+box[2])//2),str(y)])
+        time.sleep(3)
+        for _ in range(3):
+            ui.run(["shell","input","swipe","900","1600","900","750","600"])
+        wait_label("ยอดรับชำระ", scroll=True)
         ui.shot("selected-bill")
         report["stage"] = "cash_payment_once"; save()
         tap("รับพอดี ฿", contains=True, scroll=True)
@@ -165,7 +167,7 @@ def run(ui, phone, password):
         return report
     except Exception as e:
         report["error_type"] = type(e).__name__
-        if isinstance(e, RuntimeError) and str(e) in ("POS control unavailable", "POS test bill transition not confirmed", "Ambiguous POS test bill", "POS cash or GP verification failed", "POS payment readback failed", "Testing shift not confirmed"):
+        if isinstance(e, RuntimeError) and (str(e).startswith("POS control unavailable:") or str(e) in ("POS control unavailable", "POS test bill transition not confirmed", "Ambiguous POS test bill", "POS cash or GP verification failed", "POS payment readback failed", "Testing shift not confirmed")):
             report["error_reason"] = str(e)
         try: ui.shot("pos-ui-blocker")
         except Exception: pass
