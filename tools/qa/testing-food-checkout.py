@@ -89,8 +89,22 @@ def main():
     lat, lng = float(info[0]["latitude"]), float(info[0]["longitude"])
     if not (-90 < lat < 90 and -180 < lng < 180):
         raise RuntimeError("Testing shop coordinates invalid")
-    # Reuse the dedicated Testing identity when it already exists.
-    existing_session = customer_session(allow_missing=True)
+    mark("authenticate_existing_testing_customer")
+    key, token, customer = customer_session()
+    mark("read_customer_orders")
+    rows = order_rows(key, token, customer)
+    initial_rows = rows
+    terminal = {"cancelled", "canceled", "no_rider_available", "delivered", "completed", "rejected", "refunded"}
+    if any(r["status"] not in terminal for r in rows):
+        raise RuntimeError("Customer already has an active order; no duplicate submitted")
+    mark("check_existing_product_order_evidence")
+    prior = review.api("/rest/v1/order_items?select=order_id&product_id=eq."
+                       + urllib.parse.quote(products[0]["id"]) + "&limit=30", key, token)
+    if prior:
+        raise RuntimeError("Existing test order evidence requires review before another submission")
+    if "--preflight-only" in sys.argv:
+        mark("testing_customer_preflight_ready")
+        return
 
     mark("install_existing_customer_apk")
     apk, = Path(os.environ["QG_TEST_APKS"]).glob("QueueGo-customer-Testing-*.apk")
@@ -104,40 +118,18 @@ def main():
     ui.run(["emu", "geo", "fix", str(lng), str(lat + 0.0002)],
            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     ui.run(["shell", "am", "start", "-W", "-n", PKG + "/.MainActivity"], stdout=subprocess.DEVNULL, timeout=60)
-    if existing_session:
-        mark("customer_login")
-        tap("เข้าสู่ระบบ")
-        ui.tap(find("เบอร์โทรหรืออีเมล"))
-        ui.input_credential(EMAIL)
-        ui.tap(find("รหัสผ่าน"))
-        ui.input_credential(os.environ["QG_CUSTOMER_REVIEW_PASSWORD"])
-        ui.run(["shell", "input", "keyevent", "4"])
-        tap("เข้าสู่ระบบ")
-    else:
-        mark("register_testing_customer_in_app")
-        tap("เข้าสู่ระบบ")
-        tap("สมัครสมาชิก")
-        tap("เบอร์โทรศัพท์")
-        tap("อีเมล")
-        fields = [("ชื่อ-นามสกุล", "QueueGo%sQA"), ("อีเมล", EMAIL), ("เบอร์โทร", PHONE),
-                  ("อย่างน้อย 10 ตัว ใช้ตัวเลขอย่างเดียวได้", os.environ["QG_CUSTOMER_REVIEW_PASSWORD"]),
-                  ("ยืนยันรหัสผ่าน", os.environ["QG_CUSTOMER_REVIEW_PASSWORD"])]
-        for label, value in fields:
-            ui.tap(find(label, 60, scroll=True))
-            ui.input_credential(value)
-            ui.run(["shell", "input", "keyevent", "4"])
-        tap("สมัครและเข้าสู่ระบบ", seconds=60, scroll=True)
-    find("หน้าหลัก", 120)
-    key, token, customer = customer_session()
-    rows = order_rows(key, token, customer)
-    initial_rows = rows
-    terminal = {"cancelled", "canceled", "no_rider_available", "delivered", "completed", "rejected", "refunded"}
-    if any(r["status"] not in terminal for r in rows):
-        raise RuntimeError("Customer already has an active order; no duplicate submitted")
-    prior = review.api("/rest/v1/order_items?select=order_id&product_id=eq."
-                       + urllib.parse.quote(products[0]["id"]) + "&limit=30", key, token)
-    if prior:
-        raise RuntimeError("Existing test order evidence requires review before another submission")
+    mark("customer_login")
+    tap("เข้าสู่ระบบ")
+    ui.tap(find("เบอร์โทรหรืออีเมล"))
+    ui.input_credential(EMAIL)
+    ui.tap(find("รหัสผ่าน"))
+    ui.input_credential(os.environ["QG_CUSTOMER_REVIEW_PASSWORD"])
+    ui.run(["shell", "input", "keyevent", "4"])
+    tap("เข้าสู่ระบบ")
+    find("หน้าหลัก", 100)
+    tap("โปรไฟล์")
+    find("บัญชีและการใช้งาน", 60)
+    ui.run(["shell", "input", "keyevent", "4"])
     mark("find_testing_shop")
     tap("ค้นหา")
     tap(info[0]["shop_name"], seconds=90, scroll=True)
@@ -233,5 +225,13 @@ if __name__ == "__main__":
         REPORT["error_type"] = type(error).__name__
         if isinstance(error, urllib.error.HTTPError):
             REPORT["http_status"] = error.code
+            try:
+                body = json.load(error)
+                code = body.get("code") or body.get("error_code") or body.get("error")
+                if isinstance(code, str) and code.replace("_", "").isalnum() and len(code) < 40:
+                    REPORT["backend_code"] = code
+            except Exception:
+                pass
+            print("Testing API HTTP status:", error.code, "code:", REPORT.get("backend_code", "unknown"), flush=True)
         mark("failed_at_" + STAGE)
         sys.exit(1)

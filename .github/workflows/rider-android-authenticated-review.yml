@@ -360,6 +360,15 @@ jobs:
           QG_MERCHANT_REVIEW_PHONE: ${{ secrets.QG_TESTING_MERCHANT_PHONE }}
           QG_MERCHANT_REVIEW_PASSWORD: ${{ secrets.QG_TESTING_MERCHANT_PASSWORD }}
         run: python3 tools/qa/create-testing-food-product.py --prepare-only
+      - name: Check existing Testing customer and order evidence
+        if: env.QG_FOOD_E2E == 'true'
+        timeout-minutes: 3
+        env:
+          QG_TESTING_PUBLIC_KEY: ${{ secrets.QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY }}
+          QG_CUSTOMER_REVIEW_PASSWORD: ${{ secrets.QG_TESTING_CUSTOMER_PASSWORD }}
+          QG_MERCHANT_REVIEW_PHONE: ${{ secrets.QG_TESTING_MERCHANT_PHONE }}
+          QG_MERCHANT_REVIEW_PASSWORD: ${{ secrets.QG_TESTING_MERCHANT_PASSWORD }}
+        run: python3 tools/qa/testing-food-checkout.py --preflight-only
       - name: Boot real Android emulator without rebuilding apps
         shell: bash
         run: |
