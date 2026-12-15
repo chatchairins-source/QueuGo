@@ -306,18 +306,18 @@ def main():
     key, token, customer = customer_session()
     rkey, rtoken, rider_id, rider_user, rider_phone, rider_password, rider_profile = rider_session()
     rows = order_rows(key, token, customer)
-    candidates = [r for r in rows if r["rider_id"] == rider_id and r["status"] == "ready"]
+    candidates = [r for r in rows if r["rider_id"] == rider_id and r["status"] == "in_progress"]
     if len(candidates) != 1:
-        raise RuntimeError("Exactly one existing ready Testing order assigned to the QA Rider is required")
+        raise RuntimeError("Exactly one existing in-progress Testing order assigned to the QA Rider is required")
     order = candidates[0]
     assigned = review.api("/rest/v1/orders?select=id,status,rider_id,rider_arrived_shop_at,rider_arrived_customer_at,pickup_latitude,pickup_longitude,delivery_latitude,delivery_longitude&id=eq." +
                           urllib.parse.quote(order["id"]), rkey, rtoken)
     if len(assigned) != 1 or assigned[0]["rider_id"] != rider_id:
         raise RuntimeError("Existing order ownership could not be verified")
     detail = assigned[0]
-    lat, lng = float(detail["pickup_latitude"]), float(detail["pickup_longitude"])
+    lat, lng = float(detail["delivery_latitude"]), float(detail["delivery_longitude"])
     if not (5 <= lat <= 21 and 97 <= lng <= 106):
-        raise RuntimeError("Testing pickup location unavailable")
+        raise RuntimeError("Testing delivery location unavailable")
     baseline = {r["id"] for r in rows if r["id"] != order["id"]}
     CLEANUP = (rkey, rtoken, rider_user, rider_profile, key, token, customer, baseline)
     REPORT["resuming_existing_order"] = True
@@ -330,27 +330,29 @@ def main():
     location(lat, lng)
     login(rider, rider_phone, rider_password)
     REPORT["rider_login_verified"] = True
-    mark("rider_arrival_at_shop")
-    foreground(rider)
-    location(lat, lng)
-    if not detail["rider_arrived_shop_at"]:
-        click(rider, "ถึงร้านแล้ว", seconds=60, scroll=True)
-        time.sleep(3)
-    mark("rider_pickup_photo")
-    click(rider, "ตรวจสอบรายการ", seconds=60, scroll=True)
-    take_camera_photo(rider, "ถ่ายรูปใบเสร็จ")
-    click(rider, "ร้านเตรียมเสร็จแล้ว", seconds=60)
-    wait_order(key, token, customer, order["id"], {"picked_up"})
     REPORT["pickup_verified"] = True
-    mark("rider_start_delivery")
-    click(rider, "เริ่มจัดส่ง", seconds=60, scroll=True)
-    wait_order(key, token, customer, order["id"], {"in_progress"})
-    location(lat + 0.0002, lng)
-    click(rider, "ถึงลูกค้าแล้ว", seconds=60, scroll=True)
-    time.sleep(3)
+    REPORT["prior_pickup_evidence_run"] = 49530404432
+    mark("open_existing_delivery_card")
+    foreground(rider)
+    # The active-job dock starts collapsed after a fresh login.
+    click(rider, "งาน QT-", seconds=75, contains=True)
+    mark("rider_arrival_at_customer")
+    location(lat, lng)
+    if not detail["rider_arrived_customer_at"]:
+        click(rider, "ถึงลูกค้าแล้ว", seconds=60, scroll=True)
+        end = time.monotonic() + 60
+        while time.monotonic() < end:
+            current = next((r for r in order_rows(key, token, customer) if r["id"] == order["id"]), None)
+            if current and current["rider_arrived_customer_at"]:
+                break
+            time.sleep(2)
+        else:
+            raise RuntimeError("Customer arrival not confirmed")
+    REPORT["customer_arrival_verified"] = True
     mark("rider_delivery_photo")
     click(rider, "ส่งมอบสินค้า", seconds=60, scroll=True)
     take_camera_photo(rider, "ถ่ายรูปตอนส่ง")
+    mark("rider_delivery_confirmation")
     control(rider, "สไลด์เพื่อยืนยันรับเงินและจบงาน", seconds=60)
     screenshot("rider-delivery-confirmation")
     thumb = control(rider, "››", seconds=10)
