@@ -190,7 +190,7 @@ def process(gh, rid, dry=False):
         return
     if run.get("conclusion") not in ("failure", "timed_out"):
         return
-    # Multiple workflow_run events and the scheduled safety sweep may observe
+    # Multiple workflow_run events and manual recovery may observe
     # the same failed run. An existing marker means its response already ran.
     if issue and already_handled(gh, issue, marker):
         print("ALREADY TRIAGED (no duplicate retry)", rid)
@@ -204,7 +204,7 @@ def process(gh, rid, dry=False):
         "Workflow: %s\n\nBranch: %s\n\nSource SHA: %s\n\n"
         "Run: %s\n\nAttempt: %d\n\nCause: %s\n\nNext action: %s\n\n"
         "Failed-job evidence (sanitized):\n\n    %s\n\n"
-        "Fix on a branch, run all CI, and review before any merge/deployment.\n\n%s"
+        "Fix the identified cause, run only affected checks and required checks, then review before any merge or deployment.\n\n%s"
     ) % (run["name"], run.get("head_branch"), run["head_sha"], url,
          attempt, mode, action, snippet.replace("\n", "\n    "), marker)
     print("TRIAGE", rid, mode, action)
