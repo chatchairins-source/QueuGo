@@ -461,7 +461,7 @@ jobs:
           python3 - "$dir/resources.txt" <<'PY'
           import re, sys
           s=open(sys.argv[1]).read()
-          block=re.search(r"(?m)^\s*resource\s+\S+\s+string/project_id\b[^\n]*\n((?:(?!\s*resource\s).*(?:\n|$))*)",resources)
+          block=re.search(r"(?m)^\s*resource\s+\S+\s+string/project_id\b[^\n]*\n((?:(?!\s*resource\s).*(?:\n|$))*)",s)
           assert block and '"queuego-testing"' in block.group(1), "Testing Firebase resource missing"
           PY
           rm -- "$QG_TEST_APKS"/QueueGo-rider-Testing-*.apk
