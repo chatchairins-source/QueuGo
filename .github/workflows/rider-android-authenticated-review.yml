@@ -360,7 +360,7 @@ jobs:
           QG_MERCHANT_REVIEW_PHONE: ${{ secrets.QG_TESTING_MERCHANT_PHONE }}
           QG_MERCHANT_REVIEW_PASSWORD: ${{ secrets.QG_TESTING_MERCHANT_PASSWORD }}
         run: python3 tools/qa/create-testing-food-product.py --prepare-only
-      - name: Check Testing customer catalog and existing order evidence
+      - name: Check existing Testing customer and order evidence
         if: env.QG_FOOD_E2E == 'true'
         timeout-minutes: 3
         env:
@@ -721,9 +721,9 @@ jobs:
           QG_MERCHANT_REVIEW_PHONE: ${{ secrets.QG_TESTING_MERCHANT_PHONE }}
           QG_MERCHANT_REVIEW_PASSWORD: ${{ secrets.QG_TESTING_MERCHANT_PASSWORD }}
         run: python3 tools/qa/create-testing-food-product.py --verify-only
-      - name: Register or reuse Testing customer and verify checkout timeout
+      - name: Verify Merchant cancellation and enrolled Testing timeout
         if: env.QG_FOOD_E2E == 'true'
-        timeout-minutes: 30
+        timeout-minutes: 35
         env:
           QG_TESTING_PUBLIC_KEY: ${{ secrets.QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY }}
           QG_CUSTOMER_REVIEW_PHONE: ${{ secrets.QG_TESTING_CUSTOMER_PHONE }}
