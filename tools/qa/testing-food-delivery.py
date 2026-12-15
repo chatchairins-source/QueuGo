@@ -155,6 +155,14 @@ def control(package, label, seconds=60, contains=False, scroll=False):
             ui.swipe_vertical("up")
             swipes += 1
         time.sleep(0.5)
+    ns = ui.nodes()
+    safe = {"เข้าสู่ระบบ", "หน้าแรก", "หน้าหลัก", "พร้อมรับงาน", "เปิดรับงานแล้ว",
+            "กรุณากรอกอีเมลหรือเบอร์โทรและรหัสผ่าน", "บัญชีนี้ไม่ใช่บัญชีไรเดอร์",
+            "ไม่พบบัญชี QueueGo", "ไม่สามารถเปิด Session นี้ได้"}
+    visible = sorted({t for n in ns for t in ui.labels(n) if t in safe})
+    print("Control unavailable", {"expected": label, "visible": visible,
+          "edit_fields": sum(n.get("class") == "android.widget.EditText" for n in ns),
+          "switches": sum(n.get("class") == "android.widget.Switch" for n in ns)}, flush=True)
     raise RuntimeError("Expected app control unavailable")
 
 def click(package, label, **kwargs):
@@ -175,16 +183,19 @@ def install(role, package, location=False):
     foreground(package)
 
 def login(package, phone, password):
+    mark("login_" + package.rsplit(".", 1)[-1])
     control(package, "เข้าสู่ระบบ")
-    fields = sorted([n for n in pkg_nodes(package) if n.get("class") == "android.widget.EditText"
-                     and ui.rect(n)], key=lambda n: ui.rect(n)[1])
-    if len(fields) < 2:
-        raise RuntimeError("App login fields unavailable")
-    for field, value in zip(fields[:2], (phone, password)):
-        ui.tap(field)
+    for index, value in enumerate((phone, password)):
+        # Compose repositions the login form when the keyboard opens.
+        fields = sorted([n for n in pkg_nodes(package) if n.get("class") == "android.widget.EditText"
+                         and ui.rect(n)], key=lambda n: ui.rect(n)[1])
+        if len(fields) < 2:
+            raise RuntimeError("App login fields unavailable")
+        ui.tap(fields[index])
         ui.input_credential(value)
     ui.run(["shell", "input", "keyevent", "4"])
     click(package, "เข้าสู่ระบบ")
+    mark("await_home_" + package.rsplit(".", 1)[-1])
     control(package, "หน้าแรก" if package == "com.queuego.rider" else "หน้าหลัก", seconds=100)
 
 def rider_session():
@@ -286,12 +297,16 @@ def main():
         raise RuntimeError("Dedicated Rider already has an active order")
     baseline = {r["id"] for r in rows}
     rider, merchant = "com.queuego.rider", "com.queuego.merchant"
-    mark("prepare_customer_checkout")
-    prepare_customer(info, lat, lng)
-    mark("rider_login_and_online")
+    mark("rider_login_first")
     install("rider", rider, location=True)
     location(lat, lng)
     login(rider, os.environ["QG_RIDER_REVIEW_PHONE"], os.environ["QG_RIDER_REVIEW_PASSWORD"])
+    REPORT["rider_login_verified"] = True
+    mark("prepare_customer_checkout")
+    prepare_customer(info, lat, lng)
+    mark("rider_online")
+    foreground(rider)
+    location(lat, lng)
     switch = control(rider, "พร้อมรับงาน", seconds=90)
     if not rider_online(rkey, rtoken, rider_user, True, seconds=1):
         ui.tap(switch)

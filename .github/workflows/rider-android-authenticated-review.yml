@@ -65,6 +65,8 @@ on:
       - work-rider-diagnostics-visual-gate-20261102
     paths:
       - '.github/workflows/rider-android-authenticated-review.yml'
+      - 'tools/qa/testing-food-delivery.py'
+      - 'tools/qa/testing-food-checkout.py'
       - 'native-android/rider/**'
       - 'native-android/merchant/**'
       - 'ops/maps/**'
