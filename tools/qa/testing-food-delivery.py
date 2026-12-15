@@ -185,19 +185,23 @@ def install(role, package, location=False):
     foreground(package)
 
 def login(package, phone, password):
-    mark("login_" + package.rsplit(".", 1)[-1])
+    mark(package.replace(".", "_") + "_login_open_form")
     control(package, "เข้าสู่ระบบ")
+    mark(package.replace(".", "_") + "_login_locate_fields")
     for index, value in enumerate((phone, password)):
         # Compose repositions the login form when the keyboard opens.
         fields = sorted([n for n in pkg_nodes(package) if n.get("class") == "android.widget.EditText"
                          and ui.rect(n)], key=lambda n: ui.rect(n)[1])
         if len(fields) < 2:
             raise RuntimeError("App login fields unavailable")
+        if index == 0:
+            mark(package.replace(".", "_") + "_login_enter_credentials")
         ui.tap(fields[index])
         ui.input_credential(value)
     ui.run(["shell", "input", "keyevent", "4"])
+    mark(package.replace(".", "_") + "_login_submit")
     click(package, "เข้าสู่ระบบ")
-    mark("await_home_" + package.rsplit(".", 1)[-1])
+    mark(package.replace(".", "_") + "_login_wait_home")
     control(package, "หน้าแรก" if package == "com.queuego.rider" else "หน้าหลัก", seconds=100)
 
 def rider_session():
