@@ -109,7 +109,8 @@ def run(ui, phone, password):
             if matches:
                 product_node = matches[-1]
                 break
-            ui.swipe_vertical("up")
+            # Start above the fixed bill summary so the catalog receives the gesture.
+            ui.run(["shell","input","swipe","220","1600","220","750","600"])
             time.sleep(1)
         if product_node is None:
             raise RuntimeError("Visible POS product card unavailable")
