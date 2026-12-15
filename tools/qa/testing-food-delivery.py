@@ -365,7 +365,7 @@ def main():
     if button is None:
         screenshot("rider-offer-unavailable")
         raise RuntimeError("Rider offer UI unavailable for existing order")
-     code = order["order_number"].strip().split("-")[-1]
+    code = order["order_number"].strip().split("-")[-1]
     visible_number = "QT-" + str(int(code, 10 if code.isdigit() else 36) % 10000).zfill(4)
     control(rider, visible_number, seconds=5)
     screenshot("rider-offer")
