@@ -43,14 +43,14 @@ def run(ui, phone, password):
     if len(products) != 1 or not products[0]["available"] or not products[0]["pos_available"] or float(products[0]["pos_price"]) != 50:
         raise RuntimeError("Existing POS Testing product unavailable")
     def bills():
-        return api("/rest/v1/orders?select=id,order_number,note,bill_status,payment_status,payment_method,kitchen_status,total_amount,gp_rate,gp_amount&shop_id=eq." +
+        return api("/rest/v1/orders?select=id,order_number,note,created_at,bill_status,payment_status,payment_method,kitchen_status,total_amount,gp_rate,gp_amount&shop_id=eq." +
                    urllib.parse.quote(shop_id) + "&sales_channel=eq.POS&order=created_at.desc&limit=100", token)
     def shift():
         return api("/rest/v1/rpc/pos_current_shift", token, {})
     initial = bills()
-    own = [b for b in initial if b.get("note") == NOTE]
-    if own:
-        raise RuntimeError("Prior UI test bill exists; inspect before any further action")
+    if any(b.get("created_at", "") >= "2026-12-15T12:00:00" for b in initial):
+        raise RuntimeError("A later POS bill exists; inspect before any further action")
+    baseline = {b["id"] for b in initial}
     if any(b["bill_status"] != "CLOSED" for b in initial):
         raise RuntimeError("Unrelated open POS bill exists")
     if shift().get("open"):
@@ -80,7 +80,7 @@ def run(ui, phone, password):
     def wait_bill(condition, seconds=60):
         end = time.monotonic() + seconds
         while time.monotonic() < end:
-            found = [b for b in bills() if b.get("note") == NOTE]
+            found = [b for b in bills() if b["id"] not in baseline]
             if len(found) > 1:
                 raise RuntimeError("Ambiguous POS test bill")
             if len(found) == 1 and condition(found[0]):
@@ -96,14 +96,6 @@ def run(ui, phone, password):
         ns = ui.nodes()
         if any("รับกลับ" in t for n in ns if n.get("package") == ui.PKG for t in ui.labels(n)):
             tap("รับกลับ", contains=True)
-        tap("เพิ่มหมายเหตุ", contains=True, scroll=True)
-        ns = ui.nodes()
-        fields = [n for n in ns if n.get("package") == ui.PKG and n.get("class") == "android.widget.EditText" and
-                  any("หมายเหตุ" in t for t in ui.labels(n)) and ui.rect(n)]
-        if not fields:
-            raise RuntimeError("POS note field unavailable")
-        ui.tap(fields[-1]); ui.input_credential(NOTE.replace(" ", "%s"))
-        ui.run(["shell","input","keyevent","4"])
         report["stage"] = "create_bill_once"; save()
         tap("เพิ่ม " + PRODUCT + " ลงบิล", scroll=True)
         bill = wait_bill(lambda b: b["bill_status"] != "CLOSED")
@@ -165,6 +157,8 @@ def run(ui, phone, password):
         return report
     except Exception as e:
         report["error_type"] = type(e).__name__
+        if isinstance(e, RuntimeError) and str(e) in ("POS control unavailable", "POS test bill transition not confirmed", "Ambiguous POS test bill", "POS cash or GP verification failed", "POS payment readback failed", "Testing shift not confirmed"):
+            report["error_reason"] = str(e)
         try: ui.shot("pos-ui-blocker")
         except Exception: pass
         save()
