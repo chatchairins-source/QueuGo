@@ -390,21 +390,38 @@ def main():
     ns=wait(home_ready,90)
     if not ns: raise SystemExit("Rider Home content did not become ready; no loading screenshot was saved")
     global screens
-    screens=[{"screen":"home_map",**shot("01-home-map")}]
-    capture_rider_tab("ข้อความ", "02-messages-chat", "messages_chat")
-    capture_rider_tab("รายได้", "04-earnings-today", "earnings_today")
-    for label,name in (("7 วัน","05-earnings-7-days"),("30 วัน","06-earnings-30-days")):
-        capture_rider_earnings_period(label, name)
-    if any(n.get("text","").strip()=="วันนี้" and rect(n) for n in nodes()):
-        tap_label(nodes(),"วันนี้")
-
-    capture_rider_tab("โปรไฟล์", "07-profile", "profile")
+    profile_only = os.environ.get("QG_RIDER_PROFILE_REVIEW_ONLY") == "true"
+    if profile_only:
+        # Reuse the prior Home, messages and earnings evidence. Only navigate
+        # to Profile on this installed candidate to capture the missing views.
+        screens = []
+        tap_label(nodes(), "โปรไฟล์")
+        assert wait(lambda xs: rider_tab_ready(xs, "โปรไฟล์"), 60), "Rider Profile did not render"
+    else:
+        screens=[{"screen":"home_map",**shot("01-home-map")}]
+        capture_rider_tab("ข้อความ", "02-messages-chat", "messages_chat")
+        capture_rider_tab("รายได้", "04-earnings-today", "earnings_today")
+        for label,name in (("7 วัน","05-earnings-7-days"),("30 วัน","06-earnings-30-days")):
+            capture_rider_earnings_period(label, name)
+        if any(n.get("text","").strip()=="วันนี้" and rect(n) for n in nodes()):
+            tap_label(nodes(),"วันนี้")
+        capture_rider_tab("โปรไฟล์", "07-profile", "profile")
     # Capture the Web-backed general work toggle separately from the collapsed
     # native-only tools so authenticated review covers the current Rider surface.
-    laundry_profile=scroll_to_text("รับงานฝากซัก")
-    assert any(n.get("text","").strip()=="รับงานฝากซัก" and rect(n) for n in laundry_profile), \
-        "Current Web Laundry mode control is not visible in Rider Profile"
-    screens.append({"screen":"profile_laundry",**shot("03-profile-laundry")})
+    try:
+        laundry_profile=scroll_to_text("รับงานฝากซัก")
+    except AssertionError:
+        if not profile_only:
+            raise
+        # This control is conditional on the Rider's Laundry state. Preserve
+        # the failed evidence and continue collecting the other missing views.
+        laundry_profile=[]
+        for _ in range(12):
+            swipe_vertical("down")
+        time.sleep(1)
+    if laundry_profile:
+        assert any(label_matches(n,"รับงานฝากซัก") and rect(n) for n in laundry_profile)
+        screens.append({"screen":"profile_laundry",**shot("03-profile-laundry")})
     # Support is part of the core Web-aligned Profile and sits above the collapsed
     # Native-only tools. Capture it before scrolling down to expand extras.
     capture_profile_dialog(
@@ -426,10 +443,14 @@ def main():
       "profile","profile_laundry","08-learning-center","09-safety-center","10-support","11-diagnostics",
     )
     captured={item["screen"] for item in screens}
+    if profile_only:
+        expected_screens=("profile_laundry","08-learning-center","09-safety-center","10-support","11-diagnostics")
     missing_screens=[name for name in expected_screens if name not in captured]
     meta={
       "source_head":subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
       "workflow_run":os.environ.get("GITHUB_RUN_ID",""),
+      "apk_source_sha":os.environ.get("QG_EXPECTED_TEST_SOURCE_SHA"),
+      "profile_only":profile_only,
       "captured_at_utc":datetime.datetime.now(datetime.timezone.utc).isoformat(),
       "package":PKG,"apk_sha256":hashlib.sha256(apk.read_bytes()).hexdigest(),
       "android_api":run(["shell","getprop","ro.build.version.sdk"],capture_output=True,text=True).stdout.strip(),

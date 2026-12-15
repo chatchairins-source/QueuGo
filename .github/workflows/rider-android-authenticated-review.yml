@@ -18,6 +18,11 @@ on:
         required: false
         default: ''
         type: string
+      rider_profile_only:
+        description: Capture only missing Rider Profile views from an existing Testing APK
+        required: false
+        default: false
+        type: boolean
       auth_review_scope:
         description: Authenticated role to review when installing Testing APKs
         required: false
@@ -132,6 +137,7 @@ jobs:
     env:
       QG_TEST_FIREBASE_PROJECT_ID: ${{ vars.QG_PLAY_TESTING_FIREBASE_PROJECT_ID || 'queuego-testing' }}
       QG_NATIVE_PILOT_RUN_ID: ${{ inputs.native_pilot_run_id || '' }}
+      QG_RIDER_PROFILE_REVIEW_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.rider_profile_only || false }}
       QG_PHONE_FIX_REVIEW: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[testing-phone-fix-review]') }}
       QG_TESTING_REVIEW_SCOPE: ${{ contains(github.event.head_commit.message || '', '[testing-merchant-review]') && 'merchant' || inputs.auth_review_scope || 'all' }}
     steps:
@@ -187,6 +193,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          if [ "$QG_RIDER_PROFILE_REVIEW_ONLY" = true ]; then
+            test -n "$QG_NATIVE_PILOT_RUN_ID" && test "$QG_TESTING_REVIEW_SCOPE" = rider || {
+              echo "::error::Profile-only review requires an existing Main artifact run and Rider scope"
+              exit 1
+            }
+          fi
           mkdir -p "$QG_TEST_APKS"
           if [ -n "$QG_NATIVE_PILOT_RUN_ID" ]; then
             gh api "repos/$GITHUB_REPOSITORY/actions/runs/$QG_NATIVE_PILOT_RUN_ID" > "$QG_TEST_APKS/native-run.json"
@@ -207,6 +219,8 @@ jobs:
               names={"customer":["queuego-tested-customer-apk"],"merchant":["queuego-tested-merchant-apk"],"rider":["queuego-tested-rider-apk-part-a","queuego-tested-rider-apk-part-b"]}
           else:
               names={"customer":[f"queuego-testing-apk-customer-{sha}"],"merchant":[f"queuego-testing-apk-merchant-{sha}"],"rider":[f"queuego-testing-apk-rider-part{i}-{sha}" for i in range(1,5)]}
+          if os.environ.get("QG_RIDER_PROFILE_REVIEW_ONLY")=="true":
+              names={"rider":names["rider"]}
           selected={}
           for role,artifact_names in names.items():
               role_ids=[]
@@ -224,7 +238,7 @@ jobs:
               env.write("QG_TEST_ARTIFACT_IDS="+json.dumps(selected,separators=(",",":"))+"\n")
           print("Selected exact-source isolated Testing APK artifacts from a successful Main build; credentials remain scoped to the next authenticated review step.")
           PY
-            ids="$(python3 -c 'import json,pathlib,os; x=json.loads((pathlib.Path(os.environ["QG_TEST_APKS"])/"selected-main-apks.json").read_text())["artifacts"]; print(" ".join(str(aid) for role in ("customer","merchant","rider") for aid in x[role]))')"
+            ids="$(python3 -c 'import json,pathlib,os; x=json.loads((pathlib.Path(os.environ["QG_TEST_APKS"])/"selected-main-apks.json").read_text())["artifacts"]; print(" ".join(str(aid) for role in x for aid in x[role]))')"
           elif [ "$QG_PHONE_FIX_REVIEW" = true ]; then
             ids="16602175276"
           else
@@ -251,7 +265,7 @@ jobs:
           if os.environ.get("QG_EXPECTED_TEST_SOURCE_SHA"):
               sha=os.environ["QG_EXPECTED_TEST_SOURCE_SHA"]
               ids=json.loads(os.environ["QG_TEST_ARTIFACT_IDS"])
-              groups={"customer":(sha,ids["customer"]),"merchant":(sha,ids["merchant"]),"rider":(sha,ids["rider"])}
+              groups={role:(sha,artifact_ids) for role,artifact_ids in ids.items()}
           if os.environ.get("QG_PHONE_FIX_REVIEW")=="true":
               groups={"customer": ("ef70520d4b605d3640d729ed34bb20badc5e89e5", [16602175276])}
           for role,(sha,ids) in groups.items():
@@ -299,7 +313,7 @@ jobs:
           tools=Path(os.environ["ANDROID_HOME"])/"build-tools/36.0.0"
           expected=os.environ["QG_TEST_FIREBASE_PROJECT_ID"]
           assert expected and expected=="queuego-testing", "Unexpected Firebase allowlist"
-          roles=("customer",) if os.environ.get("QG_PHONE_FIX_REVIEW")=="true" else ("customer","merchant","rider")
+          roles=("rider",) if os.environ.get("QG_RIDER_PROFILE_REVIEW_ONLY")=="true" else (("customer",) if os.environ.get("QG_PHONE_FIX_REVIEW")=="true" else ("customer","merchant","rider"))
           for role in roles:
               apk,=root.glob(f"QueueGo-{role}-Testing-*.apk")
               subprocess.run([str(tools/"apksigner"),"verify",str(apk)],check=True)
@@ -328,7 +342,7 @@ jobs:
           echo 'Android emulator did not finish boot'
           exit 1
       - name: Install and capture pre-authentication screens for selected APKs
-        if: env.QG_PHONE_FIX_REVIEW != 'true'
+        if: env.QG_PHONE_FIX_REVIEW != 'true' && env.QG_RIDER_PROFILE_REVIEW_ONLY != 'true'
         shell: bash
         run: |
           set -euo pipefail
