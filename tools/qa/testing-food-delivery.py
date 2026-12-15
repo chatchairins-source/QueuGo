@@ -329,8 +329,6 @@ def main():
     location(lat, lng)
     login(rider, rider_phone, rider_password)
     REPORT["rider_login_verified"] = True
-    mark("prepare_customer_checkout")
-    prepare_customer(info, lat, lng)
     mark("rider_online")
     foreground(rider)
     location(lat, lng)
@@ -338,7 +336,29 @@ def main():
     original_online = bool((rider_profile["metadata"] or {}).get("online", False))
     if not rider_online(rkey, rtoken, rider_user, True, seconds=1):
         ui.tap(switch)
-        if not rider_online(rkey, rtoken, rider_user, True):
+        deadline = time.monotonic() + 60
+        blockers = (
+            "ระบบแจ้งเตือน Android ยังไม่พร้อม", "ต้องเปิดการแจ้งเตือนงาน QueueGo ก่อนเปิดรับงาน",
+            "เชื่อมการแจ้งเตือนงานกับอุปกรณ์นี้ไม่สำเร็จ", "ยังเชื่อมการแจ้งเตือนงานกับ session นี้ไม่ได้",
+            "ต้องเชื่อมต่ออินเทอร์เน็ตก่อนเปิดรับงาน", "ต้องอนุญาตตำแหน่งให้ QueueGo Rider ก่อนเปิดรับงาน",
+            "ต้องเปิด GPS / Location ก่อนเปิดรับงาน", "ยังไม่มีตำแหน่ง GPS ล่าสุด",
+            "กรุณายืนยันตัวตน Rider ให้ผ่านก่อนเปิดออนไลน์",
+            "กรุณาส่งรูปตรวจสภาพรถและรออนุมัติก่อนเปิดออนไลน์",
+            "กรุณาเลือกรถที่ผ่านการอนุมัติก่อนเปิดออนไลน์",
+            "เอกสาร Rider หรือ พ.ร.บ. รถคันปัจจุบันหมดอายุ",
+        )
+        while time.monotonic() < deadline:
+            labels = [label for node in pkg_nodes(rider) for label in ui.labels(node)]
+            found = [b for b in blockers if any(b in label for label in labels)]
+            if found:
+                REPORT["rider_online_blocker"] = found[0]
+                screenshot("rider-online-blocker")
+                raise RuntimeError("Rider online activation blocked")
+            if rider_online(rkey, rtoken, rider_user, True, seconds=1):
+                break
+            time.sleep(1)
+        else:
+            screenshot("rider-online-unconfirmed")
             raise RuntimeError("Rider online state not confirmed")
     end = time.monotonic() + 45
     located = False
@@ -353,6 +373,8 @@ def main():
         raise RuntimeError("Rider location was not synchronized")
     REPORT["rider_online_verified"] = True
     screenshot("rider-online")
+    mark("prepare_customer_checkout")
+    prepare_customer(info, lat, lng)
     mark("submit_customer_order_once")
     foreground(PKG)
     confirm = find("ยืนยันสั่งซื้อ", 60, scroll=True)
