@@ -125,7 +125,7 @@ def merchant_cancel(order, cancellation_confirmed):
     mark("merchant_cancel_reason")
     ui.tap(mfind("อื่น ๆ", 45))
     ui.tap(mfind("ระบุเหตุผลเพิ่มเติม", 45))
-    ui.input_credential("QueueGoE2ECancel")
+    ui.input_credential("QueueGoE2E")
     ui.run(["shell", "input", "keyevent", "4"])
     mark("merchant_cancel_acknowledgement")
     ui.tap(mfind("ฉันตรวจสอบออเดอร์นี้แล้ว", 45, contains=True))
@@ -147,26 +147,16 @@ def merchant_cancel(order, cancellation_confirmed):
     b = ui.rect(slider)
     y = (b[1] + b[3]) // 2
     print("Merchant slider bounds:", b, flush=True)
-    # A tap at the end is a standard Slider interaction. Confirm the server
-    # result before attempting a swipe, so the action is never duplicated.
-    ui.run(["shell", "input", "tap", str(b[2]-max(5, (b[2]-b[0])//100)), str(y)])
-    end = time.monotonic() + 20
+    # The Material slider reserves horizontal space inside its accessibility
+    # bounds. Start at the visible thumb and end at the track's far edge.
+    inset = round((b[2] - b[0]) * 0.041)
+    ui.run(["shell", "input", "swipe", str(b[0]+inset), str(y),
+            str(b[2]-inset), str(y), "1800"])
+    end = time.monotonic() + 25
     while time.monotonic() < end:
         if cancellation_confirmed():
             return
         time.sleep(2)
-    with (OUT / "merchant-cancel-after-tap.png").open("wb") as shot:
-        ui.run(["exec-out", "screencap", "-p"], stdout=shot)
-    ns = [n for n in ui.nodes() if n.get("package") == merchant]
-    sliders = [n for n in ns if n.get("class") == "android.widget.SeekBar" and
-               n.get("enabled") == "true" and ui.rect(n)]
-    if len(sliders) != 1:
-        raise RuntimeError("Merchant cancellation dialog changed without confirmation")
-    b = ui.rect(sliders[0])
-    y = (b[1] + b[3]) // 2
-    ui.run(["shell", "input", "swipe", str(b[0]+max(3,(b[2]-b[0])//100)), str(y),
-            str(b[2]-max(3,(b[2]-b[0])//100)), str(y), "1600"])
-    time.sleep(8)
     with (OUT / "merchant-cancel-after-swipe.png").open("wb") as shot:
         ui.run(["exec-out", "screencap", "-p"], stdout=shot)
     return
@@ -210,7 +200,7 @@ def main():
     if any(r["status"] == "cancelled" and r["pilot_rider_search_deadline_at"] for r in rows if r["id"] in prior_ids):
         mark("existing_timeout_requires_evidence_review")
         return
-    REPORT["merchant_cancel_evidence_reused"] = any(r["status"] == "cancelled" and "QueueGoE2ECancel" in (r["note"] or "") for r in rows if r["id"] in prior_ids)
+    REPORT["merchant_cancel_evidence_reused"] = any(r["status"] == "cancelled" and "QueueGoE2E" in (r["note"] or "") for r in rows if r["id"] in prior_ids)
     old = active[0] if active else None
     if old and (old["status"] != "searching_rider" or old["rider_id"]):
         raise RuntimeError("Active test order is no longer eligible")
@@ -225,7 +215,7 @@ def main():
         while time.monotonic() < end:
             rows = order_rows(key, token, customer)
             found = [r for r in rows if r["id"] == old["id"]]
-            if found and found[0]["status"] == "cancelled" and "QueueGoE2ECancel" in (found[0]["note"] or ""):
+            if found and found[0]["status"] == "cancelled" and "QueueGoE2E" in (found[0]["note"] or ""):
                 REPORT["merchant_cancel_verified"] = True
                 break
             time.sleep(3)
