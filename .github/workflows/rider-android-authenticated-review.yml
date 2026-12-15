@@ -340,6 +340,8 @@ jobs:
           expected=os.environ["QG_TEST_FIREBASE_PROJECT_ID"]
           assert expected and expected=="queuego-testing", "Unexpected Firebase allowlist"
           roles=("merchant",) if os.environ.get("QG_MERCHANT_STOCK_REVIEW_ONLY")=="true" else (("rider",) if os.environ.get("QG_RIDER_PROFILE_REVIEW_ONLY")=="true" else (("customer",) if os.environ.get("QG_PHONE_FIX_REVIEW")=="true" else ("customer","merchant","rider")))
+          if os.environ.get("QG_FOOD_E2E")=="true":
+              roles=("customer","merchant")
           for role in roles:
               apk,=root.glob(f"QueueGo-{role}-Testing-*.apk")
               subprocess.run([str(tools/"apksigner"),"verify",str(apk)],check=True)
