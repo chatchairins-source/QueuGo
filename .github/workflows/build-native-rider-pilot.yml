@@ -117,6 +117,9 @@ on:
       - 'supabase/migrations/*pos_edit_bill_idempotency.sql'
       - 'ops/pos-edit-idempotency-schema-baseline-*.sql'
       - '.github/workflows/build-native-rider-pilot.yml'
+      # Review selectors have a focused Python test and do not alter APK bytes.
+      - '!native-android/qa/capture-rider-authenticated-review.py'
+      - '!native-android/qa/test_rider_authenticated_review_tabs.py'
 
 permissions:
   contents: read

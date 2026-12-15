@@ -87,6 +87,39 @@ permissions:
   actions: read
 
 jobs:
+  rider-review-selector-tests:
+    # Validate the review helper without rebuilding or installing the apps.
+    if: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Test changed Rider review selectors
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${BASE_SHA}" || "${BASE_SHA}" =~ ^0+$ ]] ||
+             ! git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
+            python3 native-android/qa/test_rider_authenticated_review_tabs.py
+          elif ! git diff --quiet "${BASE_SHA}" "${HEAD_SHA}" -- \
+            native-android/qa/capture-rider-authenticated-review.py \
+            native-android/qa/test_rider_authenticated_review_tabs.py \
+            native-android/qa/adb_install_recovery.py \
+            native-android/qa/rider_diagnostics_visual_gate.py \
+            .github/workflows/rider-android-authenticated-review.yml; then
+            python3 native-android/qa/test_rider_authenticated_review_tabs.py
+          else
+            echo "Rider review selectors unchanged"
+          fi
+
   testing-artifact-install:
     # Only the previously isolated, SHA-verified Testing exports; never the held review credentials.
     if: ${{ github.repository == 'chatchairins-source/QueuGo' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && ((github.event_name == 'push' && contains(github.event.head_commit.message, '[testing-artifact-install]')) || (github.event_name == 'workflow_dispatch' && (inputs.testing_artifacts_only || inputs.native_pilot_run_id != ''))) }}
