@@ -4,6 +4,7 @@
 Can open/close issues and request ONE retry for positively identified transient
 failures. Cannot modify source code, merge, deploy, or execute failed PR code.
 """
+import hashlib
 import json
 import os
 import re
@@ -82,7 +83,8 @@ class API:
         if body is not None:
             raw_body = json.dumps(body).encode()
             headers["Content-Type"] = "application/json"
-        req = urllib.request.Request(self.root + path, raw_body, headers, method=method)
+        url = ("https://api.github.com" + path) if path.startswith("/search/issues?") else self.root + path
+        req = urllib.request.Request(url, raw_body, headers, method=method)
         with urllib.request.urlopen(req, timeout=25) as res:
             data = res.read(2_000_000)
         return data.decode("utf-8", "replace") if text else (json.loads(data) if data else {})
@@ -99,7 +101,20 @@ class API:
                     return row
             if len(rows) < 100:
                 break
-        return None
+        # Older issues can fall beyond the first pages of the issue list.
+        # Search by the stable branch fingerprint and require an exact title.
+        fingerprint = title.rsplit(" @ ", 1)[-1]
+        query = urllib.parse.urlencode({
+            "q": f"repo:{self.repo} is:issue is:open in:title {fingerprint}",
+            "per_page": 100,
+        })
+        rows = self.get("/search/issues?" + query).get("items", [])
+        return next((row for row in rows if row.get("title") == title), None)
+
+
+def recovery_title(workflow, branch):
+    fingerprint = hashlib.sha256(branch.encode("utf-8")).hexdigest()[:16]
+    return "%s %s @ %s" % (TITLE_PREFIX, workflow, fingerprint)
 
 
 def trusted(run, repo):
@@ -175,14 +190,14 @@ def process(gh, rid, dry=False):
         print("SKIP stale branch HEAD", rid)
         return
 
-    title = "%s %s @ %s" % (TITLE_PREFIX, run["name"], run["head_sha"][:10])
+    title = recovery_title(run["name"], run["head_branch"])
     issue = gh.issue(title)
     url = run.get("html_url", "https://github.com/%s/actions/runs/%d" % (gh.repo, rid))
     attempt = int(run.get("run_attempt", 1))
     marker = "<!-- ci-recovery-run:%s-attempt:%s -->" % (rid, attempt)
 
     if run.get("conclusion") == "success":
-        if issue:
+        if issue and ("Source SHA: " + run["head_sha"]) in (issue.get("body") or "").splitlines():
             print("Resolved issue", issue["number"])
             if not dry:
                 comment_once(gh, issue, marker, "CI passed for exact source: " + url)
@@ -215,7 +230,9 @@ def process(gh, rid, dry=False):
         issue = gh.post("/issues", {"title": title, "body": body})
         print("Created issue", issue["number"])
     else:
-        comment_once(gh, issue, marker, body)
+        previous = issue.get("body") or ""
+        comment_once(gh, issue, marker, body + "\n\nPrevious triage:\n" + previous)
+        gh.patch("/issues/%d" % issue["number"], {"body": body})
         print("Updated issue", issue["number"])
 
     if retry:

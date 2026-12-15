@@ -3,6 +3,12 @@ name: QueueGo CI Auto Recovery
 # Only the trusted main copy of this workflow can run for workflow_run.
 # Untrusted PR code is never checked out or executed with write permissions.
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'ops/ci/queuego_autorecovery.py'
+      - 'tests/test_queuego_ci_autorecovery.py'
+      - '.github/workflows/queuego-ci-autorecovery.yml'
   pull_request:
     branches: [main]
     paths:
@@ -43,7 +49,7 @@ concurrency:
 
 jobs:
   validate-policy:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
       contents: read

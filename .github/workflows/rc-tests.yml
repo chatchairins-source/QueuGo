@@ -32,6 +32,7 @@ on:
       - '!native-android/qa/capture-rider-authenticated-review.py'
       - '!native-android/qa/test_rider_authenticated_review_tabs.py'
       - '!ops/ci/queuego_autorecovery.py'
+      - '!tests/test_queuego_ci_autorecovery.py'
       - '*.js'
       - '*.css'
       - '*.html'

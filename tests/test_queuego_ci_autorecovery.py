@@ -8,7 +8,7 @@ from unittest.mock import patch
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from ops.ci.queuego_autorecovery import classify, excerpt, process, trusted, reconcile, related_runs
+from ops.ci.queuego_autorecovery import classify, excerpt, process, trusted, reconcile, related_runs, recovery_title
 
 
 class FakeGitHub:
@@ -120,7 +120,7 @@ class RecoveryTest(unittest.TestCase):
         self.assertEqual(self.run_case(gh, dry=True), [])
 
     def test_success_closes_matching_issue(self):
-        issue = {"number": 11, "title": "[QueueGo CI Recovery] QueueGo Native Android Pilot @ aaaaaaaaaa", "body": ""}
+        issue = {"number": 11, "title": recovery_title("QueueGo Native Android Pilot", "work-native-sample"), "body": "Source SHA: " + "a" * 40}
         gh = FakeGitHub(result="success", existing_issue=issue)
         paths = self.run_case(gh)
         self.assertIn("/issues/11", paths)
@@ -128,9 +128,25 @@ class RecoveryTest(unittest.TestCase):
 
     def test_repeated_same_attempt_cannot_retry_twice(self):
         marker = "<!-- ci-recovery-run:42-attempt:1 -->"
-        title = "[QueueGo CI Recovery] QueueGo Native Android Pilot @ aaaaaaaaaa"
+        title = recovery_title("QueueGo Native Android Pilot", "work-native-sample")
         gh = FakeGitHub(log="HTTP 503", existing_issue={
             "number": 11, "title": title, "body": marker
+        })
+        self.assertEqual(self.run_case(gh), [])
+
+    def test_branch_issue_reused_across_source_commits(self):
+        title = recovery_title("QueueGo Native Android Pilot", "work-native-sample")
+        gh = FakeGitHub(existing_issue={"number": 11, "title": title,
+                                        "body": "Source SHA: " + "b" * 40})
+        paths = self.run_case(gh)
+        self.assertNotIn("/issues", paths)
+        self.assertIn("/issues/11", paths)
+        self.assertNotEqual(title, recovery_title("QueueGo Native Android Pilot", "other-branch"))
+
+    def test_success_for_different_source_does_not_close_issue(self):
+        title = recovery_title("QueueGo Native Android Pilot", "work-native-sample")
+        gh = FakeGitHub(result="success", existing_issue={
+            "number": 11, "title": title, "body": "Source SHA: " + "b" * 40
         })
         self.assertEqual(self.run_case(gh), [])
 
