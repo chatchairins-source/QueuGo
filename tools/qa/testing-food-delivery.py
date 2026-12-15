@@ -8,6 +8,7 @@ import sys
 import time
 import urllib.error
 import urllib.parse
+import urllib.request
 
 spec = importlib.util.spec_from_file_location("food_review", "native-android/qa/create-testing-food-product.py")
 review = importlib.util.module_from_spec(spec)
@@ -20,6 +21,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 REPORT = {"environment": "Supabase Testing", "apk_source_sha": os.environ.get("QG_EXPECTED_TEST_SOURCE_SHA"),
           "checkout_submitted": False, "rider_accept_verified": False, "merchant_ready_verified": False, "delivery_completed_verified": False}
 STAGE = "preflight"
+CLEANUP = None
 PKG = "com.queuego.customer"
 
 def mark(stage):
@@ -200,28 +202,45 @@ def login(package, phone, password):
 
 def rider_session():
     key = os.environ.get("QG_TESTING_PUBLIC_KEY", "")
-    phone = os.environ.get("QG_RIDER_REVIEW_PHONE", "")
-    password = os.environ.get("QG_RIDER_REVIEW_PASSWORD", "")
-    if not key.startswith("sb_publishable_") or phone != "0333333333" or not password:
-        raise RuntimeError("Dedicated Testing Rider credentials unavailable")
-    try:
-        grant = review.api("/auth/v1/token?grant_type=password", key,
-                           body={"phone": "+66" + phone[1:], "password": password})
-    except urllib.error.HTTPError as e:
-        if e.code not in (400, 401, 422):
-            raise
-        grant = review.api("/auth/v1/token?grant_type=password", key,
-                           body={"email": phone + "@auth.queuetech.local", "password": password})
-    token = grant["access_token"]
-    users = review.api("/rest/v1/users?select=id,role,status&auth_user_id=eq." +
-                       urllib.parse.quote(grant["user"]["id"]), key, token)
-    if len(users) != 1 or users[0]["role"] != "rider" or users[0]["status"] != "active":
-        raise RuntimeError("Unexpected Testing Rider role")
-    profiles = review.api("/rest/v1/rider_profiles?select=id,status,metadata&user_id=eq." +
-                          urllib.parse.quote(users[0]["id"]), key, token)
-    if len(profiles) != 1 or profiles[0]["status"] != "active":
-        raise RuntimeError("Testing Rider profile unavailable")
-    return key, token, profiles[0]["id"], users[0]["id"]
+    if not key.startswith("sb_publishable_"):
+        raise RuntimeError("Testing key unavailable")
+    seen = set()
+    for prefix in ("QG_RIDER_REVIEW", "QG_RIDER_ALT"):
+        phone = os.environ.get(prefix + "_PHONE", "")
+        password = os.environ.get(prefix + "_PASSWORD", "")
+        if not phone or not password or phone in seen or not phone.startswith("0") or len(phone) != 10:
+            continue
+        seen.add(phone)
+        try:
+            try:
+                grant = review.api("/auth/v1/token?grant_type=password", key,
+                                   body={"phone": "+66" + phone[1:], "password": password})
+            except urllib.error.HTTPError as e:
+                if e.code not in (400, 401, 422):
+                    raise
+                grant = review.api("/auth/v1/token?grant_type=password", key,
+                                   body={"email": phone + "@auth.queuetech.local", "password": password})
+            token = grant["access_token"]
+            users = review.api("/rest/v1/users?select=id,role,status&auth_user_id=eq." +
+                               urllib.parse.quote(grant["user"]["id"]), key, token)
+            if len(users) != 1 or users[0]["role"] != "rider" or users[0]["status"] != "active":
+                continue
+            profiles = review.api("/rest/v1/rider_profiles?select=id,status,metadata,vehicle_status,vehicle_verified_at,latitude,longitude&user_id=eq." +
+                                  urllib.parse.quote(users[0]["id"]), key, token)
+            if len(profiles) != 1 or profiles[0]["status"] != "active":
+                continue
+            profile = profiles[0]
+            if profile["vehicle_status"] != "active" or not profile["vehicle_verified_at"]:
+                continue
+            offers = review.api("/rest/v1/rpc/qg_get_my_rider_offer", key, token, {})
+            if offers:
+                continue
+            return key, token, profile["id"], users[0]["id"], phone, password, profile
+        except urllib.error.HTTPError as e:
+            if e.code not in (400, 401, 403, 422):
+                raise
+    print("No configured QA Rider has a verified active vehicle and no live offer", flush=True)
+    raise RuntimeError("Verified QA Rider unavailable")
 
 def rider_online(key, token, user_id, desired, seconds=45):
     end = time.monotonic() + seconds
@@ -275,6 +294,7 @@ def take_camera_photo(rider, label):
     raise RuntimeError("Camera photo confirmation unavailable")
 
 def main():
+    global CLEANUP
     mark("validate_dedicated_testing_accounts")
     mkey, mtoken, shop = review.merchant_session()
     products = review.products(mkey, mtoken, shop)
@@ -286,7 +306,7 @@ def main():
     if not (5 <= lat <= 21 and 97 <= lng <= 106):
         raise RuntimeError("Testing shop location unavailable")
     key, token, customer = customer_session()
-    rkey, rtoken, rider_id, rider_user = rider_session()
+    rkey, rtoken, rider_id, rider_user, rider_phone, rider_password, rider_profile = rider_session()
     rows = order_rows(key, token, customer)
     terminal = {"cancelled", "canceled", "no_rider_available", "delivered", "completed", "rejected", "refunded"}
     if any(r["status"] not in terminal for r in rows):
@@ -297,10 +317,11 @@ def main():
         raise RuntimeError("Dedicated Rider already has an active order")
     baseline = {r["id"] for r in rows}
     rider, merchant = "com.queuego.rider", "com.queuego.merchant"
+    CLEANUP = (rkey, rtoken, rider_user, rider_profile, key, token, customer, baseline)
     mark("rider_login_first")
     install("rider", rider, location=True)
     location(lat, lng)
-    login(rider, os.environ["QG_RIDER_REVIEW_PHONE"], os.environ["QG_RIDER_REVIEW_PASSWORD"])
+    login(rider, rider_phone, rider_password)
     REPORT["rider_login_verified"] = True
     mark("prepare_customer_checkout")
     prepare_customer(info, lat, lng)
@@ -308,10 +329,22 @@ def main():
     foreground(rider)
     location(lat, lng)
     switch = control(rider, "พร้อมรับงาน", seconds=90)
+    original_online = bool((rider_profile["metadata"] or {}).get("online", False))
     if not rider_online(rkey, rtoken, rider_user, True, seconds=1):
         ui.tap(switch)
         if not rider_online(rkey, rtoken, rider_user, True):
             raise RuntimeError("Rider online state not confirmed")
+    end = time.monotonic() + 45
+    located = False
+    while time.monotonic() < end:
+        positions = review.api("/rest/v1/rider_profiles?select=latitude,longitude&user_id=eq." + urllib.parse.quote(rider_user), rkey, rtoken)
+        if len(positions) == 1 and positions[0]["latitude"] is not None and positions[0]["longitude"] is not None:
+            located = abs(float(positions[0]["latitude"]) - lat) < 0.003 and abs(float(positions[0]["longitude"]) - lng) < 0.003
+            if located:
+                break
+        time.sleep(2)
+    if not located:
+        raise RuntimeError("Rider location was not synchronized")
     REPORT["rider_online_verified"] = True
     screenshot("rider-online")
     mark("submit_customer_order_once")
@@ -411,10 +444,45 @@ def main():
     wait_order(key, token, customer, order["id"], {"completed"}, seconds=90)
     REPORT["delivery_completed_verified"] = True
     mark("delivery_completed")
-    # Restore the dedicated Rider's original offline state after completion.
-    foreground(rider)
-    click(rider, "พร้อมรับงาน", seconds=60)
-    REPORT["rider_offline_restored"] = rider_online(rkey, rtoken, rider_user, False)
+
+def restore_rider():
+    if CLEANUP is None:
+        return
+    rkey, rtoken, rider_user, original, key, token, customer, baseline = CLEANUP
+    terminal = {"cancelled", "canceled", "no_rider_available", "delivered", "completed", "rejected", "refunded"}
+    rows = order_rows(key, token, customer)
+    if any(r["id"] not in baseline and r["status"] not in terminal for r in rows):
+        REPORT["rider_restore_deferred_active_order"] = True
+        return
+    active = review.api("/rest/v1/orders?select=id,status&rider_id=eq." + urllib.parse.quote(original["id"]) +
+                        "&status=in.(rider_assigned,assigned,preparing,ready,picked_up,in_progress)", rkey, rtoken)
+    if active:
+        REPORT["rider_restore_deferred_active_order"] = True
+        return
+    current, = review.api("/rest/v1/rider_profiles?select=metadata&user_id=eq." +
+                          urllib.parse.quote(rider_user), rkey, rtoken)
+    metadata = current["metadata"] or {}
+    for field in ("online", "available"):
+        if field in (original["metadata"] or {}):
+            metadata[field] = original["metadata"][field]
+        else:
+            metadata.pop(field, None)
+    ui.run(["shell", "am", "force-stop", "com.queuego.rider"], stdout=subprocess.DEVNULL)
+    request = urllib.request.Request(
+        "https://ddauuodnxnclabevwmgu.supabase.co/rest/v1/rider_profiles?user_id=eq." +
+        urllib.parse.quote(rider_user),
+        data=json.dumps({"metadata": metadata, "latitude": original["latitude"],
+                         "longitude": original["longitude"]}).encode(),
+        headers={"apikey": rkey, "Authorization": "Bearer " + rtoken, "Content-Type": "application/json"},
+        method="PATCH")
+    with urllib.request.urlopen(request, timeout=25):
+        pass
+    restored, = review.api("/rest/v1/rider_profiles?select=metadata,latitude,longitude&user_id=eq." +
+                          urllib.parse.quote(rider_user), rkey, rtoken)
+    REPORT["rider_original_state_restored"] = (
+        restored["latitude"] == original["latitude"] and restored["longitude"] == original["longitude"]
+        and all((restored["metadata"] or {}).get(k) == (original["metadata"] or {}).get(k) for k in ("online", "available"))
+    )
 
 if __name__ == "__main__":
     try:
@@ -425,3 +493,9 @@ if __name__ == "__main__":
             REPORT["http_status"] = error.code
         mark("failed_at_" + STAGE)
         sys.exit(1)
+    finally:
+        try:
+            restore_rider()
+        except Exception as error:
+            REPORT["rider_restore_error"] = type(error).__name__
+        (OUT / "status.json").write_text(json.dumps({**REPORT, "stage": STAGE}, indent=2) + "\n")
