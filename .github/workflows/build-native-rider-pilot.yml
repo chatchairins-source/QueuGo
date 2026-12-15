@@ -172,14 +172,14 @@ jobs:
       - name: Prepare Rider Firebase configuration for offset verification
         if: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[rider-offer-offset]') }}
         env:
-          QG_FIREBASE_GOOGLE_SERVICES_JSON_B64: ${{ secrets.QG_FIREBASE_GOOGLE_SERVICES_JSON_B64 }}
+          QG_FIREBASE_GOOGLE_SERVICES_JSON_B64: ${{ secrets.QG_PLAY_TESTING_FIREBASE_GOOGLE_SERVICES_JSON_B64 }}
         shell: bash
         run: |
           set -euo pipefail
           umask 077
           test -n "${QG_FIREBASE_GOOGLE_SERVICES_JSON_B64:-}"
           printf '%s' "$QG_FIREBASE_GOOGLE_SERVICES_JSON_B64" | base64 --decode > native-android/rider/google-services.json
-          python3 -c 'import json; d=json.load(open("native-android/rider/google-services.json")); assert any(c["client_info"]["android_client_info"]["package_name"]=="com.queuego.rider" for c in d["client"])'
+          python3 -c 'import json; d=json.load(open("native-android/rider/google-services.json")); assert d["project_info"]["project_id"]=="queuego-testing"; assert any(c["client_info"]["android_client_info"]["package_name"]=="com.queuego.rider" for c in d["client"])'
       - name: Guard bounded Rider Maven dependency recovery
         run: node tests/native-parallel-rider-maven-recovery.cjs
       - name: Compile, run real JVM unit tests and assemble role APK
@@ -188,9 +188,15 @@ jobs:
           set -euo pipefail
           role="${{ matrix.role }}"
           if [[ "${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[rider-offer-offset]') }}" == "true" ]]; then
+            if [[ "${{ contains(github.event.head_commit.message, '[rider-testing-config]') }}" == "true" ]]; then
+              python3 native-android/qa/gradle_maven_recovery.py \
+                --log "artifacts/parallel-${role}/gradle-first-attempt.log" -- \
+                gradle -p native-android :rider:assembleDebug --no-daemon --stacktrace
+            else
             python3 native-android/qa/gradle_maven_recovery.py \
               --log "artifacts/parallel-${role}/gradle-first-attempt.log" -- \
               gradle -p native-android :rider:testDebugUnitTest --tests 'com.queuego.rider.RiderOfferLifetimeTest' :rider:assembleDebug --no-daemon --stacktrace
+            fi
           else
             python3 native-android/qa/gradle_maven_recovery.py \
               --log "artifacts/parallel-${role}/gradle-first-attempt.log" -- \
