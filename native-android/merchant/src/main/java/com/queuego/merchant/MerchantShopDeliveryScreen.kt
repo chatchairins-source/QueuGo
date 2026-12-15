@@ -1,5 +1,6 @@
 package com.queuego.merchant
 
+import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,6 +30,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -47,6 +49,41 @@ import java.util.UUID
 import kotlin.math.abs
 
 internal const val MERCHANT_SHOP_DELIVERY_BATCH_LIMIT = 20
+private const val MERCHANT_DELIVERY_PENDING_PREFS = "qg_merchant_delivery_pending_v1"
+
+internal fun merchantShopDeliveryPendingStorageKey(userId: String, shopId: String): String =
+    "pending.${userId.length}:$userId.${shopId.length}:$shopId"
+
+private fun readMerchantShopDeliveryPending(context: Context, userId: String, shopId: String): Pair<String, String>? {
+    val prefs = context.getSharedPreferences(MERCHANT_DELIVERY_PENDING_PREFS, Context.MODE_PRIVATE)
+    val key = merchantShopDeliveryPendingStorageKey(userId, shopId)
+    val requestId = prefs.getString("$key.request_id", null) ?: return null
+    val fingerprint = prefs.getString("$key.fingerprint", null) ?: return null
+    if (runCatching { UUID.fromString(requestId) }.isFailure ||
+        merchantShopDeliveryRequestPayload(fingerprint) == null
+    ) return null
+    return requestId to fingerprint
+}
+
+private fun persistMerchantShopDeliveryPending(
+    context: Context, userId: String, shopId: String, requestId: String, fingerprint: String
+) {
+    require(runCatching { UUID.fromString(requestId) }.isSuccess) { "รหัสคำขอมอบหมายไม่ถูกต้อง" }
+    require(merchantShopDeliveryRequestPayload(fingerprint) != null) { "ข้อมูลคำขอมอบหมายไม่สมบูรณ์" }
+    val key = merchantShopDeliveryPendingStorageKey(userId, shopId)
+    check(context.getSharedPreferences(MERCHANT_DELIVERY_PENDING_PREFS, Context.MODE_PRIVATE).edit()
+        .putString("$key.request_id", requestId)
+        .putString("$key.fingerprint", fingerprint)
+        .commit()) { "ไม่สามารถบันทึกคำขอมอบหมายเพื่อกู้คืนได้ กรุณาลองใหม่" }
+}
+
+private fun clearMerchantShopDeliveryPending(context: Context, userId: String, shopId: String) {
+    val key = merchantShopDeliveryPendingStorageKey(userId, shopId)
+    check(context.getSharedPreferences(MERCHANT_DELIVERY_PENDING_PREFS, Context.MODE_PRIVATE).edit()
+        .remove("$key.request_id")
+        .remove("$key.fingerprint")
+        .commit()) { "ไม่สามารถล้างข้อมูลคำขอมอบหมายที่ยืนยันแล้วได้" }
+}
 
 /** A missing or mismatched server-resolved shop must never authorize shop delivery access. */
 internal fun merchantShopDeliveryScopeMatches(expectedShopId: String, canonicalShopId: String?): Boolean =
@@ -391,6 +428,10 @@ internal class MerchantShopDeliveryApi(
 @Composable
 internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
     val api = remember { MerchantShopDeliveryApi() }
+    val context = LocalContext.current
+    val restoredPending = remember(context, auth.user.id, shop.id) {
+        readMerchantShopDeliveryPending(context, auth.user.id, shop.id)
+    }
     val scope = rememberCoroutineScope()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var state by remember(auth.user.id, shop.id) { mutableStateOf<MerchantShopDeliveryState?>(null) }
@@ -404,8 +445,8 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
     var freeDeliveryMinimum by rememberSaveable(auth.user.id, shop.id) { mutableStateOf("0") }
     var freeDeliveryMaxSubsidy by rememberSaveable(auth.user.id, shop.id) { mutableStateOf("") }
     var settingsDraftDirty by rememberSaveable(auth.user.id, shop.id) { mutableStateOf(false) }
-    var pendingRequestId by rememberSaveable(auth.user.id, shop.id) { mutableStateOf<String?>(null) }
-    var pendingRequestFingerprint by rememberSaveable(auth.user.id, shop.id) { mutableStateOf<String?>(null) }
+    var pendingRequestId by remember(auth.user.id, shop.id) { mutableStateOf(restoredPending?.first) }
+    var pendingRequestFingerprint by remember(auth.user.id, shop.id) { mutableStateOf(restoredPending?.second) }
     var message by remember(auth.user.id, shop.id) { mutableStateOf<String?>(null) }
     var error by remember(auth.user.id, shop.id) { mutableStateOf<String?>(null) }
 
@@ -816,11 +857,15 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                                 storeFundedFreeDelivery = storeFundedFreeDelivery
                             )
                         }
-                        val requestId = existingRequestId ?: UUID.randomUUID().toString().also { id ->
-                            pendingRequestId = id
-                            pendingRequestFingerprint = merchantShopDeliveryRequestFingerprint(
+                        val fingerprint = existingRequestId?.let { pendingRequestFingerprint }
+                            ?: merchantShopDeliveryRequestFingerprint(
                                 payload.riderId, payload.orderIds, payload.storeFundedFreeDelivery
                             )
+                        val requestId = existingRequestId ?: UUID.randomUUID().toString()
+                        if (existingRequestId == null) {
+                            persistMerchantShopDeliveryPending(context, auth.user.id, shop.id, requestId, fingerprint!!)
+                            pendingRequestId = requestId
+                            pendingRequestFingerprint = fingerprint
                         }
                         mutate("มอบหมาย " + payload.orderIds.size + " ออเดอร์แล้ว · GP แยกรายออเดอร์") {
                             api.assign(
@@ -832,6 +877,7 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
                                 payload.storeFundedFreeDelivery
                             )
                             if (pendingRequestId == requestId) {
+                                clearMerchantShopDeliveryPending(context, auth.user.id, shop.id)
                                 pendingRequestId = null
                                 pendingRequestFingerprint = null
                             }

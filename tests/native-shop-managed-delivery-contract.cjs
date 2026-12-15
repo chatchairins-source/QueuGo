@@ -152,9 +152,9 @@ assert(merchant.includes('"p_rider_id"'), 'assignment and revocation must be sco
 assert(merchant.includes('"p_store_funded_free_delivery"'), 'Merchant must explicitly select store-funded free delivery');
 assert(merchant.includes('merchantShopDeliveryRequestFingerprint'), 'batch retries must key idempotency to the exact rider/order/funding payload');
 assert(merchant.includes('orderIds.distinct().sorted()'), 'batch retry fingerprint must be stable regardless of selection order');
-assert(merchant.includes('rememberSaveable(auth.user.id, shop.id)'), 'pending assignment idempotency must survive Android activity/process recreation');
+assert(merchant.includes('getSharedPreferences(MERCHANT_DELIVERY_PENDING_PREFS, Context.MODE_PRIVATE)') && merchant.includes('readMerchantShopDeliveryPending(context, auth.user.id, shop.id)'), 'pending assignment idempotency must survive Android process recreation in app-private storage');
 assert(merchant.includes('if (existingRequestId != null) {') && merchant.includes('pendingPayload ?: run'), 'an unresolved batch must replay the exact saved payload with its original idempotency key');
-assert(merchant.includes('val requestId = existingRequestId ?: UUID.randomUUID().toString().also { id ->'), 'a new batch after the prior receipt resolves must receive a fresh idempotency key');
+assert(merchant.includes('val requestId = existingRequestId ?: UUID.randomUUID().toString()') && merchant.includes('persistMerchantShopDeliveryPending(context, auth.user.id, shop.id, requestId, fingerprint!!)'), 'a new batch must persist a fresh idempotency key and exact retry payload before RPC');
 assert(merchant.includes('pendingRequestId = null') && merchant.includes('pendingRequestFingerprint = null'), 'a successful batch must clear the prior request identity before a new payload is submitted');
 assert(merchant.includes('merchantShopDeliveryRequestPayload(pendingRequestFingerprint)'), 'a process-restored pending request must recover its exact rider/order/funding payload');
 assert(merchant.includes('if (pendingRequestId == null) {'), 'periodic refresh must preserve the original selection while a receipt is unresolved');
