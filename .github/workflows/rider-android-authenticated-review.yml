@@ -65,6 +65,7 @@ on:
       - work-rider-diagnostics-visual-gate-20261102
     paths:
       - '.github/workflows/rider-android-authenticated-review.yml'
+      - 'tools/qa/testing-pos-sale.py'
       - 'tools/qa/testing-food-delivery.py'
       - 'tools/qa/testing-food-checkout.py'
       - 'native-android/rider/**'
@@ -94,6 +95,32 @@ permissions:
   actions: read
 
 jobs:
+  testing-pos-sale:
+    if: ${{ github.repository == 'chatchairins-source/QueuGo' && github.ref == 'refs/heads/main' && github.event_name == 'push' && contains(github.event.head_commit.message, '[testing-pos-sale]') }}
+    environment: queuego-testing
+    concurrency:
+      group: queuego-testing-installed-artifacts
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Verify one authenticated POS cash sale
+        env:
+          QG_TESTING_PUBLIC_KEY: ${{ secrets.QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY }}
+          QG_MERCHANT_REVIEW_PHONE: ${{ secrets.QG_TESTING_MERCHANT_PHONE }}
+          QG_MERCHANT_REVIEW_PASSWORD: ${{ secrets.QG_TESTING_MERCHANT_PASSWORD }}
+        run: python3 tools/qa/testing-pos-sale.py
+      - name: Save POS result
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: testing-pos-sale
+          path: artifacts/testing-pos-sale/
+          if-no-files-found: warn
+
   rider-review-selector-tests:
     # Validate the review helper without rebuilding or installing the apps.
     if: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
