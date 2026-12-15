@@ -445,10 +445,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          run_id=49526431659
-          [[ "$REVIEW_COMMIT_MESSAGE" == *"[rider-offset-apk:49526431659]"* ]]
-          test "$run_id" = "49526431659"
-          expected="4b50f3a3cd839ef566c07d4d420e5f872d1e26bf"
+          run_id=49528077146
+          [[ "$REVIEW_COMMIT_MESSAGE" == *"[rider-offset-apk:49528077146]"* ]]
+          test "$run_id" = "49528077146"
+          expected="7b0dd987f88c6efaf341c23bf28f010cd1e31d8e"
           test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id" --jq '.head_sha + " " + .conclusion + " " + .head_branch')" = "$expected success main"
           dir="$RUNNER_TEMP/qg-rider-offset"
           mkdir -p "$dir"
