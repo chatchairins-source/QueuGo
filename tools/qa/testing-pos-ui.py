@@ -48,11 +48,12 @@ def run(ui, phone, password):
     def shift():
         return api("/rest/v1/rpc/pos_current_shift", token, {})
     initial = bills()
-    if any(b.get("created_at", "") >= "2026-12-15T12:00:00" for b in initial):
-        raise RuntimeError("A later POS bill exists; inspect before any further action")
-    baseline = {b["id"] for b in initial}
-    if any(b["bill_status"] != "CLOSED" for b in initial):
-        raise RuntimeError("Unrelated open POS bill exists")
+    pending = [b for b in initial if b["payment_status"] == "UNPAID"]
+    if len(pending) != 1 or not ("2026-12-15T12:40:00" <= pending[0]["created_at"] < "2026-12-15T12:42:00"):
+        raise RuntimeError("Expected the single previously created Testing POS bill")
+    target = pending[0]
+    if float(target["total_amount"]) != 50 or float(target["gp_amount"]) != 0 or target["kitchen_status"] != "NEW":
+        raise RuntimeError("Unexpected Testing POS bill")
     if shift().get("open"):
         raise RuntimeError("Unrelated cash shift is open")
     ui.OUT = Path("artifacts/testing-artifact-install/pos-ui-sale")
@@ -71,7 +72,7 @@ def run(ui, phone, password):
                 clickable = [n for n in matches if n.get("clickable") == "true"]
                 return clickable[-1] if clickable else matches[-1]
             if scroll and attempts < 7:
-                ui.swipe_vertical("up")
+                ui.run(["shell","input","swipe","220","1600","220","750","600"])
                 attempts += 1
             time.sleep(1)
         raise RuntimeError("POS control unavailable")
@@ -80,7 +81,7 @@ def run(ui, phone, password):
     def wait_bill(condition, seconds=60):
         end = time.monotonic() + seconds
         while time.monotonic() < end:
-            found = [b for b in bills() if b["id"] not in baseline]
+            found = [b for b in bills() if b["id"] == target["id"]]
             if len(found) > 1:
                 raise RuntimeError("Ambiguous POS test bill")
             if len(found) == 1 and condition(found[0]):
@@ -88,57 +89,18 @@ def run(ui, phone, password):
             time.sleep(2)
         raise RuntimeError("POS test bill transition not confirmed")
     try:
-        report["stage"] = "open_pos"; save()
+        report["stage"] = "resume_existing_bill"; report["bill_created"] = True
+        report["prior_evidence_run"] = 49541740551; save()
         ui.tap_label(ui.scroll_to_label("หน้าร้าน POS"), "หน้าร้าน POS")
         wait_label("QueueMarket หน้าร้าน")
-        ui.shot("pos-counter")
-        # Use takeaway when the shop has kitchen mode.
-        ns = ui.nodes()
-        if any("รับกลับ" in t for n in ns if n.get("package") == ui.PKG for t in ui.labels(n)):
-            tap("รับกลับ", contains=True)
-        report["stage"] = "filter_product"; save()
-        tap("ค้นหาสินค้า")
-        ui.input_credential(PRODUCT.replace(" ", "%s"))
-        ui.run(["shell","input","keyevent","4"])
-        end = time.monotonic() + 60
-        product_node = None
-        while time.monotonic() < end:
-            matches = [n for n in ui.nodes() if n.get("package") == ui.PKG and
-                n.get("text", "").strip() == PRODUCT and n.get("class") != "android.widget.EditText"
-                and ui.rect(n) and 500 < (ui.rect(n)[1] + ui.rect(n)[3]) // 2 < 1650]
-            if matches:
-                product_node = matches[-1]
-                break
-            # Start above the fixed bill summary so the catalog receives the gesture.
-            ui.run(["shell","input","swipe","220","1600","220","750","600"])
-            time.sleep(1)
-        if product_node is None:
-            raise RuntimeError("Visible POS product card unavailable")
-        report["stage"] = "create_bill_once"; save()
-        ui.shot("product-before-sale")
-        ui.tap(product_node)
-        bill = wait_bill(lambda b: b["bill_status"] != "CLOSED")
-        report["bill_created"] = True; save()
-        ui.shot("bill-created")
-        if bill["kitchen_status"] == "NEW":
-            ns = ui.nodes()
-            if any(ui.has_label(n, "ส่งเข้าครัว") for n in ns if n.get("package") == ui.PKG):
-                tap("ส่งเข้าครัว")
-                bill = wait_bill(lambda b: b["kitchen_status"] != "NEW")
-                tap("ครัว")
-                wait_label(bill["order_number"], scroll=True)
-                for state, label, next_state in (
-                    ("SENT_TO_KITCHEN","เริ่มทำ","COOKING"),("COOKING","พร้อมเสิร์ฟ","READY")):
-                    if bill["kitchen_status"] == state:
-                        tap(label, scroll=True)
-                        bill = wait_bill(lambda b: b["kitchen_status"] == next_state)
-                tap("คิดเงิน")
-        else:
-            tap("คิดเงิน", scroll=True)
+        tap("คิดเงิน")
+        wait_label("คิดเงินและปิดบิล")
+        bill = target
+        ui.shot("cashier-existing-bill")
         if not shift().get("open"):
             report["stage"] = "open_test_shift"; save()
             field = wait_label("เงินสดต้นกะ (บาท)", contains=True, scroll=True)
-            ui.tap(field); ui.input_credential("0")
+            ui.tap(field); ui.run(["shell","input","keyevent","123"] + ["67"] * 12); ui.input_credential("0")
             ui.run(["shell","input","keyevent","4"])
             tap("เปิดกะรับเงิน", scroll=True)
             end = time.monotonic() + 45
@@ -164,8 +126,12 @@ def run(ui, phone, password):
         save()
         if report.get("opened_test_shift") and shift().get("open") and float(shift().get("expected_cash", -1)) == 50:
             # Close the shift through the UI only when it contains exactly this sale.
+            if any(ui.has_label(n, "ปิด") for n in ui.nodes() if n.get("package") == ui.PKG):
+                tap("ปิด")
+            for _ in range(5):
+                ui.run(["shell","input","swipe","220","750","220","1600","600"])
             field = wait_label("นับเงินสดจริงเพื่อปิดกะ", contains=True, scroll=True)
-            ui.tap(field); ui.input_credential("50")
+            ui.tap(field); ui.run(["shell","input","keyevent","123"] + ["67"] * 12); ui.input_credential("50")
             ui.run(["shell","input","keyevent","4"])
             tap("ปิดกะและบันทึกยอดนับจริง", scroll=True)
             end = time.monotonic() + 45
