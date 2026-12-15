@@ -87,3 +87,67 @@ jobs:
           QG_SOURCE_RUN_ID: ${{ inputs.run_id }}
           QG_RECOVERY_DRY_RUN: ${{ inputs.dry_run || 'false' }}
         run: python3 ops/ci/queuego_autorecovery.py
+
+  # One-time cleanup for the closed PR #730. Never cancel other runs.
+  retire-stale-pr-730:
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      startsWith(github.event.head_commit.message, 'fix(ci): retire stale PR 730 runs')
+    permissions:
+      contents: read
+      actions: write
+      pull-requests: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Cancel only the four stale PR 730 runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+          pr="$(gh api "repos/$repo/pulls/730")"
+          jq -e '.state == "closed" and .head.ref == "work-native-web-parity-20261026"' <<< "$pr" >/dev/null
+          failed=0
+          for id in 40471441190 40471440917 40471420291 40471420398; do
+            endpoint="repos/$repo/actions/runs/$id"
+            run="$(gh api "$endpoint")"
+            jq -e '
+              .event == "pull_request" and
+              .head_branch == "work-native-web-parity-20261026" and
+              (.path == ".github/workflows/build-native-rider-pilot.yml" or .path == ".github/workflows/queuego-map-engine-buriram.yml") and
+              .created_at < "2026-10-28T00:00:00Z"
+            ' <<< "$run" >/dev/null
+            status="$(jq -r '.status' <<< "$run")"
+            if [ "$status" = completed ]; then
+              echo "$id already completed"
+              continue
+            fi
+            case "$status" in queued|in_progress|waiting|pending) ;; *) echo "$id unexpected status $status"; failed=1; continue ;; esac
+            if result="$(gh api --include --method POST "$endpoint/cancel" 2>&1)"; then
+              sleep 5
+            elif ! grep -Eq 'HTTP (409|422)' <<< "$result"; then
+              echo "$id normal cancellation was rejected"
+              failed=1
+              continue
+            fi
+            status="$(gh api "$endpoint" --jq '.status')"
+            if [ "$status" != completed ]; then
+              echo "$id did not respond to normal cancellation; requesting force cancel"
+              if ! gh api --silent --method POST "$endpoint/force-cancel"; then
+                echo "$id force cancellation was rejected"
+                failed=1
+                continue
+              fi
+            fi
+            for attempt in 1 2 3 4 5; do
+              status="$(gh api "$endpoint" --jq '.status')"
+              [ "$status" = completed ] && break
+              sleep 3
+            done
+            conclusion="$(gh api "$endpoint" --jq '.conclusion // "pending"')"
+            echo "$id $status $conclusion"
+            [ "$status" = completed ] || failed=1
+          done
+          exit "$failed"
