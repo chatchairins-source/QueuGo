@@ -9,6 +9,8 @@ on:
       - 'ops/ci/queuego_autorecovery.py'
       - 'tests/test_queuego_ci_autorecovery.py'
       - 'tests/native-android-source.cjs'
+      - 'tests/native-integration-ci.cjs'
+      - '.github/workflows/build-native-rider-pilot.yml'
       - '.github/workflows/queuego-ci-autorecovery.yml'
   pull_request:
     branches: [main]
@@ -81,15 +83,19 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "$BEFORE" =~ ^0+$ ]] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
-            changed=1
-          elif git diff --quiet "$BEFORE" "$GITHUB_SHA" -- tests/native-android-source.cjs; then
-            changed=0
-          else
-            changed=1
-          fi
-          if [ "$changed" = 1 ]; then
             node tests/native-android-source.cjs
+            node tests/native-integration-ci.cjs
             node tests/native-merchant-pos-tablet-parity.cjs
+          else
+            if ! git diff --quiet "$BEFORE" "$GITHUB_SHA" -- tests/native-android-source.cjs .github/workflows/build-native-rider-pilot.yml; then
+              node tests/native-android-source.cjs
+            fi
+            if ! git diff --quiet "$BEFORE" "$GITHUB_SHA" -- tests/native-integration-ci.cjs .github/workflows/build-native-rider-pilot.yml; then
+              node tests/native-integration-ci.cjs
+            fi
+            if ! git diff --quiet "$BEFORE" "$GITHUB_SHA" -- tests/native-android-source.cjs; then
+              node tests/native-merchant-pos-tablet-parity.cjs
+            fi
           fi
 
   triage-and-recover:

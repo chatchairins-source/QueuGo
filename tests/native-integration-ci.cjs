@@ -7,9 +7,9 @@ function selected(job,ref,event='push',inputs={}){
  const condition=block.match(/^    if: \$\{\{ (.*) \}\}$/m)?.[1];
  if(!condition)return true;
  const github=event==='pull_request'
-  ? {ref:'refs/pull/123/merge',head_ref:ref,event_name:event}
-  : {ref:'refs/heads/'+ref,head_ref:'',event_name:event};
- return vm.runInNewContext(condition,{github,inputs,startsWith:(a,b)=>String(a??'').startsWith(String(b??''))});
+  ? {ref:'refs/pull/123/merge',head_ref:ref,event_name:event,event:{head_commit:{message:''},inputs}}
+  : {ref:'refs/heads/'+ref,head_ref:'',event_name:event,event:{head_commit:{message:''},inputs}};
+ return vm.runInNewContext(condition,{github,inputs,startsWith:(a,b)=>String(a??'').startsWith(String(b??'')),contains:(a,b)=>Array.isArray(a)?a.includes(b):String(a??'').toLowerCase().includes(String(b??'').toLowerCase())});
 }
 for(const ref of ['work-native-rider-queuego-route-authority-20261017','work-native-ride-entry-recovery-20261018']){
  for(const job of ['native-pilot','continuous-dispatch-races','passenger-ride-races','credit-races','map-display-only','navigation-map-runtime','maplibre-osm-runtime']){

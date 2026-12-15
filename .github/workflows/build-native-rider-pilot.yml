@@ -124,6 +124,10 @@ on:
       - '!.github/workflows/release-secret-readiness.yml'
       - '!tests/native-android-source.cjs'
       - '.github/workflows/build-native-rider-pilot.yml'
+      # Source-contract and selector-only changes use focused CI.
+      - '!tests/native-integration-ci.cjs'
+      - '!.github/workflows/build-native-rider-pilot.yml'
+      - '!.github/workflows/queuego-ci-autorecovery.yml'
 
 permissions:
   contents: read

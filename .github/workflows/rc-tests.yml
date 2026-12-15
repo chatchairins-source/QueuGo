@@ -42,6 +42,7 @@ on:
       - '*.cjs'
       - '*.mjs'
       - 'CHECKLIST.md'
+      - '!tests/native-integration-ci.cjs'
   pull_request:
     branches:
       - main
