@@ -11,13 +11,30 @@ on:
       - 'work/play-testing-merchant-managed-20261202'
       - 'fix/play-testing-firebase-project-pin-20261202'
       - 'fix/native-debug-backend-fail-closed-20261202'
+    paths:
+      - 'admin/**'
+      - 'customer/**'
+      - 'merchant/**'
+      - 'rider/**'
+      - 'native-android/**'
+      - 'supabase/**'
+      - 'ops/**'
+      - 'tests/**'
+      - 'docs/**'
+      - '.github/workflows/**'
+      - '*.js'
+      - '*.css'
+      - '*.html'
+      - '*.sql'
+      - '*.json'
+      - '*.cjs'
+      - '*.mjs'
+      - 'CHECKLIST.md'
   pull_request:
     branches:
       - main
       - 'work/native-merchant-customer-checkout-integration-20261201'
       - 'work/play-testing-merchant-managed-20261202'
-  schedule:
-    - cron: '0 * * * *'
   workflow_dispatch:
 
 permissions:
