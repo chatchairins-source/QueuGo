@@ -162,8 +162,18 @@ def capture_rider_earnings_period(label, filename):
     ))
 
 
+def label_matches(n, label):
+    # Clickable Compose rows can expose their title and subtitle as one
+    # accessibility value. Match complete segments, never arbitrary substrings.
+    return any(
+        segment.strip() == label
+        for field in ("text", "content-desc")
+        for segment in re.split(r"[\r\n]+|,\s+", n.get(field, ""))
+    )
+
+
 def tap_label(ns,label):
-    choices=[n for n in ns if n.get("text","").strip()==label and rect(n)]
+    choices=[n for n in ns if label_matches(n,label) and rect(n)]
     assert choices, "Rider tab missing: "+label
     # Compose may expose the label as a non-clickable child of a clickable
     # setting row. Tap the smallest clickable ancestor containing its centre,
@@ -245,7 +255,7 @@ def scroll_to_text(label):
     for _ in range(12):
         ns=nodes()
         nav_top=rider_bottom_navigation_top(ns)
-        matches=[n for n in ns if n.get("text","").strip()==label and rect(n)]
+        matches=[n for n in ns if label_matches(n,label) and rect(n)]
         if matches and any(rect(n)[3] < nav_top - 24 for n in matches):
             return ns
         swipe_vertical("up")
@@ -254,9 +264,9 @@ def scroll_to_text(label):
     # failure occurred before capture_profile_dialog could preserve evidence.
     shot("failure-profile-scroll")
     safe = [{"bounds": n.get("bounds", ""),
-             "kind": "target" if n.get("text", "").strip() == label else "navigation"}
-            for n in ns if n.get("text", "").strip() in
-            {label, "หน้าแรก", "ข้อความ", "รายได้", "โปรไฟล์"} and rect(n)]
+             "kind": "target" if label_matches(n, label) else "navigation"}
+            for n in ns if (label_matches(n, label) or n.get("text", "").strip() in
+            {"หน้าแรก", "ข้อความ", "รายได้", "โปรไฟล์"}) and rect(n)]
     (OUT / "failure-profile-scroll-bounds.json").write_text(json.dumps(safe) + "\n")
     raise AssertionError("Rider profile entry not safely above bottom navigation: "+label)
 
