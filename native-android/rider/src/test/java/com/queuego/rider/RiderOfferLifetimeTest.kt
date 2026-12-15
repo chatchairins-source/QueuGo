@@ -21,6 +21,14 @@ class RiderOfferLifetimeTest {
         assertEquals(30, riderOfferSecondsLeft("2026-10-12T14:00:30+07:00", deadline - 30_000))
     }
 
+    @Test fun postgresOffsetsAndFractionalSecondsWorkOnAndroid() {
+        val value = "2026-10-12T07:00:30.123456+00:00"
+        assertEquals(deadline + 123, riderOfferExpiryMillis(value))
+        assertEquals(31, riderOfferSecondsLeft(value, deadline - 30_000))
+        assertEquals(deadline, riderOfferExpiryMillis("2026-10-12T14:00:30+07:00"))
+        assertNull(riderOfferExpiryMillis("invalid"))
+    }
+
     @Test fun renewedOfferDeadlineRemainsActionableAfterOldDeadlineExpires() {
         assertEquals(0, riderOfferSecondsLeft("2026-10-12T07:00:30Z", deadline + 1000))
         assertEquals(29, riderOfferSecondsLeft("2026-10-12T07:01:00Z", deadline + 1000))

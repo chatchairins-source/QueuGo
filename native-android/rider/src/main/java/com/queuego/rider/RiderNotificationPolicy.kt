@@ -3,12 +3,11 @@ package com.queuego.rider
 import android.content.Context
 import android.util.Log
 import org.json.JSONArray
-import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 internal fun riderOfferExpiryMillis(value: String?): Long? =
-    value?.let { runCatching { Instant.parse(it).toEpochMilli() }.getOrNull() }
+    riderParseOfferInstant(value)?.toEpochMilli()
 
 internal fun riderOfferAlertKey(userId: String, orderId: String, expiry: Long): String =
     "$userId:offer:$orderId:$expiry"
