@@ -96,8 +96,25 @@ def run(ui, phone, password):
         ns = ui.nodes()
         if any("รับกลับ" in t for n in ns if n.get("package") == ui.PKG for t in ui.labels(n)):
             tap("รับกลับ", contains=True)
+        report["stage"] = "filter_product"; save()
+        tap("ค้นหาสินค้า")
+        ui.input_credential(PRODUCT.replace(" ", "%s"))
+        ui.run(["shell","input","keyevent","4"])
+        end = time.monotonic() + 60
+        product_node = None
+        while time.monotonic() < end:
+            matches = [n for n in ui.nodes() if n.get("package") == ui.PKG and
+                n.get("text", "").strip() == PRODUCT and n.get("class") != "android.widget.EditText"
+                and ui.rect(n) and 450 < (ui.rect(n)[1] + ui.rect(n)[3]) // 2 < 1900]
+            if matches:
+                product_node = matches[-1]
+                break
+            ui.swipe_vertical("up")
+            time.sleep(1)
+        if product_node is None:
+            raise RuntimeError("Visible POS product card unavailable")
         report["stage"] = "create_bill_once"; save()
-        tap("เพิ่ม " + PRODUCT + " ลงบิล", scroll=True)
+        ui.tap(product_node)
         bill = wait_bill(lambda b: b["bill_status"] != "CLOSED")
         report["bill_created"] = True; save()
         ui.shot("bill-created")
