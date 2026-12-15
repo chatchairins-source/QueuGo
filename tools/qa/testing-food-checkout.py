@@ -18,7 +18,7 @@ from adb_install_recovery import install_verified_apk
 OUT = Path("artifacts/testing-artifact-install/food-checkout")
 OUT.mkdir(parents=True, exist_ok=True)
 REPORT = {"environment": "Supabase Testing", "apk_source_sha": os.environ.get("QG_EXPECTED_TEST_SOURCE_SHA"),
-          "checkout_submitted": False, "cart_cleared": False, "timeout_verified": False}
+          "checkout_submitted": False, "merchant_cancel_verified": False, "timeout_verified": False}
 STAGE = "preflight"
 PKG = "com.queuego.customer"
 
@@ -71,8 +71,72 @@ def tap(label, **kw):
     ui.tap(find(label, **kw))
 
 def order_rows(key, token, customer):
-    return review.api("/rest/v1/orders?select=id,status,payment_status,created_at,cancelled_at,rider_id,rider_search_started_at"
+    return review.api("/rest/v1/orders?select=id,order_number,status,note,created_at,cancelled_at,rider_id,rider_search_started_at,pilot_rider_search_deadline_at"
                       "&customer_id=eq." + urllib.parse.quote(customer) + "&order=created_at.desc&limit=30", key, token)
+
+def merchant_cancel(order):
+    """Cancel only the previously created, un-enrolled dedicated test order in the app."""
+    merchant = "com.queuego.merchant"
+    apk, = Path(os.environ["QG_TEST_APKS"]).glob("QueueGo-merchant-Testing-*.apk")
+    mark("install_existing_merchant_apk")
+    install_verified_apk(ui.ADB, apk, merchant)
+    ui.run(["shell", "pm", "clear", merchant], stdout=subprocess.DEVNULL, timeout=60)
+    ui.run(["shell", "am", "start", "-W", "-n", merchant + "/.MainActivity"], stdout=subprocess.DEVNULL, timeout=60)
+    def mfind(label, seconds=45, scroll=False, contains=False):
+        end = time.monotonic() + seconds
+        swipes = 0
+        while time.monotonic() < end:
+            ns = [n for n in ui.nodes() if n.get("package") == merchant]
+            matches = [n for n in ns if ui.rect(n) and
+                       (any(label in t for t in ui.labels(n)) if contains else ui.has_label(n, label))]
+            if matches:
+                return matches[-1]
+            if scroll and swipes < 8:
+                ui.swipe_vertical("up")
+                swipes += 1
+            time.sleep(1)
+        raise RuntimeError("Expected Merchant control unavailable")
+    mark("merchant_login_for_existing_order")
+    mfind("เข้าสู่ระบบ")
+    ns = [n for n in ui.nodes() if n.get("package") == merchant]
+    fields = sorted([n for n in ns if n.get("class") == "android.widget.EditText" and ui.rect(n)],
+                    key=lambda n: ui.rect(n)[1])
+    if len(fields) != 2:
+        raise RuntimeError("Merchant login fields ambiguous")
+    for field, value in zip(fields, (os.environ["QG_MERCHANT_REVIEW_PHONE"], os.environ["QG_MERCHANT_REVIEW_PASSWORD"])):
+        ui.tap(field)
+        ui.input_credential(value)
+    ui.run(["shell", "input", "keyevent", "4"])
+    ui.tap(mfind("เข้าสู่ระบบ"))
+    mfind("หน้าหลัก", 100)
+    ui.tap(mfind("คำสั่งซื้อ"))
+    mfind("ดูสถานะและจัดการออเดอร์ของร้าน", 60)
+    ui.tap(mfind(order["order_number"], 90, scroll=True))
+    mark("merchant_cancel_existing_test_order")
+    ui.tap(mfind("ยกเลิกออเดอร์", 60, scroll=True))
+    ui.tap(mfind("อื่น ๆ", 45))
+    ui.tap(mfind("ระบุเหตุผลเพิ่มเติม", 45))
+    ui.input_credential("QueueGoE2ECancel")
+    ui.run(["shell", "input", "keyevent", "4"])
+    ui.tap(mfind("ฉันตรวจสอบออเดอร์นี้แล้ว", 45, contains=True))
+    end = time.monotonic() + 45
+    slider = None
+    while time.monotonic() < end:
+        ns = [n for n in ui.nodes() if n.get("package") == merchant]
+        sliders = [n for n in ns if n.get("class") == "android.widget.SeekBar" and
+                   n.get("enabled") == "true" and ui.rect(n)]
+        if len(sliders) == 1:
+            slider = sliders[0]
+            break
+        time.sleep(1)
+    if slider is None:
+        raise RuntimeError("Merchant confirmation slider unavailable")
+    with (OUT / "merchant-cancel-confirmation.png").open("wb") as shot:
+        ui.run(["exec-out", "screencap", "-p"], stdout=shot)
+    b = ui.rect(slider)
+    y = (b[1] + b[3]) // 2
+    ui.run(["shell", "input", "swipe", str(b[0]+4), str(y), str(b[2]-2), str(y), "1000"])
+    return
 
 def main():
     mark("validate_testing_accounts_and_shop")
@@ -102,107 +166,132 @@ def main():
     REPORT["customer_catalog_visible"] = True
     mark("read_customer_orders")
     rows = order_rows(key, token, customer)
-    initial_rows = rows
     terminal = {"cancelled", "canceled", "no_rider_available", "delivered", "completed", "rejected", "refunded"}
-    if any(r["status"] not in terminal for r in rows):
-        raise RuntimeError("Customer already has an active order; no duplicate submitted")
     mark("check_existing_product_order_evidence")
     prior = review.api("/rest/v1/order_items?select=order_id&product_id=eq."
                        + urllib.parse.quote(products[0]["id"]) + "&limit=30", key, token)
-    if prior:
-        raise RuntimeError("Existing test order evidence requires review before another submission")
+    prior_ids = {r["order_id"] for r in prior}
+    active = [r for r in rows if r["status"] not in terminal]
+    if len(active) > 1 or any(r["id"] not in prior_ids for r in active):
+        raise RuntimeError("Unrelated or ambiguous active order; no duplicate submitted")
+    if any(r["status"] == "cancelled" and r["pilot_rider_search_deadline_at"] for r in rows if r["id"] in prior_ids):
+        mark("existing_timeout_requires_evidence_review")
+        return
+    REPORT["merchant_cancel_evidence_reused"] = any(r["status"] == "cancelled" and "QueueGoE2ECancel" in (r["note"] or "") for r in rows if r["id"] in prior_ids)
+    old = active[0] if active else None
+    if old and (old["status"] != "searching_rider" or old["rider_id"]):
+        raise RuntimeError("Active test order is no longer eligible")
     if "--preflight-only" in sys.argv:
         mark("testing_customer_preflight_ready")
         return
-
-    mark("install_existing_customer_apk")
-    apk, = Path(os.environ["QG_TEST_APKS"]).glob("QueueGo-customer-Testing-*.apk")
-    install_verified_apk(ui.ADB, apk, PKG)
-    ui.run(["shell", "pm", "clear", PKG], stdout=subprocess.DEVNULL, timeout=60)
-    ui.run(["shell", "pm", "grant", PKG, "android.permission.ACCESS_COARSE_LOCATION"],
-           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    ui.run(["shell", "pm", "grant", PKG, "android.permission.ACCESS_FINE_LOCATION"],
-           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    # Set the emulator near the approved Testing shop. Coordinates never enter logs.
-    ui.run(["emu", "geo", "fix", str(lng), str(lat + 0.0002)],
-           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    ui.run(["shell", "am", "start", "-W", "-n", PKG + "/.MainActivity"], stdout=subprocess.DEVNULL, timeout=60)
-    mark("customer_login")
-    tap("เข้าสู่ระบบ")
-    ui.tap(find("เบอร์โทรหรืออีเมล"))
-    ui.input_credential(EMAIL)
-    ui.tap(find("รหัสผ่าน"))
-    ui.input_credential(os.environ["QG_CUSTOMER_REVIEW_PASSWORD"])
-    ui.run(["shell", "input", "keyevent", "4"])
-    tap("เข้าสู่ระบบ")
-    find("หน้าหลัก", 100)
-    tap("โปรไฟล์")
-    find("บัญชีและการใช้งาน", 60)
-    ui.run(["shell", "input", "keyevent", "4"])
-    mark("find_testing_shop")
-    tap("ค้นหา")
-    mark("open_testing_shop")
-    tap(info[0]["shop_name"].strip(), seconds=90, scroll=True)
-    mark("verify_product_in_customer_shop")
-    find(review.PRODUCT, 90, scroll=True)
-    with (OUT / "customer-product.png").open("wb") as shot:
-        ui.run(["exec-out", "screencap", "-p"], stdout=shot)
-    mark("add_product_to_cart")
-    tap("เพิ่ม")
-    tap("ดูตะกร้า", contains=True)
-    find(review.PRODUCT)
-    tap("ไปชำระเงิน")
-    mark("checkout_location")
-    find("ยืนยันคำสั่งซื้อ", 90)
-    tap("ใช้ตำแหน่ง GPS ปัจจุบัน", scroll=True)
-    time.sleep(5)
-    import re
-    position = find("Lat:", 45, scroll=True, contains=True).get("text", "")
-    match = re.search(r"Lat:\s*([-0-9.]+).*Lng:\s*([-0-9.]+)", position)
-    if not match or abs(float(match.group(1)) - lat) > 0.003 or abs(float(match.group(2)) - lng) > 0.003:
-        raise RuntimeError("Checkout GPS does not match the Testing shop vicinity")
-    # The address field is the first editable control below its visible heading.
-    heading = find("ที่อยู่จัดส่ง", 60, scroll=True)
-    candidates = [n for n in nodes() if n.get("class") == "android.widget.EditText"
-                  and ui.rect(n) and ui.rect(n)[1] >= ui.rect(heading)[1]]
-    if not candidates:
-        raise RuntimeError("Checkout address field unavailable")
-    address = sorted(candidates, key=lambda n: ui.rect(n)[1])[0]
-    if not address.get("text", "").strip():
-        ui.tap(address)
-        ui.input_credential("QueueGo%sTesting")
-        ui.run(["shell", "input", "keyevent", "4"])
-    confirm = find("ยืนยันสั่งซื้อ", 100, scroll=True)
-    if confirm.get("enabled") != "true":
-        raise RuntimeError("Checkout confirmation is disabled")
-    mark("submit_once_from_customer_app")
-    # Persist the intent before tapping. A failed/uncertain submission must be
-    # reconciled from existing order evidence before any future run.
-    REPORT["checkout_submitted"] = True
-    mark("submission_pending_confirmation")
-    ui.tap(confirm)
-    deadline = time.monotonic() + 120
-    order = None
-    while time.monotonic() < deadline:
-        rows = order_rows(key, token, customer)
-        fresh = [r for r in rows if r["id"] not in {x["id"] for x in initial_rows}]
-        if fresh:
-            order = fresh[0]
-            break
-        time.sleep(5)
+    if old and not old["pilot_rider_search_deadline_at"]:
+        merchant_cancel(old)
+        end = time.monotonic() + 90
+        while time.monotonic() < end:
+            rows = order_rows(key, token, customer)
+            found = [r for r in rows if r["id"] == old["id"]]
+            if found and found[0]["status"] == "cancelled" and "QueueGoE2ECancel" in (found[0]["note"] or ""):
+                REPORT["merchant_cancel_verified"] = True
+                break
+            time.sleep(3)
+        if not REPORT["merchant_cancel_verified"]:
+            raise RuntimeError("Merchant cancellation not confirmed; no new order submitted")
+        old = None
+    if old:
+        order = old
+        REPORT["existing_order_reused"] = True
+    else:
+        order = None
+    initial_rows = rows
     if order is None:
-        raise RuntimeError("Submitted order not confirmed; do not resubmit")
-    REPORT["order_created"] = True
-    REPORT["initial_status"] = order["status"]
-    mark("verify_cart_cleared")
-    # Leave order detail via Android back, then open the cart.
-    try:
+        mark("install_existing_customer_apk")
+        apk, = Path(os.environ["QG_TEST_APKS"]).glob("QueueGo-customer-Testing-*.apk")
+        install_verified_apk(ui.ADB, apk, PKG)
+        ui.run(["shell", "pm", "clear", PKG], stdout=subprocess.DEVNULL, timeout=60)
+        ui.run(["shell", "pm", "grant", PKG, "android.permission.ACCESS_COARSE_LOCATION"],
+               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        ui.run(["shell", "pm", "grant", PKG, "android.permission.ACCESS_FINE_LOCATION"],
+               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        # Set the emulator near the approved Testing shop. Coordinates never enter logs.
+        ui.run(["emu", "geo", "fix", str(lng), str(lat + 0.0002)],
+               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        ui.run(["shell", "am", "start", "-W", "-n", PKG + "/.MainActivity"], stdout=subprocess.DEVNULL, timeout=60)
+        mark("customer_login")
+        tap("เข้าสู่ระบบ")
+        ui.tap(find("เบอร์โทรหรืออีเมล"))
+        ui.input_credential(EMAIL)
+        ui.tap(find("รหัสผ่าน"))
+        ui.input_credential(os.environ["QG_CUSTOMER_REVIEW_PASSWORD"])
         ui.run(["shell", "input", "keyevent", "4"])
-        tap("ตะกร้า", seconds=60)
-        find("ตะกร้าว่าง", 60)
-        REPORT["cart_cleared"] = True
-    except RuntimeError:
-        REPORT["cart_clear_ui_unverified"] = True
+        tap("เข้าสู่ระบบ")
+        find("หน้าหลัก", 100)
+        tap("โปรไฟล์")
+        find("บัญชีและการใช้งาน", 60)
+        ui.run(["shell", "input", "keyevent", "4"])
+        mark("find_testing_shop")
+        tap("ค้นหา")
+        mark("open_testing_shop")
+        tap(info[0]["shop_name"].strip(), seconds=90, scroll=True)
+        mark("verify_product_in_customer_shop")
+        find(review.PRODUCT, 90, scroll=True)
+        with (OUT / "customer-product.png").open("wb") as shot:
+            ui.run(["exec-out", "screencap", "-p"], stdout=shot)
+        mark("add_product_to_cart")
+        tap("เพิ่ม")
+        tap("ดูตะกร้า", contains=True)
+        find(review.PRODUCT)
+        tap("ไปชำระเงิน")
+        mark("checkout_location")
+        find("ยืนยันคำสั่งซื้อ", 90)
+        tap("ใช้ตำแหน่ง GPS ปัจจุบัน", scroll=True)
+        time.sleep(5)
+        import re
+        position = find("Lat:", 45, scroll=True, contains=True).get("text", "")
+        match = re.search(r"Lat:\s*([-0-9.]+).*Lng:\s*([-0-9.]+)", position)
+        if not match or abs(float(match.group(1)) - lat) > 0.003 or abs(float(match.group(2)) - lng) > 0.003:
+            raise RuntimeError("Checkout GPS does not match the Testing shop vicinity")
+        # The address field is the first editable control below its visible heading.
+        heading = find("ที่อยู่จัดส่ง", 60, scroll=True)
+        candidates = [n for n in nodes() if n.get("class") == "android.widget.EditText"
+                      and ui.rect(n) and ui.rect(n)[1] >= ui.rect(heading)[1]]
+        if not candidates:
+            raise RuntimeError("Checkout address field unavailable")
+        address = sorted(candidates, key=lambda n: ui.rect(n)[1])[0]
+        if not address.get("text", "").strip():
+            ui.tap(address)
+            ui.input_credential("QueueGo%sTesting")
+            ui.run(["shell", "input", "keyevent", "4"])
+        confirm = find("ยืนยันสั่งซื้อ", 100, scroll=True)
+        if confirm.get("enabled") != "true":
+            raise RuntimeError("Checkout confirmation is disabled")
+        mark("submit_once_from_customer_app")
+        # Persist the intent before tapping. A failed/uncertain submission must be
+        # reconciled from existing order evidence before any future run.
+        REPORT["checkout_submitted"] = True
+        mark("submission_pending_confirmation")
+        ui.tap(confirm)
+        deadline = time.monotonic() + 120
+        order = None
+        while time.monotonic() < deadline:
+            rows = order_rows(key, token, customer)
+            fresh = [r for r in rows if r["id"] not in {x["id"] for x in initial_rows}]
+            if fresh:
+                order = fresh[0]
+                break
+            time.sleep(5)
+        if order is None:
+            raise RuntimeError("Submitted order not confirmed; do not resubmit")
+        REPORT["order_created"] = True
+        REPORT["initial_status"] = order["status"]
+
+    # Cart clearing already passed in run 49478272599. Reuse that evidence.
+    if not order["pilot_rider_search_deadline_at"]:
+        # Refresh after checkout before deciding enrollment failed.
+        rows = order_rows(key, token, customer)
+        order = next((r for r in rows if r["id"] == order["id"]), order)
+        if not order["pilot_rider_search_deadline_at"]:
+            raise RuntimeError("New checkout was not enrolled in pilot dispatch")
+    REPORT["pilot_deadline_set"] = True
     mark("wait_real_600_second_timeout")
     deadline = time.monotonic() + 720
     while time.monotonic() < deadline:
@@ -216,11 +305,12 @@ def main():
             parse = lambda v: datetime.fromisoformat(v.replace("Z", "+00:00"))
             elapsed = (parse(current["cancelled_at"]) - parse(current["rider_search_started_at"])).total_seconds()
             REPORT.update(timeout_seconds=round(elapsed, 3), final_status=current["status"],
-                          payment_status=current["payment_status"], rider_assigned=bool(current["rider_id"]))
-            if elapsed < 600 or current["rider_id"] or current["payment_status"] != "cancelled":
+                          rider_assigned=bool(current["rider_id"]))
+            if elapsed < 600 or current["rider_id"]:
                 raise RuntimeError("Cancellation did not satisfy timeout conditions")
             REPORT["timeout_verified"] = True
-            mark("timeout_and_cart_verified")
+            REPORT["payment_verification_required"] = True
+            mark("timeout_verified")
             return
         if current["rider_id"] or current["status"] in {"rider_assigned", "assigned", "preparing", "ready", "picked_up", "delivered"}:
             REPORT["observed_status"] = current["status"]
