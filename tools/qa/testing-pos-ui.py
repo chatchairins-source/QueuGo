@@ -54,8 +54,9 @@ def run(ui, phone, password):
     target = pending[0]
     if float(target["total_amount"]) != 50 or float(target["gp_amount"]) != 0 or target["kitchen_status"] != "NEW":
         raise RuntimeError("Unexpected Testing POS bill")
-    if shift().get("open"):
-        raise RuntimeError("Unrelated cash shift is open")
+    current_shift = shift()
+    if not current_shift.get("open") or float(current_shift.get("opening_float", -1)) != 0 or float(current_shift.get("expected_cash", -1)) != 0 or not ("2026-12-15T12:46:00" <= current_shift.get("opened_at", "") < "2026-12-15T12:47:00"):
+        raise RuntimeError("Expected the previously opened Testing cash shift")
     ui.OUT = Path("artifacts/testing-artifact-install/pos-ui-sale")
     ui.OUT.mkdir(parents=True, exist_ok=True)
     report = {"environment":"Supabase Testing","method":"Android Merchant POS UI","passed":False}
@@ -90,7 +91,7 @@ def run(ui, phone, password):
         raise RuntimeError("POS test bill transition not confirmed")
     try:
         report["stage"] = "resume_existing_bill"; report["bill_created"] = True
-        report["prior_evidence_run"] = 49541740551; save()
+        report["prior_evidence_run"] = 49542858754; report["opened_test_shift"] = True; save()
         ui.tap_label(ui.scroll_to_label("หน้าร้าน POS"), "หน้าร้าน POS")
         wait_label("QueueMarket หน้าร้าน")
         tap("คิดเงิน")
@@ -112,7 +113,13 @@ def run(ui, phone, password):
         report["stage"] = "cash_payment_once"; save()
         # The newly created bill may already be selected. Select it only if needed.
         if not any(ui.has_label(n, "ยืนยันรับเงินและปิดบิล") for n in ui.nodes() if n.get("package") == ui.PKG):
-            tap(bill["order_number"], scroll=True)
+            raw = bill["order_number"].strip().upper()
+            import re
+            m = re.fullmatch(r"(?:POS|QR)-([0-9A-F]{4,})", raw)
+            if not m:
+                raise RuntimeError("Unexpected Testing bill display code")
+            visible_code = "QT-" + str(int(m.group(1)[-4:], 16) % 10000).zfill(4)
+            tap(visible_code, scroll=True)
         tap("รับพอดี ฿", contains=True, scroll=True)
         tap("ยืนยันรับเงินและปิดบิล", scroll=True)
         bill = wait_bill(lambda b: b["payment_status"] == "PAID" and b["bill_status"] == "CLOSED")
