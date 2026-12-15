@@ -144,6 +144,7 @@ jobs:
       QG_NATIVE_PILOT_RUN_ID: ${{ inputs.native_pilot_run_id || '' }}
       QG_MERCHANT_STOCK_REVIEW_ONLY: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[merchant-stock-review:') }}
       QG_RIDER_PROFILE_REVIEW_ONLY: ${{ (github.event_name == 'workflow_dispatch' && inputs.rider_profile_only) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[rider-profile-review:')) || false }}
+      QG_FOOD_E2E: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[testing-food-e2e:') }}
       QG_FOOD_PRODUCT: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[testing-food-product]') }}
       QG_PHONE_FIX_REVIEW: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[testing-phone-fix-review]') }}
       QG_TESTING_REVIEW_SCOPE: ${{ (github.event_name == 'push' && contains(github.event.head_commit.message, '[merchant-stock-review:')) && 'merchant' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[rider-profile-review:')) && 'rider' || contains(github.event.head_commit.message || '', '[testing-merchant-review]') && 'merchant' || inputs.auth_review_scope || 'all' }}
@@ -153,13 +154,13 @@ jobs:
         with:
           persist-credentials: false
       - name: Select existing APK run for a scoped review
-        if: ${{ github.event_name == 'push' && (contains(github.event.head_commit.message, '[rider-profile-review:') || contains(github.event.head_commit.message, '[merchant-stock-review:')) }}
+        if: ${{ github.event_name == 'push' && (contains(github.event.head_commit.message, '[rider-profile-review:') || contains(github.event.head_commit.message, '[merchant-stock-review:') || contains(github.event.head_commit.message, '[testing-food-e2e:')) }}
         env:
           REVIEW_COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           python3 - <<'PY'
           import os, re
-          match = re.search(r"\[(rider-profile-review|merchant-stock-review):([0-9]+)\]", os.environ["REVIEW_COMMIT_MESSAGE"])
+          match = re.search(r"\[(rider-profile-review|merchant-stock-review|testing-food-e2e):([0-9]+)\]", os.environ["REVIEW_COMMIT_MESSAGE"])
           if not match:
               raise SystemExit("Invalid scoped review run ID")
           with open(os.environ["GITHUB_ENV"], "a") as env:
@@ -244,6 +245,8 @@ jobs:
           if os.environ.get("QG_MERCHANT_STOCK_REVIEW_ONLY")=="true":
               assert os.environ.get("QG_TESTING_REVIEW_SCOPE")=="merchant", "Merchant stock scope required"
               names={"merchant":names["merchant"]}
+          if os.environ.get("QG_FOOD_E2E")=="true":
+              names={role:names[role] for role in ("customer","merchant")}
           selected={}
           for role,artifact_names in names.items():
               role_ids=[]
@@ -373,7 +376,7 @@ jobs:
           echo 'Android emulator did not finish boot'
           exit 1
       - name: Install and capture pre-authentication screens for selected APKs
-        if: env.QG_PHONE_FIX_REVIEW != 'true' && env.QG_RIDER_PROFILE_REVIEW_ONLY != 'true' && env.QG_MERCHANT_STOCK_REVIEW_ONLY != 'true'
+        if: env.QG_FOOD_E2E != 'true' && env.QG_PHONE_FIX_REVIEW != 'true' && env.QG_RIDER_PROFILE_REVIEW_ONLY != 'true' && env.QG_MERCHANT_STOCK_REVIEW_ONLY != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -445,7 +448,7 @@ jobs:
           print("QUEUEGO_EXISTING_TESTING_APK_INSTALL_LAUNCH_PASS: 3/3; AUTH AND TIMEOUT NOT TESTED")
           PY
       - name: Exercise guest navigation and registration forms on installed apps
-        if: env.QG_PHONE_FIX_REVIEW != 'true' && !contains(github.event.head_commit.message || '', '[testing-customer-email-signup]') && env.QG_TESTING_REVIEW_SCOPE == 'all'
+        if: env.QG_FOOD_E2E != 'true' && env.QG_PHONE_FIX_REVIEW != 'true' && !contains(github.event.head_commit.message || '', '[testing-customer-email-signup]') && env.QG_TESTING_REVIEW_SCOPE == 'all'
         timeout-minutes: 8
         shell: bash
         run: |
@@ -707,8 +710,18 @@ jobs:
           QG_MERCHANT_REVIEW_PHONE: ${{ secrets.QG_TESTING_MERCHANT_PHONE }}
           QG_MERCHANT_REVIEW_PASSWORD: ${{ secrets.QG_TESTING_MERCHANT_PASSWORD }}
         run: python3 tools/qa/create-testing-food-product.py --verify-only
+      - name: Verify customer checkout and real 600-second cancellation
+        if: env.QG_FOOD_E2E == 'true'
+        timeout-minutes: 30
+        env:
+          QG_TESTING_PUBLIC_KEY: ${{ secrets.QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY }}
+          QG_CUSTOMER_REVIEW_PHONE: ${{ secrets.QG_TESTING_CUSTOMER_PHONE }}
+          QG_CUSTOMER_REVIEW_PASSWORD: ${{ secrets.QG_TESTING_CUSTOMER_PASSWORD }}
+          QG_MERCHANT_REVIEW_PHONE: ${{ secrets.QG_TESTING_MERCHANT_PHONE }}
+          QG_MERCHANT_REVIEW_PASSWORD: ${{ secrets.QG_TESTING_MERCHANT_PASSWORD }}
+        run: python3 tools/qa/testing-food-checkout.py
       - name: Review authenticated screens on the same Testing APKs
-        if: ${{ env.QG_FOOD_PRODUCT != 'true' && env.QG_PHONE_FIX_REVIEW != 'true' && !inputs.testing_customer_signup && !contains(github.event.head_commit.message || '', '[testing-customer-email-signup]') }}
+        if: ${{ env.QG_FOOD_E2E != 'true' && env.QG_FOOD_PRODUCT != 'true' && env.QG_PHONE_FIX_REVIEW != 'true' && !inputs.testing_customer_signup && !contains(github.event.head_commit.message || '', '[testing-customer-email-signup]') }}
         timeout-minutes: 20
         env:
           QG_CUSTOMER_REVIEW_PHONE: ${{ secrets.QG_TESTING_CUSTOMER_PHONE }}
