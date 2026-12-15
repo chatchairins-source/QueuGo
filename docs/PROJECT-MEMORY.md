@@ -690,3 +690,8 @@ Total output lines: 1362
 
 - Approval, request changes, and rejection now distinguish a failed write from a failed reload after the write succeeds. Local regression covers each of the three actions with a successful write, write failure, reload failure, and render failure. Live QueueGo-Testing review is still pending.
 - (2026-12-12 icon follow-up) Exact source tests passed on the approved icon patch: `tests/native-android-source.cjs` 500 checks and `tests/native-launcher-assets.cjs` 147 checks. APK build/device validation still depends on the existing Android workflow; do not claim runtime rendering from these local checks.
+
+## 2026-12-15 Testing pilot cash timeout stock composition
+
+- Restored the existing inventory trigger functions and guards in Testing only. The nine-source stock catalog check passes. Composed the existing reviewed stock-return helpers with the current private cash timeout function using exact source and anchor guards. No order or payment rows were manually changed.
+- The executable Testing-only composition is in `tools/qa/pilot-timeout-stock-composition.testing.sql`. Production remains read-only. Catalog and ACL readback passed. A real 600-second order, stock restoration, cash closure and customer notification still require observed end-to-end evidence. The existing pilot enrollment is limited to dedicated shops.
