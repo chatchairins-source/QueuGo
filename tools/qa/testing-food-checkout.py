@@ -109,15 +109,25 @@ def merchant_cancel(order):
     ui.run(["shell", "input", "keyevent", "4"])
     ui.tap(mfind("เข้าสู่ระบบ"))
     mfind("หน้าหลัก", 100)
+    mark("open_merchant_orders")
     ui.tap(mfind("คำสั่งซื้อ"))
     mfind("ดูสถานะและจัดการออเดอร์ของร้าน", 60)
-    ui.tap(mfind(order["order_number"], 90, scroll=True))
+    mark("find_existing_merchant_order")
+    import re
+    match = re.fullmatch(r"(?:QT|QO)-[0-9]{8}-([A-Z0-9]{1,4})", order["order_number"].strip().upper())
+    if not match:
+        raise RuntimeError("Unexpected Testing order number format")
+    code = match.group(1)
+    visible_number = "QT-" + str(int(code, 10 if code.isdigit() else 36) % 10000).zfill(4)
+    ui.tap(mfind(visible_number, 90, scroll=True))
     mark("merchant_cancel_existing_test_order")
     ui.tap(mfind("ยกเลิกออเดอร์", 60, scroll=True))
+    mark("merchant_cancel_reason")
     ui.tap(mfind("อื่น ๆ", 45))
     ui.tap(mfind("ระบุเหตุผลเพิ่มเติม", 45))
     ui.input_credential("QueueGoE2ECancel")
     ui.run(["shell", "input", "keyevent", "4"])
+    mark("merchant_cancel_acknowledgement")
     ui.tap(mfind("ฉันตรวจสอบออเดอร์นี้แล้ว", 45, contains=True))
     end = time.monotonic() + 45
     slider = None
@@ -131,6 +141,7 @@ def merchant_cancel(order):
         time.sleep(1)
     if slider is None:
         raise RuntimeError("Merchant confirmation slider unavailable")
+    mark("merchant_cancel_slide")
     with (OUT / "merchant-cancel-confirmation.png").open("wb") as shot:
         ui.run(["exec-out", "screencap", "-p"], stdout=shot)
     b = ui.rect(slider)
