@@ -15,7 +15,7 @@ review = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(review)
 
 def prepare_shop(key, token, shop):
-    rows = review.api("/rest/v1/shop_profiles?select=address,public_open_time,public_close_time&id=eq."
+    rows = review.api("/rest/v1/shop_profiles?select=address,public_open_time,public_close_time,metadata&id=eq."
                       + urllib.parse.quote(shop["id"]), key, token)
     if len(rows) != 1:
         raise RuntimeError("Testing shop profile unavailable")
@@ -24,7 +24,14 @@ def prepare_shop(key, token, shop):
     if not (row.get("address") or "").strip():
         changes["address"] = "QueueGo Testing"
     if not row.get("public_open_time") or not row.get("public_close_time"):
-        changes.update(public_open_time="00:00", public_close_time="23:59")
+        metadata = dict(row.get("metadata") or {})
+        metadata.setdefault("openTime", "00:00")
+        metadata.setdefault("closeTime", "23:59")
+        if not metadata.get("openTime"):
+            metadata["openTime"] = "00:00"
+        if not metadata.get("closeTime"):
+            metadata["closeTime"] = "23:59"
+        changes["metadata"] = metadata
     if changes:
         review.checkpoint("complete_testing_shop_profile")
         request = urllib.request.Request(review.BASE + "/rest/v1/shop_profiles?id=eq." + urllib.parse.quote(shop["id"]),
@@ -87,7 +94,14 @@ def prepare_product():
 
 if __name__ == "__main__":
     try:
-        prepare_product()
+        if "--verify-only" not in sys.argv:
+            prepare_product()
+        if "--prepare-only" in sys.argv:
+            review.checkpoint("testing_product_and_delivery_prepared")
+            sys.exit(0)
+        previous = review.OUT / "status.json"
+        if previous.exists():
+            review.report.update({k:v for k,v in json.loads(previous.read_text()).items() if k not in ("stage",)})
         review.main()
         review.checkpoint("verify_product_on_merchant_screen")
         review.tap("สินค้า")
