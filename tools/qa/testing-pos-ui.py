@@ -105,7 +105,7 @@ def run(ui, phone, password):
         while time.monotonic() < end:
             matches = [n for n in ui.nodes() if n.get("package") == ui.PKG and
                 n.get("text", "").strip() == PRODUCT and n.get("class") != "android.widget.EditText"
-                and ui.rect(n) and 500 < (ui.rect(n)[1] + ui.rect(n)[3]) // 2 < 1250]
+                and ui.rect(n) and 500 < (ui.rect(n)[1] + ui.rect(n)[3]) // 2 < 1650]
             if matches:
                 product_node = matches[-1]
                 break
