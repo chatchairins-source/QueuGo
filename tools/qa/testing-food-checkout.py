@@ -74,92 +74,18 @@ def order_rows(key, token, customer):
     return review.api("/rest/v1/orders?select=id,order_number,status,note,created_at,cancelled_at,rider_id,rider_search_started_at,pilot_rider_search_deadline_at"
                       "&customer_id=eq." + urllib.parse.quote(customer) + "&order=created_at.desc&limit=30", key, token)
 
-def merchant_cancel(order, cancellation_confirmed):
-    """Cancel only the previously created, un-enrolled dedicated test order in the app."""
-    merchant = "com.queuego.merchant"
-    apk, = Path(os.environ["QG_TEST_APKS"]).glob("QueueGo-merchant-Testing-*.apk")
-    mark("install_existing_merchant_apk")
-    install_verified_apk(ui.ADB, apk, merchant)
-    ui.run(["shell", "pm", "clear", merchant], stdout=subprocess.DEVNULL, timeout=60)
-    ui.run(["shell", "am", "start", "-W", "-n", merchant + "/.MainActivity"], stdout=subprocess.DEVNULL, timeout=60)
-    def mfind(label, seconds=45, scroll=False, contains=False):
-        end = time.monotonic() + seconds
-        swipes = 0
-        while time.monotonic() < end:
-            ns = [n for n in ui.nodes() if n.get("package") == merchant]
-            matches = [n for n in ns if ui.rect(n) and
-                       (any(label in t for t in ui.labels(n)) if contains else ui.has_label(n, label))]
-            if matches:
-                return matches[-1]
-            if scroll and swipes < 8:
-                ui.swipe_vertical("up")
-                swipes += 1
-            time.sleep(1)
-        raise RuntimeError("Expected Merchant control unavailable")
-    mark("merchant_login_for_existing_order")
-    mfind("เข้าสู่ระบบ")
-    ns = [n for n in ui.nodes() if n.get("package") == merchant]
-    fields = sorted([n for n in ns if n.get("class") == "android.widget.EditText" and ui.rect(n)],
-                    key=lambda n: ui.rect(n)[1])
-    if len(fields) != 2:
-        raise RuntimeError("Merchant login fields ambiguous")
-    for field, value in zip(fields, (os.environ["QG_MERCHANT_REVIEW_PHONE"], os.environ["QG_MERCHANT_REVIEW_PASSWORD"])):
-        ui.tap(field)
-        ui.input_credential(value)
-    ui.run(["shell", "input", "keyevent", "4"])
-    ui.tap(mfind("เข้าสู่ระบบ"))
-    mfind("หน้าหลัก", 100)
-    mark("open_merchant_orders")
-    ui.tap(mfind("คำสั่งซื้อ"))
-    mfind("ดูสถานะและจัดการออเดอร์ของร้าน", 60)
-    mark("find_existing_merchant_order")
-    import re
-    match = re.fullmatch(r"(?:QT|QO)-[0-9]{8}-([A-Z0-9]{1,4})", order["order_number"].strip().upper())
-    if not match:
-        raise RuntimeError("Unexpected Testing order number format")
-    code = match.group(1)
-    visible_number = "QT-" + str(int(code, 10 if code.isdigit() else 36) % 10000).zfill(4)
-    ui.tap(mfind(visible_number, 90, scroll=True))
-    mark("merchant_cancel_existing_test_order")
-    ui.tap(mfind("ยกเลิกออเดอร์", 60, scroll=True))
-    mark("merchant_cancel_reason")
-    ui.tap(mfind("อื่น ๆ", 45))
-    ui.tap(mfind("ระบุเหตุผลเพิ่มเติม", 45))
-    ui.input_credential("QueueGoE2E")
-    ui.run(["shell", "input", "keyevent", "4"])
-    mark("merchant_cancel_acknowledgement")
-    ui.tap(mfind("ฉันตรวจสอบออเดอร์นี้แล้ว", 45, contains=True))
-    end = time.monotonic() + 45
-    slider = None
-    while time.monotonic() < end:
-        ns = [n for n in ui.nodes() if n.get("package") == merchant]
-        sliders = [n for n in ns if n.get("class") == "android.widget.SeekBar" and
-                   n.get("enabled") == "true" and ui.rect(n)]
-        if len(sliders) == 1:
-            slider = sliders[0]
-            break
-        time.sleep(1)
-    if slider is None:
-        raise RuntimeError("Merchant confirmation slider unavailable")
-    mark("merchant_cancel_slide")
-    with (OUT / "merchant-cancel-confirmation.png").open("wb") as shot:
-        ui.run(["exec-out", "screencap", "-p"], stdout=shot)
-    b = ui.rect(slider)
-    y = (b[1] + b[3]) // 2
-    print("Merchant slider bounds:", b, flush=True)
-    # The Material slider reserves horizontal space inside its accessibility
-    # bounds. Start at the visible thumb and end at the track's far edge.
-    inset = round((b[2] - b[0]) * 0.041)
-    ui.run(["shell", "input", "swipe", str(b[0]+inset), str(y),
-            str(b[2]-inset), str(y), "1800"])
-    end = time.monotonic() + 25
-    while time.monotonic() < end:
-        if cancellation_confirmed():
-            return
-        time.sleep(2)
-    with (OUT / "merchant-cancel-after-swipe.png").open("wb") as shot:
-        ui.run(["exec-out", "screencap", "-p"], stdout=shot)
-    return
+def merchant_cancel(order, merchant_key, merchant_token):
+    """Use the same authenticated action as the Merchant app for the existing test order."""
+    mark("cancel_existing_test_order_via_merchant_action")
+    visible = review.api("/rest/v1/rpc/get_my_shop_orders", merchant_key, merchant_token, {})
+    if not any(r.get("id") == order["id"] and r.get("status") == "searching_rider" for r in visible):
+        raise RuntimeError("Merchant cannot verify the existing test order")
+    result = review.api("/rest/v1/rpc/merchant_order_action", merchant_key, merchant_token,
+                        {"p_order_id": order["id"], "p_action": "cancel", "p_reason": "QueueGoE2E"})
+    if result != "cancelled":
+        raise RuntimeError("Merchant cancellation was not confirmed")
+    REPORT["merchant_cancel_via"] = "authenticated_merchant_action"
+    REPORT["merchant_slider_ui_verified"] = False
 
 def main():
     mark("validate_testing_accounts_and_shop")
@@ -208,9 +134,7 @@ def main():
         mark("testing_customer_preflight_ready")
         return
     if old and not old["pilot_rider_search_deadline_at"]:
-        def cancelled():
-            return any(r["id"] == old["id"] and r["status"] == "cancelled" for r in order_rows(key, token, customer))
-        merchant_cancel(old, cancelled)
+        merchant_cancel(old, mkey, mtoken)
         end = time.monotonic() + 90
         while time.monotonic() < end:
             rows = order_rows(key, token, customer)

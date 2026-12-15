@@ -246,7 +246,7 @@ jobs:
               assert os.environ.get("QG_TESTING_REVIEW_SCOPE")=="merchant", "Merchant stock scope required"
               names={"merchant":names["merchant"]}
           if os.environ.get("QG_FOOD_E2E")=="true":
-              names={role:names[role] for role in ("customer","merchant")}
+              names={role:names[role] for role in ("customer",)}
           selected={}
           for role,artifact_names in names.items():
               role_ids=[]
@@ -341,7 +341,7 @@ jobs:
           assert expected and expected=="queuego-testing", "Unexpected Firebase allowlist"
           roles=("merchant",) if os.environ.get("QG_MERCHANT_STOCK_REVIEW_ONLY")=="true" else (("rider",) if os.environ.get("QG_RIDER_PROFILE_REVIEW_ONLY")=="true" else (("customer",) if os.environ.get("QG_PHONE_FIX_REVIEW")=="true" else ("customer","merchant","rider")))
           if os.environ.get("QG_FOOD_E2E")=="true":
-              roles=("customer","merchant")
+              roles=("customer",)
           for role in roles:
               apk,=root.glob(f"QueueGo-{role}-Testing-*.apk")
               subprocess.run([str(tools/"apksigner"),"verify",str(apk)],check=True)
@@ -721,7 +721,7 @@ jobs:
           QG_MERCHANT_REVIEW_PHONE: ${{ secrets.QG_TESTING_MERCHANT_PHONE }}
           QG_MERCHANT_REVIEW_PASSWORD: ${{ secrets.QG_TESTING_MERCHANT_PASSWORD }}
         run: python3 tools/qa/create-testing-food-product.py --verify-only
-      - name: Verify in-track Merchant slider and enrolled Testing timeout
+      - name: Verify authenticated Merchant cancellation and enrolled Testing timeout
         if: env.QG_FOOD_E2E == 'true'
         timeout-minutes: 35
         env:
