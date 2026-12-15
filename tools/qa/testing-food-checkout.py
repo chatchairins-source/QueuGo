@@ -28,25 +28,25 @@ def mark(stage):
     (OUT / "status.json").write_text(json.dumps({**REPORT, "stage": stage}, indent=2) + "\n")
     print("Food checkout stage:", stage, flush=True)
 
-def session(role, phone):
+EMAIL = "queuego-food-e2e-20261215@example.com"
+PHONE = "0001512207"
+
+def customer_session(allow_missing=False):
     key = os.environ.get("QG_TESTING_PUBLIC_KEY", "")
-    prefix = "QG_" + role.upper() + "_REVIEW_"
-    actual, password = (os.environ.get(prefix + s, "") for s in ("PHONE", "PASSWORD"))
-    if not key.startswith("sb_publishable_") or actual != phone or not password:
-        raise RuntimeError("Testing account configuration unavailable")
+    password = os.environ.get("QG_CUSTOMER_REVIEW_PASSWORD", "")
+    if not key.startswith("sb_publishable_") or not password:
+        raise RuntimeError("Testing customer credentials unavailable")
     try:
-        grant = review.api("/auth/v1/token?grant_type=password", key,
-                           body={"phone": "+66" + phone[1:], "password": password})
+        grant = review.api("/auth/v1/token?grant_type=password", key, body={"email": EMAIL, "password": password})
     except urllib.error.HTTPError as e:
-        if e.code not in (400, 401, 422):
-            raise
-        grant = review.api("/auth/v1/token?grant_type=password", key,
-                           body={"email": phone + "@auth.queuetech.local", "password": password})
+        if allow_missing and e.code in (400, 401):
+            return None
+        raise
     token = grant["access_token"]
     rows = review.api("/rest/v1/users?select=id,role,status&auth_user_id=eq."
                       + urllib.parse.quote(grant["user"]["id"]), key, token)
-    if len(rows) != 1 or rows[0]["role"] != role or rows[0]["status"] != "active":
-        raise RuntimeError("Unexpected Testing account role")
+    if len(rows) != 1 or rows[0]["role"] != "customer" or rows[0]["status"] != "active":
+        raise RuntimeError("Unexpected Testing customer role")
     return key, token, rows[0]["id"]
 
 def nodes():
@@ -89,17 +89,8 @@ def main():
     lat, lng = float(info[0]["latitude"]), float(info[0]["longitude"])
     if not (-90 < lat < 90 and -180 < lng < 180):
         raise RuntimeError("Testing shop coordinates invalid")
-    key, token, customer = session("customer", "0111111111")
-    rows = order_rows(key, token, customer)
-    initial_rows = rows
-    terminal = {"cancelled", "canceled", "no_rider_available", "delivered", "completed", "rejected", "refunded"}
-    if any(r["status"] not in terminal for r in rows):
-        raise RuntimeError("Customer already has an active order; no duplicate submitted")
-    # Do not create another test order if a previous execution already placed one.
-    prior = review.api("/rest/v1/order_items?select=order_id&product_id=eq."
-                       + urllib.parse.quote(products[0]["id"]) + "&limit=30", key, token)
-    if prior:
-        raise RuntimeError("Existing test order evidence requires review before another submission")
+    # Reuse the dedicated Testing identity when it already exists.
+    existing_session = customer_session(allow_missing=True)
 
     mark("install_existing_customer_apk")
     apk, = Path(os.environ["QG_TEST_APKS"]).glob("QueueGo-customer-Testing-*.apk")
@@ -113,16 +104,40 @@ def main():
     ui.run(["emu", "geo", "fix", str(lng), str(lat + 0.0002)],
            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     ui.run(["shell", "am", "start", "-W", "-n", PKG + "/.MainActivity"], stdout=subprocess.DEVNULL, timeout=60)
-    mark("customer_login")
-    tap("เข้าสู่ระบบ")
-    phone_field = find("เบอร์โทรหรืออีเมล")
-    ui.tap(phone_field)
-    ui.input_credential(os.environ["QG_CUSTOMER_REVIEW_PHONE"])
-    ui.tap(find("รหัสผ่าน"))
-    ui.input_credential(os.environ["QG_CUSTOMER_REVIEW_PASSWORD"])
-    ui.run(["shell", "input", "keyevent", "4"])
-    tap("เข้าสู่ระบบ")
-    find("หน้าหลัก", 100)
+    if existing_session:
+        mark("customer_login")
+        tap("เข้าสู่ระบบ")
+        ui.tap(find("เบอร์โทรหรืออีเมล"))
+        ui.input_credential(EMAIL)
+        ui.tap(find("รหัสผ่าน"))
+        ui.input_credential(os.environ["QG_CUSTOMER_REVIEW_PASSWORD"])
+        ui.run(["shell", "input", "keyevent", "4"])
+        tap("เข้าสู่ระบบ")
+    else:
+        mark("register_testing_customer_in_app")
+        tap("เข้าสู่ระบบ")
+        tap("สมัครสมาชิก")
+        tap("เบอร์โทรศัพท์")
+        tap("อีเมล")
+        fields = [("ชื่อ-นามสกุล", "QueueGo%sQA"), ("อีเมล", EMAIL), ("เบอร์โทร", PHONE),
+                  ("อย่างน้อย 10 ตัว ใช้ตัวเลขอย่างเดียวได้", os.environ["QG_CUSTOMER_REVIEW_PASSWORD"]),
+                  ("ยืนยันรหัสผ่าน", os.environ["QG_CUSTOMER_REVIEW_PASSWORD"])]
+        for label, value in fields:
+            ui.tap(find(label, 60, scroll=True))
+            ui.input_credential(value)
+            ui.run(["shell", "input", "keyevent", "4"])
+        tap("สมัครและเข้าสู่ระบบ", seconds=60, scroll=True)
+    find("หน้าหลัก", 120)
+    key, token, customer = customer_session()
+    rows = order_rows(key, token, customer)
+    initial_rows = rows
+    terminal = {"cancelled", "canceled", "no_rider_available", "delivered", "completed", "rejected", "refunded"}
+    if any(r["status"] not in terminal for r in rows):
+        raise RuntimeError("Customer already has an active order; no duplicate submitted")
+    prior = review.api("/rest/v1/order_items?select=order_id&product_id=eq."
+                       + urllib.parse.quote(products[0]["id"]) + "&limit=30", key, token)
+    if prior:
+        raise RuntimeError("Existing test order evidence requires review before another submission")
     mark("find_testing_shop")
     tap("ค้นหา")
     tap(info[0]["shop_name"], seconds=90, scroll=True)

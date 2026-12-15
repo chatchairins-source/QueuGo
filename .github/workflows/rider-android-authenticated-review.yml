@@ -712,7 +712,7 @@ jobs:
           QG_MERCHANT_REVIEW_PHONE: ${{ secrets.QG_TESTING_MERCHANT_PHONE }}
           QG_MERCHANT_REVIEW_PASSWORD: ${{ secrets.QG_TESTING_MERCHANT_PASSWORD }}
         run: python3 tools/qa/create-testing-food-product.py --verify-only
-      - name: Verify customer checkout and real 600-second cancellation
+      - name: Register or reuse Testing customer and verify checkout timeout
         if: env.QG_FOOD_E2E == 'true'
         timeout-minutes: 30
         env:
