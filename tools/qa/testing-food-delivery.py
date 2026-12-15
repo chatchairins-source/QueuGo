@@ -103,7 +103,7 @@ def prepare_customer(info, lat, lng):
     mark("find_testing_shop")
     tap("ค้นหา")
     mark("open_testing_shop")
-    tap(info[0]["shop_name"].strip(), seconds=90, scroll=True)
+    tap(info["shop_name"].strip(), seconds=90, scroll=True)
     mark("verify_product_in_customer_shop")
     find(review.PRODUCT, 90, scroll=True)
     mark("add_product_to_cart")
