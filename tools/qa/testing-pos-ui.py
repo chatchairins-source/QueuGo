@@ -76,7 +76,7 @@ def run(ui, phone, password):
                 ui.run(["shell","input","swipe","220","1600","220","750","600"])
                 attempts += 1
             time.sleep(1)
-        raise RuntimeError("POS control unavailable")
+        raise RuntimeError("POS control unavailable: " + label)
     def tap(label, **kw):
         ui.tap(wait_label(label, **kw))
     def wait_bill(condition, seconds=60):
@@ -110,16 +110,32 @@ def run(ui, phone, password):
             if not shift().get("open"):
                 raise RuntimeError("Testing shift not confirmed")
             report["opened_test_shift"] = True; save()
+        report["stage"] = "select_existing_bill"; save()
+        raw = bill["order_number"].strip().upper()
+        import re
+        m = re.fullmatch(r"(?:POS|QR)-([0-9A-F]{4,})", raw)
+        if not m:
+            raise RuntimeError("Unexpected Testing bill display code")
+        visible_code = "QT-" + str(int(m.group(1)[-4:], 16) % 10000).zfill(4)
+        end = time.monotonic() + 60
+        selected = False
+        while time.monotonic() < end:
+            matches = [n for n in ui.nodes() if n.get("package") == ui.PKG and
+                n.get("text", "").strip() == visible_code and ui.rect(n) and
+                470 < (ui.rect(n)[1]+ui.rect(n)[3])//2 < 2070]
+            if matches:
+                box = ui.rect(matches[-1])
+                y = (box[1]+box[3])//2
+                ui.run(["shell","input","tap","220",str(y)])
+                selected = True
+                break
+            ui.run(["shell","input","swipe","900","1600","900","750","600"])
+            time.sleep(1)
+        if not selected:
+            raise RuntimeError("Existing POS bill not visible")
+        wait_label("คิดเงิน · " + visible_code, contains=True, scroll=True)
+        ui.shot("selected-bill")
         report["stage"] = "cash_payment_once"; save()
-        # The newly created bill may already be selected. Select it only if needed.
-        if not any(ui.has_label(n, "ยืนยันรับเงินและปิดบิล") for n in ui.nodes() if n.get("package") == ui.PKG):
-            raw = bill["order_number"].strip().upper()
-            import re
-            m = re.fullmatch(r"(?:POS|QR)-([0-9A-F]{4,})", raw)
-            if not m:
-                raise RuntimeError("Unexpected Testing bill display code")
-            visible_code = "QT-" + str(int(m.group(1)[-4:], 16) % 10000).zfill(4)
-            tap(visible_code, scroll=True)
         tap("รับพอดี ฿", contains=True, scroll=True)
         tap("ยืนยันรับเงินและปิดบิล", scroll=True)
         bill = wait_bill(lambda b: b["payment_status"] == "PAID" and b["bill_status"] == "CLOSED")
