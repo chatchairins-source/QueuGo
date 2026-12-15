@@ -205,10 +205,10 @@ def rider_session():
     if not key.startswith("sb_publishable_"):
         raise RuntimeError("Testing key unavailable")
     seen = set()
-    for prefix in ("QG_RIDER_REVIEW", "QG_RIDER_ALT"):
+    for prefix in ("QG_RIDER_REVIEW",):
         phone = os.environ.get(prefix + "_PHONE", "")
         password = os.environ.get(prefix + "_PASSWORD", "")
-        if not phone or not password or phone in seen or not phone.startswith("0") or len(phone) != 10:
+        if phone != "0333333333" or not password or phone in seen:
             continue
         seen.add(phone)
         try:
@@ -231,6 +231,12 @@ def rider_session():
                 continue
             profile = profiles[0]
             if profile["vehicle_status"] != "active" or not profile["vehicle_verified_at"]:
+                continue
+            vehicles = review.api("/rest/v1/rpc/qg_rider_vehicle_list", key, token, {})
+            if not isinstance(vehicles, list) or not any(
+                v.get("is_selected") and v.get("status") == "approved" and v.get("vehicle_plate") == "TEST-ONLY"
+                for v in vehicles
+            ):
                 continue
             offers = review.api("/rest/v1/rpc/qg_get_my_rider_offer", key, token, {})
             if offers:
