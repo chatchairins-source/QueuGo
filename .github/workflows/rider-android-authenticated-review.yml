@@ -437,6 +437,36 @@ jobs:
               assert block and re.search(r'"'+re.escape(expected)+r'"',block.group(1)), "Testing Firebase resource not verified"
               print(role+": APK signature, package, Testing Firebase verified")
           PY
+      - name: Replace only Rider with the verified offset fix
+        if: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[rider-offset-apk:') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVIEW_COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          run_id=49526431659
+          [[ "$REVIEW_COMMIT_MESSAGE" == *"[rider-offset-apk:49526431659]"* ]]
+          test "$run_id" = "49526431659"
+          expected="4b50f3a3cd839ef566c07d4d420e5f872d1e26bf"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id" --jq '.head_sha + " " + .conclusion + " " + .head_branch')" = "$expected success main"
+          dir="$RUNNER_TEMP/qg-rider-offset"
+          mkdir -p "$dir"
+          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name queuego-testing-rider-offset-apk --dir "$dir"
+          (cd "$dir" && test "$(cat SOURCE_SHA)" = "$expected" && sha256sum -c SHA256SUMS)
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          "$tools/apksigner" verify "$dir/rider-debug.apk"
+          "$tools/aapt" dump badging "$dir/rider-debug.apk" | grep -F "package: name='com.queuego.rider'" > /dev/null
+          "$tools/aapt2" dump resources "$dir/rider-debug.apk" > "$dir/resources.txt"
+          python3 - "$dir/resources.txt" <<'PY'
+          import re, sys
+          s=open(sys.argv[1]).read()
+          block=re.search(r"(?m)^\s*resource\s+\S+\s+string/project_id\b[^\n]*\n((?:(?!\s*resource\s).*(?:\n|$))*)",resources)
+          assert block and '"queuego-testing"' in block.group(1), "Testing Firebase resource missing"
+          PY
+          rm -- "$QG_TEST_APKS"/QueueGo-rider-Testing-*.apk
+          cp "$dir/rider-debug.apk" "$QG_TEST_APKS/QueueGo-rider-Testing-${expected:0:8}.apk"
+          printf 'QG_RIDER_TEST_SOURCE_SHA=%s\n' "$expected" >> "$GITHUB_ENV"
       - name: Prepare approved Testing shop and product
         if: env.QG_FOOD_PRODUCT == 'true'
         timeout-minutes: 5

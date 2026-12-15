@@ -19,6 +19,7 @@ from adb_install_recovery import install_verified_apk
 OUT = Path("artifacts/testing-artifact-install/food-delivery")
 OUT.mkdir(parents=True, exist_ok=True)
 REPORT = {"environment": "Supabase Testing", "apk_source_sha": os.environ.get("QG_EXPECTED_TEST_SOURCE_SHA"),
+          "rider_apk_source_sha": os.environ.get("QG_RIDER_TEST_SOURCE_SHA"),
           "checkout_submitted": False, "rider_accept_verified": False, "merchant_ready_verified": False, "delivery_completed_verified": False}
 STAGE = "preflight"
 CLEANUP = None
