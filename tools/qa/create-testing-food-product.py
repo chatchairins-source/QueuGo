@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
@@ -13,14 +14,43 @@ spec = importlib.util.spec_from_file_location("food_review", path)
 review = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(review)
 
+def prepare_shop(key, token, shop):
+    rows = review.api("/rest/v1/shop_profiles?select=address,public_open_time,public_close_time&id=eq."
+                      + urllib.parse.quote(shop["id"]), key, token)
+    if len(rows) != 1:
+        raise RuntimeError("Testing shop profile unavailable")
+    row = rows[0]
+    changes = {}
+    if not (row.get("address") or "").strip():
+        changes["address"] = "QueueGo Testing"
+    if not row.get("public_open_time") or not row.get("public_close_time"):
+        changes.update(public_open_time="00:00", public_close_time="23:59")
+    if changes:
+        review.checkpoint("complete_testing_shop_profile")
+        request = urllib.request.Request(review.BASE + "/rest/v1/shop_profiles?id=eq." + urllib.parse.quote(shop["id"]),
+            data=json.dumps(changes).encode(), headers={"apikey": key, "Authorization": "Bearer " + token,
+            "Content-Type": "application/json", "Prefer": "return=representation"}, method="PATCH")
+        with urllib.request.urlopen(request, timeout=25) as response:
+            if len(json.load(response)) != 1:
+                raise RuntimeError("Testing shop profile not confirmed")
+
+def enable_delivery(key, token, shop):
+    if not shop["delivery_enabled"]:
+        review.checkpoint("enable_testing_delivery")
+        result = review.api("/rest/v1/rpc/pos_enable_delivery", key, token, {})
+        if not result.get("delivery_enabled") or not result.get("is_open"):
+            raise RuntimeError("Testing delivery not confirmed")
+
 def prepare_product():
     review.checkpoint("authenticate_testing_merchant")
     key, token, shop = review.merchant_session()
+    prepare_shop(key, token, shop)
     existing = review.products(key, token, shop)
     if len(existing) > 1:
         raise RuntimeError("Duplicate Testing products")
     if existing:
         review.report["product_reused"] = True
+        enable_delivery(key, token, shop)
         return
     rate = review.api("/rest/v1/rpc/effective_gp_rate", key, token, {"p_shop_profile_id": shop["id"]})
     if isinstance(rate, list):
@@ -53,13 +83,28 @@ def prepare_product():
         raise RuntimeError("Product save not confirmed")
     review.report["product_created"] = True
     review.checkpoint("product_saved")
+    enable_delivery(key, token, shop)
 
 if __name__ == "__main__":
     try:
         prepare_product()
         review.main()
+        review.checkpoint("verify_product_on_merchant_screen")
+        review.tap("สินค้า")
+        review.find(review.PRODUCT, 60)
+        review.report["merchant_product_visible"] = True
+        review.checkpoint("merchant_product_ready")
     except Exception as error:
         review.report["error_type"] = type(error).__name__
+        if isinstance(error, urllib.error.HTTPError):
+            review.report["http_status"] = error.code
+            try:
+                code = json.load(error).get("code", "")
+                if isinstance(code, str) and code.isalnum() and len(code) <= 16:
+                    review.report["backend_code"] = code
+            except Exception:
+                pass
+            print("Testing API HTTP status:", error.code, "code:", review.report.get("backend_code", "unknown"), flush=True)
         review.checkpoint("failed_at_" + review.stage)
         print("Food Testing failed at the recorded stage; no credentials recorded.", flush=True)
         sys.exit(1)

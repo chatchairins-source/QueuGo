@@ -691,7 +691,7 @@ jobs:
           assert report["authenticated"] and report.get("session_persistence_verified"), "Customer registration/session not verified"
           assert report.get("authenticated_pages")==["home","search","cart","orders"], "Customer authenticated page review incomplete"
           PY
-      - name: Add and verify reusable food product in Testing
+      - name: Prepare shop and verify reusable food product in Testing
         if: env.QG_FOOD_PRODUCT == 'true'
         timeout-minutes: 12
         env:
