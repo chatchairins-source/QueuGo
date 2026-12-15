@@ -2632,11 +2632,11 @@ private fun PosTabs(
                     }
                 }
             }
-            if (stockEnabled) {
+            if (showMerchantAppShortcuts) {
                 OutlinedButton(
-                    onClick = { onNavigateApp("market-stock") },
+                    onClick = { onNavigateApp(if (stockEnabled) "market-stock" else "products") },
                     modifier = Modifier.heightIn(min = 48.dp)
-                        .semantics { contentDescription = "פתחสต๊อกสินค้า" },
+                        .semantics { contentDescription = "เปิดสต๊อกสินค้า" },
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)
                 ) {
                     Text("▦ สต๊อกสินค้า", fontSize = 14.sp, maxLines = 1)
