@@ -175,16 +175,21 @@ def install(role, package, location=False):
     foreground(package)
 
 def login(package, phone, password):
+    mark(package.replace(".", "_") + "_login_open_form")
     control(package, "เข้าสู่ระบบ")
+    mark(package.replace(".", "_") + "_login_locate_fields")
     fields = sorted([n for n in pkg_nodes(package) if n.get("class") == "android.widget.EditText"
                      and ui.rect(n)], key=lambda n: ui.rect(n)[1])
     if len(fields) < 2:
         raise RuntimeError("App login fields unavailable")
+    mark(package.replace(".", "_") + "_login_enter_credentials")
     for field, value in zip(fields[:2], (phone, password)):
         ui.tap(field)
         ui.input_credential(value)
     ui.run(["shell", "input", "keyevent", "4"])
+    mark(package.replace(".", "_") + "_login_submit")
     click(package, "เข้าสู่ระบบ")
+    mark(package.replace(".", "_") + "_login_wait_home")
     control(package, "หน้าแรก" if package == "com.queuego.rider" else "หน้าหลัก", seconds=100)
 
 def rider_session():
