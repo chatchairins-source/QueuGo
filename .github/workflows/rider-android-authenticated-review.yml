@@ -95,6 +95,56 @@ permissions:
   actions: read
 
 jobs:
+  testing-rider-inspection-status:
+    if: ${{ github.repository == 'chatchairins-source/QueuGo' && github.ref == 'refs/heads/main' && github.event_name == 'push' && contains(github.event.head_commit.message, '[testing-rider-inspection-status]') }}
+    environment: queuego-testing
+    permissions: {}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify restored Rider inspection status with the Testing account
+        env:
+          QG_TESTING_PUBLIC_KEY: ${{ secrets.QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY }}
+          QG_RIDER_PHONE: ${{ secrets.QG_TESTING_RIDER_PHONE }}
+          QG_RIDER_PASSWORD: ${{ secrets.QG_TESTING_RIDER_PASSWORD }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request, urllib.error, urllib.parse
+          base = "https://ddauuodnxnclabevwmgu.supabase.co"
+          key = os.environ.get("QG_TESTING_PUBLIC_KEY", "")
+          phone = os.environ.get("QG_RIDER_PHONE", "")
+          password = os.environ.get("QG_RIDER_PASSWORD", "")
+          if not key.startswith("sb_publishable_") or phone != "0333333333" or not password:
+              raise SystemExit("Dedicated Testing Rider credentials unavailable")
+          def api(path, token=None, body=None):
+              headers = {"apikey": key, "Content-Type": "application/json"}
+              if token:
+                  headers["Authorization"] = "Bearer " + token
+              req = urllib.request.Request(base + path, headers=headers,
+                  data=json.dumps(body).encode() if body is not None else None)
+              try:
+                  with urllib.request.urlopen(req, timeout=25) as res:
+                      return json.load(res)
+              except urllib.error.HTTPError as error:
+                  raise RuntimeError("Testing request rejected: " + path.split("?")[0] + " HTTP " + str(error.code)) from None
+          try:
+              grant = api("/auth/v1/token?grant_type=password", body={"phone": "+66" + phone[1:], "password": password})
+          except RuntimeError as error:
+              if not any("HTTP " + str(code) in str(error) for code in (400, 401, 422)):
+                  raise
+              grant = api("/auth/v1/token?grant_type=password", body={"email": phone + "@auth.queuetech.local", "password": password})
+          token = grant["access_token"]
+          uid = urllib.parse.quote(grant["user"]["id"])
+          users = api("/rest/v1/users?select=role,status&auth_user_id=eq." + uid, token)
+          if len(users) != 1 or users[0]["role"] != "rider" or users[0]["status"] != "active":
+              raise SystemExit("Unexpected Testing Rider")
+          status = api("/rest/v1/rpc/qg_rider_vehicle_inspection_status", token, {})
+          if not isinstance(status, dict) or not isinstance(status.get("required"), bool):
+              raise SystemExit("Invalid inspection status response")
+          print(json.dumps({"inspection_status_verified": True, "inspection_required": status["required"]}))
+          PY
+
   testing-pos-sale:
     if: ${{ github.repository == 'chatchairins-source/QueuGo' && github.ref == 'refs/heads/main' && github.event_name == 'push' && contains(github.event.head_commit.message, '[testing-pos-sale]') }}
     environment: queuego-testing
