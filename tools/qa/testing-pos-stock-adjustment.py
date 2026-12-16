@@ -78,13 +78,11 @@ def main():
         ui.input_credential(value.replace(" ","%s"))
         ui.run(["shell","input","keyevent","4"])
     def switch_near(label):
+        # Compose exposes Switch as a generic View on API 30. The editor
+        # places its switch at the right edge of the labeled row.
         node=find(label,True); b=ui.rect(node)
-        switches=[n for n in ui.nodes() if n.get("package")==ui.PKG and
-                  n.get("class","").endswith("Switch") and ui.rect(n) and
-                  abs((ui.rect(n)[1]+ui.rect(n)[3])//2-(b[1]+b[3])//2)<90]
-        if len(switches)!=1:
-            raise RuntimeError("Switch not uniquely identified: "+label)
-        ui.tap(switches[0])
+        y=(b[1]+b[3])//2
+        ui.run(["shell","input","tap","944",str(y)])
     def wait_product(stock):
         end=time.monotonic()+60
         while time.monotonic()<end:
