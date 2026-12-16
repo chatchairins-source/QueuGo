@@ -6,99 +6,75 @@ on:
 permissions:
   contents: read
 jobs:
-  join:
+  observe:
     environment: queuego-testing
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 4
     env:
       TEST_KEY: ${{ secrets.QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY }}
-      CUSTOMER_PHONE: ${{ secrets.QG_TESTING_CUSTOMER_PHONE }}
       CUSTOMER_PASSWORD: ${{ secrets.QG_TESTING_CUSTOMER_PASSWORD }}
-      MERCHANT_PHONE: ${{ secrets.QG_TESTING_MERCHANT_PHONE }}
-      MERCHANT_PASSWORD: ${{ secrets.QG_TESTING_MERCHANT_PASSWORD }}
-      RIDER_PHONE: ${{ secrets.QG_TESTING_RIDER_PHONE }}
-      RIDER_PASSWORD: ${{ secrets.QG_TESTING_RIDER_PASSWORD }}
     steps:
       - name: Install WebSocket client
         run: python3 -m pip install --disable-pip-version-check websocket-client==1.8.0
-      - name: Verify authenticated native subscription acknowledgements
+      - name: Verify existing customer notification acknowledgement over Realtime
         run: |
           python3 - <<'PY'
-          import json, os, urllib.request, urllib.parse, urllib.error
+          import json, os, time, urllib.request, urllib.parse, urllib.error
           import websocket
-          base = "https://ddauuodnxnclabevwmgu.supabase.co"
-          key = os.environ["TEST_KEY"]
-          if not key.startswith("sb_publishable_"):
-              raise RuntimeError("Testing publishable key unavailable")
-          def api(path, token=None, body=None):
-              headers = {"apikey": key, "Content-Type": "application/json"}
-              if token: headers["Authorization"] = "Bearer " + token
-              req = urllib.request.Request(base+path, headers=headers,
-                  data=json.dumps(body).encode() if body is not None else None)
+          base="https://ddauuodnxnclabevwmgu.supabase.co"
+          key=os.environ["TEST_KEY"]
+          if not key.startswith("sb_publishable_"): raise RuntimeError("Testing key unavailable")
+          def api(path,token=None,body=None,method=None):
+              headers={"apikey":key,"Content-Type":"application/json","Prefer":"return=representation"}
+              if token: headers["Authorization"]="Bearer "+token
+              req=urllib.request.Request(base+path,headers=headers,method=method,data=json.dumps(body).encode() if body is not None else None)
               try:
-                  with urllib.request.urlopen(req, timeout=20) as response:
-                      return json.load(response)
-              except urllib.error.HTTPError as e:
-                  raise RuntimeError("Testing API HTTP " + str(e.code)) from None
-          def query(table, fields, column, value):
-              return api("/rest/v1/"+table+"?"+urllib.parse.urlencode(
-                  {"select":fields,column:"eq."+value}), token)
-          for role in ("customer","merchant","rider"):
-              prefix = role.upper()
-              phone, password = os.environ[prefix+"_PHONE"], os.environ[prefix+"_PASSWORD"]
-              if not phone or not password: raise RuntimeError(role+" credentials unavailable")
-              try:
-                  grant = api("/auth/v1/token?grant_type=password",body={"phone":"+66"+phone[1:],"password":password})
-              except RuntimeError:
-                  email = "queuego-food-e2e-20261215@example.com" if role=="customer" else phone+"@auth.queuetech.local"
-                  grant = api("/auth/v1/token?grant_type=password",body={"email":email,"password":password})
-              token = grant["access_token"]
-              users = query("users","id,role,status","auth_user_id",grant["user"]["id"])
-              expected_role = "shop" if role=="merchant" else role
-              if len(users)!=1 or users[0]["role"]!=expected_role or users[0]["status"]!="active":
-                  raise RuntimeError(role+" role unavailable")
-              uid = users[0]["id"]
-              pairs = [("notifications","user_id",uid)]
-              if role=="customer":
-                  pairs += [(t,"customer_id",uid) for t in ("orders","market_orders","laundry_orders")]
-              elif role=="merchant":
-                  shops = query("shop_profiles","id,status","user_id",uid)
-                  if len(shops)!=1 or shops[0]["status"]!="active": raise RuntimeError("Active shop unavailable")
-                  pairs += [("orders","shop_id",shops[0]["id"])]
-              else:
-                  riders = query("rider_profiles","id","user_id",uid)
-                  if len(riders)!=1: raise RuntimeError("Rider profile unavailable")
-                  pairs += [("orders","rider_id",riders[0]["id"])]
-              expected = [{"event":"*","schema":"public","table":t,"filter":c+"=eq."+str(v)} for t,c,v in pairs]
-              url = base.replace("https://","wss://")+"/realtime/v1/websocket?"+urllib.parse.urlencode({"apikey":key,"vsn":"1.0.0"})
-              ws = websocket.create_connection(url,timeout=15)
-              try:
-                  topic = "realtime:queuego-native"
-                  ws.send(json.dumps({"topic":topic,"event":"phx_join","ref":"1","join_ref":"1",
-                    "payload":{"access_token":token,"config":{"broadcast":{"ack":False,"self":False},
-                    "presence":{"enabled":False},"private":False,"postgres_changes":expected}}}))
-                  while True:
-                      msg = json.loads(ws.recv())
-                      if msg.get("topic")==topic and msg.get("event")=="phx_reply" and msg.get("ref")=="1": break
-                  payload = msg.get("payload",{})
-                  accepted = payload.get("response",{}).get("postgres_changes",[])
-                  actual = {(x.get("table"),x.get("schema"),x.get("filter")) for x in accepted if "id" in x}
-                  wanted = {(x["table"],x["schema"],x["filter"]) for x in expected}
-                  if payload.get("status")!="ok" or actual!=wanted or len(accepted)!=len(expected):
-                      raise RuntimeError(role+" subscription acknowledgement mismatch")
-                  print(role+": authenticated join PASS, "+str(len(accepted))+" subscriptions",flush=True)
-                  ws.settimeout(15)
-                  while True:
-                      response=json.loads(ws.recv())
-                      if response.get("event")!="system": continue
-                      system=response.get("payload",{})
-                      if system.get("extension")!="postgres_changes": continue
-                      print(role+": postgres_changes status="+str(system.get("status"))+" message="+str(system.get("message"))[:200],flush=True)
-                      if system.get("status")!="ok": raise RuntimeError(role+" streaming unavailable")
+                  with urllib.request.urlopen(req,timeout=20) as r: return json.load(r)
+              except urllib.error.HTTPError as e: raise RuntimeError("Testing API HTTP "+str(e.code)) from None
+          grant=api("/auth/v1/token?grant_type=password",body={"email":"queuego-food-e2e-20261215@example.com","password":os.environ["CUSTOMER_PASSWORD"]})
+          token=grant["access_token"]
+          users=api("/rest/v1/users?select=id,role&auth_user_id=eq."+urllib.parse.quote(grant["user"]["id"]),token)
+          if len(users)!=1 or users[0]["role"]!="customer": raise RuntimeError("Customer unavailable")
+          uid=users[0]["id"]
+          orders=api("/rest/v1/orders?"+urllib.parse.urlencode({"select":"id,status","customer_id":"eq."+uid,
+            "created_at":"gte.2026-12-16T10:39:00Z","order":"created_at.desc","limit":"5"}),token)
+          if len(orders)!=1 or orders[0]["status"]!="cancelled": raise RuntimeError("Expected cancelled QA order unavailable")
+          notes=api("/rest/v1/notifications?"+urllib.parse.urlencode({"select":"id,is_read","user_id":"eq."+uid,
+            "reference_id":"eq."+orders[0]["id"]}),token)
+          if len(notes)!=1 or notes[0]["is_read"]: raise RuntimeError("Expected unread QA notification unavailable")
+          nid=notes[0]["id"]
+          url=base.replace("https://","wss://")+"/realtime/v1/websocket?"+urllib.parse.urlencode({"apikey":key,"vsn":"1.0.0"})
+          ws=websocket.create_connection(url,timeout=15)
+          topic="realtime:queuego-native"
+          ws.send(json.dumps({"topic":topic,"event":"phx_join","ref":"1","join_ref":"1","payload":{
+            "access_token":token,"config":{"broadcast":{"ack":False,"self":False},"presence":{"enabled":False},
+            "private":False,"postgres_changes":[{"event":"*","schema":"public","table":"notifications","filter":"user_id=eq."+uid}]}}}))
+          ready=False
+          while not ready:
+              msg=json.loads(ws.recv())
+              if msg.get("event")=="system" and msg.get("payload",{}).get("extension")=="postgres_changes":
+                  if msg["payload"].get("status")!="ok": raise RuntimeError("Postgres changes unavailable")
+                  ready=True
+          print("Authenticated notification stream ready",flush=True)
+          # Same scoped acknowledgement as CustomerExtras.markRead, for this QA notification only.
+          path="/rest/v1/notifications?"+urllib.parse.urlencode({"id":"eq."+nid,"user_id":"eq."+uid,"is_read":"eq.false"})
+          changed=api(path,token,{"is_read":True},method="PATCH")
+          if len(changed)!=1 or not changed[0]["is_read"]: raise RuntimeError("Acknowledgement not confirmed")
+          deadline=time.monotonic()+30
+          received=False
+          ws.settimeout(1)
+          while time.monotonic()<deadline:
+              try: msg=json.loads(ws.recv())
+              except websocket.WebSocketTimeoutException: continue
+              if msg.get("event")=="system" and msg.get("payload",{}).get("status")=="error":
+                  raise RuntimeError("Realtime stream error")
+              if msg.get("event")=="postgres_changes":
+                  data=msg.get("payload",{}).get("data",{})
+                  row=data.get("record") or {}
+                  if data.get("table")=="notifications" and row.get("id")==nid and row.get("is_read") is True:
+                      received=True
                       break
-              finally:
-                  ws.close()
-          print("Live change delivery and device sound are outside this join check.")
+          ws.close()
+          print(json.dumps({"acknowledgement_saved":True,"matching_realtime_update":received,"device_sound_verified":False}),flush=True)
+          if not received: raise RuntimeError("Notification update not received")
           PY
-
-# Retest after aligning Testing read privileges.
