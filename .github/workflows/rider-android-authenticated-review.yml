@@ -8,6 +8,11 @@ on:
         required: false
         default: false
         type: boolean
+      testing_pos_stock_review:
+        description: Verify stock adjustment using the existing Testing Merchant APK
+        required: false
+        default: false
+        type: boolean
       testing_customer_signup:
         description: Register a disposable Customer by email using the verified Testing APK on Main
         required: false
@@ -227,7 +232,7 @@ jobs:
     env:
       QG_TEST_FIREBASE_PROJECT_ID: ${{ vars.QG_PLAY_TESTING_FIREBASE_PROJECT_ID || 'queuego-testing' }}
       QG_NATIVE_PILOT_RUN_ID: ${{ inputs.native_pilot_run_id || '' }}
-      QG_MERCHANT_STOCK_REVIEW_ONLY: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[merchant-stock-review:') }}
+      QG_MERCHANT_STOCK_REVIEW_ONLY: ${{ (github.event_name == 'workflow_dispatch' && inputs.testing_pos_stock_review) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[merchant-stock-review:')) }}
       QG_RIDER_PROFILE_REVIEW_ONLY: ${{ (github.event_name == 'workflow_dispatch' && inputs.rider_profile_only) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[rider-profile-review:')) || false }}
       QG_FOOD_E2E: ${{ github.event_name == 'push' && (contains(github.event.head_commit.message, '[testing-food-e2e:') || contains(github.event.head_commit.message, '[testing-food-delivery:')) }}
       QG_FOOD_DELIVERY: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[testing-food-delivery:') }}
@@ -861,8 +866,16 @@ jobs:
           QG_RIDER_ALT_PHONE: ${{ secrets.QG_RIDER_REVIEW_PHONE }}
           QG_RIDER_ALT_PASSWORD: ${{ secrets.QG_RIDER_REVIEW_PASSWORD }}
         run: python3 tools/qa/testing-food-delivery.py
+      - name: Verify stock adjustments on the existing Testing Merchant APK
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.testing_pos_stock_review && inputs.auth_review_scope == 'merchant' && inputs.native_pilot_run_id != '' }}
+        timeout-minutes: 15
+        env:
+          QG_TESTING_PUBLIC_KEY: ${{ secrets.QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY }}
+          QG_MERCHANT_REVIEW_PHONE: ${{ secrets.QG_TESTING_MERCHANT_PHONE }}
+          QG_MERCHANT_REVIEW_PASSWORD: ${{ secrets.QG_TESTING_MERCHANT_PASSWORD }}
+        run: python3 tools/qa/testing-pos-stock-adjustment.py
       - name: Review authenticated screens on the same Testing APKs
-        if: ${{ env.QG_FOOD_E2E != 'true' && env.QG_FOOD_PRODUCT != 'true' && env.QG_PHONE_FIX_REVIEW != 'true' && !inputs.testing_customer_signup && !contains(github.event.head_commit.message || '', '[testing-customer-email-signup]') }}
+        if: ${{ env.QG_FOOD_E2E != 'true' && env.QG_FOOD_PRODUCT != 'true' && env.QG_PHONE_FIX_REVIEW != 'true' && !inputs.testing_pos_stock_review && !inputs.testing_customer_signup && !contains(github.event.head_commit.message || '', '[testing-customer-email-signup]') }}
         timeout-minutes: 20
         env:
           QG_POS_UI_REVIEW: ${{ contains(github.event.head_commit.message || '', '[testing-pos-ui]') }}
