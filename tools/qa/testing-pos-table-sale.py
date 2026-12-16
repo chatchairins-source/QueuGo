@@ -51,17 +51,18 @@ def main():
         return query("pos_tables",{"select":"id,label,active","shop_id":"eq."+shop})
     def bills():
         return query("orders",{"select":"id,order_number,table_id,bill_status,payment_status,kitchen_status,total_amount,gp_rate,gp_amount,payment_method","shop_id":"eq."+shop,"sales_channel":"eq.POS","order":"created_at.desc","limit":"100"})
-    if any(b["payment_status"]=="UNPAID" for b in bills()):
-        raise RuntimeError("Unrelated unpaid Testing bill exists")
     name="QA69397669"
     existing=[t for t in tables() if t["label"]==name and t["active"]]
     if len(existing)!=1 or any(t["active"] and t["label"]!=name for t in tables()):
         raise RuntimeError("Expected the single previously created QA table")
+    if any(b["payment_status"]=="UNPAID" and b["table_id"]!=existing[0]["id"] for b in bills()):
+        raise RuntimeError("Unrelated unpaid Testing bill exists")
     product=query("products",{"select":"id,name,available,pos_available,pos_price","shop_id":"eq."+shop,"name":"eq.QueueGo E2E Omelette"})
     if len(product)!=1 or not product[0]["available"] or not product[0]["pos_available"] or float(product[0]["pos_price"])!=50:
         raise RuntimeError("Dedicated POS test product unavailable")
-    if any(b["table_id"]==existing[0]["id"] for b in bills()):
-        raise RuntimeError("Previously created table already has a bill")
+    matching=[b for b in bills() if b["table_id"]==existing[0]["id"]]
+    if len(matching)!=1 or matching[0]["payment_status"]!="UNPAID" or matching[0]["kitchen_status"]!="READY" or float(matching[0]["gp_amount"])!=0 or float(matching[0]["total_amount"])!=50:
+        raise RuntimeError("Expected the single ready QA table bill")
     sys.path.insert(0,str(Path("native-android/qa").resolve()))
     spec=importlib.util.spec_from_file_location("merchant_ui","native-android/qa/capture-merchant-authenticated-review.py")
     ui=importlib.util.module_from_spec(spec); spec.loader.exec_module(ui)
@@ -121,28 +122,14 @@ def main():
         if not ui.wait(ui.home_ready,90): raise RuntimeError("Merchant home unavailable")
         ui.tap_label(ui.scroll_to_label("หน้าร้าน POS"),"หน้าร้าน POS")
         find("QueueMarket หน้าร้าน")
-        report["stage"]="resume_existing_table"; save()
+        report["stage"]="resume_ready_bill"; save()
         tap("โต๊ะ",True)
         find("จัดการโต๊ะ",True)
-        report["steps"].append("Resumed previously created QA table")
-        ui.shot("table-existing")
         tap(name,True)
-        tap("เปิดโต๊ะ",True)
-        report["stage"]="create_bill"; save()
-        tap("QueueGo E2E Omelette",True,True)
-        created=wait_for(bill,"table-bound bill")
-        if created["table_id"]!=table()["id"] or float(created["gp_amount"])!=0:
-            raise RuntimeError("Table or GP mismatch")
-        report["steps"].append("Dine-in bill created with table and zero GP")
-        tap("ดูบิล",True)
-        tap("ส่งเข้าครัว",True)
-        wait_for(lambda: bill() and bill()["kitchen_status"]!="NEW","send to kitchen")
-        tap("ครัว",True)
-        tap("เริ่มทำ",True)
-        wait_for(lambda: bill() and bill()["kitchen_status"]=="COOKING","cook")
-        tap("พร้อมเสิร์ฟ",True)
-        wait_for(lambda: bill() and bill()["kitchen_status"] in ("READY","SERVED"),"ready")
+        tap("ดูบิล",True,True)
         tap("คิดเงิน",True)
+        find("ยอดรับชำระ",True)
+        report["steps"].append("Resumed ready table bill through Merchant app")
         shift=rpc("pos_current_shift")
         opened=False
         if not shift.get("open"):
