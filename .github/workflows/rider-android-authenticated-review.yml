@@ -57,6 +57,7 @@ on:
   push:
     branches:
       - main
+      - qa/native-realtime-20261216
       - fix-rider-invalid-step-metrics-20261106
       - work-native-rider-auth-review-20261024
       - work-native-web-parity-20261026
@@ -217,7 +218,7 @@ jobs:
 
   testing-artifact-install:
     # Only the previously isolated, SHA-verified Testing exports; never the held review credentials.
-    if: ${{ github.repository == 'chatchairins-source/QueuGo' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && ((github.event_name == 'push' && contains(github.event.head_commit.message, '[testing-artifact-install]')) || (github.event_name == 'workflow_dispatch' && (inputs.testing_artifacts_only || inputs.native_pilot_run_id != ''))) }}
+    if: ${{ github.repository == 'chatchairins-source/QueuGo' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/qa/native-realtime-20261216' || github.event_name == 'workflow_dispatch') && ((github.event_name == 'push' && contains(github.event.head_commit.message, '[testing-artifact-install]')) || (github.event_name == 'workflow_dispatch' && (inputs.testing_artifacts_only || inputs.native_pilot_run_id != ''))) }}
     environment: queuego-testing
     concurrency:
       group: queuego-testing-installed-artifacts
@@ -846,7 +847,15 @@ jobs:
           QG_CUSTOMER_REVIEW_PASSWORD: ${{ secrets.QG_TESTING_CUSTOMER_PASSWORD }}
           QG_MERCHANT_REVIEW_PHONE: ${{ secrets.QG_TESTING_MERCHANT_PHONE }}
           QG_MERCHANT_REVIEW_PASSWORD: ${{ secrets.QG_TESTING_MERCHANT_PASSWORD }}
-        run: python3 tools/qa/testing-food-checkout.py
+          QG_RIDER_REVIEW_PHONE: ${{ secrets.QG_TESTING_RIDER_PHONE }}
+          QG_RIDER_REVIEW_PASSWORD: ${{ secrets.QG_TESTING_RIDER_PASSWORD }}
+        run: |
+          if [[ "$GITHUB_REF" == 'refs/heads/qa/native-realtime-20261216' ]]; then
+            python3 -m pip install --disable-pip-version-check websocket-client==1.8.0
+            python3 tools/qa/testing-native-realtime-ui.py
+          else
+            python3 tools/qa/testing-food-checkout.py
+          fi
       - name: Verify Customer checkout and dedicated Rider food delivery
         if: env.QG_FOOD_DELIVERY == 'true'
         timeout-minutes: 35
