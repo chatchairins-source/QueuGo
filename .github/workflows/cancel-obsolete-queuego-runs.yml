@@ -22,8 +22,11 @@ jobs:
             if [[ "$status" == completed ]]; then
               echo "$run already completed"
             elif [[ "$status" == queued || "$status" == in_progress || "$status" == waiting || "$status" == pending || "$status" == requested ]]; then
-              gh api --method POST "repos/$GH_REPO/actions/runs/$run/cancel" --silent
-              echo "$run cancellation requested"
+              if gh api --method POST "repos/$GH_REPO/actions/runs/$run/cancel" --silent; then
+                echo "$run cancellation requested"
+              else
+                echo "::warning::$run cancellation rejected by GitHub"
+              fi
             else
               echo "$run unexpected status $status"
               exit 1
