@@ -869,7 +869,7 @@ jobs:
           QG_RIDER_ALT_PHONE: ${{ secrets.QG_RIDER_REVIEW_PHONE }}
           QG_RIDER_ALT_PASSWORD: ${{ secrets.QG_RIDER_REVIEW_PASSWORD }}
         run: python3 tools/qa/testing-food-delivery.py
-      - name: Verify stock adjustments on the existing Testing Merchant APK
+      - name: Verify stock adjustments through the Testing Merchant catalog and editor
         if: ${{ env.QG_POS_STOCK_REVIEW_ONLY == 'true' && env.QG_TESTING_REVIEW_SCOPE == 'merchant' && env.QG_NATIVE_PILOT_RUN_ID != '' }}
         timeout-minutes: 15
         env:
