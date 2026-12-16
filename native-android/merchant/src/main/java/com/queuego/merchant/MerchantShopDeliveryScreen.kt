@@ -47,6 +47,15 @@ import org.json.JSONObject
 import java.util.Locale
 import java.util.UUID
 import kotlin.math.abs
+import android.util.Base64
+import java.nio.charset.StandardCharsets
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
 
 internal const val MERCHANT_SHOP_DELIVERY_BATCH_LIMIT = 20
 private const val MERCHANT_DELIVERY_PENDING_PREFS = "qg_merchant_delivery_pending_v1"
