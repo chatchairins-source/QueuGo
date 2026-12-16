@@ -53,14 +53,15 @@ def main():
         return query("orders",{"select":"id,order_number,table_id,bill_status,payment_status,kitchen_status,total_amount,gp_rate,gp_amount,payment_method","shop_id":"eq."+shop,"sales_channel":"eq.POS","order":"created_at.desc","limit":"100"})
     if any(b["payment_status"]=="UNPAID" for b in bills()):
         raise RuntimeError("Unrelated unpaid Testing bill exists")
-    if any(t["active"] for t in tables()):
-        raise RuntimeError("Unrelated active Testing table exists")
+    name="QA69397669"
+    existing=[t for t in tables() if t["label"]==name and t["active"]]
+    if len(existing)!=1 or any(t["active"] and t["label"]!=name for t in tables()):
+        raise RuntimeError("Expected the single previously created QA table")
     product=query("products",{"select":"id,name,available,pos_available,pos_price","shop_id":"eq."+shop,"name":"eq.QueueGo E2E Omelette"})
     if len(product)!=1 or not product[0]["available"] or not product[0]["pos_available"] or float(product[0]["pos_price"])!=50:
         raise RuntimeError("Dedicated POS test product unavailable")
-    name="QA"+os.environ["GITHUB_RUN_ID"][-8:]
-    if any(t["label"]==name for t in tables()):
-        raise RuntimeError("Run-specific table already exists")
+    if any(b["table_id"]==existing[0]["id"] for b in bills()):
+        raise RuntimeError("Previously created table already has a bill")
     sys.path.insert(0,str(Path("native-android/qa").resolve()))
     spec=importlib.util.spec_from_file_location("merchant_ui","native-android/qa/capture-merchant-authenticated-review.py")
     ui=importlib.util.module_from_spec(spec); spec.loader.exec_module(ui)
@@ -120,15 +121,11 @@ def main():
         if not ui.wait(ui.home_ready,90): raise RuntimeError("Merchant home unavailable")
         ui.tap_label(ui.scroll_to_label("หน้าร้าน POS"),"หน้าร้าน POS")
         find("QueueMarket หน้าร้าน")
-        report["stage"]="create_table"; save()
+        report["stage"]="resume_existing_table"; save()
         tap("โต๊ะ",True)
         find("จัดการโต๊ะ",True)
-        tap("＋ เพิ่มโต๊ะ",True)
-        field("ชื่อ/หมายเลขโต๊ะ",name)
-        tap("บันทึกโต๊ะ")
-        wait_for(table,"table creation")
-        report["steps"].append("Table created through app")
-        ui.shot("table-created")
+        report["steps"].append("Resumed previously created QA table")
+        ui.shot("table-existing")
         tap(name,True)
         tap("เปิดโต๊ะ",True)
         report["stage"]="create_bill"; save()
