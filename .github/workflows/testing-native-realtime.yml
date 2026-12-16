@@ -78,3 +78,5 @@ jobs:
           print(json.dumps({"acknowledgement_saved":True,"matching_realtime_update":received,"device_sound_verified":False}),flush=True)
           if not received: raise RuntimeError("Notification update not received")
           PY
+
+# Retest after enabling owner-only notification acknowledgement.
