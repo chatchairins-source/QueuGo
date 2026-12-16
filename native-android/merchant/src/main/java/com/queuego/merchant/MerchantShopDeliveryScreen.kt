@@ -66,7 +66,7 @@ private const val MERCHANT_DELIVERY_GCM_TAG_BITS = 128
 internal fun merchantShopDeliveryPendingStorageKey(userId: String, shopId: String): String =
     "pending.${userId.length}:$userId.${shopId.length}:$shopId"
 
-private object MerchantDeliveryPendingCrypto {
+internal object MerchantDeliveryPendingCrypto {
     private fun key(): SecretKey {
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         (store.getKey(MERCHANT_DELIVERY_KEY_ALIAS, null) as? SecretKey)?.let { return it }
