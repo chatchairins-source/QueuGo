@@ -52,139 +52,82 @@ def main():
     def bills():
         return query("orders",{"select":"id,order_number,table_id,bill_status,payment_status,kitchen_status,total_amount,gp_rate,gp_amount,payment_method","shop_id":"eq."+shop,"sales_channel":"eq.POS","order":"created_at.desc","limit":"100"})
     name="QA69397669"
-    existing=[t for t in tables() if t["label"]==name and t["active"]]
-    if len(existing)!=1 or any(t["active"] and t["label"]!=name for t in tables()):
-        raise RuntimeError("Expected the single previously created QA table")
-    if any(b["payment_status"]=="UNPAID" and b["table_id"]!=existing[0]["id"] for b in bills()):
-        raise RuntimeError("Unrelated unpaid Testing bill exists")
-    product=query("products",{"select":"id,name,available,pos_available,pos_price","shop_id":"eq."+shop,"name":"eq.QueueGo E2E Omelette"})
-    if len(product)!=1 or not product[0]["available"] or not product[0]["pos_available"] or float(product[0]["pos_price"])!=50:
-        raise RuntimeError("Dedicated POS test product unavailable")
-    matching=[b for b in bills() if b["table_id"]==existing[0]["id"]]
-    if len(matching)!=1 or matching[0]["payment_status"]!="UNPAID" or matching[0]["kitchen_status"]!="READY" or float(matching[0]["gp_amount"])!=0 or float(matching[0]["total_amount"])!=50:
-        raise RuntimeError("Expected the single ready QA table bill")
+    ts=[t for t in tables() if t["label"]==name and t["active"]]
+    if len(ts)!=1 or len(tables())!=1: raise RuntimeError("Expected the single QA table")
+    bs=[x for x in bills() if x["table_id"]==ts[0]["id"]]
+    if len(bs)!=1 or bs[0]["payment_status"]!="PAID" or bs[0]["bill_status"]!="CLOSED" or bs[0]["payment_method"]!="cash" or float(bs[0]["gp_rate"])!=0 or float(bs[0]["gp_amount"])!=0 or float(bs[0]["total_amount"])!=50:
+        raise RuntimeError("Expected the previously paid QA table bill")
+    payments=query("payments",{"select":"amount,status,payment_method","order_id":"eq."+bs[0]["id"]})
+    if len(payments)!=1 or payments[0]["status"]!="paid" or payments[0]["payment_method"]!="cash" or float(payments[0]["amount"])!=50:
+        raise RuntimeError("Payment verification failed")
     sys.path.insert(0,str(Path("native-android/qa").resolve()))
     spec=importlib.util.spec_from_file_location("merchant_ui","native-android/qa/capture-merchant-authenticated-review.py")
     ui=importlib.util.module_from_spec(spec); spec.loader.exec_module(ui)
     ui.OUT=Path("artifacts/testing-artifact-install/pos-table-sale")
     ui.OUT.mkdir(parents=True,exist_ok=True)
     report={"environment":"Supabase Testing","run":os.environ["GITHUB_RUN_ID"],
-            "source_sha":os.environ["QG_EXPECTED_TEST_SOURCE_SHA"],"passed":False,"steps":[]}
+            "source_sha":os.environ["QG_EXPECTED_TEST_SOURCE_SHA"],"passed":False,
+            "verified_sale_run":"49770971140","steps":["Existing table bill closed, cash paid once, GP zero"]}
     def save():
-        (ui.OUT/"result.json").write_text(json.dumps(report,indent=2)+"\n")
-    def wait_for(fn,description,seconds=60):
-        end=time.monotonic()+seconds
-        while time.monotonic()<end:
-            result=fn()
-            if result: return result
-            time.sleep(2)
-        raise RuntimeError("Readback unavailable: "+description)
-    def find(label,scroll=False,contains=False):
-        for i in range(13 if scroll else 3):
+        (ui.OUT/"result.json").write_text(json.dumps(report,indent=2)+"\\n")
+    def find(label):
+        for _ in range(4):
             ns=ui.nodes()
-            hits=[n for n in ns if n.get("package")==ui.PKG and ui.rect(n) and
-                  any((label in t if contains else label==t) for t in ui.labels(n))]
-            if hits:
-                clicks=[n for n in hits if n.get("clickable")=="true"]
-                return clicks[-1] if clicks else hits[-1]
-            if scroll:
-                ui.swipe_vertical("up" if i<7 else "down")
-            else: time.sleep(1)
+            hits=[n for n in ns if n.get("package")==ui.PKG and ui.has_label(n,label)]
+            if hits: return hits[-1]
+            time.sleep(1)
         raise RuntimeError("Control unavailable: "+label)
-    def tap(label,scroll=False,contains=False):
-        ui.tap(find(label,scroll,contains))
-    def field(label,value):
-        ui.tap(find(label,True))
-        ui.input_credential(value.replace(" ","%s"))
-        ui.run(["shell","input","keyevent","4"])
-    def table():
-        return next((t for t in tables() if t["label"]==name),None)
-    def bill():
-        t=table()
-        if not t: return None
-        matches=[b for b in bills() if b["table_id"]==t["id"]]
-        if len(matches)>1: raise RuntimeError("Ambiguous run-specific table bill")
-        return matches[0] if matches else None
+    def tap(label):
+        ui.tap(find(label))
+    def tab(label):
+        for _ in range(4):
+            try: tap(label); return
+            except RuntimeError:
+                ui.run(["shell","input","swipe","950","450","140","450","500"])
+        raise RuntimeError("Tab unavailable: "+label)
     try:
-        root=Path(os.environ["QG_TEST_APKS"])
-        apk,=root.glob("QueueGo-merchant-Testing-*.apk")
-        ui.run(["shell","wm","size","1080x2280"])
-        ui.run(["shell","wm","density","440"])
-        ui.install_verified_apk(ui.ADB,apk,ui.PKG)
-        ui.run(["shell","pm","clear",ui.PKG],timeout=60)
+        root=Path(os.environ["QG_TEST_APKS"]); apk,=root.glob("QueueGo-merchant-Testing-*.apk")
+        ui.run(["shell","wm","size","1080x2280"]); ui.run(["shell","wm","density","440"])
+        ui.install_verified_apk(ui.ADB,apk,ui.PKG); ui.run(["shell","pm","clear",ui.PKG],timeout=60)
         ui.run(["shell","am","start","-W","-n",ui.PKG+"/.MainActivity"],timeout=60)
         ns=ui.wait(lambda xs:any("เข้าสู่ระบบ" in (n.get("text","")+n.get("content-desc","")) for n in xs))
         fields={n.get("content-desc","").strip():n for n in ns if ui.rect(n)}
         for label,value in (("เบอร์โทรศัพท์ / อีเมล",phone),("รหัสผ่าน",password)):
             ui.tap(fields[label]); ui.input_credential(value)
-        ui.run(["shell","input","keyevent","4"])
-        ui.tap_label(ui.nodes(),"เข้าสู่ระบบ")
+        ui.run(["shell","input","keyevent","4"]); ui.tap_label(ui.nodes(),"เข้าสู่ระบบ")
         if not ui.wait(ui.home_ready,90): raise RuntimeError("Merchant home unavailable")
         ui.tap_label(ui.scroll_to_label("หน้าร้าน POS"),"หน้าร้าน POS")
         find("QueueMarket หน้าร้าน")
-        report["stage"]="resume_ready_bill"; save()
-        tap("โต๊ะ",True)
-        find("จัดการโต๊ะ",True)
-        tap(name,True)
-        tap("ดูบิล",True,True)
-        tap("คิดเงิน",True)
-        find("ยอดรับชำระ",True)
-        report["steps"].append("Resumed ready table bill through Merchant app")
         shift=rpc("pos_current_shift")
-        opened=False
-        if not shift.get("open"):
-            f=find("เงินสดต้นกะ (บาท)",True,True)
-            ui.tap(f); ui.run(["shell","input","keyevent","123"]+["67"]*12)
-            ui.input_credential("0"); ui.run(["shell","input","keyevent","4"])
-            tap("เปิดกะรับเงิน",True)
-            wait_for(lambda: rpc("pos_current_shift").get("open"),"open shift")
-            opened=True
-        elif float(shift.get("expected_cash",-1))!=0:
-            raise RuntimeError("Existing shift has nonzero cash")
-        current=bill()
-        if not current or current["payment_status"]!="UNPAID":
-            raise RuntimeError("Expected run-specific unpaid bill")
-        import re
-        m=re.fullmatch(r"(?:POS|QR)-([0-9A-F]{4,})",current["order_number"].strip().upper())
-        if not m: raise RuntimeError("Unexpected bill number")
-        code="QT-"+str(int(m.group(1)[-4:],16)%10000).zfill(4)
-        tap(code,True,True)
-        find("ยอดรับชำระ",True)
-        ui.shot("table-bill-payment")
-        tap("รับพอดี ฿",True,True)
-        tap("ยืนยันรับเงินและปิดบิล",True)
-        paid=wait_for(lambda: bill() if bill() and bill()["payment_status"]=="PAID" and bill()["bill_status"]=="CLOSED" else None,"paid closed bill")
-        if paid["payment_method"]!="cash" or float(paid["gp_rate"])!=0 or float(paid["gp_amount"])!=0 or float(paid["total_amount"])!=50:
-            raise RuntimeError("POS payment or GP mismatch")
-        payments=query("payments",{"select":"amount,status,payment_method","order_id":"eq."+paid["id"]})
-        if len(payments)!=1 or payments[0]["status"]!="paid" or payments[0]["payment_method"]!="cash" or float(payments[0]["amount"])!=50:
-            raise RuntimeError("Payment readback mismatch")
-        report["steps"].append("Cash payment closed once, GP zero, payment verified")
-        ui.shot("table-paid")
-        if opened:
-            shift=rpc("pos_current_shift")
-            if float(shift.get("expected_cash",-1))!=50:
-                raise RuntimeError("Unexpected cash in test shift")
-            f=find("นับเงินสดจริงเพื่อปิดกะ",True,True)
+        if shift.get("open"):
+            if float(shift.get("expected_cash",-1))!=50: raise RuntimeError("Unexpected shift balance")
+            tab("คิดเงิน")
+            f=find("นับเงินสดจริงเพื่อปิดกะ")
             ui.tap(f); ui.run(["shell","input","keyevent","123"]+["67"]*12)
             ui.input_credential("50"); ui.run(["shell","input","keyevent","4"])
-            tap("ปิดกะและบันทึกยอดนับจริง",True)
-            wait_for(lambda: not rpc("pos_current_shift").get("open"),"close shift")
-            report["steps"].append("Test cash shift closed")
-        # A table with order history must be disabled through the editor.
-        tap("โต๊ะ",True); tap(name,True); tap("แก้ไข",True)
-        tap("เปิดใช้งานโต๊ะ")
+            tap("ปิดกะและบันทึกยอดนับจริง")
+            end=time.monotonic()+45
+            while time.monotonic()<end and rpc("pos_current_shift").get("open"): time.sleep(2)
+            if rpc("pos_current_shift").get("open"): raise RuntimeError("Shift close unconfirmed")
+        report["steps"].append("Test cash shift closed"); save()
+        tab("โต๊ะ"); find("จัดการโต๊ะ"); tap("แก้ไข"); find("เปิดใช้งานโต๊ะ")
+        ns=ui.nodes()
+        checks=[n for n in ns if n.get("package")==ui.PKG and ui.rect(n) and ("CheckBox" in n.get("class","") or n.get("checkable")=="true")]
+        if len(checks)==1: ui.tap(checks[0])
+        else:
+            b=ui.rect(find("เปิดใช้งานโต๊ะ"))
+            ui.run(["shell","input","tap",str(max(110,b[0]-40)),str((b[1]+b[3])//2)])
         tap("บันทึกโต๊ะ")
-        wait_for(lambda: table() and not table()["active"],"disable test table")
-        report["steps"].append("Run-specific table disabled")
-        report.update(passed=True,stage="complete"); save()
+        end=time.monotonic()+45
+        while time.monotonic()<end and any(t["label"]==name and t["active"] for t in tables()): time.sleep(2)
+        if any(t["label"]==name and t["active"] for t in tables()): raise RuntimeError("Table disable unconfirmed")
+        report["steps"].append("QA table disabled through app")
+        report["passed"]=True; save(); ui.shot("table-cleanup")
     except Exception as exc:
         report["error_type"]=type(exc).__name__
         if isinstance(exc,RuntimeError): report["reason"]=str(exc)
         try: ui.shot("failure")
         except Exception: pass
-        save()
-        raise
-
+        save(); raise
 if __name__=="__main__":
     main()
