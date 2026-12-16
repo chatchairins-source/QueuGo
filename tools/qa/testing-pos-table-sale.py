@@ -69,21 +69,25 @@ def main():
             "source_sha":os.environ["QG_EXPECTED_TEST_SOURCE_SHA"],"passed":False,
             "verified_sale_run":"49770971140","steps":["Existing table bill closed, cash paid once, GP zero"]}
     def save():
-        (ui.OUT/"result.json").write_text(json.dumps(report,indent=2)+"\\n")
+        (ui.OUT/"result.json").write_text(json.dumps(report,indent=2)+"\n")
+    def visible(label):
+        ns=ui.nodes()
+        hits=[n for n in ns if n.get("package")==ui.PKG and ui.has_label(n,label)]
+        return hits[-1] if hits else None
     def find(label):
-        for _ in range(4):
-            ns=ui.nodes()
-            hits=[n for n in ns if n.get("package")==ui.PKG and ui.has_label(n,label)]
-            if hits: return hits[-1]
-            time.sleep(1)
+        for i in range(14):
+            hit=visible(label)
+            if hit: return hit
+            ui.swipe_vertical("up" if i<8 else "down")
         raise RuntimeError("Control unavailable: "+label)
     def tap(label):
         ui.tap(find(label))
     def tab(label):
-        for _ in range(4):
-            try: tap(label); return
-            except RuntimeError:
-                ui.run(["shell","input","swipe","950","450","140","450","500"])
+        for i in range(9):
+            hit=visible(label)
+            if hit: ui.tap(hit); return
+            ui.run(["shell","input","swipe"]+(
+                ["950","360","140","360","500"] if i<5 else ["140","360","950","360","500"]))
         raise RuntimeError("Tab unavailable: "+label)
     try:
         root=Path(os.environ["QG_TEST_APKS"]); apk,=root.glob("QueueGo-merchant-Testing-*.apk")
