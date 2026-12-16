@@ -1,6 +1,5 @@
 package com.queuego.merchant
 
-import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -12,7 +11,6 @@ class MerchantDeliveryPendingCryptoTest {
 
     @Test
     fun decryptsForOriginalUserAndShopOnly() {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
         val payload = "${UUID.randomUUID()}\nrider-1|order-1,order-2|true"
         val envelope = MerchantDeliveryPendingCrypto.encrypt(payload, userA, shopA)
 
