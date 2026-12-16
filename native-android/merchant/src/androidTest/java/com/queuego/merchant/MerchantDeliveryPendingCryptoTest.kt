@@ -35,4 +35,30 @@ class MerchantDeliveryPendingCryptoTest {
             MerchantDeliveryPendingCrypto.decrypt(tampered, userA, shopA)
         }
     }
+
+    @Test
+    fun usesPersistentAndroidKeystoreAesKeyAndFreshIvPerWrite() {
+        val keyStore = java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        val payload = "${UUID.randomUUID()}\\nrider-1|order-1|true"
+
+        val first = MerchantDeliveryPendingCrypto.encrypt(payload, userA, shopA)
+        val second = MerchantDeliveryPendingCrypto.encrypt(payload, userA, shopA)
+
+        assertEquals(payload, MerchantDeliveryPendingCrypto.decrypt(first, userA, shopA))
+        assertEquals(payload, MerchantDeliveryPendingCrypto.decrypt(second, userA, shopA))
+        assert(first != second) { "AES-GCM must use a fresh randomized IV for each journal write" }
+        assert(keyStore.containsAlias("qg.merchant.delivery.pending.v2")) {
+            "Pending delivery encryption must use an Android Keystore-backed key"
+        }
+    }
+
+    @Test
+    fun rejectsUnknownEnvelopeVersionAndTruncatedCiphertext() {
+        assertThrows(Exception::class.java) {
+            MerchantDeliveryPendingCrypto.decrypt("v3.invalid", userA, shopA)
+        }
+        assertThrows(Exception::class.java) {
+            MerchantDeliveryPendingCrypto.decrypt("v2.AA==", userA, shopA)
+        }
+    }
 }
