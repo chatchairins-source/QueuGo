@@ -111,7 +111,7 @@ jobs:
                   run(["shell","input","text",value],check=True)
               shell("input","keyevent","4")
               ns=wait_for(pkg,lambda ns:any("เข้าสู่ระบบ" in label(n) for n in ns))
-              buttons=[n for n in ns if "เข้าสู่ระบบ" in label(n) and n.get("clickable")=="true"]
+              buttons=[n for n in ns if n.get("text","").strip()=="เข้าสู่ระบบ" or n.get("content-desc","").strip()=="เข้าสู่ระบบ"]
               if not buttons: raise RuntimeError(role+" login button unavailable")
               tap(buttons[-1])
               wait_for(pkg,lambda ns:any(("หน้าหลัก" if role=="merchant" else "หน้าแรก") in label(n) for n in ns))
