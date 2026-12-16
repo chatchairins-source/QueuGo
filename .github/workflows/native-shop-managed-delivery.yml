@@ -74,7 +74,11 @@ jobs:
         with:
           gradle-version: '9.6.0'
       - name: Install Android SDK
-        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" >/dev/null
+        run: |
+          set -euo pipefail
+          { yes || true; } | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" "platform-tools" >/dev/null
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
       - name: Compile Merchant and Rider and run JVM tests
         run: gradle -p native-android :merchant:compileDebugKotlin :merchant:compileDebugAndroidTestKotlin :merchant:testDebugUnitTest :rider:compileDebugKotlin :rider:testDebugUnitTest --no-daemon --stacktrace
       - name: Install API 36 Google APIs emulator image
