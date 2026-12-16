@@ -58,39 +58,113 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 
 internal const val MERCHANT_SHOP_DELIVERY_BATCH_LIMIT = 20
-private const val MERCHANT_DELIVERY_PENDING_PREFS = "qg_merchant_delivery_pending_v1"
+private const val MERCHANT_DELIVERY_PENDING_PREFS = "qg_merchant_delivery_pending_v2"
+private const val MERCHANT_DELIVERY_LEGACY_PREFS = "qg_merchant_delivery_pending_v1"
+private const val MERCHANT_DELIVERY_KEY_ALIAS = "qg.merchant.delivery.pending.v2"
+private const val MERCHANT_DELIVERY_GCM_TAG_BITS = 128
 
 internal fun merchantShopDeliveryPendingStorageKey(userId: String, shopId: String): String =
     "pending.${userId.length}:$userId.${shopId.length}:$shopId"
 
+private object MerchantDeliveryPendingCrypto {
+    private fun key(): SecretKey {
+        val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        (store.getKey(MERCHANT_DELIVERY_KEY_ALIAS, null) as? SecretKey)?.let { return it }
+        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+        generator.init(
+            KeyGenParameterSpec.Builder(
+                MERCHANT_DELIVERY_KEY_ALIAS,
+                KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+            )
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setKeySize(256)
+                .setRandomizedEncryptionRequired(true)
+                .build()
+        )
+        return generator.generateKey()
+    }
+
+    private fun aad(userId: String, shopId: String): ByteArray =
+        "qg-merchant-delivery-v2|${userId.length}:$userId|${shopId.length}:$shopId"
+            .toByteArray(StandardCharsets.UTF_8)
+
+    fun encrypt(plainText: String, userId: String, shopId: String): String {
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, key())
+        cipher.updateAAD(aad(userId, shopId))
+        val encrypted = cipher.doFinal(plainText.toByteArray(StandardCharsets.UTF_8))
+        require(cipher.iv.size == 12) { "Invalid AES-GCM IV" }
+        return "v2." + Base64.encodeToString(cipher.iv + encrypted, Base64.NO_WRAP)
+    }
+
+    fun decrypt(envelope: String, userId: String, shopId: String): String {
+        require(envelope.startsWith("v2.")) { "Unsupported pending journal version" }
+        val packed = Base64.decode(envelope.removePrefix("v2."), Base64.NO_WRAP)
+        require(packed.size > 12 + MERCHANT_DELIVERY_GCM_TAG_BITS / 8) { "Invalid pending journal" }
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(
+            Cipher.DECRYPT_MODE,
+            key(),
+            GCMParameterSpec(MERCHANT_DELIVERY_GCM_TAG_BITS, packed.copyOfRange(0, 12))
+        )
+        cipher.updateAAD(aad(userId, shopId))
+        return String(cipher.doFinal(packed.copyOfRange(12, packed.size)), StandardCharsets.UTF_8)
+    }
+}
+
+private fun decodeMerchantShopDeliveryPending(decoded: String): Pair<String, String> {
+    val separator = decoded.indexOf('\n')
+    require(separator > 0) { "Invalid pending delivery payload" }
+    val requestId = decoded.substring(0, separator)
+    val fingerprint = decoded.substring(separator + 1)
+    require(runCatching { UUID.fromString(requestId) }.isSuccess) { "Invalid pending request ID" }
+    require(merchantShopDeliveryRequestPayload(fingerprint) != null) { "Invalid pending delivery fingerprint" }
+    return requestId to fingerprint
+}
+
 private fun readMerchantShopDeliveryPending(context: Context, userId: String, shopId: String): Pair<String, String>? {
-    val prefs = context.getSharedPreferences(MERCHANT_DELIVERY_PENDING_PREFS, Context.MODE_PRIVATE)
+    require(userId.isNotBlank() && shopId.isNotBlank()) { "Missing merchant delivery scope" }
     val key = merchantShopDeliveryPendingStorageKey(userId, shopId)
-    val requestId = prefs.getString("$key.request_id", null) ?: return null
-    val fingerprint = prefs.getString("$key.fingerprint", null) ?: return null
-    if (runCatching { UUID.fromString(requestId) }.isFailure ||
-        merchantShopDeliveryRequestPayload(fingerprint) == null
-    ) return null
+    val encryptedPrefs = context.getSharedPreferences(MERCHANT_DELIVERY_PENDING_PREFS, Context.MODE_PRIVATE)
+    encryptedPrefs.getString(key, null)?.let { envelope ->
+        // Authentication failures must block a new assignment, never silently discard an ambiguous request.
+        return decodeMerchantShopDeliveryPending(MerchantDeliveryPendingCrypto.decrypt(envelope, userId, shopId))
+    }
+
+    // Lossless one-time migration: persist the encrypted copy before removing the plaintext legacy copy.
+    val legacy = context.getSharedPreferences(MERCHANT_DELIVERY_LEGACY_PREFS, Context.MODE_PRIVATE)
+    val requestId = legacy.getString("$key.request_id", null) ?: return null
+    val fingerprint = legacy.getString("$key.fingerprint", null) ?: return null
+    require(runCatching { UUID.fromString(requestId) }.isSuccess) { "Invalid legacy pending request ID" }
+    require(merchantShopDeliveryRequestPayload(fingerprint) != null) { "Invalid legacy pending delivery fingerprint" }
+    val envelope = MerchantDeliveryPendingCrypto.encrypt("$requestId\n$fingerprint", userId, shopId)
+    check(encryptedPrefs.edit().putString(key, envelope).commit()) {
+        "ไม่สามารถเข้ารหัสคำขอมอบหมายเดิมได้ กรุณาลองใหม่"
+    }
+    check(legacy.edit().remove("$key.request_id").remove("$key.fingerprint").commit()) {
+        "เข้ารหัสคำขอเดิมแล้ว แต่ยังล้างสำเนาเดิมไม่สำเร็จ"
+    }
     return requestId to fingerprint
 }
 
 private fun persistMerchantShopDeliveryPending(
     context: Context, userId: String, shopId: String, requestId: String, fingerprint: String
 ) {
+    require(userId.isNotBlank() && shopId.isNotBlank()) { "Missing merchant delivery scope" }
     require(runCatching { UUID.fromString(requestId) }.isSuccess) { "รหัสคำขอมอบหมายไม่ถูกต้อง" }
     require(merchantShopDeliveryRequestPayload(fingerprint) != null) { "ข้อมูลคำขอมอบหมายไม่สมบูรณ์" }
+    val envelope = MerchantDeliveryPendingCrypto.encrypt("$requestId\n$fingerprint", userId, shopId)
     val key = merchantShopDeliveryPendingStorageKey(userId, shopId)
     check(context.getSharedPreferences(MERCHANT_DELIVERY_PENDING_PREFS, Context.MODE_PRIVATE).edit()
-        .putString("$key.request_id", requestId)
-        .putString("$key.fingerprint", fingerprint)
+        .putString(key, envelope)
         .commit()) { "ไม่สามารถบันทึกคำขอมอบหมายเพื่อกู้คืนได้ กรุณาลองใหม่" }
 }
 
 private fun clearMerchantShopDeliveryPending(context: Context, userId: String, shopId: String) {
     val key = merchantShopDeliveryPendingStorageKey(userId, shopId)
     check(context.getSharedPreferences(MERCHANT_DELIVERY_PENDING_PREFS, Context.MODE_PRIVATE).edit()
-        .remove("$key.request_id")
-        .remove("$key.fingerprint")
+        .remove(key)
         .commit()) { "ไม่สามารถล้างข้อมูลคำขอมอบหมายที่ยืนยันแล้วได้" }
 }
 
