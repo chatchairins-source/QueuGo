@@ -63,7 +63,7 @@ jobs:
   native-android:
     needs: [source-contract]
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
@@ -77,3 +77,41 @@ jobs:
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" >/dev/null
       - name: Compile Merchant and Rider and run JVM tests
         run: gradle -p native-android :merchant:compileDebugKotlin :merchant:compileDebugAndroidTestKotlin :merchant:testDebugUnitTest :rider:compileDebugKotlin :rider:testDebugUnitTest --no-daemon --stacktrace
+      - name: Install API 36 Google APIs emulator image
+        shell: bash
+        run: |
+          set -euo pipefail
+          { yes || true; } | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "emulator" "system-images;android-36;google_apis;x86_64" >/dev/null
+          echo "no" | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd \
+            --force --name qg-merchant-api36 \
+            --package "system-images;android-36;google_apis;x86_64" --device "pixel_2"
+      - name: Execute Merchant Android Keystore instrumentation on API 36
+        shell: bash
+        run: |
+          set -euo pipefail
+          emulator -avd qg-merchant-api36 -no-window -no-audio -no-boot-anim \
+            -gpu swiftshader_indirect -no-snapshot -wipe-data > "$RUNNER_TEMP/qg-emulator.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/qg-emulator.pid"
+          adb wait-for-device
+          booted=0
+          for attempt in $(seq 1 180); do
+            state="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+            if [ "$state" = "1" ]; then booted=1; break; fi
+            sleep 5
+          done
+          test "$booted" = "1" || { cat "$RUNNER_TEMP/qg-emulator.log"; exit 1; }
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb shell input keyevent 82 || true
+          gradle -p native-android :merchant:connectedDebugAndroidTest \
+            --no-daemon --stacktrace --no-build-cache
+      - name: Stop API 36 emulator
+        if: always()
+        shell: bash
+        run: |
+          adb emu kill || true
+          if [ -f "$RUNNER_TEMP/qg-emulator.pid" ]; then
+            kill "$(cat "$RUNNER_TEMP/qg-emulator.pid")" 2>/dev/null || true
+          fi
