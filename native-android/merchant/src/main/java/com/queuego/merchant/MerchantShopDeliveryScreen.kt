@@ -127,13 +127,23 @@ private fun readMerchantShopDeliveryPending(context: Context, userId: String, sh
     require(userId.isNotBlank() && shopId.isNotBlank()) { "Missing merchant delivery scope" }
     val key = merchantShopDeliveryPendingStorageKey(userId, shopId)
     val encryptedPrefs = context.getSharedPreferences(MERCHANT_DELIVERY_PENDING_PREFS, Context.MODE_PRIVATE)
+    val legacy = context.getSharedPreferences(MERCHANT_DELIVERY_LEGACY_PREFS, Context.MODE_PRIVATE)
     encryptedPrefs.getString(key, null)?.let { envelope ->
         // Authentication failures must block a new assignment, never silently discard an ambiguous request.
-        return decodeMerchantShopDeliveryPending(MerchantDeliveryPendingCrypto.decrypt(envelope, userId, shopId))
+        val pending = decodeMerchantShopDeliveryPending(
+            MerchantDeliveryPendingCrypto.decrypt(envelope, userId, shopId)
+        )
+        // If a prior migration committed v2 but failed while deleting v1, finish cleanup
+        // only after v2 has been authenticated and validated.
+        if (legacy.contains("$key.request_id") || legacy.contains("$key.fingerprint")) {
+            check(legacy.edit().remove("$key.request_id").remove("$key.fingerprint").commit()) {
+                "กู้คืนคำขอที่เข้ารหัสแล้ว แต่ยังล้างสำเนาเดิมไม่สำเร็จ"
+            }
+        }
+        return pending
     }
 
     // Lossless one-time migration: persist the encrypted copy before removing the plaintext legacy copy.
-    val legacy = context.getSharedPreferences(MERCHANT_DELIVERY_LEGACY_PREFS, Context.MODE_PRIVATE)
     val requestId = legacy.getString("$key.request_id", null) ?: return null
     val fingerprint = legacy.getString("$key.fingerprint", null) ?: return null
     require(runCatching { UUID.fromString(requestId) }.isSuccess) { "Invalid legacy pending request ID" }
