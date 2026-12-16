@@ -112,8 +112,21 @@ def main():
         stage("create_test_product")
         tap("สินค้า")
         if not ui.wait(lambda xs:ui.primary_tab_ready(xs,"สินค้า"),60): raise RuntimeError("Products unavailable")
-        try: tap("เพิ่มสินค้าเอง")
-        except RuntimeError: tap("เพิ่มสินค้า")
+        try:
+            tap("เพิ่มสินค้าเอง")
+        except RuntimeError:
+            tap("เพิ่มสินค้า")
+            if not ui.wait(lambda xs:any(ui.has_label(n,"เพิ่มสินค้าใหม่เข้าร้าน") or ui.has_label(n,"เพิ่มเมนูใหม่") for n in xs),45):
+                raise RuntimeError("Catalog add-product action unavailable")
+            try: tap("เพิ่มสินค้าใหม่เข้าร้าน")
+            except RuntimeError: tap("เพิ่มเมนูใหม่")
+        if not ui.wait(lambda xs:any("ชื่อสินค้า" in t for n in xs for t in ui.labels(n)),45):
+            raise RuntimeError("Product editor unavailable")
+        try:
+            tap("เลือกหมวดหมู่สินค้า")
+            tap("อื่นๆ")
+        except RuntimeError:
+            pass
         field("ชื่อสินค้า *",name)
         field("ราคาขายหน้าร้าน *","10",True)
         switch_near("ติดตามและกันสต็อกอัตโนมัติ")
@@ -155,6 +168,8 @@ def main():
         report["passed"]=True
         stage("complete")
     except Exception as exc:
+        try: ui.shot("failure")
+        except Exception: pass
         report["error_type"]=type(exc).__name__
         report["cleanup_required"]=bool(products())
         save()
