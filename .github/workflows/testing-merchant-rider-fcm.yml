@@ -1,0 +1,125 @@
+name: QueueGo Testing Merchant Rider background FCM
+on:
+  push:
+    branches: [qa/native-realtime-20261216]
+    paths: [.github/workflows/testing-merchant-rider-fcm.yml]
+permissions:
+  contents: read
+jobs:
+  fcm:
+    environment: queuego-testing
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      QG_DEBUG_BACKEND_URL: https://ddauuodnxnclabevwmgu.supabase.co
+      QG_DEBUG_BACKEND_PUBLISHABLE_KEY: ${{ secrets.QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY }}
+      QG_MAP_SERVICE_BASE_URL: https://queuego-map-testing.onrender.com
+      FIREBASE_B64: ${{ secrets.QG_PLAY_TESTING_FIREBASE_GOOGLE_SERVICES_JSON_B64 }}
+      MERCHANT_PHONE: ${{ secrets.QG_TESTING_MERCHANT_PHONE }}
+      MERCHANT_PASSWORD: ${{ secrets.QG_TESTING_MERCHANT_PASSWORD }}
+      RIDER_PHONE: ${{ secrets.QG_TESTING_RIDER_PHONE }}
+      RIDER_PASSWORD: ${{ secrets.QG_TESTING_RIDER_PASSWORD }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ff4ea84d
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
+        with:
+          gradle-version: '9.6.0'
+      - name: Configure isolated Testing Firebase
+        run: |
+          python3 - <<'PY'
+          import base64,json,os,pathlib
+          data=base64.b64decode(os.environ["FIREBASE_B64"],validate=True)
+          config=json.loads(data)
+          assert config["project_info"]["project_id"]=="queuego-testing", "Expected Testing Firebase"
+          packages={c["client_info"]["android_client_info"]["package_name"] for c in config["client"]}
+          for role in ("merchant","rider"):
+              assert "com.queuego."+role in packages, "Testing Firebase client missing"
+              p=pathlib.Path("native-android")/role/"google-services.json"
+              p.write_bytes(data); p.chmod(0o600)
+          assert os.environ["QG_DEBUG_BACKEND_PUBLISHABLE_KEY"].startswith("sb_publishable_")
+          PY
+      - name: Build only Testing apps and push instrumentation
+        run: gradle -p native-android :merchant:assembleDebug :merchant:assembleDebugAndroidTest :rider:assembleDebug :rider:assembleDebugAndroidTest --no-build-cache --stacktrace
+      - name: Start Google APIs Android emulator
+        run: |
+          set -euo pipefail
+          set +o pipefail
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" "emulator" "platform-tools" "system-images;android-30;google_apis;x86_64" >/dev/null
+          set -o pipefail
+          test -c /dev/kvm
+          if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then sudo chown "$(id -u):$(id -g)" /dev/kvm; fi
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/queuego-push-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n queuego_push -k 'system-images;android-30;google_apis;x86_64' --device pixel_4 -p "$ANDROID_AVD_HOME/queuego_push" <<< "no"
+          adb start-server
+          nohup "$ANDROID_HOME/emulator/emulator" -avd queuego_push -port 5554 -accel on -no-window -no-snapshot -no-boot-anim -gpu swiftshader -memory 3072 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          timeout 180 adb -s emulator-5554 wait-for-device
+          for i in $(seq 1 100); do
+            if [ "$(adb -s emulator-5554 shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && adb -s emulator-5554 shell pm path com.google.android.gms | grep -q package:; then exit 0; fi
+            sleep 5
+          done
+          echo 'Android or Google Play services unavailable'; exit 1
+      - name: Verify real background FCM in both authenticated apps
+        run: |
+          python3 - <<'PY'
+          import json,os,re,subprocess,time,xml.etree.ElementTree as ET
+          from pathlib import Path
+          adb=[os.environ["ANDROID_HOME"]+"/platform-tools/adb","-s","emulator-5554"]
+          def run(args,timeout=60,check=True):
+              return subprocess.run(adb+args,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=timeout,check=check)
+          def shell(*args): return run(["shell",*args]).stdout.decode(errors="replace")
+          def nodes(pkg):
+              run(["shell","uiautomator","dump","/sdcard/window.xml"],timeout=30,check=False)
+              raw=run(["exec-out","cat","/sdcard/window.xml"],timeout=20,check=False).stdout
+              try: return [n.attrib for n in ET.fromstring(raw).iter("node") if n.attrib.get("package")==pkg]
+              except ET.ParseError: return []
+          def tap(n):
+              m=re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]',n.get("bounds",""))
+              if not m: raise RuntimeError("Missing UI bounds")
+              x1,y1,x2,y2=map(int,m.groups()); shell("input","tap",str((x1+x2)//2),str((y1+y2)//2))
+          def wait_for(pkg,predicate,seconds=100):
+              end=time.monotonic()+seconds
+              while time.monotonic()<end:
+                  ns=nodes(pkg)
+                  if predicate(ns): return ns
+                  time.sleep(1)
+              raise RuntimeError("Expected app UI unavailable")
+          def label(n): return n.get("text","")+" "+n.get("content-desc","")
+          for role,cls in (("merchant","MerchantPushRuntimeTest"),("rider","RiderPushRuntimeTest")):
+              pkg="com.queuego."+role
+              app=Path("native-android")/role/"build/outputs/apk/debug"/(role+"-debug.apk")
+              test=Path("native-android")/role/"build/outputs/apk/androidTest/debug"/(role+"-debug-androidTest.apk")
+              for apk in (app,test):
+                  if not apk.is_file(): raise RuntimeError(role+" APK missing")
+                  run(["install","-r",str(apk)],timeout=180)
+              shell("pm","clear",pkg)
+              shell("am","start","-W","-n",pkg+"/.MainActivity")
+              ns=wait_for(pkg,lambda ns:any("เข้าสู่ระบบ" in label(n) for n in ns))
+              fields=sorted([n for n in ns if n.get("class")=="android.widget.EditText"],key=lambda n:int(re.search(r'\[(\d+),(\d+)',n["bounds"]).group(2)))
+              if len(fields)<2: raise RuntimeError(role+" login fields unavailable")
+              for field,value in zip(fields[:2],(os.environ[role.upper()+"_PHONE"],os.environ[role.upper()+"_PASSWORD"])):
+                  if not value: raise RuntimeError(role+" credentials unavailable")
+                  tap(field)
+                  run(["shell","input","text",value],check=True)
+              shell("input","keyevent","4")
+              ns=wait_for(pkg,lambda ns:any("เข้าสู่ระบบ" in label(n) for n in ns))
+              buttons=[n for n in ns if "เข้าสู่ระบบ" in label(n) and n.get("clickable")=="true"]
+              if not buttons: raise RuntimeError(role+" login button unavailable")
+              tap(buttons[-1])
+              wait_for(pkg,lambda ns:any(("หน้าหลัก" if role=="merchant" else "หน้าแรก") in label(n) for n in ns))
+              runner=pkg+".test/androidx.test.runner.AndroidJUnitRunner"
+              out=run(["shell","am","instrument","-w","-r","-e","class",pkg+"."+cls,runner],timeout=330,check=False)
+              result=out.stdout.decode(errors="replace")
+              metrics=run(["exec-out","run-as",pkg,"cat","files/push-evidence/background-fcm.json"],check=False)
+              try: data=json.loads(metrics.stdout)
+              except (ValueError,TypeError): raise RuntimeError(role+" FCM evidence unavailable") from None
+              passed=out.returncode==0 and "OK (1 test)" in result and "FAILURES" not in result and data.get("backend_created") is True and data.get("real_fcm_received") is True
+              print(json.dumps({"role":role,"passed":passed,"backend_created":data.get("backend_created"),"real_fcm_received":data.get("real_fcm_received"),"elapsed_ms":data.get("elapsed_ms"),"source_commit":data.get("source_commit")}),flush=True)
+              if not passed: raise RuntimeError(role+" real background FCM failed")
+          PY
