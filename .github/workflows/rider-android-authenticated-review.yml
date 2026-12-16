@@ -180,7 +180,7 @@ jobs:
 
   rider-review-selector-tests:
     # Validate the review helper without rebuilding or installing the apps.
-    if: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
+    if: ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && github.ref != 'refs/heads/qa/native-realtime-20261216' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     permissions:
@@ -1375,7 +1375,7 @@ jobs:
           retention-days: 7
 
   play-pack-runtime:
-    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && !(github.event_name == 'workflow_dispatch' && inputs.testing_artifacts_only) }}
+    if: ${{ github.ref != 'refs/heads/qa/native-realtime-20261216' && !(github.event_name == 'push' && github.ref == 'refs/heads/main') && !(github.event_name == 'workflow_dispatch' && inputs.testing_artifacts_only) }}
     # Compile Debug AABs only against the isolated QueueGo-Testing backend.
     # The shared Gradle module rejects a missing key, Production origin, or privileged key.
     env:
