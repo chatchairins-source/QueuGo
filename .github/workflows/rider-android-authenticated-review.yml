@@ -62,6 +62,7 @@ on:
   push:
     branches:
       - main
+      - qa/pos-stock-adjustment-20261216
       - fix-rider-invalid-step-metrics-20261106
       - work-native-rider-auth-review-20261024
       - work-native-web-parity-20261026
@@ -184,7 +185,7 @@ jobs:
 
   rider-review-selector-tests:
     # Validate the review helper without rebuilding or installing the apps.
-    if: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
+    if: ${{ (github.event_name == 'push' && github.ref != 'refs/heads/qa/pos-stock-adjustment-20261216') || github.event_name == 'pull_request' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     permissions:
@@ -222,7 +223,7 @@ jobs:
 
   testing-artifact-install:
     # Only the previously isolated, SHA-verified Testing exports; never the held review credentials.
-    if: ${{ github.repository == 'chatchairins-source/QueuGo' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && ((github.event_name == 'push' && contains(github.event.head_commit.message, '[testing-artifact-install]')) || (github.event_name == 'workflow_dispatch' && (inputs.testing_artifacts_only || inputs.native_pilot_run_id != ''))) }}
+    if: ${{ github.repository == 'chatchairins-source/QueuGo' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/qa/pos-stock-adjustment-20261216') && ((github.event_name == 'push' && (contains(github.event.head_commit.message, '[testing-artifact-install]') || (github.ref == 'refs/heads/qa/pos-stock-adjustment-20261216' && contains(github.event.head_commit.message, '[testing-pos-stock]')))) || (github.event_name == 'workflow_dispatch' && (inputs.testing_artifacts_only || inputs.native_pilot_run_id != ''))) }}
     environment: queuego-testing
     concurrency:
       group: queuego-testing-installed-artifacts
@@ -231,14 +232,15 @@ jobs:
     timeout-minutes: 55
     env:
       QG_TEST_FIREBASE_PROJECT_ID: ${{ vars.QG_PLAY_TESTING_FIREBASE_PROJECT_ID || 'queuego-testing' }}
-      QG_NATIVE_PILOT_RUN_ID: ${{ inputs.native_pilot_run_id || '' }}
-      QG_MERCHANT_STOCK_REVIEW_ONLY: ${{ (github.event_name == 'workflow_dispatch' && inputs.testing_pos_stock_review) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[merchant-stock-review:')) }}
+      QG_NATIVE_PILOT_RUN_ID: ${{ github.event_name == 'push' && github.ref == 'refs/heads/qa/pos-stock-adjustment-20261216' && '49460034464' || inputs.native_pilot_run_id || '' }}
+      QG_POS_STOCK_REVIEW_ONLY: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/qa/pos-stock-adjustment-20261216' && contains(github.event.head_commit.message, '[testing-pos-stock]')) || (github.event_name == 'workflow_dispatch' && inputs.testing_pos_stock_review) }}
+      QG_MERCHANT_STOCK_REVIEW_ONLY: ${{ (github.event_name == 'workflow_dispatch' && inputs.testing_pos_stock_review) || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[merchant-stock-review:') || contains(github.event.head_commit.message, '[testing-pos-stock]'))) }}
       QG_RIDER_PROFILE_REVIEW_ONLY: ${{ (github.event_name == 'workflow_dispatch' && inputs.rider_profile_only) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[rider-profile-review:')) || false }}
       QG_FOOD_E2E: ${{ github.event_name == 'push' && (contains(github.event.head_commit.message, '[testing-food-e2e:') || contains(github.event.head_commit.message, '[testing-food-delivery:')) }}
       QG_FOOD_DELIVERY: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[testing-food-delivery:') }}
       QG_FOOD_PRODUCT: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[testing-food-product]') }}
       QG_PHONE_FIX_REVIEW: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[testing-phone-fix-review]') }}
-      QG_TESTING_REVIEW_SCOPE: ${{ (github.event_name == 'push' && contains(github.event.head_commit.message, '[merchant-stock-review:')) && 'merchant' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[rider-profile-review:')) && 'rider' || contains(github.event.head_commit.message || '', '[testing-merchant-review]') && 'merchant' || inputs.auth_review_scope || 'all' }}
+      QG_TESTING_REVIEW_SCOPE: ${{ (github.event_name == 'push' && contains(github.event.head_commit.message, '[testing-pos-stock]')) && 'merchant' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[merchant-stock-review:')) && 'merchant' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[rider-profile-review:')) && 'rider' || contains(github.event.head_commit.message || '', '[testing-merchant-review]') && 'merchant' || inputs.auth_review_scope || 'all' }}
     steps:
       - name: Check out existing Android review scripts
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -867,7 +869,7 @@ jobs:
           QG_RIDER_ALT_PASSWORD: ${{ secrets.QG_RIDER_REVIEW_PASSWORD }}
         run: python3 tools/qa/testing-food-delivery.py
       - name: Verify stock adjustments on the existing Testing Merchant APK
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.testing_pos_stock_review && inputs.auth_review_scope == 'merchant' && inputs.native_pilot_run_id != '' }}
+        if: ${{ env.QG_POS_STOCK_REVIEW_ONLY == 'true' && env.QG_TESTING_REVIEW_SCOPE == 'merchant' && env.QG_NATIVE_PILOT_RUN_ID != '' }}
         timeout-minutes: 15
         env:
           QG_TESTING_PUBLIC_KEY: ${{ secrets.QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY }}
@@ -875,7 +877,7 @@ jobs:
           QG_MERCHANT_REVIEW_PASSWORD: ${{ secrets.QG_TESTING_MERCHANT_PASSWORD }}
         run: python3 tools/qa/testing-pos-stock-adjustment.py
       - name: Review authenticated screens on the same Testing APKs
-        if: ${{ env.QG_FOOD_E2E != 'true' && env.QG_FOOD_PRODUCT != 'true' && env.QG_PHONE_FIX_REVIEW != 'true' && !inputs.testing_pos_stock_review && !inputs.testing_customer_signup && !contains(github.event.head_commit.message || '', '[testing-customer-email-signup]') }}
+        if: ${{ env.QG_FOOD_E2E != 'true' && env.QG_FOOD_PRODUCT != 'true' && env.QG_PHONE_FIX_REVIEW != 'true' && env.QG_POS_STOCK_REVIEW_ONLY != 'true' && !inputs.testing_customer_signup && !contains(github.event.head_commit.message || '', '[testing-customer-email-signup]') }}
         timeout-minutes: 20
         env:
           QG_POS_UI_REVIEW: ${{ contains(github.event.head_commit.message || '', '[testing-pos-ui]') }}
@@ -1379,7 +1381,7 @@ jobs:
           retention-days: 7
 
   play-pack-runtime:
-    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && !(github.event_name == 'workflow_dispatch' && inputs.testing_artifacts_only) }}
+    if: ${{ github.ref != 'refs/heads/qa/pos-stock-adjustment-20261216' && !(github.event_name == 'push' && github.ref == 'refs/heads/main') && !(github.event_name == 'workflow_dispatch' && inputs.testing_artifacts_only) }}
     # Compile Debug AABs only against the isolated QueueGo-Testing backend.
     # The shared Gradle module rejects a missing key, Production origin, or privileged key.
     env:
