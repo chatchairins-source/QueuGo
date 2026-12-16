@@ -93,6 +93,7 @@ jobs:
                   time.sleep(1)
               raise RuntimeError("Expected app UI unavailable")
           def label(n): return n.get("text","")+" "+n.get("content-desc","")
+          failures=[]
           for role,cls in (("merchant","MerchantPushRuntimeTest"),("rider","RiderPushRuntimeTest")):
               pkg="com.queuego."+role
               app=Path("native-android")/role/"build/outputs/apk/debug"/(role+"-debug.apk")
@@ -123,5 +124,9 @@ jobs:
               except (ValueError,TypeError): raise RuntimeError(role+" FCM evidence unavailable") from None
               passed=out.returncode==0 and "OK (1 test)" in result and "FAILURES" not in result and data.get("backend_created") is True and data.get("real_fcm_received") is True
               print(json.dumps({"role":role,"passed":passed,"backend_created":data.get("backend_created"),"real_fcm_received":data.get("real_fcm_received"),"elapsed_ms":data.get("elapsed_ms"),"source_commit":data.get("source_commit")}),flush=True)
-              if not passed: raise RuntimeError(role+" real background FCM failed")
+              if not passed:
+                  known=["Authenticated Merchant review session required","Authenticated Rider review session required","Only active Merchant review accounts may test push","Only active Rider review accounts may test push","Firebase is not configured in the actual candidate","Android notification permission/channel disabled","Real FCM device registration failed","Backend did not create a new FCM test notification","Real backend FCM did not reach Android"]
+                  print(json.dumps({"role":role,"failure_markers":[k for k in known if k in result],"exception_types":sorted(set(re.findall(r"(?:java\.lang|kotlin)\.[A-Za-z]+(?:Exception|Error)",result))),"test_frames":re.findall(r"at (com\.queuego\.[A-Za-z0-9_.$]+\([^)]*\))",result)[:8]}),flush=True)
+                  failures.append(role)
+          if failures: raise RuntimeError("Background FCM failed for "+",".join(failures))
           PY
