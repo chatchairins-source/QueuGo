@@ -97,7 +97,7 @@ jobs:
           emulator -avd qg-merchant-api36 -no-window -no-audio -no-boot-anim \
             -gpu swiftshader_indirect -no-snapshot -wipe-data > "$RUNNER_TEMP/qg-emulator.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/qg-emulator.pid"
-          adb wait-for-device
+          timeout 90s adb wait-for-device
           booted=0
           for attempt in $(seq 1 180); do
             state="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
@@ -109,8 +109,25 @@ jobs:
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
           adb shell input keyevent 82 || true
-          gradle -p native-android :merchant:connectedDebugAndroidTest \
-            --no-daemon --stacktrace --no-build-cache
+          timeout --signal=TERM --kill-after=30s 25m gradle -p native-android :merchant:connectedDebugAndroidTest \
+            --no-daemon --stacktrace --no-build-cache > "$RUNNER_TEMP/qg-instrumentation.log" 2>&1 || { status=$?; tail -n 4000 "$RUNNER_TEMP/qg-instrumentation.log"; exit "$status"; }
+      - name: Capture API 36 instrumentation diagnostics
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          if command -v adb >/dev/null 2>&1; then
+            adb logcat -d -t 4000 > "$RUNNER_TEMP/qg-logcat.txt" 2>&1
+            tail -n 4000 "$RUNNER_TEMP/qg-logcat.txt"
+          fi
+          if [ -f "$RUNNER_TEMP/qg-emulator.log" ]; then
+            echo "===== Emulator log (last 2000 lines) ====="
+            tail -n 2000 "$RUNNER_TEMP/qg-emulator.log"
+          fi
+          if [ -f "$RUNNER_TEMP/qg-instrumentation.log" ]; then
+            echo "===== Instrumentation Gradle log (last 4000 lines) ====="
+            tail -n 4000 "$RUNNER_TEMP/qg-instrumentation.log"
+          fi
       - name: Stop API 36 emulator
         if: always()
         shell: bash
