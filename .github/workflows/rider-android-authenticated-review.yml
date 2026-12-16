@@ -1559,3 +1559,25 @@ jobs:
           path: artifacts/play-pack-runtime/
           if-no-files-found: error
           retention-days: 7
+
+  testing-pos-table-cleanup:
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/qa/pos-stock-adjustment-20261216' && contains(github.event.head_commit.message, '[testing-pos-cleanup]') }}
+    environment: queuego-testing
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      QG_TESTING_PUBLIC_KEY: ${{ secrets.QG_PLAY_TESTING_BACKEND_PUBLISHABLE_KEY }}
+      QG_MERCHANT_REVIEW_PHONE: ${{ secrets.QG_TESTING_MERCHANT_PHONE }}
+      QG_MERCHANT_REVIEW_PASSWORD: ${{ secrets.QG_TESTING_MERCHANT_PASSWORD }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Close only the verified QA shift and table
+        run: python3 tools/qa/testing-pos-cleanup.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: queuego-pos-table-cleanup
+          path: artifacts/pos-table-cleanup/
+          if-no-files-found: error
+          retention-days: 14
