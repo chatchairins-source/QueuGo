@@ -100,3 +100,5 @@ jobs:
                   ws.close()
           print("Live change delivery and device sound are outside this join check.")
           PY
+
+# Retest after aligning Testing read privileges.
