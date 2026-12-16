@@ -2,6 +2,7 @@
 import importlib.util
 import json
 import os
+import sys
 from pathlib import Path
 import time
 import urllib.error
@@ -44,6 +45,7 @@ def main():
         return api("/rest/v1/products?select=id,name,stock,inventory_stock_tracking,available&shop_id=eq."+shop+"&name=eq."+urllib.parse.quote(name),token)
     if products():
         raise RuntimeError("Run-specific product already exists")
+    sys.path.insert(0, str(Path("native-android/qa").resolve()))
     spec = importlib.util.spec_from_file_location("merchant_ui", "native-android/qa/capture-merchant-authenticated-review.py")
     ui = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(ui)
