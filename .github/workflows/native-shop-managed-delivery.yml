@@ -150,6 +150,16 @@ jobs:
             echo "===== Instrumentation Gradle log (last 4000 lines) ====="
             tail -n 4000 "$RUNNER_TEMP/qg-instrumentation.log"
           fi
+      - name: Upload API 36 Android instrumentation test reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: merchant-api36-instrumentation-reports
+          path: |
+            native-android/merchant/build/reports/androidTests/connected/**
+            native-android/merchant/build/outputs/androidTest-results/connected/**
+          if-no-files-found: warn
+          retention-days: 7
       - name: Stop API 36 emulator
         if: always()
         shell: bash
