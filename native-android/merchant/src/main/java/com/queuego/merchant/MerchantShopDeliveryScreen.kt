@@ -123,6 +123,21 @@ private fun decodeMerchantShopDeliveryPending(decoded: String): Pair<String, Str
     return requestId to fingerprint
 }
 
+internal fun decodeMerchantShopDeliveryLegacy(
+    requestId: String?,
+    fingerprint: String?
+): Pair<String, String>? {
+    if (requestId == null && fingerprint == null) return null
+    require(requestId != null && fingerprint != null) {
+        "Incomplete legacy pending request; retain and block new assignment until reconciled"
+    }
+    require(runCatching { UUID.fromString(requestId) }.isSuccess) { "Invalid legacy pending request ID" }
+    require(merchantShopDeliveryRequestPayload(fingerprint) != null) {
+        "Invalid legacy pending delivery fingerprint"
+    }
+    return requestId to fingerprint
+}
+
 private fun readMerchantShopDeliveryPending(context: Context, userId: String, shopId: String): Pair<String, String>? {
     require(userId.isNotBlank() && shopId.isNotBlank()) { "Missing merchant delivery scope" }
     val key = merchantShopDeliveryPendingStorageKey(userId, shopId)
@@ -143,11 +158,13 @@ private fun readMerchantShopDeliveryPending(context: Context, userId: String, sh
         return pending
     }
 
-    // Lossless one-time migration: persist the encrypted copy before removing the plaintext legacy copy.
-    val requestId = legacy.getString("$key.request_id", null) ?: return null
-    val fingerprint = legacy.getString("$key.fingerprint", null) ?: return null
-    require(runCatching { UUID.fromString(requestId) }.isSuccess) { "Invalid legacy pending request ID" }
-    require(merchantShopDeliveryRequestPayload(fingerprint) != null) { "Invalid legacy pending delivery fingerprint" }
+    // A fully absent legacy record means no pending request. A partial record is ambiguous:
+    // fail closed and retain it rather than minting a new assignment request ID.
+    val legacyPending = decodeMerchantShopDeliveryLegacy(
+        legacy.getString("$key.request_id", null),
+        legacy.getString("$key.fingerprint", null)
+    ) ?: return null
+    val (requestId, fingerprint) = legacyPending
     val envelope = MerchantDeliveryPendingCrypto.encrypt("$requestId\n$fingerprint", userId, shopId)
     check(encryptedPrefs.edit().putString(key, envelope).commit()) {
         "ไม่สามารถเข้ารหัสคำขอมอบหมายเดิมได้ กรุณาลองใหม่"
