@@ -126,4 +126,50 @@ class MerchantDeliveryPendingCryptoTest {
                 .edit().remove(storageKey).commit()
         }
     }
+
+    @Test
+    fun pendingJournalPersistsClearsAndMigratesLegacyRecordWithoutPlaintextResidue() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val user = "merchant-journal-lifecycle-user"
+        val shop = "merchant-journal-lifecycle-shop"
+        val key = merchantShopDeliveryPendingStorageKey(user, shop)
+        val v2 = context.getSharedPreferences("qg_merchant_delivery_pending_v2", android.content.Context.MODE_PRIVATE)
+        val v1 = context.getSharedPreferences("qg_merchant_delivery_pending_v1", android.content.Context.MODE_PRIVATE)
+        val requestId = UUID.randomUUID().toString()
+        val fingerprint = "rider-lifecycle|order-a,order-b|true"
+
+        try {
+            v2.edit().remove(key).commit()
+            v1.edit().remove("$key.request_id").remove("$key.fingerprint").commit()
+
+            persistMerchantShopDeliveryPending(context, user, shop, requestId, fingerprint)
+            val envelope = v2.getString(key, null)
+            assertNotNull(envelope)
+            assertTrue(envelope!!.startsWith("v2."))
+            assertFalse(envelope.contains(requestId))
+            assertEquals(requestId to fingerprint, readMerchantShopDeliveryPending(context, user, shop))
+
+            clearMerchantShopDeliveryPending(context, user, shop)
+            assertNull(readMerchantShopDeliveryPending(context, user, shop))
+            assertNull(v2.getString(key, null))
+
+            // Recreate a valid v1 record and exercise the production migration path.
+            v1.edit()
+                .putString("$key.request_id", requestId)
+                .putString("$key.fingerprint", fingerprint)
+                .commit()
+            assertEquals(requestId to fingerprint, readMerchantShopDeliveryPending(context, user, shop))
+            val migratedEnvelope = v2.getString(key, null)
+            assertNotNull(migratedEnvelope)
+            assertTrue(migratedEnvelope!!.startsWith("v2."))
+            assertFalse(migratedEnvelope.contains(requestId))
+            assertFalse(v1.contains("$key.request_id"))
+            assertFalse(v1.contains("$key.fingerprint"))
+            assertEquals(requestId to fingerprint, readMerchantShopDeliveryPending(context, user, shop))
+        } finally {
+            v2.edit().remove(key).commit()
+            v1.edit().remove("$key.request_id").remove("$key.fingerprint").commit()
+        }
+    }
+
 }
