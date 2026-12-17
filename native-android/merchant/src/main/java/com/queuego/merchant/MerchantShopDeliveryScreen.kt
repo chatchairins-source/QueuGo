@@ -158,6 +158,7 @@ private fun readMerchantShopDeliveryPending(context: Context, userId: String, sh
         return pending
     }
 
+    // Lossless one-time migration: commit the authenticated v2 envelope before removing either v1 field.
     // A fully absent legacy record means no pending request. A partial record is ambiguous:
     // fail closed and retain it rather than minting a new assignment request ID.
     val legacyPending = decodeMerchantShopDeliveryLegacy(
