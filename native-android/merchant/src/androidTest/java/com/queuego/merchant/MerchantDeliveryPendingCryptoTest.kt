@@ -39,7 +39,7 @@ class MerchantDeliveryPendingCryptoTest {
     @Test
     fun usesPersistentAndroidKeystoreAesKeyAndFreshIvPerWrite() {
         val keyStore = java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        val payload = "${UUID.randomUUID()}\\nrider-1|order-1|true"
+        val payload = "${UUID.randomUUID()}\nrider-1|order-1|true"
 
         val first = MerchantDeliveryPendingCrypto.encrypt(payload, userA, shopA)
         val second = MerchantDeliveryPendingCrypto.encrypt(payload, userA, shopA)
