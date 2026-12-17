@@ -61,4 +61,21 @@ class MerchantDeliveryPendingCryptoTest {
             MerchantDeliveryPendingCrypto.decrypt("v2.AA==", userA, shopA)
         }
     }
+
+    @Test
+    fun legacyJournalRequiresBothFieldsAndPreservesEmptyState() {
+        assertEquals(null, decodeMerchantShopDeliveryLegacy(null, null))
+        val validId = UUID.randomUUID().toString()
+        val validFingerprint = "rider-1|order-1|false"
+        assertEquals(
+            validId to validFingerprint,
+            decodeMerchantShopDeliveryLegacy(validId, validFingerprint)
+        )
+        assertThrows(IllegalArgumentException::class.java) {
+            decodeMerchantShopDeliveryLegacy(validId, null)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            decodeMerchantShopDeliveryLegacy(null, validFingerprint)
+        }
+    }
 }
