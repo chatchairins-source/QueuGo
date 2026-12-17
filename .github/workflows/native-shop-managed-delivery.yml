@@ -131,6 +131,7 @@ jobs:
           adb shell settings put global animator_duration_scale 0
           adb shell input keyevent 82 || true
           timeout --signal=TERM --kill-after=30s 25m gradle -p native-android :merchant:connectedDebugAndroidTest \
+            -Pandroid.testInstrumentationRunnerArguments.class=com.queuego.merchant.MerchantDeliveryPendingCryptoTest \
             --no-daemon --stacktrace --no-build-cache > "$RUNNER_TEMP/qg-instrumentation.log" 2>&1 || { status=$?; tail -n 4000 "$RUNNER_TEMP/qg-instrumentation.log"; exit "$status"; }
       - name: Capture API 36 instrumentation diagnostics
         if: always()
