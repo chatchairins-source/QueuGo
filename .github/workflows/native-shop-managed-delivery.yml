@@ -90,6 +90,17 @@ jobs:
           echo "no" | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd \
             --force --name qg-merchant-api36 \
             --package "system-images;android-36;google_apis;x86_64" --device "pixel_2"
+      - name: Prepare runner virtualization
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm || { echo "::error::Runner has no /dev/kvm"; exit 1; }
+          if ! test -r /dev/kvm || ! test -w /dev/kvm; then
+            sudo chgrp "$(id -gn)" /dev/kvm
+            sudo chmod g+rw /dev/kvm
+          fi
+          test -r /dev/kvm && test -w /dev/kvm
+          emulator -accel-check
       - name: Execute Merchant Android Keystore instrumentation on API 36
         shell: bash
         run: |
@@ -97,10 +108,14 @@ jobs:
           emulator -avd qg-merchant-api36 -no-window -no-audio -no-boot-anim \
             -gpu swiftshader_indirect -no-snapshot -wipe-data > "$RUNNER_TEMP/qg-emulator.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/qg-emulator.pid"
-          timeout 90s adb wait-for-device
+          if ! timeout 180s adb wait-for-device; then
+            echo "::error::Emulator did not connect to adb"
+            tail -n 300 "$RUNNER_TEMP/qg-emulator.log" || true
+            exit 1
+          fi
           booted=0
           for attempt in $(seq 1 180); do
-            state="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+            state="$(timeout 5s adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
             if [ "$state" = "1" ]; then booted=1; break; fi
             sleep 5
           done
@@ -113,11 +128,12 @@ jobs:
             --no-daemon --stacktrace --no-build-cache > "$RUNNER_TEMP/qg-instrumentation.log" 2>&1 || { status=$?; tail -n 4000 "$RUNNER_TEMP/qg-instrumentation.log"; exit "$status"; }
       - name: Capture API 36 instrumentation diagnostics
         if: always()
+        timeout-minutes: 2
         shell: bash
         run: |
           set +e
           if command -v adb >/dev/null 2>&1; then
-            adb logcat -d -t 4000 > "$RUNNER_TEMP/qg-logcat.txt" 2>&1
+            timeout 10s adb logcat -d -t 4000 > "$RUNNER_TEMP/qg-logcat.txt" 2>&1
             tail -n 4000 "$RUNNER_TEMP/qg-logcat.txt"
           fi
           if [ -f "$RUNNER_TEMP/qg-emulator.log" ]; then
@@ -132,7 +148,7 @@ jobs:
         if: always()
         shell: bash
         run: |
-          adb emu kill || true
+          timeout 10s adb emu kill || true
           if [ -f "$RUNNER_TEMP/qg-emulator.pid" ]; then
             kill "$(cat "$RUNNER_TEMP/qg-emulator.pid")" 2>/dev/null || true
           fi
