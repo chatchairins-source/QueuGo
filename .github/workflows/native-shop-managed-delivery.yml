@@ -63,7 +63,7 @@ jobs:
   native-android:
     needs: [source-contract]
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
@@ -74,6 +74,98 @@ jobs:
         with:
           gradle-version: '9.6.0'
       - name: Install Android SDK
-        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" >/dev/null
+        run: |
+          set -euo pipefail
+          { yes || true; } | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" "platform-tools" >/dev/null
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
       - name: Compile Merchant and Rider and run JVM tests
-        run: gradle -p native-android :merchant:compileDebugKotlin :merchant:testDebugUnitTest :rider:compileDebugKotlin :rider:testDebugUnitTest --no-daemon --stacktrace
+        run: gradle -p native-android :merchant:compileDebugKotlin :merchant:compileDebugAndroidTestKotlin :merchant:testDebugUnitTest :rider:compileDebugKotlin :rider:testDebugUnitTest --no-daemon --stacktrace
+      - name: Install API 36 Google APIs emulator image
+        shell: bash
+        run: |
+          set -euo pipefail
+          { yes || true; } | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "emulator" "system-images;android-36;google_apis;x86_64" >/dev/null
+          # Pin one explicit AVD directory for both avdmanager and emulator.
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/qg-android-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          echo "no" | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd \
+            --force --name qg-merchant-api36 \
+            --package "system-images;android-36;google_apis;x86_64" --device "pixel_2"
+          test -s "$ANDROID_AVD_HOME/qg-merchant-api36.ini"
+          emulator -list-avds | grep -Fx "qg-merchant-api36"
+      - name: Prepare runner virtualization
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm || { echo "::error::Runner has no /dev/kvm"; exit 1; }
+          if ! test -r /dev/kvm || ! test -w /dev/kvm; then
+            sudo chgrp "$(id -gn)" /dev/kvm
+            sudo chmod g+rw /dev/kvm
+          fi
+          test -r /dev/kvm && test -w /dev/kvm
+          emulator -accel-check
+      - name: Execute Merchant Android Keystore instrumentation on API 36
+        shell: bash
+        run: |
+          set -euo pipefail
+          emulator -avd qg-merchant-api36 -no-window -no-audio -no-boot-anim \
+            -gpu swiftshader_indirect -no-snapshot -wipe-data > "$RUNNER_TEMP/qg-emulator.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/qg-emulator.pid"
+          if ! timeout 180s adb wait-for-device; then
+            echo "::error::Emulator did not connect to adb"
+            tail -n 300 "$RUNNER_TEMP/qg-emulator.log" || true
+            exit 1
+          fi
+          booted=0
+          for attempt in $(seq 1 180); do
+            state="$(timeout 5s adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+            if [ "$state" = "1" ]; then booted=1; break; fi
+            sleep 5
+          done
+          test "$booted" = "1" || { cat "$RUNNER_TEMP/qg-emulator.log"; exit 1; }
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb shell input keyevent 82 || true
+          timeout --signal=TERM --kill-after=30s 25m gradle -p native-android :merchant:connectedDebugAndroidTest \
+            -Pandroid.testInstrumentationRunnerArguments.class=com.queuego.merchant.MerchantDeliveryPendingCryptoTest \
+            --no-daemon --stacktrace --no-build-cache > "$RUNNER_TEMP/qg-instrumentation.log" 2>&1 || { status=$?; tail -n 4000 "$RUNNER_TEMP/qg-instrumentation.log"; exit "$status"; }
+      - name: Capture API 36 instrumentation diagnostics
+        if: always()
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set +e
+          if command -v adb >/dev/null 2>&1; then
+            timeout 10s adb logcat -d -t 4000 > "$RUNNER_TEMP/qg-logcat.txt" 2>&1
+            tail -n 4000 "$RUNNER_TEMP/qg-logcat.txt"
+          fi
+          if [ -f "$RUNNER_TEMP/qg-emulator.log" ]; then
+            echo "===== Emulator log (last 2000 lines) ====="
+            tail -n 2000 "$RUNNER_TEMP/qg-emulator.log"
+          fi
+          if [ -f "$RUNNER_TEMP/qg-instrumentation.log" ]; then
+            echo "===== Instrumentation Gradle log (last 4000 lines) ====="
+            tail -n 4000 "$RUNNER_TEMP/qg-instrumentation.log"
+          fi
+      - name: Upload API 36 Android instrumentation test reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: merchant-api36-instrumentation-reports
+          path: |
+            native-android/merchant/build/reports/androidTests/connected/**
+            native-android/merchant/build/outputs/androidTest-results/connected/**
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Stop API 36 emulator
+        if: always()
+        shell: bash
+        run: |
+          timeout 10s adb emu kill || true
+          if [ -f "$RUNNER_TEMP/qg-emulator.pid" ]; then
+            kill "$(cat "$RUNNER_TEMP/qg-emulator.pid")" 2>/dev/null || true
+          fi
