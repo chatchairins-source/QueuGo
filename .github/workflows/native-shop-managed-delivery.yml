@@ -87,9 +87,15 @@ jobs:
           set -euo pipefail
           { yes || true; } | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
             "emulator" "system-images;android-36;google_apis;x86_64" >/dev/null
+          # Pin one explicit AVD directory for both avdmanager and emulator.
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/qg-android-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
           echo "no" | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd \
             --force --name qg-merchant-api36 \
             --package "system-images;android-36;google_apis;x86_64" --device "pixel_2"
+          test -s "$ANDROID_AVD_HOME/qg-merchant-api36.ini"
+          emulator -list-avds | grep -Fx "qg-merchant-api36"
       - name: Prepare runner virtualization
         shell: bash
         run: |
