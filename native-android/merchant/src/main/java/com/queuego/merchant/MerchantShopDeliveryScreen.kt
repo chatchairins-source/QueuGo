@@ -138,7 +138,7 @@ internal fun decodeMerchantShopDeliveryLegacy(
     return requestId to fingerprint
 }
 
-private fun readMerchantShopDeliveryPending(context: Context, userId: String, shopId: String): Pair<String, String>? {
+internal fun readMerchantShopDeliveryPending(context: Context, userId: String, shopId: String): Pair<String, String>? {
     require(userId.isNotBlank() && shopId.isNotBlank()) { "Missing merchant delivery scope" }
     val key = merchantShopDeliveryPendingStorageKey(userId, shopId)
     val encryptedPrefs = context.getSharedPreferences(MERCHANT_DELIVERY_PENDING_PREFS, Context.MODE_PRIVATE)
@@ -176,7 +176,7 @@ private fun readMerchantShopDeliveryPending(context: Context, userId: String, sh
     return requestId to fingerprint
 }
 
-private fun persistMerchantShopDeliveryPending(
+internal fun persistMerchantShopDeliveryPending(
     context: Context, userId: String, shopId: String, requestId: String, fingerprint: String
 ) {
     require(userId.isNotBlank() && shopId.isNotBlank()) { "Missing merchant delivery scope" }
@@ -189,7 +189,7 @@ private fun persistMerchantShopDeliveryPending(
         .commit()) { "ไม่สามารถบันทึกคำขอมอบหมายเพื่อกู้คืนได้ กรุณาลองใหม่" }
 }
 
-private fun clearMerchantShopDeliveryPending(context: Context, userId: String, shopId: String) {
+internal fun clearMerchantShopDeliveryPending(context: Context, userId: String, shopId: String) {
     val key = merchantShopDeliveryPendingStorageKey(userId, shopId)
     check(context.getSharedPreferences(MERCHANT_DELIVERY_PENDING_PREFS, Context.MODE_PRIVATE).edit()
         .remove(key)
