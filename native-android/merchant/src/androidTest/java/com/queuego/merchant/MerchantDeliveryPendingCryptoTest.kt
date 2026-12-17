@@ -16,7 +16,7 @@ class MerchantDeliveryPendingCryptoTest {
 
     @Test
     fun decryptsForOriginalUserAndShopOnly() {
-        val payload = "${UUID.randomUUID()}\\nrider-1|order-1,order-2|true"
+        val payload = "${UUID.randomUUID()}\nrider-1|order-1,order-2|true"
         val envelope = MerchantDeliveryPendingCrypto.encrypt(payload, userA, shopA)
 
         assertEquals(payload, MerchantDeliveryPendingCrypto.decrypt(envelope, userA, shopA))
@@ -30,7 +30,7 @@ class MerchantDeliveryPendingCryptoTest {
 
     @Test
     fun rejectsTamperedCiphertext() {
-        val payload = "${UUID.randomUUID()}\\nrider-1|order-1|false"
+        val payload = "${UUID.randomUUID()}\nrider-1|order-1|false"
         val envelope = MerchantDeliveryPendingCrypto.encrypt(payload, userA, shopA)
         val bytes = android.util.Base64.decode(envelope.removePrefix("v2."), android.util.Base64.NO_WRAP)
         bytes[bytes.lastIndex] = (bytes.last().toInt() xor 0x01).toByte()
@@ -44,7 +44,7 @@ class MerchantDeliveryPendingCryptoTest {
     @Test
     fun usesPersistentAndroidKeystoreAesKeyAndFreshIvPerWrite() {
         val keyStore = java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        val payload = "${UUID.randomUUID()}\\nrider-1|order-1|true"
+        val payload = "${UUID.randomUUID()}\nrider-1|order-1|true"
 
         val first = MerchantDeliveryPendingCrypto.encrypt(payload, userA, shopA)
         val second = MerchantDeliveryPendingCrypto.encrypt(payload, userA, shopA)
@@ -88,7 +88,7 @@ class MerchantDeliveryPendingCryptoTest {
     fun persistsCiphertextAndRejectsDifferentAccountOrShopAfterFreshContextLookup() {
         val originalContext = InstrumentationRegistry.getInstrumentation().targetContext
         val storageKey = merchantShopDeliveryPendingStorageKey(userA, shopA)
-        val payload = "${UUID.randomUUID()}\\nrider-1|order-1,order-2|true"
+        val payload = "${UUID.randomUUID()}\nrider-1|order-1,order-2|true"
         val envelope = MerchantDeliveryPendingCrypto.encrypt(payload, userA, shopA)
         val prefsName = "qg_merchant_delivery_pending_v2"
 
