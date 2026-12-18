@@ -233,7 +233,7 @@ def capture_tab_failure(name, stage, error_type):
     except Exception as failure:
         report["hierarchy_error_type"] = type(failure).__name__
     (OUT / ("failure-" + name + "-evidence.json")).write_text(
-        json.dumps(report, ensure_ascii=False, indent=2) + "\\n"
+        json.dumps(report, ensure_ascii=False, indent=2) + "\n"
     )
 
 def provision_map():
