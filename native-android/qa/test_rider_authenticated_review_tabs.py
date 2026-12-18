@@ -131,7 +131,7 @@ class RiderTabVisualGateTest(unittest.TestCase):
         self.assertEqual(operations, ["tap", "wait", "shot"])
         self.assertEqual(review.screens[0]["file"], "02-messages-chat.png")
 
-    def test_failed_tab_retains_screenshot_and_privacy_minimized_evidence(self):
+    def test_failed_tab_retains_only_privacy_minimized_hierarchy(self):
         review.screens = []
         with (
             patch.object(review, "nodes", return_value=[
