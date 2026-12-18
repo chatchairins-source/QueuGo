@@ -234,6 +234,7 @@ async function testProductionShapeGpMigration(){
     const membershipEpochMigration=read('supabase/migrations/20261201005000_shop_rider_membership_epoch_rls.sql');
     const assignmentIdentityMigration=read('supabase/migrations/20261201012000_shop_rider_assignment_identity_immutable.sql');
     const grossSubtotalGpMigration=read('supabase/migrations/20261212042000_queuego_delivery_gross_subtotal_gp.sql');
+    const shopAssignmentGrossGpMigration=read('supabase/migrations/20261218222500_queuego_shop_assignment_gp_gross_subtotal_guard.sql');
     ok(migrationSource.includes('faec72ee314f12ef37a2c72005c44bc0') &&
        migrationSource.includes('cd73f6eec0a50bb8fd02fa2684ed685d') &&
        migrationSource.includes('034a0abb8a4743ae46325d1923022126'),
@@ -286,6 +287,10 @@ async function testProductionShapeGpMigration(){
       'isolated baseline includes the legacy delivery-only GP trigger');
 
     await db.exec(grossSubtotalGpMigration);
+    await db.exec(shopAssignmentGrossGpMigration);
+    const assignmentGpSource=(await db.query("select pg_get_functiondef('public.qg_shop_assign_orders(uuid,uuid,uuid[],boolean)'::regprocedure) source")).rows[0].source;
+    ok(assignmentGpSource.includes('10::numeric/100::numeric') && !assignmentGpSource.includes('10::numeric/110::numeric'),
+      'shop assignment accepts the canonical 10%-of-gross GP snapshot after additive correction');
     eq(await count("select count(*)::int n from pg_trigger where tgrelid='public.orders'::regclass and not tgisinternal and tgfoid='public.orders_set_gp()'::regprocedure"),1,
       'gross-subtotal GP retains exactly one canonical GP trigger');
     eq(await count("select count(*)::int n from pg_trigger where tgrelid='public.orders'::regclass and not tgisinternal and tgname='qg_queuego_delivery_gp_snapshot'"),0,
