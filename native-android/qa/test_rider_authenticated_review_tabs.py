@@ -139,7 +139,7 @@ class RiderTabVisualGateTest(unittest.TestCase):
             ]),
             patch.object(review, "tap_label"),
             patch.object(review, "wait", return_value=[]),
-            patch.object(review, "shot", return_value={"file": "failure-04-earnings-today.png"}),
+            patch.object(review, "shot") as screenshot,
             patch.object(Path, "write_text") as write_text,
         ):
             with self.assertRaisesRegex(AssertionError, "tab content did not render"):
@@ -152,7 +152,8 @@ class RiderTabVisualGateTest(unittest.TestCase):
         self.assertIn('"label": "ยังไม่มีการสนทนา"', payload)
         self.assertNotIn("0812345678", payload)
         self.assertNotIn("phone=", payload)
-        self.assertIn("failure-04-earnings-today.png", payload)
+        self.assertNotIn('"screenshot"', payload)
+        screenshot.assert_not_called()
 
     def test_earnings_summary_requires_loaded_cards_not_controls(self):
         controls = [node(x) for x in ("วันนี้", "7 วัน", "30 วัน")]
