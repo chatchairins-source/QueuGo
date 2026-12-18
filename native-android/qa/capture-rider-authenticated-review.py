@@ -205,7 +205,7 @@ def shot(name):
 
 
 def capture_tab_failure(name, stage, error_type):
-    """Retain a screenshot and allowlisted hierarchy without user/account data."""
+    """Retain only an allowlisted hierarchy; never persist authenticated screen pixels."""
     report = {
         "stage": stage,
         "error_type": error_type,
