@@ -1197,6 +1197,33 @@ private fun MerchantShell(
                     auth = auth,
                     shop = shop,
                     shopOpen = shopOpen,
+                    readiness = readiness,
+                    reviewBusy = busy,
+                    onSubmitReview = {
+                        val activeShop = shop
+                        if (!busy && activeShop != null &&
+                            activeShop.onboardingStatus in setOf("draft", "needs_changes")
+                        ) {
+                            busy = true
+                            message = null
+                            scope.launch {
+                                try {
+                                    val status = api.submitShopForReview(auth, activeShop.id)
+                                    shop = (shop ?: activeShop).copy(onboardingStatus = status)
+                                    message = if (status == "approved") "ร้านได้รับอนุมัติแล้ว"
+                                    else "ส่งร้านให้ Admin ตรวจแล้ว"
+                                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                    throw cancelled
+                                } catch (failure: Exception) {
+                                    readiness = api.readiness(auth, activeShop.id) ?: readiness
+                                    message = if (readiness?.complete == false) "กรุณากรอกข้อมูลร้านให้ครบก่อนส่งตรวจ"
+                                    else failure.message ?: "ส่งร้านให้ Admin ตรวจไม่สำเร็จ"
+                                } finally {
+                                    busy = false
+                                }
+                            }
+                        }
+                    },
                     onSetup = {
                         setupLogoUri = null
                         setupCoverUri = null
@@ -2374,6 +2401,9 @@ private fun MerchantProfileScreen(
     auth: NativeAuth,
     shop: MerchantShop?,
     shopOpen: Boolean,
+    readiness: ShopReadiness?,
+    reviewBusy: Boolean,
+    onSubmitReview: () -> Unit,
     onSetup: () -> Unit,
     onHours: () -> Unit,
     onProducts: () -> Unit,
@@ -2438,6 +2468,32 @@ private fun MerchantProfileScreen(
                     fontSize = 9.sp,
                     fontWeight = FontWeight.ExtraBold
                 )
+            }
+        }
+
+        when (shop?.onboardingStatus) {
+            "pending_approval" -> Text("รอ Admin ตรวจข้อมูลร้าน", color = QgMuted)
+            "draft", "needs_changes" -> {
+                if (readiness?.complete == false) {
+                    val requirements = listOf(
+                        "shop_info" to "ข้อมูลร้าน",
+                        "hours" to "เวลาทำการ",
+                        "storefront_image" to "รูปหน้าร้าน",
+                        "cover_image" to "รูปปก",
+                        "location" to "พิกัดร้าน",
+                        "catalog" to "รายการสินค้า"
+                    )
+                    val missing = requirements.filter { !readiness.checks.optBoolean(it.first) }
+                        .joinToString(", ") { it.second }
+                    if (missing.isNotEmpty()) {
+                        Text("ข้อมูลที่ต้องเพิ่มก่อนส่งตรวจ • " + missing, color = QgMuted)
+                    }
+                }
+                Button(
+                    onClick = onSubmitReview,
+                    enabled = !reviewBusy && readiness?.complete != false,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("ส่งร้านให้ Admin ตรวจ") }
             }
         }
 
