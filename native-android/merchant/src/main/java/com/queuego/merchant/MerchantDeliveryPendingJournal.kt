@@ -24,8 +24,28 @@ internal object MerchantDeliveryPendingJournal {
     private const val IV_BYTES = 12
     private const val TAG_BITS = 128
 
-    private fun storageKey(userId: String, shopId: String): String =
-        "pending.${userId.length}:$userId.${shopId.length}:$shopId"
+    /**
+     * Preference names are visible in the XML/index even when values are encrypted.
+     * Persist only a domain-separated digest; keep original IDs in authenticated AAD.
+     */
+    private fun storageKey(userId: String, shopId: String): String {
+        val user = userId.toByteArray(Charsets.UTF_8)
+        val shop = shopId.toByteArray(Charsets.UTF_8)
+        val bytes = java.io.ByteArrayOutputStream().use { buffer ->
+            java.io.DataOutputStream(buffer).use { out ->
+                out.writeUTF("queuego|merchant-delivery-pending-storage-key|v2")
+                out.writeInt(user.size)
+                out.write(user)
+                out.writeInt(shop.size)
+                out.write(shop)
+            }
+            buffer.toByteArray()
+        }
+        val digest = java.security.MessageDigest.getInstance("SHA-256").digest(bytes)
+        return "pending." + Base64.encodeToString(
+            digest, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING
+        )
+    }
 
     private fun aad(userId: String, shopId: String): ByteArray =
         "queuego|merchant-delivery-pending|v2|${userId.length}:$userId|${shopId.length}:$shopId"
