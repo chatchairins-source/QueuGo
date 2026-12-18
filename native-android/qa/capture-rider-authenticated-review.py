@@ -210,14 +210,11 @@ def capture_tab_failure(name, stage, error_type):
         "stage": stage,
         "error_type": error_type,
         "package": PKG,
-        "screenshot": None,
         "hierarchy": [],
         "hierarchy_error_type": None,
     }
-    try:
-        report["screenshot"] = shot("failure-" + name)
-    except Exception as failure:
-        report["screenshot_error_type"] = type(failure).__name__
+    # Never retain a raw authenticated screen: visual pixels cannot be
+    # made safe by allowlisting text in the separate hierarchy JSON.
     try:
         observed = nodes()
         allowed = {"หน้าแรก", "ข้อความ", "รายได้", "โปรไฟล์", "ยังไม่มีการสนทนา"}
