@@ -943,6 +943,9 @@ jobs:
               }, ensure_ascii=False, indent=2) + "\n")
               return screens
 
+          class CustomerReviewError(RuntimeError):
+              pass
+
           def customer_review(phone, password):
               spec = importlib.util.spec_from_file_location(
                   "android_review", qa / "capture-merchant-authenticated-review.py"
@@ -960,18 +963,20 @@ jobs:
                       n.get("package") == package and ui.has_label(n, label) for n in ns
                   ), 40)
                   if not result:
-                      raise RuntimeError("Customer screen marker missing: " + label)
+                      raise CustomerReviewError("Customer screen marker missing: " + label)
                   return [n for n in result if n.get("package") == package]
 
-              ui.run(["shell", "monkey", "-p", package, "-c",
-                      "android.intent.category.LAUNCHER", "1"], stdout=subprocess.DEVNULL)
+              # Start clean after the guest and registration probes.
+              ui.run(["shell", "pm", "clear", package], timeout=60, stdout=subprocess.DEVNULL)
+              ui.run(["shell", "am", "start", "-W", "-n", package + "/.MainActivity"],
+                     timeout=60, stdout=subprocess.DEVNULL)
               ui.tap_label(wait_label("เข้าสู่ระบบ"), "เข้าสู่ระบบ")
               field_labels = ("เบอร์โทรหรืออีเมล", "รหัสผ่าน")
               fields = ui.wait(lambda ns: all(any(
                   n.get("package") == package and ui.has_label(n, label) for n in ns
               ) for label in field_labels), 40)
               if not fields:
-                  raise RuntimeError("Customer login fields are not accessible by their native labels")
+                  raise CustomerReviewError("Customer login fields are not accessible by their native labels")
               fields = [
                   next(n for n in fields if n.get("package") == package and ui.has_label(n, label))
                   for label in field_labels
@@ -990,7 +995,7 @@ jobs:
                                   ("ตะกร้า", "cart"), ("ออเดอร์", "orders")):
                   ui.tap_label(wait_label(label), label)
                   if not current():
-                      raise RuntimeError("Customer app lost foreground")
+                      raise CustomerReviewError("Customer app lost foreground")
                   ui.shot(name)
                   selected.append(name)
               return selected
@@ -1026,6 +1031,21 @@ jobs:
                           evidence.rename(out / evidence.name)
                       report[role] = {"status": "captured" if result.returncode == 0 else "review_failed",
                                       "exit_code": result.returncode}
+                      if role == "rider" and result.returncode:
+                          # Retain only reviewed static messages from child stderr.
+                          known_errors = (
+                              "Rider tab missing: ข้อความ",
+                              "Rider tab content did not render: ข้อความ",
+                              "Android UI hierarchy unavailable after retries",
+                              "Rider Home content did not become ready; no loading screenshot was saved",
+                          )
+                          lines = result.stderr.splitlines()
+                          report[role]["reason"] = next((
+                              reason for reason in known_errors
+                              if any(line == reason or line.endswith(": " + reason) for line in lines)
+                          ), "Rider review exited before all screens were captured")
+              except CustomerReviewError as exc:
+                  report[role] = {"status": "review_failed", "reason": str(exc)}
               except Exception as exc:
                   report[role] = {"status": "review_failed", "error_type": type(exc).__name__}
               finally:
