@@ -74,9 +74,15 @@ def rider_tab_ready(ns, label):
     raise ValueError("Unknown Rider tab")
 
 def capture_rider_tab(label, name, screen):
-    tap_label(nodes(), label)
+    try:
+        tap_label(nodes(), label)
+    except Exception as failure:
+        capture_tab_failure(name, "tap_tab", type(failure).__name__)
+        raise
     ready = wait(lambda xs: rider_tab_ready(xs, label), 60)
-    assert ready, "Rider tab content did not render: " + label
+    if not ready:
+        capture_tab_failure(name, "wait_for_tab_content", "ReadinessTimeout")
+        raise AssertionError("Rider tab content did not render: " + label)
     time.sleep(1)
     screens.append({"screen": screen, **shot(name)})
 
@@ -196,6 +202,39 @@ def shot(name):
     data=p.read_bytes()
     assert data.startswith(b"\x89PNG\r\n\x1a\n"), "Invalid emulator screenshot"
     return {"file":p.name,"sha256":hashlib.sha256(data).hexdigest()}
+
+
+def capture_tab_failure(name, stage, error_type):
+    """Retain a screenshot and allowlisted hierarchy without user/account data."""
+    report = {
+        "stage": stage,
+        "error_type": error_type,
+        "package": PKG,
+        "screenshot": None,
+        "hierarchy": [],
+        "hierarchy_error_type": None,
+    }
+    try:
+        report["screenshot"] = shot("failure-" + name)
+    except Exception as failure:
+        report["screenshot_error_type"] = type(failure).__name__
+    try:
+        observed = nodes()
+        allowed = {"หน้าแรก", "ข้อความ", "รายได้", "โปรไฟล์", "ยังไม่มีการสนทนา"}
+        report["hierarchy"] = [{
+            "label": n.get("text", "").strip() if n.get("text", "").strip() in allowed else "",
+            "description": n.get("content-desc", "").strip() if n.get("content-desc", "").strip() in allowed else "",
+            "class": n.get("class", ""),
+            "bounds": n.get("bounds", ""),
+            "clickable": n.get("clickable", ""),
+            "enabled": n.get("enabled", ""),
+            "visible": bool(rect(n)),
+        } for n in observed]
+    except Exception as failure:
+        report["hierarchy_error_type"] = type(failure).__name__
+    (OUT / ("failure-" + name + "-evidence.json")).write_text(
+        json.dumps(report, ensure_ascii=False, indent=2) + "\\n"
+    )
 
 def provision_map():
     if os.environ.get("QG_DEBUG_MAP_ARCHIVE") != "1":
