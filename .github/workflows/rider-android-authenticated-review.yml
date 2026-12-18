@@ -946,7 +946,7 @@ jobs:
           class CustomerReviewError(RuntimeError):
               pass
 
-          def customer_review(phone, password):
+          def customer_review(identifier, password):
               spec = importlib.util.spec_from_file_location(
                   "android_review", qa / "capture-merchant-authenticated-review.py"
               )
@@ -981,11 +981,12 @@ jobs:
                   next(n for n in fields if n.get("package") == package and ui.has_label(n, label))
                   for label in field_labels
               ]
-              for field, value in zip(fields, (phone, password)):
+              for field, value in zip(fields, (identifier, password)):
                   ui.tap(field)
                   ui.input_credential(value)
               ui.run(["shell", "input", "keyevent", "4"])
               ui.tap_label(wait_label("เข้าสู่ระบบ"), "เข้าสู่ระบบ")
+              wait_label("หน้าหลัก")
               ui.tap_label(wait_label("โปรไฟล์"), "โปรไฟล์")
               wait_label("บัญชีและการใช้งาน")
               ui.shot("profile")
@@ -1015,7 +1016,9 @@ jobs:
                       apk, = root.glob("QueueGo-merchant-Testing-*.apk")
                       report[role] = {"status": "captured", "screens": merchant_stock_review(phone, password, apk)}
                   elif role == "customer":
-                      report[role] = {"status": "captured", "screens": customer_review(phone, password)}
+                      # Reuse the established email identity from Testing food checkout.
+                      customer_email = "queuego-food-e2e-20261215@example.com"
+                      report[role] = {"status": "captured", "screens": customer_review(customer_email, password)}
                   else:
                       apk, = root.glob(f"QueueGo-{role}-Testing-*.apk")
                       target = Path(f"native-android/{role}/build/outputs/apk/debug/{role}-debug.apk")
