@@ -958,19 +958,19 @@ jobs:
               def current():
                   return [n for n in ui.nodes() if n.get("package") == package]
 
-              def wait_label(label):
+              def wait_label(label, seconds=40):
                   result = ui.wait(lambda ns: any(
-                      n.get("package") == package and ui.has_label(n, label) for n in ns
-                  ), 40)
+                      n.get("package") == package and ui.rect(n) and ui.has_label(n, label) for n in ns
+                  ), seconds)
                   if not result:
                       raise CustomerReviewError("Customer screen marker missing: " + label)
-                  return [n for n in result if n.get("package") == package]
+                  return [n for n in result if n.get("package") == package and ui.rect(n) and ui.has_label(n, label)][-1]
 
               # Start clean after the guest and registration probes.
               ui.run(["shell", "pm", "clear", package], timeout=60, stdout=subprocess.DEVNULL)
               ui.run(["shell", "am", "start", "-W", "-n", package + "/.MainActivity"],
                      timeout=60, stdout=subprocess.DEVNULL)
-              ui.tap_label(wait_label("เข้าสู่ระบบ"), "เข้าสู่ระบบ")
+              ui.tap(wait_label("เข้าสู่ระบบ"))
               field_labels = ("เบอร์โทรหรืออีเมล", "รหัสผ่าน")
               fields = ui.wait(lambda ns: all(any(
                   n.get("package") == package and ui.has_label(n, label) for n in ns
@@ -985,16 +985,36 @@ jobs:
                   ui.tap(field)
                   ui.input_credential(value)
               ui.run(["shell", "input", "keyevent", "4"])
-              ui.tap_label(wait_label("เข้าสู่ระบบ"), "เข้าสู่ระบบ")
-              wait_label("หน้าหลัก")
-              ui.tap_label(wait_label("โปรไฟล์"), "โปรไฟล์")
+              ui.tap(wait_label("เข้าสู่ระบบ"))
+              try:
+                  ui.tap(wait_label("โปรไฟล์", seconds=100))
+              except CustomerReviewError:
+                  # Run the established Testing password grant only after a UI
+                  # failure, to distinguish credential rejection from UI input.
+                  import urllib.error
+                  spec = importlib.util.spec_from_file_location(
+                      "testing_customer_checkout", "tools/qa/testing-food-checkout.py"
+                  )
+                  checkout = importlib.util.module_from_spec(spec)
+                  spec.loader.exec_module(checkout)
+                  try:
+                      checkout.customer_session()
+                  except urllib.error.HTTPError as exc:
+                      raise CustomerReviewError(
+                          f"Testing Customer credential or profile preflight returned HTTP {exc.code}"
+                      ) from None
+                  except RuntimeError:
+                      raise CustomerReviewError("Testing Customer profile preflight failed") from None
+                  raise CustomerReviewError(
+                      "Testing Customer credentials accepted by Supabase, but app did not open profile"
+                  ) from None
               wait_label("บัญชีและการใช้งาน")
               ui.shot("profile")
               ui.run(["shell", "input", "keyevent", "4"])
               selected = ["profile"]
               for label, name in (("หน้าหลัก", "home"), ("ค้นหา", "search"),
                                   ("ตะกร้า", "cart"), ("ออเดอร์", "orders")):
-                  ui.tap_label(wait_label(label), label)
+                  ui.tap(wait_label(label))
                   if not current():
                       raise CustomerReviewError("Customer app lost foreground")
                   ui.shot(name)
