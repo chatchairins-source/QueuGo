@@ -55,19 +55,25 @@ class MerchantDeliveryPendingJournalRuntimeTest {
         val legacyKey = "pending.${userId.length}:$userId.${shopId.length}:$shopId"
         val legacy = context.getSharedPreferences("qg_merchant_delivery_pending_v1", android.content.Context.MODE_PRIVATE)
         val current = context.getSharedPreferences("qg_merchant_delivery_pending_v2", android.content.Context.MODE_PRIVATE)
+        // Prove migration removes only this user's/shop's legacy keys.
+        val unrelatedKey = "pending.unrelated-qa-sentinel"
         try {
             assertEquals(true, legacy.edit()
                 .putString("$legacyKey.request_id", requestId)
                 .putString("$legacyKey.fingerprint", fingerprint)
+                .putString(unrelatedKey, "preserve-me")
                 .commit())
             assertEquals(requestId to fingerprint, MerchantDeliveryPendingJournal.read(context, userId, shopId))
             val serialized = current.all.entries.joinToString("|") { "${it.key}=${it.value}" }
             assertFalse(serialized.contains(userId))
             assertFalse(serialized.contains(shopId))
             assertFalse(serialized.contains(requestId))
-            assertEquals(emptySet<String>(), legacy.all.keys)
+            assertNull(legacy.getString("$legacyKey.request_id", null))
+            assertNull(legacy.getString("$legacyKey.fingerprint", null))
+            assertEquals("preserve-me", legacy.getString(unrelatedKey, null))
         } finally {
             MerchantDeliveryPendingJournal.clear(context, userId, shopId)
+            legacy.edit().remove(unrelatedKey).commit()
         }
     }
 
