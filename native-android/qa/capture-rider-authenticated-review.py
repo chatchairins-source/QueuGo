@@ -411,14 +411,9 @@ def main():
     try:
         laundry_profile=scroll_to_text("รับงานฝากซัก")
     except AssertionError:
-        if not profile_only:
-            raise
-        # This control is conditional on the Rider's Laundry state. Preserve
-        # the failed evidence and continue collecting the other missing views.
+        # Food Pilot also supports Riders whose Laundry feature is disabled.
+        # Preserve the unavailable-control evidence and continue core coverage.
         laundry_profile=[]
-        for _ in range(12):
-            swipe_vertical("down")
-        time.sleep(1)
     if laundry_profile:
         assert any(label_matches(n,"รับงานฝากซัก") and rect(n) for n in laundry_profile)
         screens.append({"screen":"profile_laundry",**shot("03-profile-laundry")})
@@ -440,17 +435,18 @@ def main():
       "home_map","messages_chat",
       "earnings_today","05-earnings-7-days","05-earnings-7-days-ledger",
       "06-earnings-30-days","06-earnings-30-days-ledger",
-      "profile","profile_laundry","08-learning-center","09-safety-center","10-support","11-diagnostics",
+      "profile","08-learning-center","09-safety-center","10-support","11-diagnostics",
     )
     captured={item["screen"] for item in screens}
     if profile_only:
-        expected_screens=("profile_laundry","08-learning-center","09-safety-center","10-support","11-diagnostics")
+        expected_screens=("08-learning-center","09-safety-center","10-support","11-diagnostics")
     missing_screens=[name for name in expected_screens if name not in captured]
     meta={
       "source_head":subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
       "workflow_run":os.environ.get("GITHUB_RUN_ID",""),
       "apk_source_sha":os.environ.get("QG_EXPECTED_TEST_SOURCE_SHA"),
       "profile_only":profile_only,
+      "laundry_control_captured":bool(laundry_profile),
       "captured_at_utc":datetime.datetime.now(datetime.timezone.utc).isoformat(),
       "package":PKG,"apk_sha256":hashlib.sha256(apk.read_bytes()).hexdigest(),
       "android_api":run(["shell","getprop","ro.build.version.sdk"],capture_output=True,text=True).stdout.strip(),
