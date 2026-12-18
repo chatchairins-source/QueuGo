@@ -104,8 +104,10 @@ internal object MerchantDeliveryPendingJournal {
 
         // One-way, write-before-delete migration from the legacy plaintext journal.
         val legacy = context.getSharedPreferences(LEGACY_PREFS, Context.MODE_PRIVATE)
-        val requestId = legacy.getString("$key.request_id", null) ?: return null
-        val fingerprint = legacy.getString("$key.fingerprint", null)
+        // Legacy v1 used the original, unhashed user/shop key; preserve it only for migration.
+        val legacyKey = "pending.${userId.length}:$userId.${shopId.length}:$shopId"
+        val requestId = legacy.getString("$legacyKey.request_id", null) ?: return null
+        val fingerprint = legacy.getString("$legacyKey.fingerprint", null)
             ?: error("Legacy merchant delivery journal is incomplete; refusing a new assignment")
         check(runCatching { java.util.UUID.fromString(requestId) }.isSuccess) {
             "Legacy merchant delivery request ID is invalid"
@@ -114,7 +116,7 @@ internal object MerchantDeliveryPendingJournal {
             "Legacy merchant delivery payload is invalid; refusing a new assignment"
         }
         write(context, userId, shopId, requestId, fingerprint)
-        check(legacy.edit().remove("$key.request_id").remove("$key.fingerprint").commit()) {
+        check(legacy.edit().remove("$legacyKey.request_id").remove("$legacyKey.fingerprint").commit()) {
             "Encrypted journal saved but legacy cleanup failed; retry recovery before assigning"
         }
         return requestId to fingerprint
@@ -140,8 +142,9 @@ internal object MerchantDeliveryPendingJournal {
         check(context.getSharedPreferences(V2_PREFS, Context.MODE_PRIVATE).edit().remove(key).commit()) {
             "ไม่สามารถล้างข้อมูลคำขอมอบหมายที่ยืนยันแล้วได้"
         }
+        val legacyKey = "pending.${userId.length}:$userId.${shopId.length}:$shopId"
         check(context.getSharedPreferences(LEGACY_PREFS, Context.MODE_PRIVATE).edit()
-            .remove("$key.request_id").remove("$key.fingerprint").commit()) {
+            .remove("$legacyKey.request_id").remove("$legacyKey.fingerprint").commit()) {
             "ไม่สามารถล้างข้อมูลคำขอเดิมได้"
         }
     }
