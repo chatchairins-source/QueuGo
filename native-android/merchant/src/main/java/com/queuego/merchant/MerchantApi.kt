@@ -1467,6 +1467,24 @@ class MerchantApi(private val http: QueueGoNativeApi = QueueGoNativeApi()) {
         )
     }
 
+    suspend fun submitShopForReview(auth: NativeAuth, shopId: String): String {
+        val raw = http.rpc(
+            "queuego_submit_shop_for_review",
+            auth.session.accessToken,
+            JSONObject().put("p_shop_id", shopId)
+        )
+        val response = when (raw) {
+            is JSONObject -> raw
+            is JSONArray -> raw.optJSONObject(0)
+            else -> null
+        }
+        val status = response?.optString("onboarding_status")
+        return when (status) {
+            "pending_approval", "approved" -> status
+            else -> error("ยังยืนยันสถานะการส่งร้านไม่ได้ กรุณาโหลดข้อมูลร้านอีกครั้ง")
+        }
+    }
+
     suspend fun readiness(auth: NativeAuth, shopId: String?): ShopReadiness? {
         val raw = runCatching {
             http.rpc(
