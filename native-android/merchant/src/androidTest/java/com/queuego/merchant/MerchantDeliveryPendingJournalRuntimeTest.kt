@@ -41,4 +41,34 @@ class MerchantDeliveryPendingJournalRuntimeTest {
         }
         assertNull(MerchantDeliveryPendingJournal.read(context, userId, shopId))
     }
+    @Test
+    fun legacyPlaintextEntryMigratesToOpaqueV2KeyAndIsRemovedOnlyAfterWrite() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val userId = "legacy-user-private"
+        val shopId = "legacy-shop-private"
+        val requestId = UUID.randomUUID().toString()
+        val fingerprint = merchantShopDeliveryRequestFingerprint(
+            riderId = "legacy-rider",
+            orderIds = listOf("legacy-order"),
+            storeFundedFreeDelivery = true
+        )
+        val legacyKey = "pending.${userId.length}:$userId.${shopId.length}:$shopId"
+        val legacy = context.getSharedPreferences("qg_merchant_delivery_pending_v1", android.content.Context.MODE_PRIVATE)
+        val current = context.getSharedPreferences("qg_merchant_delivery_pending_v2", android.content.Context.MODE_PRIVATE)
+        try {
+            assertEquals(true, legacy.edit()
+                .putString("$legacyKey.request_id", requestId)
+                .putString("$legacyKey.fingerprint", fingerprint)
+                .commit())
+            assertEquals(requestId to fingerprint, MerchantDeliveryPendingJournal.read(context, userId, shopId))
+            val serialized = current.all.entries.joinToString("|") { "${it.key}=${it.value}" }
+            assertFalse(serialized.contains(userId))
+            assertFalse(serialized.contains(shopId))
+            assertFalse(serialized.contains(requestId))
+            assertEquals(emptySet<String>(), legacy.all.keys)
+        } finally {
+            MerchantDeliveryPendingJournal.clear(context, userId, shopId)
+        }
+    }
+
 }
