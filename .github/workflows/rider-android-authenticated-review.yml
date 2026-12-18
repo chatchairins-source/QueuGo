@@ -1366,7 +1366,9 @@ jobs:
           retention-days: 7
 
   play-pack-runtime:
-    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && !(github.event_name == 'workflow_dispatch' && inputs.testing_artifacts_only) }}
+    # A pull_request head cannot have a successful offline-routing run for that exact SHA yet.
+    # Keep PR validation on selector/RC tests; run artifact-backed packaging only on push or dispatch.
+    if: ${{ github.event_name != 'pull_request' && !(github.event_name == 'push' && github.ref == 'refs/heads/main') && !(github.event_name == 'workflow_dispatch' && inputs.testing_artifacts_only) }}
     # Compile Debug AABs only against the isolated QueueGo-Testing backend.
     # The shared Gradle module rejects a missing key, Production origin, or privileged key.
     env:
