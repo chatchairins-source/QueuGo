@@ -100,7 +100,12 @@ internal object MerchantDeliveryPendingJournal {
         val key = storageKey(userId, shopId)
         val v2 = context.getSharedPreferences(V2_PREFS, Context.MODE_PRIVATE)
         val envelope = v2.getString(key, null)
-        if (envelope != null) return decode(userId, shopId, envelope)
+        if (envelope != null) {
+            // A prior process may have stopped after the v2 commit but before v1 cleanup.
+            val decoded = decode(userId, shopId, envelope)
+            removeLegacyAfterVerifiedV2(context, userId, shopId, decoded)
+            return decoded
+        }
 
         // One-way, write-before-delete migration from the legacy plaintext journal.
         val legacy = context.getSharedPreferences(LEGACY_PREFS, Context.MODE_PRIVATE)
@@ -116,10 +121,38 @@ internal object MerchantDeliveryPendingJournal {
             "Legacy merchant delivery payload is invalid; refusing a new assignment"
         }
         write(context, userId, shopId, requestId, fingerprint)
-        check(legacy.edit().remove("$legacyKey.request_id").remove("$legacyKey.fingerprint").commit()) {
-            "Encrypted journal saved but legacy cleanup failed; retry recovery before assigning"
+        val persistedEnvelope = v2.getString(key, null)
+            ?: error("Encrypted merchant delivery journal was not persisted")
+        val verified = decode(userId, shopId, persistedEnvelope)
+        check(verified == (requestId to fingerprint)) {
+            "Encrypted merchant delivery journal verification failed; legacy record retained"
         }
-        return requestId to fingerprint
+        removeLegacyAfterVerifiedV2(context, userId, shopId, verified)
+        return verified
+    }
+
+    /**
+     * Cleanup is safe only after the v2 envelope authenticates and matches
+     * the legacy payload. Re-running this after process death recovers a
+     * write-before-delete migration whose first cleanup did not complete.
+     */
+    private fun removeLegacyAfterVerifiedV2(
+        context: Context,
+        userId: String,
+        shopId: String,
+        verified: Pair<String, String>
+    ) {
+        val legacyKey = "pending.${userId.length}:$userId.${shopId.length}:$shopId"
+        val legacy = context.getSharedPreferences(LEGACY_PREFS, Context.MODE_PRIVATE)
+        val legacyRequestId = legacy.getString("$legacyKey.request_id", null)
+        val legacyFingerprint = legacy.getString("$legacyKey.fingerprint", null)
+        if (legacyRequestId == null && legacyFingerprint == null) return
+        check(legacyRequestId == verified.first && legacyFingerprint == verified.second) {
+            "Legacy merchant delivery journal conflicts with authenticated v2; refusing cleanup"
+        }
+        check(legacy.edit().remove("$legacyKey.request_id").remove("$legacyKey.fingerprint").commit()) {
+            "Encrypted journal verified but legacy cleanup failed; retry recovery before assigning"
+        }
     }
 
     fun write(context: Context, userId: String, shopId: String, requestId: String, fingerprint: String) {
