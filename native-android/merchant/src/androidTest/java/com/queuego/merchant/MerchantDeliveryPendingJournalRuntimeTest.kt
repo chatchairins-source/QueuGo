@@ -42,6 +42,38 @@ class MerchantDeliveryPendingJournalRuntimeTest {
         assertNull(MerchantDeliveryPendingJournal.read(context, userId, shopId))
     }
     @Test
+    fun retriesLegacyCleanupWhenProcessPreviouslyStoppedAfterV2Commit() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val userId = "interrupted-user-private"
+        val shopId = "interrupted-shop-private"
+        val requestId = UUID.randomUUID().toString()
+        val fingerprint = merchantShopDeliveryRequestFingerprint(
+            riderId = "interrupted-rider",
+            orderIds = listOf("interrupted-order-1", "interrupted-order-2"),
+            storeFundedFreeDelivery = true
+        )
+        val legacyKey = "pending.${userId.length}:$userId.${shopId.length}:$shopId"
+        val legacy = context.getSharedPreferences("qg_merchant_delivery_pending_v1", android.content.Context.MODE_PRIVATE)
+        val unrelatedKey = "pending.unrelated-interrupted-sentinel"
+        try {
+            // Simulate process death after v2 was committed but before v1 cleanup.
+            MerchantDeliveryPendingJournal.write(context, userId, shopId, requestId, fingerprint)
+            assertEquals(true, legacy.edit()
+                .putString("$legacyKey.request_id", requestId)
+                .putString("$legacyKey.fingerprint", fingerprint)
+                .putString(unrelatedKey, "preserve-me")
+                .commit())
+
+            assertEquals(requestId to fingerprint, MerchantDeliveryPendingJournal.read(context, userId, shopId))
+            assertNull(legacy.getString("$legacyKey.request_id", null))
+            assertNull(legacy.getString("$legacyKey.fingerprint", null))
+            assertEquals("preserve-me", legacy.getString(unrelatedKey, null))
+        } finally {
+            MerchantDeliveryPendingJournal.clear(context, userId, shopId)
+            legacy.edit().remove(unrelatedKey).commit()
+        }
+    }
+    @Test
     fun legacyPlaintextEntryMigratesToOpaqueV2KeyAndIsRemovedOnlyAfterWrite() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val userId = "legacy-user-private"
