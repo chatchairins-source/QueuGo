@@ -162,7 +162,8 @@ assert(merchant.includes('if (pendingRequestId == null) {'), 'periodic refresh m
 assert(merchant.includes('pendingRequestId == null && eligible'), 'order selection must remain locked until the pending receipt is replayed or resolved');
 assert(merchant.includes('ลองยืนยันคำขอเดิม'), 'the Merchant UI must expose an exact-payload retry after an ambiguous network result');
 assert(merchant.includes('internal const val MERCHANT_SHOP_DELIVERY_BATCH_LIMIT = 20') && merchant.includes('merchantShopDeliveryBatches(requestId, orderIds)') && merchant.includes('chunked(MERCHANT_SHOP_DELIVERY_BATCH_LIMIT)'), 'Native Merchant must split large selections into retry-safe server batches');
-assert(deliveryDocs.includes('Native Merchant Compose client splits selections into deterministic, idempotent RPC chunks of at most 20 orders') && deliveryDocs.includes('server RPC accepts 1..500 unique orders per transaction'), 'delivery documentation must distinguish the Native 20-order transport chunk from the backend 500-order RPC ceiling');
+assert(deliveryDocs.includes('Native Merchant Compose client splits selections into deterministic, idempotent RPC chunks of at most 20 orders'), 'delivery documentation must preserve the Native 20-order transport chunk');
+assert(deliveryDocs.includes('server RPC accepts 1..500 unique orders per transaction'), 'delivery documentation must state the independent backend RPC ceiling');
 assert(merchant.includes('UUID.nameUUIDFromBytes'), 'each transport chunk must replay with a deterministic idempotency receipt');
 assert(merchant.includes('offset=$offset'), 'Native Merchant must paginate unassigned and assigned order reads');
 assert(!merchant.includes('selectedOrderIds.intersect(selectableIds).take(20)') && !merchant.includes('selectedOrderIds.size >= (state?.batchLimit'), 'Native Merchant must not impose a 20-order selection cap');
