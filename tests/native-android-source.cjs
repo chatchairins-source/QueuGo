@@ -238,6 +238,29 @@ ok(
   source.includes('resolveAddress = { latitude, longitude -> api.reverseGeocode(latitude, longitude) }'),
   'Customer checkout matches Web controls while full location picker retains QueueGo Places search'
 );
+// Merchant-funded QueueGo Delivery must be shown from the same authenticated,
+// server-authoritative quote that is persisted into the existing cash checkout.
+const customerCheckoutApi=read('customer/src/main/java/com/queuego/customer/CustomerApi.kt');
+ok(
+  customerCheckoutApi.includes('"queuego_quote_cash_order"') &&
+  customerCheckoutApi.includes('quote.optString("quote_mode") == "checkout_authoritative"') &&
+  customerCheckoutApi.includes('quote.optBoolean("checkout_integrated")') &&
+  customerCheckoutApi.includes('result.storeSubsidyAmount + result.customerDeliveryFee') &&
+  customerCheckoutApi.includes('result.riderDeliveryPayout + 0.01 >= result.baseDeliveryFee') &&
+  customerCheckoutApi.includes('.put("p_expected_subtotal", quote.subtotal)') &&
+  customerCheckoutApi.includes('.put("p_expected_delivery_fee", quote.customerDeliveryFee)'),
+  'Customer checkout must persist only the validated authoritative quote and preserve the full Rider payout'
+);
+ok(
+  customerCartCheckout.includes('"ค่าจัดส่งปกติ" to quote.baseDeliveryFee') &&
+  customerCartCheckout.includes('"ร้านสนับสนุนค่าส่ง" to -quote.storeSubsidyAmount') &&
+  customerCartCheckout.includes('"ลูกค้าชำระค่าส่ง" to quote.customerDeliveryFee') &&
+  customerCartCheckout.includes('deliveryQuote?.totalAmount ?: subtotal') &&
+  customerCartCheckout.includes('deliveryQuote?.freeDeliveryApplied == true') &&
+  customerCartCheckout.includes('"ร้านค้าสนับสนุนค่าจัดส่งตามเงื่อนไข"'),
+  'Customer checkout must visibly itemize normal fee, store subsidy, customer fee and authoritative total before confirmation'
+);
+
 // Keep Native Ride aligned with the merged Web Production #737 layout. These
 // contracts are structural: real location/map and backend flows stay reusable.
 const rideScreenWebParity=read('customer/src/main/java/com/queuego/customer/CustomerRideScreen.kt');
