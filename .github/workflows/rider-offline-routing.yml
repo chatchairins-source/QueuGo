@@ -12,6 +12,8 @@ on:
     paths:
       - '.github/workflows/rider-android-authenticated-review.yml'
       - 'native-android/qa/fetch-rider-offline-candidate.py'
+      - 'native-android/qa/capture-rider-authenticated-review.py'
+      - 'native-android/qa/test_rider_authenticated_review_tabs.py'
       - 'native-android/rider-navigation-map/**'
       - 'native-android/rider-maplibre-osm/**'
       - 'native-android/rider/**'
