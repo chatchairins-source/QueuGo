@@ -326,10 +326,6 @@ class RiderTabVisualGateTest(unittest.TestCase):
             review.rider_tab_ready([node("home")], "home")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class RiderFailureDiagnosticTest(unittest.TestCase):
     def test_failure_reason_redacts_phone_email_and_credentials(self):
         with patch.dict(os.environ, {
@@ -362,3 +358,6 @@ class RiderFailureDiagnosticTest(unittest.TestCase):
         self.assertNotIn("never-write-this", json.dumps(report))
         self.assertEqual(report["safe_reason"], "UI marker missing; [REDACTED]")
 
+
+if __name__ == "__main__":
+    unittest.main()
