@@ -214,7 +214,7 @@ class MerchantDeliveryPendingCryptoTest {
         try {
             v1.edit().remove("$key.request_id").remove("$key.fingerprint").commit()
             v2.edit().remove(key).commit()
-            val envelope = MerchantDeliveryPendingCrypto.encrypt("$requestId\\n$fingerprint", user, shop)
+            val envelope = MerchantDeliveryPendingCrypto.encrypt("$requestId\n$fingerprint", user, shop)
             assertTrue(v2.edit().putString(key, envelope).commit())
             assertTrue(
                 v1.edit()
