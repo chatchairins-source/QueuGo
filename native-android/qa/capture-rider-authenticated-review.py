@@ -466,4 +466,44 @@ def main():
         raise SystemExit("Authenticated Rider review incomplete; missing screens: "+", ".join(missing_screens))
     print("QUEUEGO_RIDER_AUTHENTICATED_REVIEW_PASS: all expected Rider screens captured")
 
-if __name__=="__main__": main()
+
+def sanitized_failure_reason(value):
+    """Keep actionable UI/ADB failure text without persisting account secrets."""
+    reason = str(value or "")
+    for secret in (os.environ.get("QG_RIDER_REVIEW_PHONE", ""),
+                   os.environ.get("QG_RIDER_REVIEW_PASSWORD", "")):
+        if secret:
+            reason = reason.replace(secret, "[REDACTED]")
+    reason = re.sub(r"(?i)bearer\\s+[^\\s]+", "Bearer [REDACTED]", reason)
+    reason = re.sub(r"(?i)(password|passwd|token|authorization)(\\s*[:=]\\s*)[^\\s,;]+",
+                    r"\\1\\2[REDACTED]", reason)
+    reason = re.sub(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}", "[REDACTED_EMAIL]", reason)
+    reason = re.sub(r"(?<!\\d)\\+?\\d[\\d ()-]{7,}\\d(?!\\d)", "[REDACTED_PHONE]", reason)
+    return " ".join(reason.split())[:240]
+
+
+def write_failure_evidence(error):
+    """Write a minimal diagnostic artifact; never write tracebacks or UI trees."""
+    OUT.mkdir(parents=True, exist_ok=True)
+    report = {
+        "result": "FAIL",
+        "package": PKG,
+        "workflow_run": os.environ.get("GITHUB_RUN_ID", ""),
+        "error_type": type(error).__name__,
+        "safe_reason": sanitized_failure_reason(error),
+        "credentials_recorded": False,
+        "raw_traceback_recorded": False,
+        "production_mutations": False,
+    }
+    (OUT / "failure-diagnostic.json").write_text(
+        json.dumps(report, ensure_ascii=False, indent=2) + "\\n"
+    )
+
+
+if __name__=="__main__":
+    try:
+        main()
+    except (Exception, SystemExit) as error:
+        write_failure_evidence(error)
+        raise
+
