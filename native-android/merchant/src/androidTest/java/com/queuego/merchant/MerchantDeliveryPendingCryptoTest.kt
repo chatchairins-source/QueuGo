@@ -172,4 +172,64 @@ class MerchantDeliveryPendingCryptoTest {
         }
     }
 
+
+    @Test
+    fun partialLegacyJournalFailsClosedAndRetainsAmbiguousRequest() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val user = "merchant-partial-journal-user"
+        val shop = "merchant-partial-journal-shop"
+        val key = merchantShopDeliveryPendingStorageKey(user, shop)
+        val v1 = context.getSharedPreferences("qg_merchant_delivery_pending_v1", android.content.Context.MODE_PRIVATE)
+        val v2 = context.getSharedPreferences("qg_merchant_delivery_pending_v2", android.content.Context.MODE_PRIVATE)
+        val requestId = UUID.randomUUID().toString()
+
+        try {
+            v1.edit().remove("$key.request_id").remove("$key.fingerprint").commit()
+            v2.edit().remove(key).commit()
+            assertTrue(v1.edit().putString("$key.request_id", requestId).commit())
+
+            assertThrows(IllegalArgumentException::class.java) {
+                readMerchantShopDeliveryPending(context, user, shop)
+            }
+            assertEquals(requestId, v1.getString("$key.request_id", null))
+            assertFalse(v1.contains("$key.fingerprint"))
+            assertNull(v2.getString(key, null))
+        } finally {
+            v1.edit().remove("$key.request_id").remove("$key.fingerprint").commit()
+            v2.edit().remove(key).commit()
+        }
+    }
+
+    @Test
+    fun authenticatedV2EnvelopeFinishesCleanupAfterInterruptedLegacyMigration() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val user = "merchant-interrupted-migration-user"
+        val shop = "merchant-interrupted-migration-shop"
+        val key = merchantShopDeliveryPendingStorageKey(user, shop)
+        val v1 = context.getSharedPreferences("qg_merchant_delivery_pending_v1", android.content.Context.MODE_PRIVATE)
+        val v2 = context.getSharedPreferences("qg_merchant_delivery_pending_v2", android.content.Context.MODE_PRIVATE)
+        val requestId = UUID.randomUUID().toString()
+        val fingerprint = "rider-recovery|order-a,order-b|true"
+
+        try {
+            v1.edit().remove("$key.request_id").remove("$key.fingerprint").commit()
+            v2.edit().remove(key).commit()
+            val envelope = MerchantDeliveryPendingCrypto.encrypt("$requestId\\n$fingerprint", user, shop)
+            assertTrue(v2.edit().putString(key, envelope).commit())
+            assertTrue(
+                v1.edit()
+                    .putString("$key.request_id", requestId)
+                    .putString("$key.fingerprint", fingerprint)
+                    .commit()
+            )
+
+            assertEquals(requestId to fingerprint, readMerchantShopDeliveryPending(context, user, shop))
+            assertFalse(v1.contains("$key.request_id"))
+            assertFalse(v1.contains("$key.fingerprint"))
+            assertEquals(requestId to fingerprint, readMerchantShopDeliveryPending(context, user, shop))
+        } finally {
+            v1.edit().remove("$key.request_id").remove("$key.fingerprint").commit()
+            v2.edit().remove(key).commit()
+        }
+    }
 }
