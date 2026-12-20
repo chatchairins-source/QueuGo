@@ -20,6 +20,7 @@ const riderLaundryUi = read('native-android/rider/src/main/java/com/queuego/ride
 const riderApp = read('native-android/rider/src/main/java/com/queuego/rider/QueueGoRiderApp.kt');
 const riderProfile = read('native-android/rider/src/main/java/com/queuego/rider/RiderProfileScreen.kt');
 const nativeWorkflow = read('.github/workflows/native-shop-managed-delivery.yml');
+const shopManagedDeliveryDocs = read('docs/SHOP-MANAGED-DELIVERY.md');
 const riderReviewWorkflow = read('.github/workflows/rider-android-authenticated-review.yml');
 
 const eventBlock = event => {
@@ -161,6 +162,7 @@ assert(merchant.includes('if (pendingRequestId == null) {'), 'periodic refresh m
 assert(merchant.includes('pendingRequestId == null && eligible'), 'order selection must remain locked until the pending receipt is replayed or resolved');
 assert(merchant.includes('ลองยืนยันคำขอเดิม'), 'the Merchant UI must expose an exact-payload retry after an ambiguous network result');
 assert(merchant.includes('internal const val MERCHANT_SHOP_DELIVERY_BATCH_LIMIT = 20') && merchant.includes('merchantShopDeliveryBatches(requestId, orderIds)') && merchant.includes('chunked(MERCHANT_SHOP_DELIVERY_BATCH_LIMIT)'), 'Native Merchant must split large selections into retry-safe server batches');
+assert(shopManagedDeliveryDocs.includes('Native Merchant Compose splits the selection into retry-safe, atomic RPC chunks of at most 20 orders') && shopManagedDeliveryDocs.includes('backend RPC ceiling of 500'), 'shop-managed delivery documentation must distinguish Native 20-order chunks from the backend 500-order transport ceiling');
 assert(merchant.includes('UUID.nameUUIDFromBytes'), 'each transport chunk must replay with a deterministic idempotency receipt');
 assert(merchant.includes('offset=$offset'), 'Native Merchant must paginate unassigned and assigned order reads');
 assert(!merchant.includes('selectedOrderIds.intersect(selectableIds).take(20)') && !merchant.includes('selectedOrderIds.size >= (state?.batchLimit'), 'Native Merchant must not impose a 20-order selection cap');
