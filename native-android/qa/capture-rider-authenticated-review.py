@@ -474,11 +474,11 @@ def sanitized_failure_reason(value):
                    os.environ.get("QG_RIDER_REVIEW_PASSWORD", "")):
         if secret:
             reason = reason.replace(secret, "[REDACTED]")
-    reason = re.sub(r"(?i)bearer\\s+[^\\s]+", "Bearer [REDACTED]", reason)
-    reason = re.sub(r"(?i)(password|passwd|token|authorization)(\\s*[:=]\\s*)[^\\s,;]+",
-                    r"\\1\\2[REDACTED]", reason)
-    reason = re.sub(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}", "[REDACTED_EMAIL]", reason)
-    reason = re.sub(r"(?<!\\d)\\+?\\d[\\d ()-]{7,}\\d(?!\\d)", "[REDACTED_PHONE]", reason)
+    reason = re.sub(r"(?i)bearer\s+[^\s]+", "Bearer [REDACTED]", reason)
+    reason = re.sub(r"(?i)(password|passwd|token|authorization)(\s*[:=]\s*)[^\s,;]+",
+                    r"\1\2[REDACTED]", reason)
+    reason = re.sub(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", "[REDACTED_EMAIL]", reason)
+    reason = re.sub(r"(?<!\d)\+?\d[\d ()-]{7,}\d(?!\d)", "[REDACTED_PHONE]", reason)
     return " ".join(reason.split())[:240]
 
 
@@ -496,7 +496,7 @@ def write_failure_evidence(error):
         "production_mutations": False,
     }
     (OUT / "failure-diagnostic.json").write_text(
-        json.dumps(report, ensure_ascii=False, indent=2) + "\\n"
+        json.dumps(report, ensure_ascii=False, indent=2) + "\n"
     )
 
 
