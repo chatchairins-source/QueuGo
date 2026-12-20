@@ -1,5 +1,6 @@
 """Rider authenticated screenshots must show the selected page, not stale nav."""
 import importlib.util
+import json
 import os
 from pathlib import Path
 import sys
