@@ -343,12 +343,12 @@ class RiderFailureDiagnosticTest(unittest.TestCase):
         self.assertIn("UI marker missing", value)
 
     def test_failure_reason_is_bounded_and_single_line(self):
-        value = review.sanitized_failure_reason("safe\\n" + "x" * 500)
-        self.assertNotIn("\\n", value)
+        value = review.sanitized_failure_reason("safe\n" + "x" * 500)
+        self.assertNotIn("\n", value)
         self.assertLessEqual(len(value), 240)
 
     def test_failure_artifact_contains_no_traceback_or_credentials(self):
-        with patch.object(review, "OUT", Path("/tmp/qg-rider-failure-test")), \\
+        with patch.object(review, "OUT", Path("/tmp/qg-rider-failure-test")), \
              patch.dict(os.environ, {"QG_RIDER_REVIEW_PASSWORD": "never-write-this"}, clear=False):
             review.write_failure_evidence(RuntimeError("UI marker missing; never-write-this"))
             report = json.loads((review.OUT / "failure-diagnostic.json").read_text())
