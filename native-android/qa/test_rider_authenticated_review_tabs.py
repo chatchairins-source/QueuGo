@@ -328,3 +328,37 @@ class RiderTabVisualGateTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RiderFailureDiagnosticTest(unittest.TestCase):
+    def test_failure_reason_redacts_phone_email_and_credentials(self):
+        with patch.dict(os.environ, {
+            "QG_RIDER_REVIEW_PHONE": "0333333333",
+            "QG_RIDER_REVIEW_PASSWORD": "Qa9_private-secret",
+        }, clear=False):
+            value = review.sanitized_failure_reason(
+                "UI marker missing for 0333333333 Qa9_private-secret "
+                "rider@example.test Bearer abc.def.ghi"
+            )
+        self.assertNotIn("0333333333", value)
+        self.assertNotIn("Qa9_private-secret", value)
+        self.assertNotIn("rider@example.test", value)
+        self.assertNotIn("abc.def.ghi", value)
+        self.assertIn("UI marker missing", value)
+
+    def test_failure_reason_is_bounded_and_single_line(self):
+        value = review.sanitized_failure_reason("safe\\n" + "x" * 500)
+        self.assertNotIn("\\n", value)
+        self.assertLessEqual(len(value), 240)
+
+    def test_failure_artifact_contains_no_traceback_or_credentials(self):
+        with patch.object(review, "OUT", Path("/tmp/qg-rider-failure-test")), \\
+             patch.dict(os.environ, {"QG_RIDER_REVIEW_PASSWORD": "never-write-this"}, clear=False):
+            review.write_failure_evidence(RuntimeError("UI marker missing; never-write-this"))
+            report = json.loads((review.OUT / "failure-diagnostic.json").read_text())
+        self.assertEqual(report["result"], "FAIL")
+        self.assertFalse(report["credentials_recorded"])
+        self.assertFalse(report["raw_traceback_recorded"])
+        self.assertNotIn("never-write-this", json.dumps(report))
+        self.assertEqual(report["safe_reason"], "UI marker missing; [REDACTED]")
+
