@@ -286,6 +286,12 @@ async function testProductionShapeGpMigration(){
       'isolated baseline includes the legacy delivery-only GP trigger');
 
     await db.exec(grossSubtotalGpMigration);
+    const patchedAssignmentSource=(await db.query(
+      "select pg_get_functiondef('public.qg_shop_assign_orders(uuid,uuid,uuid[],boolean)'::regprocedure) source"
+    )).rows[0].source;
+    ok(patchedAssignmentSource.includes('10::numeric/100::numeric') &&
+       !patchedAssignmentSource.includes('10::numeric/110::numeric'),
+       'gross-subtotal migration patches the live shop assignment RPC from 10/110 to 10/100');
     eq(await count("select count(*)::int n from pg_trigger where tgrelid='public.orders'::regclass and not tgisinternal and tgfoid='public.orders_set_gp()'::regprocedure"),1,
       'gross-subtotal GP retains exactly one canonical GP trigger');
     eq(await count("select count(*)::int n from pg_trigger where tgrelid='public.orders'::regclass and not tgisinternal and tgname='qg_queuego_delivery_gp_snapshot'"),0,
