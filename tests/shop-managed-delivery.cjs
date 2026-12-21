@@ -965,7 +965,7 @@ async function testProductionShapeGpMigration(){
     eq(Number(newestShopSaved.max_subsidy_amount),40,
       "newest-shop settings update persists its own per-order subsidy cap");
     eq((await db.query(
-      "select merchant_free_delivery_enabled,merchant_free_delivery_min_order,merchant_free_delivery_max_subsidy "+
+      "select merchant_free_delivery_enabled,merchant_free_delivery_minimum,merchant_free_delivery_max_subsidy "+
       "from public.shop_profiles where id=$1",[id(13)]
     )).rows[0],{
       merchant_free_delivery_enabled:true,
