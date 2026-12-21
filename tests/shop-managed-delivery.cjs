@@ -929,6 +929,10 @@ async function testProductionShapeGpMigration(){
       "values('"+id(13)+"','"+id(1)+"','Shop One Newest','0800000013','food','active',null,'2099-01-01T00:00:00Z')"
     );
     await as(id(101));
+    const olderShopMembershipsBefore=await count(
+      "select count(*)::int n from public.shop_rider_memberships where shop_id=$1 and rider_id=$2",
+      [id(11),id(22)]
+    );
     const newestShopInvite=(await db.query(
       "select public.qg_shop_invite_rider($1) result",["0810000002"]
     )).rows[0].result;
@@ -985,7 +989,7 @@ async function testProductionShapeGpMigration(){
     eq(await count(
       "select count(*)::int n from public.shop_rider_memberships where shop_id=$1 and rider_id=$2",
       [id(11),id(22)]
-    ),0,"multi-profile operations do not create or revoke a membership on the older shop");
+    ),olderShopMembershipsBefore,"multi-profile operations leave the older shop membership count unchanged");
 
     console.log(JSON.stringify({
       checks,
