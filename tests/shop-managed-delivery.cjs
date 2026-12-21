@@ -942,8 +942,10 @@ async function testProductionShapeGpMigration(){
       "select public.qg_shop_rider_memberships() result"
     )).rows[0].result;
     eq(newestShopRoster.length,1,"multi-profile Merchant roster is scoped to the newest active shop");
-    eq(newestShopRoster[0].shop_id,id(13),
-      "roster RPC resolves the same newest active shop as invitation RPC");
+    eq(newestShopRoster[0].membership_id,newestShopInvite.membership_id,
+      "roster RPC returns the membership created by the newest active shop invitation");
+    eq(newestShopRoster[0].rider_id,newestShopInvite.rider_id,
+      "roster RPC is scoped to the newest active shop and invited Rider");
     const newestShopDefaults=(await db.query(
       "select public.qg_shop_delivery_settings() result"
     )).rows[0].result;
