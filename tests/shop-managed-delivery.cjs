@@ -960,12 +960,17 @@ async function testProductionShapeGpMigration(){
       "newest-shop settings update persists its own minimum order");
     eq(Number(newestShopSaved.max_subsidy_amount),40,
       "newest-shop settings update persists its own per-order subsidy cap");
-    eq((await db.query(
-      "select merchant_free_delivery_enabled,merchant_free_delivery_min_order,merchant_free_delivery_max_subsidy "+
+    const newestShopStoredSettings=(await db.query(
+      "select merchant_free_delivery_enabled,merchant_free_delivery_minimum,merchant_free_delivery_max_subsidy "+
       "from public.shop_profiles where id=$1",[id(13)]
-    )).rows[0],{
+    )).rows[0];
+    eq({
+      merchant_free_delivery_enabled:newestShopStoredSettings.merchant_free_delivery_enabled,
+      merchant_free_delivery_minimum:Number(newestShopStoredSettings.merchant_free_delivery_minimum),
+      merchant_free_delivery_max_subsidy:Number(newestShopStoredSettings.merchant_free_delivery_max_subsidy)
+    },{
       merchant_free_delivery_enabled:true,
-      merchant_free_delivery_min_order:150,
+      merchant_free_delivery_minimum:150,
       merchant_free_delivery_max_subsidy:40
     },"settings update writes only the newest selected shop profile");
     const newestShopRevoked=(await db.query(
