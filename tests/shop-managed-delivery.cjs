@@ -920,6 +920,65 @@ async function testProductionShapeGpMigration(){
       {status:'searching_rider',rider_id:null},
       'work-preference rejection rolls back the assignment atomically');
 
+    // Exercise the current-profile selector with TWO active shops owned by
+    // the SAME authenticated Merchant. The earlier fixture's two shops belong
+    // to different users and therefore cannot catch an oldest-vs-newest bug.
+    await db.exec(
+      "insert into public.shop_profiles(id,user_id,shop_name,phone,public_category,status,archived_at,created_at) "+
+      "values('"+id(13)+"','"+id(1)+"','Shop One Newest','0800000013','food','active',null,'2099-01-01T00:00:00Z')"
+    );
+    await as(id(101));
+    const newestShopInvite=(await db.query(
+      "select public.qg_shop_invite_rider($1) result",["0810000002"]
+    )).rows[0].result;
+    eq(newestShopInvite.status,"pending",
+      "multi-profile Merchant can invite an existing Rider through the newest active shop");
+    eq(await count(
+      "select count(*)::int n from public.shop_rider_memberships where shop_id=$1 and rider_id=$2 and status='pending'",
+      [id(13),id(22)]
+    ),1,"invitation RPC resolves the newest active shop owned by the authenticated Merchant");
+    const newestShopRoster=(await db.query(
+      "select public.qg_shop_rider_memberships() result"
+    )).rows[0].result;
+    eq(newestShopRoster.length,1,"multi-profile Merchant roster is scoped to the newest active shop");
+    eq(newestShopRoster[0].shop_id,id(13),
+      "roster RPC resolves the same newest active shop as invitation RPC");
+    const newestShopDefaults=(await db.query(
+      "select public.qg_shop_delivery_settings() result"
+    )).rows[0].result;
+    eq(newestShopDefaults.enabled,false,
+      "delivery settings read resolves the newest active shop, not the older profile");
+    const newestShopSaved=(await db.query(
+      "select public.qg_shop_update_delivery_settings($1,$2,$3) result",[true,150,40]
+    )).rows[0].result;
+    eq(newestShopSaved.enabled,true,
+      "delivery settings update resolves the newest active shop");
+    eq(Number(newestShopSaved.minimum_order_amount),150,
+      "newest-shop settings update persists its own minimum order");
+    eq(Number(newestShopSaved.max_subsidy_amount),40,
+      "newest-shop settings update persists its own per-order subsidy cap");
+    eq((await db.query(
+      "select merchant_free_delivery_enabled,merchant_free_delivery_min_order,merchant_free_delivery_max_subsidy "+
+      "from public.shop_profiles where id=$1",[id(13)]
+    )).rows[0],{
+      merchant_free_delivery_enabled:true,
+      merchant_free_delivery_min_order:150,
+      merchant_free_delivery_max_subsidy:40
+    },"settings update writes only the newest selected shop profile");
+    const newestShopRevoked=(await db.query(
+      "select public.qg_shop_revoke_rider($1) result",[newestShopInvite.rider_id]
+    )).rows[0].result;
+    eq(newestShopRevoked.status,"revoked",
+      "revocation RPC resolves the same newest active shop");
+    eq(await count(
+      "select count(*)::int n from public.shop_rider_memberships where shop_id=$1 and rider_id=$2 and status='revoked'",
+      [id(13),id(22)]
+    ),1,"revocation affects the newest shop membership without touching the older shop");
+    eq(await count(
+      "select count(*)::int n from public.shop_rider_memberships where shop_id=$1 and rider_id=$2",
+      [id(11),id(22)]
+    ),0,"multi-profile operations do not create or revoke a membership on the older shop");
+
     console.log(JSON.stringify({
       checks,
       failures:0,
