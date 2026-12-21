@@ -923,6 +923,7 @@ async function testProductionShapeGpMigration(){
     // Exercise the current-profile selector with TWO active shops owned by
     // the SAME authenticated Merchant. The earlier fixture's two shops belong
     // to different users and therefore cannot catch an oldest-vs-newest bug.
+    await db.exec('reset role');
     await db.exec(
       "insert into public.shop_profiles(id,user_id,shop_name,phone,public_category,status,archived_at,created_at) "+
       "values('"+id(13)+"','"+id(1)+"','Shop One Newest','0800000013','food','active',null,'2099-01-01T00:00:00Z')"
