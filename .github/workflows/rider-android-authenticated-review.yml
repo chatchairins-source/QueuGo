@@ -333,12 +333,19 @@ jobs:
               names={"merchant":names["merchant"]}
           if os.environ.get("QG_FOOD_E2E")=="true" and os.environ.get("QG_FOOD_DELIVERY")!="true":
               names={role:names[role] for role in ("customer","merchant")}
+          # Main run retained two Rider sets. Pin the three uploads from job 155852146674 together.
+          if run_id==50277611353 and "rider" in names:
+              assert workflow_path==".github/workflows/internal-app-sharing-aabs.yml"
+              assert sha=="54a8f8792f591a6d02e23a5a488d086e2566a087"
+              pinned=dict(zip(names["rider"][:3], (17318324473,17319230484,17319270738), strict=True))
+              names["rider"]=list(pinned)
+              items=[a for a in items if a.get("name") not in pinned or a.get("id")==pinned[a["name"]]]
           selected={}
           for role,artifact_names in names.items():
               role_ids=[]
               for name in artifact_names:
                   matches=[a for a in items if a.get("name")==name and not a.get("expired") and a.get("workflow_run",{}).get("id")==run_id and a.get("workflow_run",{}).get("head_sha")==sha]
-                  if role=="rider" and workflow_path==".github/workflows/internal-app-sharing-aabs.yml" and not matches:
+                  if role=="rider" and workflow_path==".github/workflows/internal-app-sharing-aabs.yml" and run_id!=50277611353 and not matches:
                       continue
                   assert len(matches)==1, f"Expected exactly one unexpired {name} from selected run"
                   role_ids.append(matches[0]["id"])
