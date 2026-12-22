@@ -94,9 +94,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          set +e
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
             "platform-tools" "emulator" "platforms;android-35" \
             "system-images;android-35;google_apis;x86_64" >/dev/null
+          sdk_status=${PIPESTATUS[1]}
+          set -e
+          test "$sdk_status" -eq 0
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           echo "no" | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd \
             --force --name qg-merchant-api35 \
             --package "system-images;android-35;google_apis;x86_64" \
