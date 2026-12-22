@@ -92,6 +92,8 @@ internal data class RiderShopDeliveryInvite(
 
 internal data class RiderShopDeliveryOrder(
     val orderId: String,
+    /** Canonical shop ID for fail-closed visibility against accepted memberships. */
+    val shopId: String,
     val orderNumber: String,
     val shopName: String,
     val status: String,
@@ -99,6 +101,18 @@ internal data class RiderShopDeliveryOrder(
     val riderPayout: Double,
     val assignedAt: String?
 )
+
+/**
+ * Defense in depth: only orders belonging to shops with an accepted membership
+ * may be rendered in merchant-managed Rider mode. Server RLS remains authoritative.
+ */
+internal fun riderShopDeliveryOrdersForAcceptedShops(
+    orders: List<RiderShopDeliveryOrder>,
+    acceptedShopIds: Set<String>
+): List<RiderShopDeliveryOrder> {
+    if (acceptedShopIds.isEmpty()) return emptyList()
+    return orders.filter { it.shopId in acceptedShopIds }
+}
 
 internal data class RiderShopDeliveryState(
     val invites: List<RiderShopDeliveryInvite> = emptyList(),
