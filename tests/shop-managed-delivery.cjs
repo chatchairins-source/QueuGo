@@ -1033,3 +1033,15 @@ async function testProductionShapeGpMigration(){
   console.error(error);
   process.exitCode=1;
 });
+
+
+// Regression guard for the additive correction: the assignment RPC must validate
+// the canonical gross-subtotal snapshot, not an inclusive-price denominator.
+{
+  const correction=read('supabase/migrations/20261222221500_shop_assignment_gross_subtotal_gp_validation.sql');
+  assert.match(correction,/10::numeric\\s*\\/\\s*100::numeric/);
+  assert.match(correction,/expected exactly one reviewed 10\\/110 GP validation/);
+  assert.match(correction,/proacl/);
+  assert.match(correction,/prosecdef/);
+  assert.match(correction,/proconfig/);
+}
