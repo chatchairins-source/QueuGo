@@ -45,7 +45,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: native-shop-managed-delivery-canonical
+  # Release-branch pushes still share a lane. A stuck PR runner cannot hold another PR.
+  group: ${{ github.event_name == 'pull_request' && format('native-shop-managed-delivery-pr-{0}', github.event.pull_request.number) || 'native-shop-managed-delivery-canonical' }}
   cancel-in-progress: false
 jobs:
   source-contract:
