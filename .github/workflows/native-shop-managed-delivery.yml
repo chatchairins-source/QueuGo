@@ -102,10 +102,15 @@ jobs:
           set -e
           test "$sdk_status" -eq 0
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          echo "no" | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd \
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd \
             --force --name qg-merchant-api35 \
             --package "system-images;android-35;google_apis;x86_64" \
-            --device "pixel_2"
+            --device "pixel_2" <<< "no"
+          test -s "$ANDROID_AVD_HOME/qg-merchant-api35.ini"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" list avd
       - name: Boot isolated Android emulator
         shell: bash
         run: |
