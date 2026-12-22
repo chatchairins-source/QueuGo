@@ -2006,6 +2006,7 @@ class QueueGoApi {
                 val shopId = row.optString("shop_id")
                 add(RiderShopDeliveryOrder(
                     orderId = id,
+                    shopId = shopId,
                     orderNumber = nativeOrderNumber(row.optString("order_number")),
                     shopName = shopNames[shopId] ?: "ร้านค้า",
                     status = row.optString("status"),
@@ -2018,7 +2019,9 @@ class QueueGoApi {
         RiderShopDeliveryState(
             invites = invites,
             shops = activeShopIds.mapNotNull { shopNames[it] }.distinct(),
-            orders = orders
+            // Never render a merchant order unless this Rider still has an accepted
+            // membership for that exact shop. RLS remains the security boundary.
+            orders = riderShopDeliveryOrdersForAcceptedShops(orders, activeShopIds.toSet())
         )
     }
 
