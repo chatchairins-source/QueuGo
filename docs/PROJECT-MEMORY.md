@@ -1,3 +1,7 @@
+## 2026-12-22 Bound diagnostics when the Merchant Keystore emulator fails to boot
+
+- On PR #1949 run 51021648875, ADB never found an emulator during the five-minute boot wait. The diagnostic step then held the shared workflow queue after the job's scheduled timeout. Retain the emulator log before ADB diagnostics and bound the diagnostic ADB commands. This preserves the failed boot result and the instrumentation requirements.
+
 Warning: truncated output (original token count: 61035)
 Total output lines: 1362
 

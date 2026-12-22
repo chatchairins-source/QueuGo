@@ -119,7 +119,7 @@ jobs:
           adb start-server
           if ! timeout 300s adb wait-for-device; then
             echo "Emulator did not expose an adb device within 5 minutes."
-            adb devices -l || true
+            timeout --kill-after=5s 15s adb devices -l || true
             tail -n 250 "$EMULATOR_LOG" || true
             exit 1
           fi
@@ -133,8 +133,8 @@ jobs:
           done
           if [ "$booted" != "true" ]; then
             echo "Emulator device connected but Android boot did not complete within 10 minutes."
-            adb shell getprop || true
-            adb logcat -d -t 3000 || true
+            timeout --kill-after=5s 15s adb shell getprop || true
+            timeout --kill-after=5s 15s adb logcat -d -t 3000 || true
             tail -n 250 "$EMULATOR_LOG" || true
             exit 1
           fi
@@ -146,6 +146,6 @@ jobs:
       - name: Capture emulator diagnostics on failure or cancellation
         if: failure() || cancelled()
         run: |
-          adb devices -l || true
-          adb logcat -d -t 3000 || true
-          cat "$RUNNER_TEMP/qg-merchant-emulator.log" || true
+          tail -n 250 "$RUNNER_TEMP/qg-merchant-emulator.log" || true
+          timeout --kill-after=5s 15s adb devices -l || true
+          timeout --kill-after=5s 15s adb logcat -d -t 3000 || true
