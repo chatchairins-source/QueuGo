@@ -57,8 +57,29 @@ internal fun merchantShopDeliveryPendingStorageKey(userId: String, shopId: Strin
 private fun readMerchantShopDeliveryPending(context: Context, userId: String, shopId: String): Pair<String, String>? {
     val prefs = context.getSharedPreferences(MERCHANT_DELIVERY_PENDING_PREFS, Context.MODE_PRIVATE)
     val key = merchantShopDeliveryPendingStorageKey(userId, shopId)
-    val requestId = prefs.getString("$key.request_id", null) ?: return null
-    val fingerprint = prefs.getString("$key.fingerprint", null) ?: return null
+    val encrypted = prefs.getString("$key.encrypted", null)
+    val decoded = if (encrypted != null) {
+        // Retry legacy cleanup on every read after authenticated decryption.
+        val value = MerchantDeliveryJournalCipher.decrypt(context, key, encrypted) ?: return null
+        check(prefs.edit().remove("$key.request_id").remove("$key.fingerprint").commit()) {
+            "ไม่สามารถล้างข้อมูลคำขอมอบหมายแบบเดิมได้"
+        }
+        value
+    } else {
+        // Migrate legacy data only after ciphertext has been durably committed.
+        val legacyRequestId = prefs.getString("$key.request_id", null) ?: return null
+        val legacyFingerprint = prefs.getString("$key.fingerprint", null) ?: return null
+        val legacy = "$legacyRequestId|$legacyFingerprint"
+        if (!MerchantDeliveryJournalCipher.encryptAndStore(context, key, legacy)) return null
+        check(prefs.edit().remove("$key.request_id").remove("$key.fingerprint").commit()) {
+            "ไม่สามารถล้างข้อมูลคำขอมอบหมายแบบเดิมได้"
+        }
+        legacy
+    } ?: return null
+    val separator = decoded.indexOf('|')
+    if (separator <= 0) return null
+    val requestId = decoded.substring(0, separator)
+    val fingerprint = decoded.substring(separator + 1)
     if (runCatching { UUID.fromString(requestId) }.isFailure ||
         merchantShopDeliveryRequestPayload(fingerprint) == null
     ) return null
@@ -71,15 +92,15 @@ private fun persistMerchantShopDeliveryPending(
     require(runCatching { UUID.fromString(requestId) }.isSuccess) { "รหัสคำขอมอบหมายไม่ถูกต้อง" }
     require(merchantShopDeliveryRequestPayload(fingerprint) != null) { "ข้อมูลคำขอมอบหมายไม่สมบูรณ์" }
     val key = merchantShopDeliveryPendingStorageKey(userId, shopId)
-    check(context.getSharedPreferences(MERCHANT_DELIVERY_PENDING_PREFS, Context.MODE_PRIVATE).edit()
-        .putString("$key.request_id", requestId)
-        .putString("$key.fingerprint", fingerprint)
-        .commit()) { "ไม่สามารถบันทึกคำขอมอบหมายเพื่อกู้คืนได้ กรุณาลองใหม่" }
+    check(MerchantDeliveryJournalCipher.encryptAndStore(context, key, "$requestId|$fingerprint")) {
+        "ไม่สามารถเข้ารหัสและบันทึกคำขอมอบหมายเพื่อกู้คืนได้ กรุณาลองใหม่"
+    }
 }
 
 private fun clearMerchantShopDeliveryPending(context: Context, userId: String, shopId: String) {
     val key = merchantShopDeliveryPendingStorageKey(userId, shopId)
     check(context.getSharedPreferences(MERCHANT_DELIVERY_PENDING_PREFS, Context.MODE_PRIVATE).edit()
+        .remove("$key.encrypted")
         .remove("$key.request_id")
         .remove("$key.fingerprint")
         .commit()) { "ไม่สามารถล้างข้อมูลคำขอมอบหมายที่ยืนยันแล้วได้" }
