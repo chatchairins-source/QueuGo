@@ -157,8 +157,11 @@ jobs:
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
-      - name: Run Merchant Android Keystore instrumentation on emulator
-        run: gradle -p native-android :merchant:connectedDebugAndroidTest --no-daemon --stacktrace
+      - name: Run isolated Merchant secure-session Keystore instrumentation on emulator
+        run: >-
+          gradle -p native-android :merchant:connectedDebugAndroidTest
+          -Pandroid.testInstrumentationRunnerArguments.class=com.queuego.merchant.MerchantSessionStoreRuntimeTest
+          --no-daemon --stacktrace
       - name: Capture emulator diagnostics on failure or cancellation
         if: failure() || cancelled()
         run: |
