@@ -249,6 +249,7 @@ async function testProductionShapeGpMigration(){
     await db.exec(deliveryRlsMigration);
     await db.exec(membershipEpochMigration);
     await db.exec(currentProfileMigration);
+    await db.exec(currentProfileMigration);
     const currentProfileRpcSignatures=[
       'public.qg_shop_invite_rider(text)',
       'public.qg_shop_rider_memberships()',
@@ -259,8 +260,8 @@ async function testProductionShapeGpMigration(){
     ];
     for (const signature of currentProfileRpcSignatures) {
       const definition=(await db.query('select pg_get_functiondef($1::regprocedure) source',[signature])).rows[0].source;
-      ok(definition.includes('order by sp.created_at desc nulls last,sp.id desc') && !definition.includes('order by sp.created_at,sp.id'),
-        signature+' must resolve the newest active shop profile consistently with Native Merchant');
+      ok(definition.includes('order by current_profile.created_at desc nulls last,current_profile.id desc') && !definition.includes('order by sp.created_at,sp.id'),
+        signature+' must select the current profile before checking whether it is active');
     }
     ok(assignmentIdentityMigration.includes('new.shop_id is distinct from old.shop_id') &&
        assignmentIdentityMigration.includes('new.customer_id is distinct from old.customer_id') &&
@@ -994,6 +995,31 @@ async function testProductionShapeGpMigration(){
       "select count(*)::int n from public.shop_rider_memberships where shop_id=$1 and rider_id=$2",
       [id(11),id(22)]
     ),olderShopMembershipCountBefore,"multi-profile operations leave the older shop membership unchanged");
+
+    await db.exec('reset role');
+    await db.query(
+      "insert into public.shop_profiles(id,user_id,shop_name,public_category,status,created_at) "+
+      "values($1,$2,'Newer pending shop','food','pending','2099-01-02T00:00:00Z')",
+      [id(14),id(1)]
+    );
+    await as(id(101));
+    await rejects(
+      db.query('select public.qg_shop_delivery_settings()'),
+      /active shop login required/,
+      'a current pending profile blocks self-delivery for the older active shop'
+    );
+    await rejects(
+      db.query('select public.qg_shop_update_delivery_settings($1,$2,$3)',[false,0,0]),
+      /active shop login required/,
+      'the pending profile also prevents settings writes against an older active profile'
+    );
+    await db.exec('reset role');
+    await db.query("update public.shop_profiles set created_at='2099-01-01T00:00:00Z' where id=$1",[id(11)]);
+    await db.query('update public.shop_profiles set archived_at=now() where id=$1',[id(14)]);
+    await as(id(101));
+    const tiedShop=(await db.query('select public.qg_shop_delivery_settings() result')).rows[0].result;
+    eq(tiedShop.shop_id,id(13),
+      'archived profiles are skipped and equal creation timestamps select the highest shop ID');
 
     console.log(JSON.stringify({
       checks,

@@ -1,5 +1,5 @@
--- Align every shop-managed RPC to the same current-shop selection as Native Merchant.
--- Existing code selected the oldest active profile while MerchantApi opens the newest.
+-- Resolve the current non-archived profile before requiring it to be active.
+-- Keep all six shop-managed RPCs consistent with Native Merchant.
 -- Forward-only, source-locked patch; no data rewrite or Production apply is authorized here.
 begin;
 
@@ -8,8 +8,18 @@ declare
   v_signature text;
   v_proc regprocedure;
   v_source text;
-  v_old text := 'order by sp.created_at,sp.id';
-  v_new text := 'order by sp.created_at desc nulls last,sp.id desc';
+  v_old text := $old$and sp.status='active' and sp.archived_at is null
+  order by sp.created_at,sp.id
+  limit 1$old$;
+  v_new text := $new$and sp.status='active' and sp.archived_at is null
+    and sp.id = (
+      select current_profile.id
+      from public.shop_profiles current_profile
+      where current_profile.user_id=u.id and current_profile.archived_at is null
+      order by current_profile.created_at desc nulls last,current_profile.id desc
+      limit 1
+    )
+  limit 1$new$;
   v_old_count integer;
   v_new_count integer;
   v_patched integer := 0;
