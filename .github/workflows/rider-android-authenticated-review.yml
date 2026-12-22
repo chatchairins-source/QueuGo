@@ -992,6 +992,8 @@ jobs:
                   ui.input_credential(value)
               ui.run(["shell", "input", "keyevent", "4"])
               ui.tap_label(wait_label("เข้าสู่ระบบ"), "เข้าสู่ระบบ")
+              # The Orders login gate returns to Orders. Profile lives in the Home header.
+              ui.tap_label(wait_label("หน้าหลัก"), "หน้าหลัก")
               ui.tap_label(wait_label("โปรไฟล์"), "โปรไฟล์")
               wait_label("บัญชีและการใช้งาน")
               ui.shot("profile")
