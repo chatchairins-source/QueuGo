@@ -6,6 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.security.KeyStore
 import java.util.UUID
 
 class MerchantDeliveryJournalCipherTest {
@@ -33,6 +34,30 @@ class MerchantDeliveryJournalCipherTest {
                 .remove("$scope.request_id")
                 .remove("$scope.fingerprint")
                 .commit()
+        }
+    }
+
+    @Test
+    fun missingKeystoreKeyFailsClosedWithoutGeneratingReplacement() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = context.getSharedPreferences("qg_merchant_delivery_pending_v1", Context.MODE_PRIVATE)
+        val scope = "pending.key-loss.${UUID.randomUUID()}.shop-${UUID.randomUUID()}"
+        val plaintext = "${UUID.randomUUID()}|rider,order-key-loss|true"
+        val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+
+        try {
+            assertEquals(true, MerchantDeliveryJournalCipher.encryptAndStore(context, scope, plaintext))
+            val stored = requireNotNull(prefs.getString("$scope.encrypted", null))
+            assertEquals(true, keyStore.containsAlias("queuego.merchant.delivery.retry.v1"))
+            keyStore.deleteEntry("queuego.merchant.delivery.retry.v1")
+
+            assertNull(MerchantDeliveryJournalCipher.decrypt(context, scope, stored))
+            val afterDecrypt = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+            assertFalse(afterDecrypt.containsAlias("queuego.merchant.delivery.retry.v1"))
+        } finally {
+            prefs.edit().remove("$scope.encrypted").commit()
+            KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+                .deleteEntry("queuego.merchant.delivery.retry.v1")
         }
     }
 }
