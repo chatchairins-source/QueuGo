@@ -991,10 +991,18 @@ jobs:
               for field, value in zip(fields, ("queuego-food-e2e-20261215@example.com", password)):
                   ui.tap(field)
                   ui.input_credential(value)
-              ui.run(["shell", "input", "keyevent", "4"])
-              ui.tap_label(wait_label("เข้าสู่ระบบ"), "เข้าสู่ระบบ")
-              # The Orders login gate returns to Orders. Profile lives in the Home header.
-              ui.tap_label(wait_label("หน้าหลัก"), "หน้าหลัก")
+              # A hardware Back event can leave the auth route when no keyboard is shown.
+              # Find the form's actionable submit button while staying on the auth route.
+              for _ in range(6):
+                  candidates = [n for n in current() if ui.has_label(n, "เข้าสู่ระบบ")
+                                and n.get("clickable") == "true"
+                                and n.get("class") == "android.widget.Button"]
+                  if candidates:
+                      ui.tap(candidates[-1])
+                      break
+                  ui.swipe_vertical("up")
+              else:
+                  raise RuntimeError("Customer login submit button unavailable")
               ui.tap_label(wait_label("โปรไฟล์"), "โปรไฟล์")
               wait_label("บัญชีและการใช้งาน")
               ui.shot("profile")
