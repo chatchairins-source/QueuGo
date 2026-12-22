@@ -967,12 +967,16 @@ jobs:
                       n.get("package") == package and ui.has_label(n, label) for n in ns
                   ), 40)
                   if not result:
+                      (ui.OUT / "missing-screen-marker.json").write_text(
+                          json.dumps({"expected_label": label}, ensure_ascii=False) + "\n"
+                      )
                       raise RuntimeError("Customer screen marker missing: " + label)
                   return [n for n in result if n.get("package") == package]
 
               ui.run(["shell", "monkey", "-p", package, "-c",
                       "android.intent.category.LAUNCHER", "1"], stdout=subprocess.DEVNULL)
-              ui.tap_label(wait_label("เข้าสู่ระบบ"), "เข้าสู่ระบบ")
+              # Orders is the verified guest route into the Customer login form.
+              ui.tap_label(wait_label("ออเดอร์"), "ออเดอร์")
               field_labels = ("เบอร์โทรหรืออีเมล", "รหัสผ่าน")
               fields = ui.wait(lambda ns: all(any(
                   n.get("package") == package and ui.has_label(n, label) for n in ns
