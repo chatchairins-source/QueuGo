@@ -110,6 +110,18 @@ jobs:
             --device "pixel_2" <<< "no"
           test -s "$ANDROID_AVD_HOME/qg-merchant-api35.ini"
           "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" list avd
+      - name: Grant ephemeral runner access to KVM
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -e /dev/kvm ]; then
+            echo "::error::GitHub runner does not expose /dev/kvm; x86_64 emulator cannot use software acceleration."
+            exit 1
+          fi
+          # This hosted runner is ephemeral and is destroyed after the job.
+          sudo chmod 0666 /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+          echo "KVM device access verified for ephemeral emulator job."
       - name: Boot isolated Android emulator
         shell: bash
         run: |
