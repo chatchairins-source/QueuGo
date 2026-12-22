@@ -59,7 +59,14 @@ private fun readMerchantShopDeliveryPending(context: Context, userId: String, sh
     val key = merchantShopDeliveryPendingStorageKey(userId, shopId)
     val encrypted = prefs.getString("$key.encrypted", null)
     val decoded = if (encrypted != null) {
-        MerchantDeliveryJournalCipher.decrypt(context, key, encrypted)
+        // Retry legacy cleanup on every read. If the first cleanup commit failed
+        // after encryption succeeded, the encrypted record remains authoritative
+        // and this branch must still remove any leftover plaintext keys.
+        val value = MerchantDeliveryJournalCipher.decrypt(context, key, encrypted) ?: return null
+        check(prefs.edit().remove("$key.request_id").remove("$key.fingerprint").commit()) {
+            "ไม่สามารถล้างข้อมูลคำขอมอบหมายแบบเดิมได้"
+        }
+        value
     } else {
         // One-time migration of an in-flight legacy retry record. Remove plaintext
         // only after authenticated encryption has been durably committed.
