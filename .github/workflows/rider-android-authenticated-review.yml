@@ -950,7 +950,7 @@ jobs:
               }, ensure_ascii=False, indent=2) + "\n")
               return screens
 
-          def customer_review(phone, password):
+          def customer_review(password):
               spec = importlib.util.spec_from_file_location(
                   "android_review", qa / "capture-merchant-authenticated-review.py"
               )
@@ -987,7 +987,8 @@ jobs:
                   next(n for n in fields if n.get("package") == package and ui.has_label(n, label))
                   for label in field_labels
               ]
-              for field, value in zip(fields, (phone, password)):
+              # Use the confirmed Customer fixture used by Testing checkout.
+              for field, value in zip(fields, ("queuego-food-e2e-20261215@example.com", password)):
                   ui.tap(field)
                   ui.input_credential(value)
               ui.run(["shell", "input", "keyevent", "4"])
@@ -1015,7 +1016,7 @@ jobs:
               expected_phone = expected_phones[role]
               prefix = "QG_" + role.upper() + "_REVIEW_"
               phone, password = (os.environ.get(prefix + key, "") for key in ("PHONE", "PASSWORD"))
-              if phone != expected_phone or not password:
+              if not password or (role != "customer" and phone != expected_phone):
                   report[role] = {"status": "configured_testing_account_missing_or_mismatched"}
                   continue
               try:
@@ -1023,7 +1024,7 @@ jobs:
                       apk, = root.glob("QueueGo-merchant-Testing-*.apk")
                       report[role] = {"status": "captured", "screens": merchant_stock_review(phone, password, apk)}
                   elif role == "customer":
-                      report[role] = {"status": "captured", "screens": customer_review(phone, password)}
+                      report[role] = {"status": "captured", "screens": customer_review(password)}
                   else:
                       apk, = root.glob(f"QueueGo-{role}-Testing-*.apk")
                       target = Path(f"native-android/{role}/build/outputs/apk/debug/{role}-debug.apk")
