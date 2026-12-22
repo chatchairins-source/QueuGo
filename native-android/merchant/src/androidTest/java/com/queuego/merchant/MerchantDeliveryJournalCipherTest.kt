@@ -1,7 +1,7 @@
 package com.queuego.merchant
 
-import androidx.test.core.app.ApplicationProvider
 import android.content.Context
+import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -16,14 +16,23 @@ class MerchantDeliveryJournalCipherTest {
         val scope = "pending.${UUID.randomUUID()}.shop-${UUID.randomUUID()}"
         val plaintext = "${UUID.randomUUID()}|rider,order-1,order-2|true"
 
-        assertFalse(prefs.contains("$scope.encrypted"))
-        assertEquals(true, MerchantDeliveryJournalCipher.encryptAndStore(context, scope, plaintext))
-        val stored = prefs.getString("$scope.encrypted", null)
-        requireNotNull(stored)
-        assertFalse(stored.contains(plaintext))
-        assertEquals(plaintext, MerchantDeliveryJournalCipher.decrypt(context, scope, stored))
-        assertNull(MerchantDeliveryJournalCipher.decrypt(context, "$scope.other-shop", stored))
+        try {
+            assertFalse(prefs.contains("$scope.encrypted"))
+            assertEquals(true, MerchantDeliveryJournalCipher.encryptAndStore(context, scope, plaintext))
+            val stored = requireNotNull(prefs.getString("$scope.encrypted", null))
+            assertFalse(stored.contains(plaintext))
+            assertEquals(plaintext, MerchantDeliveryJournalCipher.decrypt(context, scope, stored))
+            assertNull(MerchantDeliveryJournalCipher.decrypt(context, "$scope.other-shop", stored))
 
-        prefs.edit().remove("$scope.encrypted").commit()
+            val mutationIndex = "v1:".length + 4
+            val replacement = if (stored[mutationIndex] == 'A') 'B' else 'A'
+            val tampered = stored.replaceRange(mutationIndex, mutationIndex + 1, replacement.toString())
+            assertNull(MerchantDeliveryJournalCipher.decrypt(context, scope, tampered))
+        } finally {
+            prefs.edit().remove("$scope.encrypted")
+                .remove("$scope.request_id")
+                .remove("$scope.fingerprint")
+                .commit()
+        }
     }
 }
