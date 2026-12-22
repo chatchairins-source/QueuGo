@@ -53,4 +53,49 @@ class RiderShopMembershipRosterTest {
         assertEquals("ร้านค้า", roster[1].shopName)
         assertNull(roster.getOrNull(2))
     }
+    @Test
+    fun onlyAcceptedShopMembershipsExposeMerchantAssignedOrders() {
+        val orders = listOf(
+            RiderShopDeliveryOrder(
+                orderId = "order-one",
+                shopId = "shop-accepted",
+                orderNumber = "QG-001",
+                shopName = "ร้านที่รับแล้ว",
+                status = "rider_assigned",
+                deliveryAddress = "ที่อยู่ลูกค้า",
+                riderPayout = 35.0,
+                assignedAt = null
+            ),
+            RiderShopDeliveryOrder(
+                orderId = "order-two",
+                shopId = "shop-revoked",
+                orderNumber = "QG-002",
+                shopName = "ร้านที่ถอนสิทธิ์",
+                status = "rider_assigned",
+                deliveryAddress = "ที่อยู่ลูกค้าอีกแห่ง",
+                riderPayout = 40.0,
+                assignedAt = null
+            ),
+            RiderShopDeliveryOrder(
+                orderId = "order-three",
+                shopId = "shop-pending",
+                orderNumber = "QG-003",
+                shopName = "ร้านที่ยังไม่ตอบรับ",
+                status = "rider_assigned",
+                deliveryAddress = "ที่อยู่ลูกค้ารายที่สาม",
+                riderPayout = 45.0,
+                assignedAt = null
+            )
+        )
+
+        assertEquals(
+            listOf("order-one"),
+            riderShopDeliveryOrdersForAcceptedShops(orders, setOf("shop-accepted")).map { it.orderId }
+        )
+        assertEquals(
+            emptyList<RiderShopDeliveryOrder>(),
+            riderShopDeliveryOrdersForAcceptedShops(orders, emptySet())
+        )
+    }
+
 }
