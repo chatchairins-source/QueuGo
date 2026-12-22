@@ -234,6 +234,7 @@ async function testProductionShapeGpMigration(){
     const membershipEpochMigration=read('supabase/migrations/20261201005000_shop_rider_membership_epoch_rls.sql');
     const assignmentIdentityMigration=read('supabase/migrations/20261201012000_shop_rider_assignment_identity_immutable.sql');
     const grossSubtotalGpMigration=read('supabase/migrations/20261212042000_queuego_delivery_gross_subtotal_gp.sql');
+    const currentProfileMigration=read('supabase/migrations/20261221090000_shop_managed_current_profile_consistency.sql');
     ok(migrationSource.includes('faec72ee314f12ef37a2c72005c44bc0') &&
        migrationSource.includes('cd73f6eec0a50bb8fd02fa2684ed685d') &&
        migrationSource.includes('034a0abb8a4743ae46325d1923022126'),
@@ -247,6 +248,21 @@ async function testProductionShapeGpMigration(){
     await db.exec(riderRosterMigration);
     await db.exec(deliveryRlsMigration);
     await db.exec(membershipEpochMigration);
+    await db.exec(currentProfileMigration);
+    await db.exec(currentProfileMigration);
+    const currentProfileRpcSignatures=[
+      'public.qg_shop_invite_rider(text)',
+      'public.qg_shop_rider_memberships()',
+      'public.qg_shop_revoke_rider(uuid)',
+      'public.qg_shop_assign_orders(uuid,uuid,uuid[],boolean)',
+      'public.qg_shop_delivery_settings()',
+      'public.qg_shop_update_delivery_settings(boolean,numeric,numeric)'
+    ];
+    for (const signature of currentProfileRpcSignatures) {
+      const definition=(await db.query('select pg_get_functiondef($1::regprocedure) source',[signature])).rows[0].source;
+      ok(definition.includes('order by current_profile.created_at desc nulls last,current_profile.id desc') && !definition.includes('order by sp.created_at,sp.id'),
+        signature+' must select the current profile before checking whether it is active');
+    }
     ok(assignmentIdentityMigration.includes('new.shop_id is distinct from old.shop_id') &&
        assignmentIdentityMigration.includes('new.customer_id is distinct from old.customer_id') &&
        assignmentIdentityMigration.includes('new.rider_id is distinct from old.rider_id') &&
@@ -904,6 +920,106 @@ async function testProductionShapeGpMigration(){
     eq((await db.query('select status,rider_id from public.orders where id=$1',[id(39)])).rows[0],
       {status:'searching_rider',rider_id:null},
       'work-preference rejection rolls back the assignment atomically');
+
+    // Exercise the current-profile selector with TWO active shops owned by
+    // the SAME authenticated Merchant. The earlier fixture's two shops belong
+    // to different users and therefore cannot catch an oldest-vs-newest bug.
+    await db.exec('reset role');
+    await db.exec(
+      "insert into public.shop_profiles(id,user_id,shop_name,phone,public_category,status,archived_at,created_at) "+
+      "values('"+id(13)+"','"+id(1)+"','Shop One Newest','0800000013','food','active',null,'2099-01-01T00:00:00Z')"
+    );
+    await as(id(101));
+    const olderShopMembershipCountBefore=await count(
+      "select count(*)::int n from public.shop_rider_memberships where shop_id=$1 and rider_id=$2",
+      [id(11),id(22)]
+    );
+    const newestShopInvite=(await db.query(
+      "select public.qg_shop_invite_rider($1) result",["0810000002"]
+    )).rows[0].result;
+    eq(newestShopInvite.status,"pending",
+      "multi-profile Merchant can invite an existing Rider through the newest active shop");
+    eq(await count(
+      "select count(*)::int n from public.shop_rider_memberships where shop_id=$1 and rider_id=$2 and status='pending'",
+      [id(13),id(22)]
+    ),1,"invitation RPC resolves the newest active shop owned by the authenticated Merchant");
+    const newestShopRoster=(await db.query(
+      "select public.qg_shop_rider_memberships() result"
+    )).rows[0].result;
+    eq(newestShopRoster.length,1,"multi-profile Merchant roster is scoped to the newest active shop");
+    const newestShopMembership=(await db.query(
+      "select id from public.shop_rider_memberships where shop_id=$1 and rider_id=$2 and status='pending'",
+      [id(13),id(22)]
+    )).rows[0].id;
+    eq(newestShopRoster[0].membership_id,newestShopMembership,
+      "roster RPC returns the membership created under the newest active shop");
+    eq(newestShopRoster[0].rider_id,id(22),
+      "roster RPC returns the invited Rider from the newest active shop");
+    const newestShopDefaults=(await db.query(
+      "select public.qg_shop_delivery_settings() result"
+    )).rows[0].result;
+    eq(newestShopDefaults.enabled,false,
+      "delivery settings read resolves the newest active shop, not the older profile");
+    const newestShopSaved=(await db.query(
+      "select public.qg_shop_update_delivery_settings($1,$2,$3) result",[true,150,40]
+    )).rows[0].result;
+    eq(newestShopSaved.enabled,true,
+      "delivery settings update resolves the newest active shop");
+    eq(Number(newestShopSaved.minimum_order_amount),150,
+      "newest-shop settings update persists its own minimum order");
+    eq(Number(newestShopSaved.max_subsidy_amount),40,
+      "newest-shop settings update persists its own per-order subsidy cap");
+    const newestShopStoredSettings=(await db.query(
+      "select merchant_free_delivery_enabled,merchant_free_delivery_minimum,merchant_free_delivery_max_subsidy "+
+      "from public.shop_profiles where id=$1",[id(13)]
+    )).rows[0];
+    eq({
+      merchant_free_delivery_enabled:newestShopStoredSettings.merchant_free_delivery_enabled,
+      merchant_free_delivery_minimum:Number(newestShopStoredSettings.merchant_free_delivery_minimum),
+      merchant_free_delivery_max_subsidy:Number(newestShopStoredSettings.merchant_free_delivery_max_subsidy)
+    },{
+      merchant_free_delivery_enabled:true,
+      merchant_free_delivery_minimum:150,
+      merchant_free_delivery_max_subsidy:40
+    },"settings update writes only the newest selected shop profile");
+    const newestShopRevoked=(await db.query(
+      "select public.qg_shop_revoke_rider($1) result",[newestShopInvite.rider_id]
+    )).rows[0].result;
+    eq(newestShopRevoked.status,"revoked",
+      "revocation RPC resolves the same newest active shop");
+    eq(await count(
+      "select count(*)::int n from public.shop_rider_memberships where shop_id=$1 and rider_id=$2 and status='revoked'",
+      [id(13),id(22)]
+    ),1,"revocation affects the newest shop membership without touching the older shop");
+    eq(await count(
+      "select count(*)::int n from public.shop_rider_memberships where shop_id=$1 and rider_id=$2",
+      [id(11),id(22)]
+    ),olderShopMembershipCountBefore,"multi-profile operations leave the older shop membership unchanged");
+
+    await db.exec('reset role');
+    await db.query(
+      "insert into public.shop_profiles(id,user_id,shop_name,public_category,status,created_at) "+
+      "values($1,$2,'Newer pending shop','food','pending','2099-01-02T00:00:00Z')",
+      [id(14),id(1)]
+    );
+    await as(id(101));
+    await rejects(
+      db.query('select public.qg_shop_delivery_settings()'),
+      /active shop login required/,
+      'a current pending profile blocks self-delivery for the older active shop'
+    );
+    await rejects(
+      db.query('select public.qg_shop_update_delivery_settings($1,$2,$3)',[false,0,0]),
+      /active shop login required/,
+      'the pending profile also prevents settings writes against an older active profile'
+    );
+    await db.exec('reset role');
+    await db.query("update public.shop_profiles set created_at='2099-01-01T00:00:00Z' where id=$1",[id(11)]);
+    await db.query('update public.shop_profiles set archived_at=now() where id=$1',[id(14)]);
+    await as(id(101));
+    const tiedShop=(await db.query('select public.qg_shop_delivery_settings() result')).rows[0].result;
+    eq(tiedShop.shop_id,id(13),
+      'archived profiles are skipped and equal creation timestamps select the highest shop ID');
 
     console.log(JSON.stringify({
       checks,

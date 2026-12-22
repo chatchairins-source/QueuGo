@@ -1,3 +1,12 @@
+## 2026-12-22 Unblock Merchant delivery CI when another PR runner hangs
+
+- Native Merchant-managed Delivery run 51026610205 for PR #1943 was held by a different PR's failed Emulator run, 51021648875. The older run remained active after GitHub accepted cancellation. Give each PR its own workflow concurrency group while retaining the existing group for release-branch pushes. Do not change build commands, test selection or cancellation settings.
+
+## 2026-12-22 Align shop delivery scope when a newer profile is pending
+
+- Update the unreleased selector candidate on #1943. Native Merchant and the six existing shop delivery RPCs select the newest non-archived profile by timestamp and descending ID. The selected profile must be active for delivery RPCs to proceed.
+- Reuse the existing multi-shop isolated SQL regression to cover a pending current profile blocking both settings read and write, archival, and the deterministic tie-break. No hosted database migration or order state changes.
+
 Warning: truncated output (original token count: 61035)
 Total output lines: 1362
 
