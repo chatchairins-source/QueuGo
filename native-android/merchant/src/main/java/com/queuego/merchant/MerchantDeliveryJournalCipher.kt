@@ -23,7 +23,7 @@ internal object MerchantDeliveryJournalCipher {
     private const val TRANSFORMATION = "AES/GCM/NoPadding"
     private const val VERSION = "v1:"
 
-    private fun key(): SecretKey {
+    private fun keyForEncryption(): SecretKey {
         val store = KeyStore.getInstance(KEYSTORE).apply { load(null) }
         (store.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE)
@@ -41,9 +41,20 @@ internal object MerchantDeliveryJournalCipher {
         return generator.generateKey()
     }
 
+    /**
+     * Decryption must never create a replacement key. If the original Keystore entry
+     * is missing or invalidated, the journal is unrecoverable and must fail closed;
+     * silently generating a new key would disguise key loss as ordinary bad ciphertext.
+     */
+    private fun existingKeyForDecryption(): SecretKey {
+        val store = KeyStore.getInstance(KEYSTORE).apply { load(null) }
+        return store.getKey(KEY_ALIAS, null) as? SecretKey
+            ?: throw IllegalStateException("Merchant delivery journal key is missing or invalidated")
+    }
+
     fun encryptAndStore(context: Context, scopeKey: String, plaintext: String): Boolean = runCatching {
         val cipher = Cipher.getInstance(TRANSFORMATION)
-        cipher.init(Cipher.ENCRYPT_MODE, key())
+        cipher.init(Cipher.ENCRYPT_MODE, keyForEncryption())
         cipher.updateAAD(scopeKey.toByteArray(StandardCharsets.UTF_8))
         val ciphertext = cipher.doFinal(plaintext.toByteArray(StandardCharsets.UTF_8))
         val packed = VERSION + Base64.encodeToString(cipher.iv + ciphertext, Base64.NO_WRAP)
@@ -58,7 +69,7 @@ internal object MerchantDeliveryJournalCipher {
         val nonce = bytes.copyOfRange(0, 12)
         val ciphertext = bytes.copyOfRange(12, bytes.size)
         val cipher = Cipher.getInstance(TRANSFORMATION)
-        cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, nonce))
+        cipher.init(Cipher.DECRYPT_MODE, existingKeyForDecryption(), GCMParameterSpec(128, nonce))
         cipher.updateAAD(scopeKey.toByteArray(StandardCharsets.UTF_8))
         String(cipher.doFinal(ciphertext), StandardCharsets.UTF_8)
     }.getOrNull()
