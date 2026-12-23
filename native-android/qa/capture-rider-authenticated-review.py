@@ -252,13 +252,13 @@ def scroll_to_text(label):
     # authenticated Profile screen the support row may sit *behind* the fixed
     # bottom navigation; tapping its reported centre switches to Messages.
     # Require the entire target label to be above the navigation before tap.
-    for _ in range(12):
+    for attempt in range(24):
         ns=nodes()
         nav_top=rider_bottom_navigation_top(ns)
         matches=[n for n in ns if label_matches(n,label) and rect(n)]
         if matches and any(rect(n)[3] < nav_top - 24 for n in matches):
             return ns
-        swipe_vertical("up")
+        swipe_vertical("up" if attempt < 12 else "down")
         time.sleep(0.5)
     # Retain the actual final viewport for a failed scroll, too. Previously
     # failure occurred before capture_profile_dialog could preserve evidence.
