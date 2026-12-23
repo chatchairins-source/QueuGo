@@ -1,6 +1,8 @@
 package com.queuego.shared
 
 import android.content.Context
+import android.media.AudioManager
+import android.media.ToneGenerator
 import java.io.Closeable
 import java.util.UUID
 import kotlinx.coroutines.Deferred
@@ -51,6 +53,8 @@ class NativeVoiceCallController(
     private var operationJob: Job? = null
     private var signalJob: Job? = null
     private var authorizationJob: Job? = null
+    private var ringbackJob: Job? = null
+    private var connectionDeadlineJob: Job? = null
     private val offerSent = AtomicBoolean(false)
     private val closed = AtomicBoolean(false)
     private var foregroundOwner: String? = null
@@ -87,6 +91,7 @@ class NativeVoiceCallController(
                     phase = NativeVoicePhase.RINGING_OUT,
                     call = call
                 ))
+                startRingback()
                 var accepted: NativeVoiceCall? = null
                 val remainedAvailable = withTimeoutOrNull(50_000L) {
                     while (accepted == null) {
@@ -239,6 +244,13 @@ class NativeVoiceCallController(
             speaker = false
         ))
 
+        connectionDeadlineJob = scope.launch {
+            delay(35_000L)
+            if (_state.value.call?.id == call.id && _state.value.phase == NativeVoicePhase.CONNECTING) {
+                runCatching { api.end(currentAuth, call.id) }
+                fail(IllegalStateException("หมดเวลาเชื่อมต่อเสียง"))
+            }
+        }
         val ice = api.iceConfig(currentAuth, call.id)
         val connection = realtime.connect(currentAuth.session.accessToken, call.topic)
         realtimeConnection = connection
@@ -392,7 +404,27 @@ class NativeVoiceCallController(
         }
     }
 
+    private fun startRingback() {
+        ringbackJob?.cancel()
+        ringbackJob = scope.launch {
+            val tone = runCatching { ToneGenerator(AudioManager.STREAM_VOICE_CALL, 65) }.getOrNull() ?: return@launch
+            try {
+                while (_state.value.phase == NativeVoicePhase.RINGING_OUT) {
+                    tone.startTone(ToneGenerator.TONE_SUP_RINGTONE, 1000)
+                    delay(3000L)
+                }
+            } finally {
+                tone.stopTone()
+                tone.release()
+            }
+        }
+    }
+
     private fun closeTransport(releaseForeground: Boolean = true) {
+        ringbackJob?.cancel()
+        ringbackJob = null
+        connectionDeadlineJob?.cancel()
+        connectionDeadlineJob = null
         authorizationJob?.cancel()
         authorizationJob = null
         signalJob?.cancel()
