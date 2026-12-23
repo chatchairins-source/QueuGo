@@ -37,18 +37,36 @@ jobs:
         name: Pin deepest trusted open Native successor by actual PR base lineage
         env:
           GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         shell: bash
         run: |
           set -euo pipefail
-          gh api "/repos/$GITHUB_REPOSITORY/pulls/736" > "$RUNNER_TEMP/queuego-native-root.json"
-          gh api --paginate --slurp "/repos/$GITHUB_REPOSITORY/pulls?state=all&sort=created&direction=desc&per_page=100" > "$RUNNER_TEMP/queuego-recent-pulls.json"
-          node scripts/ci/resolve-hourly-native-pr.cjs \
-            "$RUNNER_TEMP/queuego-native-root.json" \
-            "$RUNNER_TEMP/queuego-recent-pulls.json" \
-            "$GITHUB_REPOSITORY" >> "$GITHUB_OUTPUT"
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            # Same-repository PR smoke must test this immutable PR head directly.
+            # Fork PRs remain fail-closed; never run trusted scheduled resolution on PR events.
+            [[ "$PR_HEAD_REPO" == "$GITHUB_REPOSITORY" ]] || { echo "Fork PR source is not trusted" >&2; exit 1; }
+            [[ "$PR_HEAD_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "Invalid immutable PR head SHA" >&2; exit 1; }
+            [[ "$PR_NUMBER" =~ ^[0-9]+$ ]] || { echo "Invalid PR number" >&2; exit 1; }
+            printf 'sha=%s\npr=%s\n' "$PR_HEAD_SHA" "$PR_NUMBER" >> "$GITHUB_OUTPUT"
+          else
+            # Schedule/manual runs retain the fail-closed trusted successor lineage resolver.
+            gh api "/repos/$GITHUB_REPOSITORY/pulls/736" > "$RUNNER_TEMP/queuego-native-root.json"
+            gh api --paginate --slurp "/repos/$GITHUB_REPOSITORY/pulls?state=all&sort=created&direction=desc&per_page=100" > "$RUNNER_TEMP/queuego-recent-pulls.json"
+            node scripts/ci/resolve-hourly-native-pr.cjs \
+              "$RUNNER_TEMP/queuego-native-root.json" \
+              "$RUNNER_TEMP/queuego-recent-pulls.json" \
+              "$GITHUB_REPOSITORY" >> "$GITHUB_OUTPUT"
+          fi
           {
-            echo "### QueueGo hourly Android source"
-            echo "Pinned trusted successor by base-branch lineage (not a static PR list):"
+            echo "### QueueGo Android source"
+            if [[ "$EVENT_NAME" == "pull_request" ]]; then
+              echo "Pinned same-repository pull request head directly."
+            else
+              echo "Pinned trusted successor by base-branch lineage."
+            fi
             cat "$GITHUB_OUTPUT"
             echo "Customer/Merchant/Rider smoke and isolated RPC tests are not Production release approval."
           } >> "$GITHUB_STEP_SUMMARY"
