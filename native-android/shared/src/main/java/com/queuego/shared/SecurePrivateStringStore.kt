@@ -43,16 +43,25 @@ class SecurePrivateStringStore(
         prefs.edit().putString("enc:$name", encrypted).commit()
     }
 
+    /**
+     * Returns null only when no value exists. Corrupt ciphertext, a lost key,
+     * or failed GCM authentication must remain distinguishable from absence:
+     * callers may hold an unresolved idempotency receipt and must fail closed.
+     * Never delete unreadable ciphertext automatically.
+     */
     fun get(name: String): String? = synchronized(lock) {
         require(name.matches(Regex("[A-Za-z0-9_.:-]{1,240}")))
         val raw = prefs.getString("enc:$name", null) ?: return@synchronized null
-        if (raw.length > SECURE_PRIVATE_STRING_MAX_CHARS) {
-            prefs.edit().remove("enc:$name").commit()
-            return@synchronized null
+        check(raw.length <= SECURE_PRIVATE_STRING_MAX_CHARS) {
+            "ข้อมูลเข้ารหัสเสียหายหรือมีขนาดเกินกำหนด กรุณาติดต่อ QA ก่อนส่งคำขอใหม่"
         }
-        runCatching { decrypt(raw) }.getOrElse {
-            prefs.edit().remove("enc:$name").commit()
-            null
+        try {
+            decrypt(raw)
+        } catch (error: Exception) {
+            throw IllegalStateException(
+                "ไม่สามารถกู้คืนข้อมูลคำขอที่เข้ารหัสไว้ได้ ระบบระงับการมอบหมายใหม่เพื่อป้องกันรายการซ้ำ",
+                error
+            )
         }
     }
 
