@@ -1,0 +1,29 @@
+name: Share verified Rider Testing APK
+on:
+  push:
+    branches: [share/rider-testing-a6fe5ebc]
+    paths: [.github/workflows/share-rider-testing-a6fe5ebc.yml]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  share:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: chatchairins-source/QueuGo
+    steps:
+      - name: Assemble and publish the verified Testing APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=QueueGo-rider-Testing-a6fe5ebc.apk
+          tag=rider-testing-a6fe5ebc
+          for id in 17624506629 17625255251 17624351837; do
+            gh api "repos/$GH_REPO/actions/artifacts/$id/zip" > part.zip
+            unzip -p part.zip '*.apk.part*' >> "$apk"
+          done
+          echo "ef5fc0b9a55c153df486cdbbc7cfc18cb56cb4d9c0a9828395c0520a94a393a7  $apk" | sha256sum -c -
+          gh release create "$tag" "$apk" --target a6fe5ebcb1404bc6d94e2a45482230d16a717556 --prerelease --title "Queue Rider Testing a6fe5ebc" --notes "Android APK for QueueGo Testing."
+          curl -fsSL --retry 3 --range 0-3 "https://github.com/$GH_REPO/releases/download/$tag/$apk" -o probe
+          test "$(head -c 2 probe)" = PK
