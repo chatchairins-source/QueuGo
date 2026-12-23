@@ -1,7 +1,7 @@
 /* QueueGo Express Web: one pickup, one dropoff, trusted road quote, cash and durable request recovery. */
 (()=>{
  let owner='',pickup=null,destination=null,quote=null,rows=[],selected=null,busy=false,error='',picker=null,timer=null,trackingMap=null,config={};
- let quoteSource='';
+ let quoteSource='',backendReady=false;
  let form={senderName:'',senderPhone:'',receiverName:'',receiverPhone:'',itemType:'พัสดุทั่วไป',weight:'1',size:'medium',vehicleType:'motorcycle',instructions:''};
  const terminal=o=>!o||['completed','cancelled','no_rider_available'].includes(o.status);
  const key=()=> 'qg_customer_express_pending_v1:'+S.get()?.userId;
@@ -13,6 +13,13 @@
  const same=u=>actor()===u&&onExpress();
  const pending=()=>{const raw=localStorage.getItem(key());if(!raw)return null;const p=JSON.parse(raw);if(!/^[0-9a-f-]{36}$/i.test(p.p_request_id)||!/^[0-9a-f-]{36}$/i.test(p.p_quote_id))throw Error('คำขอ Express เดิมอ่านไม่ได้ กรุณาติดต่อฝ่ายช่วยเหลือ');return p};
  const status=o=>({searching_rider:'กำลังหาไรเดอร์',rider_assigned:'ไรเดอร์กำลังไปจุดรับ',picked_up:'รับพัสดุแล้ว',in_progress:o.arrived_dropoff_at?'ถึงจุดส่งแล้ว':'กำลังนำส่ง',completed:'ส่งสำเร็จแล้ว',cancelled:'ยกเลิกแล้ว',no_rider_available:'ยังไม่มีไรเดอร์พร้อมรับงาน'})[o.status]||o.status;
+ function friendlyError(e){
+  const message=String(e?.message||e||'');
+  if(/PGRST202|schema cache|Could not find.*function/i.test(message))return 'ระบบส่งด่วนยังเชื่อมต่อไม่ครบ กรุณาลองใหม่ภายหลัง';
+  if(/fetch|network|timeout/i.test(message))return 'เชื่อมต่อไม่สำเร็จ กรุณาตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง';
+  if(/^(เลือกจุดรับและจุดส่งให้ครบ|กรอกข้อมูลผู้ส่ง ผู้รับ และพัสดุให้ครบ|ข้อมูลพัสดุเปลี่ยนแล้ว กรุณาตรวจค่าส่งอีกครั้ง|งานนี้ยกเลิกไม่ได้|ยังยืนยันเลขงาน Express ไม่ได้)$/.test(message))return message;
+  return 'ไม่สามารถดำเนินการได้ กรุณาตรวจข้อมูลแล้วลองอีกครั้ง';
+ }
  function stop(){clearTimeout(timer);timer=null;picker?.destroy();picker=null;try{trackingMap?.remove()}catch{}trackingMap=null}
  async function read(id){return (await rpc('queuego_express_state',{p_order_id:id||null})).express_orders||[]}
  async function refresh(){
@@ -21,7 +28,7 @@
   const active=rows.find(o=>!terminal(o));if(active)selected=active.id;
   const p=pending();if(p){const committed=rows.find(o=>o.id===p.p_request_id)||(await read(p.p_request_id))[0];if(!same(u))return;if(committed){selected=committed.id;rows=[committed,...rows.filter(o=>o.id!==committed.id)];localStorage.removeItem(key());}}
  }
- function schedule(){clearTimeout(timer);if(document.hidden||!onExpress())return;timer=setTimeout(async()=>{if(!busy&&!picker){try{await refresh();if(onExpress()&&!picker&&(pending()||rows.some(o=>!terminal(o))))render()}catch(e){error=e.message;if(onExpress()&&!picker)render()}}schedule()},5000)}
+ function schedule(){clearTimeout(timer);if(!backendReady||document.hidden||!onExpress())return;timer=setTimeout(async()=>{if(!busy&&!picker){try{await refresh();if(onExpress()&&!picker&&(pending()||rows.some(o=>!terminal(o))))render()}catch(e){backendReady=false;error=friendlyError(e);if(onExpress()&&!picker)render()}}schedule()},5000)}
  function clearExpressQuote(){
   const invalidated=Boolean(quote||quoteSource);
   quote=null;quoteSource='';
@@ -44,11 +51,26 @@
   ].filter(x=>Number.isFinite(x[0])&&Number.isFinite(x[1]));
   trackingMap.on('load',()=>{if(!trackingMap)return;const bounds=new maplibregl.LngLatBounds();pts.forEach(p=>{new maplibregl.Marker({color:p[2],scale:.85}).setLngLat([p[0],p[1]]).addTo(trackingMap);bounds.extend([p[0],p[1]])});if(pts.length>1)trackingMap.fitBounds(bounds,{padding:38,maxZoom:15,duration:0})});
  }
+ function mountRoute(){
+  const host=$('express-route-map');if(!host)return;
+  const hint=$('express-map-status');
+  if(typeof maplibregl==='undefined'){if(hint)hint.textContent='แผนที่โหลดไม่สำเร็จ กรุณาลองโหลดหน้าอีกครั้ง';return}
+  try{
+   const pts=[{p:pickup,color:'#202735'},{p:destination,color:'#e6002d'}].filter(x=>x.p&&point(x.p.lat,x.p.lng));
+   const center=pts.length?[pts[0].p.lng,pts[0].p.lat]:[101,15];
+   const map=trackingMap=new maplibregl.Map({container:host,style:qgQueueGoPickerStyle(),center,zoom:pts.length?14:5,minZoom:5,maxZoom:19,attributionControl:true,dragRotate:false,pitchWithRotate:false});
+   map.touchZoomRotate.disableRotation();
+   map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
+   pts.forEach(x=>new maplibregl.Marker({color:x.color}).setLngLat([x.p.lng,x.p.lat]).addTo(map));
+   if(pts.length>1){const bounds=new maplibregl.LngLatBounds();pts.forEach(x=>bounds.extend([x.p.lng,x.p.lat]));map.fitBounds(bounds,{padding:48,maxZoom:15,duration:0})}
+   map.on('error',()=>{if(hint)hint.textContent='โหลดแผนที่บางส่วนไม่สำเร็จ กรุณาตรวจการเชื่อมต่อ'});
+  }catch{if(hint)hint.textContent='เปิดแผนที่ไม่สำเร็จ กรุณาลองใหม่'}
+ }
  function render(){
   if(!onExpress())return;const current=rows.find(o=>o.id===selected),p=pending();stop();
-  let html='<div class="pt"><button class="back" onclick="go(\'home\')">'+ico('back')+'</button><h1>QueueGo Express</h1></div>';
+  let html='<div class="express-page"><div class="pt"><button class="back" onclick="go(\'home\')">'+ico('back')+'</button><h1>QueueGo Express</h1></div>';
   html+='<p class="sm">ส่งด่วน 1 จุดรับ · 1 จุดส่ง · ชำระเงินสด</p>';
-  if(error)html+='<p role="alert">'+esc(error)+'</p><button class="lk" data-action="retry" '+(busy?'disabled':'')+'>ลองโหลดอีกครั้ง</button>';
+  if(error)html+='<div class="express-notice" role="alert"><b>ยังไม่สามารถเรียกไรเดอร์ได้</b><p>'+esc(error)+'</p><button class="lk" data-action="retry" '+(busy?'disabled':'')+'>ลองเชื่อมต่ออีกครั้ง</button></div>';
   if(current){
    html+='<section class="card"><h2>'+esc(QueueGoOrderNumber.format(current))+'</h2><b>'+esc(status(current))+'</b>';
    html+='<p>รับพัสดุ: '+esc(current.pickup_address||'จุดรับ')+'</p><p>ส่งพัสดุ: '+esc(current.delivery_address||'จุดส่ง')+'</p>';
@@ -62,31 +84,34 @@
    if(terminal(current)&&!p)html+='<button class="prim" data-action="new">ส่งพัสดุรายการใหม่</button>';
    html+='</section>';
   }else{
-   if(!config.enabled||!config.configured)html+='<p class="empty">บริการ Express ยังไม่เปิดให้ใช้ในขณะนี้</p>';
-   html+='<section class="card">';
-   html+='<button class="lk" data-action="pickup" '+(busy||p?'disabled':'')+'>จุดรับ: '+esc(pickup?.address||'เลือกบนแผนที่')+'</button><br>';
-   html+='<button class="lk" data-action="destination" '+(busy||p?'disabled':'')+'>จุดส่ง: '+esc(destination?.address||'เลือกบนแผนที่')+'</button><br>';
-   html+='<label>ชื่อผู้ส่ง</label><input id="expressSenderName" class="in" maxlength="120" value="'+esc(form.senderName)+'">';
-   html+='<label>เบอร์ผู้ส่ง</label><input id="expressSenderPhone" class="in" maxlength="30" value="'+esc(form.senderPhone)+'">';
-   html+='<label>ชื่อผู้รับ</label><input id="expressReceiverName" class="in" maxlength="120" value="'+esc(form.receiverName)+'">';
-   html+='<label>เบอร์ผู้รับ</label><input id="expressReceiverPhone" class="in" maxlength="30" value="'+esc(form.receiverPhone)+'">';
-   html+='<label>ประเภทสิ่งของ</label><input id="expressItemType" class="in" maxlength="80" value="'+esc(form.itemType)+'">';
-   html+='<label>น้ำหนักโดยประมาณ (กก.)</label><input id="expressWeight" class="in" inputmode="decimal" value="'+esc(form.weight)+'">';
-   html+='<label>ขนาดพัสดุ</label><select id="expressSize" class="in"><option value="small" '+(form.size==='small'?'selected':'')+'>เล็ก</option><option value="medium" '+(form.size==='medium'?'selected':'')+'>กลาง</option><option value="large" '+(form.size==='large'?'selected':'')+'>ใหญ่</option></select>';
-   html+='<label>ประเภทรถ</label><select id="expressVehicle" class="in"><option value="motorcycle" '+(form.vehicleType==='motorcycle'?'selected':'')+'>มอเตอร์ไซค์</option><option value="car" '+(form.vehicleType==='car'?'selected':'')+'>รถยนต์</option><option value="saleng" '+(form.vehicleType==='saleng'?'selected':'')+'>ซาเล้ง</option></select>';
-   html+='<label>หมายเหตุถึงไรเดอร์</label><textarea id="expressInstructions" class="ta" maxlength="500">'+esc(form.instructions)+'</textarea>';
+   if(!error&&(!config.enabled||!config.configured))html+='<div class="express-notice" role="status">บริการส่งด่วนยังไม่เปิดให้เรียกไรเดอร์ คุณเลือกจุดรับ–จุดส่งไว้ก่อนได้</div>';
+   html+='<section class="express-route"><div class="express-section-title"><h2>รับที่ไหน ส่งที่ไหน</h2><span>1 จุดรับ · 1 จุดส่ง</span></div><div id="express-route-map" class="express-map" aria-label="แผนที่จุดรับและจุดส่ง"></div><p id="express-map-status" class="express-map-hint">แตะรายการด้านล่างเพื่อเลือกตำแหน่งบนแผนที่</p>';
+   html+='<button class="express-stop" data-action="pickup" '+(busy||p?'disabled':'')+'><span class="express-dot pickup"></span><span><small>จุดรับพัสดุ</small><b>'+esc(pickup?.address||'เลือกจุดรับบนแผนที่')+'</b></span><span aria-hidden="true">›</span></button>';
+   html+='<button class="express-stop" data-action="destination" '+(busy||p?'disabled':'')+'><span class="express-dot destination"></span><span><small>จุดส่งพัสดุ</small><b>'+esc(destination?.address||'เลือกจุดส่งบนแผนที่')+'</b></span><span aria-hidden="true">›</span></button></section><section class="card express-details"><h2>ข้อมูลผู้ติดต่อ</h2><div class="express-grid">';
+   html+='<label for="expressSenderName">ชื่อผู้ส่ง<input id="expressSenderName" class="in" maxlength="120" value="'+esc(form.senderName)+'"></label>';
+   html+='<label for="expressSenderPhone">เบอร์ผู้ส่ง<input id="expressSenderPhone" type="tel" autocomplete="tel" class="in" maxlength="30" value="'+esc(form.senderPhone)+'"></label>';
+   html+='<label for="expressReceiverName">ชื่อผู้รับ<input id="expressReceiverName" class="in" maxlength="120" value="'+esc(form.receiverName)+'"></label>';
+   html+='<label for="expressReceiverPhone">เบอร์ผู้รับ<input id="expressReceiverPhone" type="tel" class="in" maxlength="30" value="'+esc(form.receiverPhone)+'"></label>';
+   html+='</div></section><section class="card express-details"><h2>รายละเอียดพัสดุ</h2><div class="express-grid">';
+   html+='<label for="expressItemType">ประเภทสิ่งของ<input id="expressItemType" class="in" maxlength="80" value="'+esc(form.itemType)+'"></label>';
+   html+='<label for="expressWeight">น้ำหนักโดยประมาณ (กก.)<input id="expressWeight" class="in" inputmode="decimal" value="'+esc(form.weight)+'"></label>';
+   html+='<label for="expressSize">ขนาดพัสดุ<select id="expressSize" class="in"><option value="small" '+(form.size==='small'?'selected':'')+'>เล็ก</option><option value="medium" '+(form.size==='medium'?'selected':'')+'>กลาง</option><option value="large" '+(form.size==='large'?'selected':'')+'>ใหญ่</option></select></label>';
+   html+='<label for="expressVehicle">ประเภทรถ<select id="expressVehicle" class="in"><option value="motorcycle" '+(form.vehicleType==='motorcycle'?'selected':'')+'>มอเตอร์ไซค์</option><option value="car" '+(form.vehicleType==='car'?'selected':'')+'>รถยนต์</option><option value="saleng" '+(form.vehicleType==='saleng'?'selected':'')+'>ซาเล้ง</option></select></label>';
+   html+='</div><label for="expressInstructions">หมายเหตุถึงไรเดอร์ <small>(ไม่บังคับ)</small><textarea id="expressInstructions" class="ta" maxlength="500">'+esc(form.instructions)+'</textarea></label>';
    if(quote)html+='<p>ค่าส่งเงินสด <b>'+baht(quote.fare)+'</b></p><p>เส้นทาง '+Number(quote.distance_km).toLocaleString('th-TH',{maximumFractionDigits:1})+' กม. · ประมาณ '+Math.ceil(quote.duration_minutes)+' นาที</p>';
-   else if(!p)html+='<button class="prim" data-action="quote" '+(busy||!config.enabled||!pickup||!destination?'disabled':'')+'>ดูค่าส่ง</button>';
+   else if(!p)html+='<button class="prim" data-action="quote" '+(busy||!backendReady||!config.enabled||!config.configured||!pickup||!destination?'disabled':'')+'>ดูค่าส่ง</button>';
    html+='</section>';
   }
-  if(p||!current&&quote)html+='<button class="prim" data-action="request" '+(busy?'disabled':'')+'>'+(p?'ตรวจผลคำขอเดิม / ลองอีกครั้ง':'เรียกไรเดอร์ส่งด่วน')+'</button>';
+  if(p||!current&&quote)html+='<button class="prim" data-action="request" '+(busy||!backendReady?'disabled':'')+'>'+(p?'ตรวจผลคำขอเดิม / ลองอีกครั้ง':'เรียกไรเดอร์ส่งด่วน')+'</button>';
   if(!current&&!p)html+=rows.filter(terminal).slice(0,5).map(o=>'<p><a href="#express/'+esc(o.id)+'">'+esc(QueueGoOrderNumber.format(o))+' · '+baht(o.fare)+'</a></p>').join('');
-  layout(html,'orders');bindForm();document.querySelectorAll('[data-action]').forEach(button=>button.onclick=()=>action(button.dataset.action));if(current)mountTracking(current);
+  html+='</div>';
+  layout(html,'orders');bindForm();document.querySelectorAll('[data-action]').forEach(button=>button.onclick=()=>action(button.dataset.action));if(current)mountTracking(current);else mountRoute();
  }
  function saveExpressPoint(which,next){if(which==='pickup')pickup=next;else destination=next;clearExpressQuote()}
  async function pick(which){
+  stop();
   const old=which==='pickup'?pickup:destination;let point=old?{lat:old.lat,lng:old.lng}:null,revision=0;
-  layout('<div class="pt"><h1>'+(which==='pickup'?'เลือกจุดรับพัสดุ':'เลือกจุดส่งพัสดุ')+'</h1></div><section class="card"><div id="express-location-map" class="mapbox" style="height:240px"></div><button class="lk" id="express-gps">ใช้ตำแหน่ง GPS ปัจจุบัน</button><textarea id="express-address" class="in" maxlength="500" placeholder="ที่อยู่หรือจุดสังเกต">'+esc(old?.address||'')+'</textarea><button id="express-save-location" class="prim">ใช้จุดนี้</button><button id="express-back" class="lk">กลับ</button><p id="express-location-error" role="status"></p></section>','orders');
+  layout('<div class="express-page"><div class="pt"><h1>'+(which==='pickup'?'เลือกจุดรับพัสดุ':'เลือกจุดส่งพัสดุ')+'</h1></div><section class="card"><div id="express-location-map" class="mapbox" style="height:320px"></div><button class="lk" id="express-gps">ใช้ตำแหน่ง GPS ปัจจุบัน</button><textarea id="express-address" class="in" maxlength="500" placeholder="ที่อยู่หรือจุดสังเกต">'+esc(old?.address||'')+'</textarea><button id="express-save-location" class="prim">ใช้จุดนี้</button><button id="express-back" class="lk">กลับ</button><p id="express-location-error" role="status"></p></section></div>','orders');
   const u=actor();picker=initLocationPicker('express-location-map',old?.lat,old?.lng,async(lat,lng)=>{point={lat,lng};const version=++revision,field=$('express-address');if(!field||field.value.trim())return;const address=await qtReverseGeocodeCustomer(lat,lng);if(same(u)&&version===revision&&field.isConnected&&!field.value.trim())field.value=address});
   $('express-gps').onclick=()=>picker?.locate();$('express-back').onclick=()=>{picker?.destroy();picker=null;render()};
   $('express-save-location').onclick=()=>{const address=$('express-address').value.trim();if(!point||address.length<3){$('express-location-error').textContent='เลือกหมุดและระบุที่อยู่ให้ครบ';return}const next={...point,address};saveExpressPoint(which,next);picker?.destroy();picker=null;render()};
@@ -107,6 +132,7 @@
  function acceptExpressQuote(source,data){if(!expressQuoteMatches(source))throw Error('ข้อมูลพัสดุเปลี่ยนแล้ว กรุณาตรวจค่าส่งอีกครั้ง');quote=data;quoteSource=source}
  async function action(kind){
   if(busy)return;if(kind==='retry')return V.express(selected);if(kind==='pickup'||kind==='destination')return pick(kind);if(kind==='new'){selected=null;clearExpressQuote();error='';return render()}
+  if(['quote','request'].includes(kind)&&(!backendReady||!config.enabled||!config.configured)){error='ระบบส่งด่วนยังไม่พร้อม กรุณาลองใหม่ภายหลัง';return render()}
   const u=actor();busy=true;error='';render();
   try{
    if(kind==='quote'){
@@ -122,13 +148,13 @@
     const o=rows.find(r=>r.id===selected);if(!o||o.rider_id||o.status!=='searching_rider')throw Error('งานนี้ยกเลิกไม่ได้');await rpc('qg_customer_cancel_order',{p_order_id:o.id});if(same(u))await refresh();
    }
   }catch(e){
-   if(same(u)){error=e.message;if(kind==='request'){try{const p=pending(),committed=p&&(await read(p.p_request_id))[0];if(!same(u))return;if(committed){selected=committed.id;rows=[committed,...rows.filter(o=>o.id!==committed.id)];localStorage.removeItem(key());error='';clearExpressQuote()}}catch{}}}
+   if(same(u)){error=friendlyError(e);if(kind==='request'){try{const p=pending(),committed=p&&(await read(p.p_request_id))[0];if(!same(u))return;if(committed){selected=committed.id;rows=[committed,...rows.filter(o=>o.id!==committed.id)];localStorage.removeItem(key());error='';clearExpressQuote()}}catch{}}}
   }finally{busy=false;if(same(u))render()}
  }
  V.express=async(id,ticket=routeVersion)=>{
   const u=actor();if(!u)return go('login');stop();if(owner!==u){owner=u;pickup=currentPos?{lat:currentPos.lat,lng:currentPos.lng,address:currentPos.address}:null;destination=quote=selected=null;clearExpressQuote();rows=[];error='';}
-  if(id)selected=id;error='';
-  try{const c=await rpc('queuego_express_config');if(!same(u)||ticket!==routeVersion)return;config=c||{};await refresh();if(!same(u)||ticket!==routeVersion)return}catch(e){if(!same(u)||ticket!==routeVersion)return;config={enabled:false,configured:false};error='โหลดข้อมูล Express ไม่สำเร็จ กรุณาลองอีกครั้ง'}
+  if(id)selected=id;error='';backendReady=false;
+  try{const c=await rpc('queuego_express_config');if(!same(u)||ticket!==routeVersion)return;config=c||{};await refresh();if(!same(u)||ticket!==routeVersion)return;backendReady=true}catch(e){if(!same(u)||ticket!==routeVersion)return;config={enabled:false,configured:false};error=friendlyError(e)}
   render();schedule();
  };
  const ordinary=V.order;

@@ -1,3 +1,10 @@
+## 2026-12-23 Express web layout and unavailable-backend handling
+
+- Replaced the long ungrouped Express form with a scoped mobile layout: persistent route overview map, separate pickup/drop-off rows, paired contact inputs and parcel fields. Kept the existing map picker and real quote/request/state contracts.
+- Backend errors are translated to customer-facing Thai messages. A failed initial state read leaves map selection usable, disables new quotes/requests and stops repeated failing polls. Added an executable unavailable/recovery DOM regression to the existing test command.
+- Read-only Production catalog observation found `queuego_express_state(uuid)` with authenticated EXECUTE, but no `queuego_request_express`. The screenshot's schema-cache error is not proof of the current catalog state. No schema-cache reload, Production write or Express activation was performed. Actual authenticated API/cache behavior and real checkout remain unverified.
+- Local Express web, tracking-coordinate, quote-freshness and unavailable/recovery checks passed. Visual browser validation pending: bundled Chromium executable missing and Playwright browser download denied by network. Do not claim the live site has changed from a source patch alone.
+
 ## 2026-12-22 Unblock Merchant delivery CI when another PR runner hangs
 
 - Native Merchant-managed Delivery run 51026610205 for PR #1943 was held by a different PR's failed Emulator run, 51021648875. The older run remained active after GitHub accepted cancellation. Give each PR its own workflow concurrency group while retaining the existing group for release-branch pushes. Do not change build commands, test selection or cancellation settings.
