@@ -95,10 +95,12 @@ private fun readMerchantShopDeliveryPending(context: Context, userId: String, sh
         runCatching { UUID.fromString(requestId) }.isFailure ||
         merchantShopDeliveryRequestPayload(fingerprint) == null
     ) {
-        check(legacy.edit().remove("$key.request_id").remove("$key.fingerprint").commit()) {
-            "ไม่สามารถล้างคำขอมอบหมายเดิมที่ไม่สมบูรณ์ได้"
-        }
-        return null
+        // A partial or malformed legacy receipt may represent an RPC whose
+        // server outcome was lost. Never erase it or treat it as a new batch:
+        // retain the evidence and block assignment until QA recovery.
+        throw IllegalStateException(
+            "พบข้อมูลคำขอมอบหมายเดิมที่ไม่สมบูรณ์ ระบบระงับการมอบหมายใหม่เพื่อป้องกันรายการซ้ำ"
+        )
     }
     val payload = JSONObject().put("request_id", requestId).put("fingerprint", fingerprint).toString()
     check(store.put("$key.payload", payload)) {
