@@ -234,7 +234,6 @@ async function testProductionShapeGpMigration(){
     const membershipEpochMigration=read('supabase/migrations/20261201005000_shop_rider_membership_epoch_rls.sql');
     const assignmentIdentityMigration=read('supabase/migrations/20261201012000_shop_rider_assignment_identity_immutable.sql');
     const grossSubtotalGpMigration=read('supabase/migrations/20261212042000_queuego_delivery_gross_subtotal_gp.sql');
-    const assignmentGrossGpMigration=read('supabase/migrations/20261223163000_shop_managed_assignment_gross_gp_basis.sql');
     const currentProfileMigration=read('supabase/migrations/20261221090000_shop_managed_current_profile_consistency.sql');
     ok(migrationSource.includes('faec72ee314f12ef37a2c72005c44bc0') &&
        migrationSource.includes('cd73f6eec0a50bb8fd02fa2684ed685d') &&
@@ -303,15 +302,10 @@ async function testProductionShapeGpMigration(){
       'isolated baseline includes the legacy delivery-only GP trigger');
 
     await db.exec(grossSubtotalGpMigration);
-    ok(assignmentGrossGpMigration.includes('coalesce(v_order.subtotal,0)*10::numeric/110::numeric,2') &&
-       assignmentGrossGpMigration.includes('coalesce(v_order.subtotal,0)*10::numeric/100::numeric,2'),
-       'additive assignment GP migration targets the exact reviewed legacy expression');
-    await db.exec(assignmentGrossGpMigration);
-    await db.exec(assignmentGrossGpMigration);
     const assignmentGpSource=(await db.query("select pg_get_functiondef('public.qg_shop_assign_orders(uuid,uuid,uuid[],boolean)'::regprocedure) source")).rows[0].source;
     ok(assignmentGpSource.includes('coalesce(v_order.subtotal,0)*10::numeric/100::numeric,2') &&
        !assignmentGpSource.includes('coalesce(v_order.subtotal,0)*10::numeric/110::numeric,2'),
-       'shop assignment validates the same gross-subtotal GP basis as the canonical trigger');
+       'existing forward GP migration actually patches the assignment RPC to the canonical gross-subtotal basis');
     eq(await count("select count(*)::int n from pg_trigger where tgrelid='public.orders'::regclass and not tgisinternal and tgfoid='public.orders_set_gp()'::regprocedure"),1,
       'gross-subtotal GP retains exactly one canonical GP trigger');
     eq(await count("select count(*)::int n from pg_trigger where tgrelid='public.orders'::regclass and not tgisinternal and tgname='qg_queuego_delivery_gp_snapshot'"),0,
