@@ -973,6 +973,7 @@ jobs:
                       raise RuntimeError("Customer screen marker missing: " + label)
                   return [n for n in result if n.get("package") == package]
 
+              ui.run(["shell", "am", "force-stop", package])
               ui.run(["shell", "monkey", "-p", package, "-c",
                       "android.intent.category.LAUNCHER", "1"], stdout=subprocess.DEVNULL)
               # Orders is the verified guest route into the Customer login form.

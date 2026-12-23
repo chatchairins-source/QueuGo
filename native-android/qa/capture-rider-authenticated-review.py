@@ -253,14 +253,14 @@ def scroll_to_text(label, *, allow_absent=False):
     # bottom navigation; tapping its reported centre switches to Messages.
     # Require the entire target label to be above the navigation before tap.
     found_target = False
-    for _ in range(12):
+    for attempt in range(24):
         ns=nodes()
         nav_top=rider_bottom_navigation_top(ns)
         matches=[n for n in ns if label_matches(n,label) and rect(n)]
         found_target = found_target or bool(matches)
         if matches and any(rect(n)[3] < nav_top - 24 for n in matches):
             return ns
-        swipe_vertical("up")
+        swipe_vertical("up" if attempt < 12 else "down")
         time.sleep(0.5)
     # Retain the actual final viewport for a failed scroll, too. Previously
     # failure occurred before capture_profile_dialog could preserve evidence.
