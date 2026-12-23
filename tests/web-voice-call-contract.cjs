@@ -36,12 +36,12 @@ assert.doesNotMatch(voice,/MediaRecorder/,'voice media must not be recorded');
 assert.doesNotMatch(voice,/storage\/v1/,'voice media must not be uploaded to Storage');
 assert.doesNotMatch(voice,/service[_-]?role/i,'browser voice client must never contain service-role access');
 
-assert.match(index,/queuego-voice-web\.js\?v=20261012-voice2/,'Customer web must load the shared voice client');
+assert.match(index,/queuego-voice-web\.js\?v=20261223-voice3/,'Customer web must load the shared voice client');
 assert.match(customer,/QueueGoVoiceWeb\.create/,'Customer must initialize shared voice controller');
 assert.match(customer,/p_target|data-qg-voice-target|startVoiceCall/,'Customer order UI must expose QueueGo voice actions');
 assert.match(customer,/startVoiceCall\(id,'rider'/,'Customer chat must call the assigned Rider through QueueGo');
 
-assert.match(rider,/queuego-voice-web\.js\?v=20261012-voice2/,'Rider web must load the shared voice client');
+assert.match(rider,/queuego-voice-web\.js\?v=20261223-voice3/,'Rider web must load the shared voice client');
 assert.match(rider,/QueueGoVoiceWeb\.create/,'Rider must initialize shared voice controller');
 assert.match(rider,/if\(!\['shop','customer'\]\.includes\(target\)\)/,'Rider voice helper must restrict active-job targets to shop or customer');
 assert.match(rider,/controller\.start\(order\.id,target,label\|\|fallback\)/,'Rider voice helper must call only the scoped order target');
@@ -54,10 +54,11 @@ assert.doesNotMatch(rider,/users\?select=id,name,phone/,'ordinary Rider payload 
 assert.doesNotMatch(rider,/qgTelHref\(cust\.phone\)|href=["']\$\{tel\}/,'ordinary Rider delivery UI must not derive a direct customer phone link');
 assert.match(rider,/if\(\/\^tel\\s\*:\/i\.test\(href\)\)/,'direct tel links remain blocked until server entitlement exists');
 
-assert.match(merchant,/\.\.\/queuego-voice-web\.js\?v=20261012-voice2/,'Merchant web must load the shared voice client');
+assert.match(merchant,/\.\.\/queuego-voice-web\.js\?v=20261223-voice3/,'Merchant web must load the shared voice client');
 assert.match(merchant,/QueueGoVoiceWeb\.create/,'Merchant must initialize shared voice controller');
 assert.match(merchant,/controller\.start\(order\.id,'customer'/,'Merchant must call only the order customer');
 assert.match(merchant,/id="qgm-order-call-customer"/,'Merchant active order must expose a QueueGo customer call action');
 assert.match(merchant,/QGM_VOICE_CONTROLLER\.destroy/,'Merchant logout must close voice transport');
 
 console.log('web voice call contract: OK');
+require('node:child_process').execFileSync(process.execPath,[path.join(__dirname,'web-voice-call-runtime.cjs')],{stdio:'inherit'});

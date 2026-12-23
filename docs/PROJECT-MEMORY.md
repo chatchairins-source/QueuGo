@@ -1,3 +1,12 @@
+## 2026-12-23 Voice call disconnect investigation and web lifecycle fix
+
+- Read-only Production evidence found six answered calls ending approximately 1–2 seconds later. Function logs at 13:41–13:46 UTC show queuego-turn returning 503. Deployed v4 requires CLOUDFLARE_TURN_KEY_ID and CLOUDFLARE_TURN_KEY_API_TOKEN; neither is listed in the Production secret inventory. Repeated calls then hit the existing three-attempt/five-minute limit.
+- Initial Cloudflare activation stopped at billing. The owner subsequently completed activation personally, then explicitly authorized creation and saving of the QueueGo Voice TURN key. Saved CLOUDFLARE_TURN_KEY_ID and CLOUDFLARE_TURN_KEY_API_TOKEN into Production Edge Function secrets and verified both names appear with empty editor inputs afterward. No database/order or Edge Function source changes. Credentials are not committed. Actual post-configuration relay response and two-way audio remain unverified.
+- Web candidate excludes late incoming polls during Answer, prevents duplicate Answer/Start while microphone permission is pending, ignores stale active-call checks, invalidates completed operations, retries a lost initial ready message, and explains relay/rate-limit failures in Thai.
+- Twelve executable lifecycle and tone-scheduling checks pass, including stopping microphone tracks granted after hangup; the original client fails the late-empty-incoming-poll negative control. Existing web, native TURN edge, and native SQL contracts pass. Transport is mocked in the lifecycle checks; no live two-device audio or APK acceptance is claimed. Complete actual relay and two-way audio acceptance; do not replace authenticated TURN with a public or STUN-only fallback.
+
+- Added distinct incoming double-ring and outgoing ringback tones using local Web Audio oscillators. Prime/resume audio on user gestures; offer an incoming enable-sound button when autoplay is blocked. Stop tones on answer, acceptance, decline, end, errors, pagehide and destroy; repeated polling does not restart/stack them. All three web entry points load voice3. Physical Safari/background audio remains unverified.
+
 ## 2026-12-23 Express web layout and unavailable-backend handling
 
 - Replaced the long ungrouped Express form with a scoped mobile layout: persistent route overview map, separate pickup/drop-off rows, paired contact inputs and parcel fields. Kept the existing map picker and real quote/request/state contracts.
