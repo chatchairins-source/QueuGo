@@ -18,10 +18,10 @@ if (require.main === module) {
     if (!eventPath || !repository) throw new Error('Usage: resolver EVENT.json OWNER/REPO');
     const event = require('node:fs').readFileSync(eventPath, 'utf8');
     const selected = resolvePullRequestSource(JSON.parse(event), repository);
-    process.stdout.write('sha=' + selected.sha + '\\n');
-    process.stdout.write('pr=' + selected.pr + '\\n');
+    process.stdout.write('sha=' + selected.sha + '\n');
+    process.stdout.write('pr=' + selected.pr + '\n');
   } catch (error) {
-    process.stderr.write('::error::' + error.message + '\\n');
+    process.stderr.write('::error::' + error.message + '\n');
     process.exitCode = 1;
   }
 }
