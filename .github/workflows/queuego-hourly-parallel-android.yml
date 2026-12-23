@@ -81,8 +81,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          tasks=(":\${{ matrix.role }}:testDebugUnitTest" ":\${{ matrix.role }}:assembleDebug")
-          if [[ "\${{ matrix.role }}" == "rider" ]]; then
+          tasks=(":${{ matrix.role }}:testDebugUnitTest" ":${{ matrix.role }}:assembleDebug")
+          if [[ "${{ matrix.role }}" == "rider" ]]; then
             # Rider APK compilation alone does not compile the navigation library TESTS.
             # Keep this in the same Rider matrix lane so a broken navigation contract fails hourly QA.
             tasks+=(":rider-navigation-map:testDebugUnitTest")
@@ -92,24 +92,24 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          apk="native-android/\${{ matrix.role }}/build/outputs/apk/debug/\${{ matrix.role }}-debug.apk"
+          apk="native-android/${{ matrix.role }}/build/outputs/apk/debug/${{ matrix.role }}-debug.apk"
           test -s "$apk"
           unzip -t "$apk" >/dev/null
           python3 native-android/qa/verify-16kb-page-size.py "$apk"
-          sha256sum "$apk" > "$RUNNER_TEMP/\${{ matrix.role }}-sha256.txt"
-          printf 'PR #%s Source %s Role %s\\n' "\${{ needs.resolve-source.outputs.pr }}" "\${{ needs.resolve-source.outputs.sha }}" "\${{ matrix.role }}" >> "$GITHUB_STEP_SUMMARY"
-          cat "$RUNNER_TEMP/\${{ matrix.role }}-sha256.txt" >> "$GITHUB_STEP_SUMMARY"
+          sha256sum "$apk" > "$RUNNER_TEMP/${{ matrix.role }}-sha256.txt"
+          printf 'PR #%s Source %s Role %s\n' "${{ needs.resolve-source.outputs.pr }}" "${{ needs.resolve-source.outputs.sha }}" "${{ matrix.role }}" >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/${{ matrix.role }}-sha256.txt" >> "$GITHUB_STEP_SUMMARY"
       - name: Preserve independently verifiable results
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: hourly-\${{ matrix.role }}-unit-and-sha
+          name: hourly-${{ matrix.role }}-unit-and-sha
           path: |
-            native-android/\${{ matrix.role }}/build/test-results/testDebugUnitTest/
-            native-android/\${{ matrix.role }}/build/reports/tests/testDebugUnitTest/
+            native-android/${{ matrix.role }}/build/test-results/testDebugUnitTest/
+            native-android/${{ matrix.role }}/build/reports/tests/testDebugUnitTest/
             native-android/rider-navigation-map/build/test-results/testDebugUnitTest/
             native-android/rider-navigation-map/build/reports/tests/testDebugUnitTest/
-            \${{ runner.temp }}/\${{ matrix.role }}-sha256.txt
+            ${{ runner.temp }}/${{ matrix.role }}-sha256.txt
           if-no-files-found: warn
           retention-days: 7
 
