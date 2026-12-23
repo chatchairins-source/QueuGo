@@ -970,6 +970,8 @@ jobs:
                       raise RuntimeError("Customer screen marker missing: " + label)
                   return [n for n in result if n.get("package") == package]
 
+              # Guest navigation runs first and can leave the existing task on a registration screen.
+              ui.run(["shell", "am", "force-stop", package])
               ui.run(["shell", "monkey", "-p", package, "-c",
                       "android.intent.category.LAUNCHER", "1"], stdout=subprocess.DEVNULL)
               ui.tap_label(wait_label("เข้าสู่ระบบ"), "เข้าสู่ระบบ")
