@@ -1,3 +1,10 @@
+## 2026-12-23 Voice call disconnect investigation and web lifecycle fix
+
+- Read-only Production evidence found six answered calls ending approximately 1–2 seconds later. Function logs at 13:41–13:46 UTC show queuego-turn returning 503. Deployed v4 requires CLOUDFLARE_TURN_KEY_ID and CLOUDFLARE_TURN_KEY_API_TOKEN; neither is listed in the Production secret inventory. Repeated calls then hit the existing three-attempt/five-minute limit.
+- After the owner logged into Cloudflare, TURN activation led to billing checkout: 1,000 GB/month included, then USD 0.05/GB, with required payment details and explicit recurring overage authorization. Stopped before submission under the no-purchase instruction. No subscription, new credentials, Production secrets, database, or function changes. TURN remains unconfigured; real voice service is not fixed or certified.
+- Web candidate excludes late incoming polls during Answer, prevents duplicate Answer/Start while microphone permission is pending, ignores stale active-call checks, invalidates completed operations, retries a lost initial ready message, and explains relay/rate-limit failures in Thai.
+- Eight executable asynchronous lifecycle checks pass, including stopping microphone tracks granted after hangup; the original client fails the late-empty-incoming-poll negative control. Existing web, native TURN edge, and native SQL contracts pass. Transport is mocked in the lifecycle checks; no live two-device audio or APK acceptance is claimed. Finish TURN provisioning before real audio acceptance; do not replace authenticated TURN with a public or STUN-only fallback.
+
 ## 2026-12-23 Express web layout and unavailable-backend handling
 
 - Replaced the long ungrouped Express form with a scoped mobile layout: persistent route overview map, separate pickup/drop-off rows, paired contact inputs and parcel fields. Kept the existing map picker and real quote/request/state contracts.

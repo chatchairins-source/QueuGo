@@ -61,3 +61,4 @@ assert.match(merchant,/id="qgm-order-call-customer"/,'Merchant active order must
 assert.match(merchant,/QGM_VOICE_CONTROLLER\.destroy/,'Merchant logout must close voice transport');
 
 console.log('web voice call contract: OK');
+require('node:child_process').execFileSync(process.execPath,[path.join(__dirname,'web-voice-call-runtime.cjs')],{stdio:'inherit'});
