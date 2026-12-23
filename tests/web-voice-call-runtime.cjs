@@ -22,6 +22,18 @@ function harness(){
   return {controller,intervals,messages,context};
 }
 
+function installAudio(context,running=true){
+  const nodes=[];let closed=0;
+  class AudioContext{
+    constructor(){this.state=running?'running':'suspended';this.currentTime=0;this.destination={}}
+    resume(){this.state='running';return Promise.resolve()}
+    close(){this.state='closed';closed++;return Promise.resolve()}
+    createOscillator(){const node={frequency:{},connect(){},disconnect(){},start(){},stop(){this.stopped=true}};nodes.push(node);return node}
+    createGain(){return {gain:{setValueAtTime(){},linearRampToValueAtTime(){}},connect(){},disconnect(){}}}
+  }
+  context.window.AudioContext=AudioContext;return {nodes,get closed(){return closed}};
+}
+
 (async()=>{
   let checks=0;
   // A poll started before Answer may return none after the server accepts.
@@ -82,5 +94,36 @@ function harness(){
     const requested=c.requestMic();c.finish('ended');mic.resolve({getTracks:()=>[{stop(){stopped++}}]});
     await assert.rejects(requested);assert.equal(stopped,1);assert.equal(c.media,null);checks++;
   }
-  console.log(JSON.stringify({checks,failures:0,scope:'web voice asynchronous lifecycle; mocked transport, not live audio acceptance'}));
+  // Incoming double ring repeats once per cadence, never once per poll.
+  {
+    const {controller:c,context,intervals}=harness(),audio=installAudio(context);
+    c.unlockCallAudio();await settle();c.startCallTone('incoming');assert.equal(audio.nodes.length,4);
+    c.startCallTone('incoming');assert.equal(audio.nodes.length,4);assert.equal(intervals.size,1);
+    c.callToneLastAt=Date.now()-2500;for(const fn of [...intervals.values()])fn();assert.equal(audio.nodes.length,8);
+    c.finish('ended');assert(audio.nodes.every(n=>n.stopped));assert.equal(intervals.size,0);assert.equal(c.callToneMode,null);checks++;
+  }
+  // Ringback uses a distinct two-frequency cadence and ends on acceptance.
+  {
+    const {controller:c,context}=harness(),audio=installAudio(context);c.unlockCallAudio();await settle();
+    c.startCallTone('ringback');assert.equal(audio.nodes.length,2);assert.equal(audio.nodes[0].frequency.value,440);
+    c.iceConfig=async()=>[];c.openRealtime=async()=>{};c.openPeer=async()=>{};c.sendSignal=()=>{};
+    await c.connect({...call,status:'accepted'},true,c.operation);assert.equal(c.callToneMode,null);assert(audio.nodes.every(n=>n.stopped));c.finish('ended');checks++;
+  }
+  // Autoplay stays silent until a gesture resumes audio, then rings immediately.
+  {
+    const {controller:c,context}=harness(),audio=installAudio(context,false);
+    c.startCallTone('incoming');assert.equal(audio.nodes.length,0);c._onAudioGesture();await settle();assert.equal(audio.nodes.length,4);
+    c.destroy();assert.equal(audio.closed,1);assert.equal(c.callToneMode,null);checks++;
+  }
+  // Answer/Decline stop the tone immediately, before pending microphone/RPC work.
+  {
+    for(const action of ['answer','decline']){
+      const {controller:c,context}=harness(),audio=installAudio(context),pending=deferred();
+      c.phase='incoming';c.call={...call};c.unlockCallAudio();await settle();c.startCallTone('incoming');
+      c.requestMic=()=>pending.promise;c.rpc=async()=>pending.promise;c.connect=async()=>{};
+      const task=c[action]();assert.equal(c.callToneMode,null);assert(audio.nodes.every(n=>n.stopped));
+      pending.resolve({...call,status:'accepted'});await task;c.finish('ended');
+    }checks++;
+  }
+  console.log(JSON.stringify({checks,failures:0,scope:'web voice asynchronous lifecycle and tone scheduling; mocked transport/audio, not physical audio acceptance'}));
 })().catch(error=>{console.error(error);process.exitCode=1});

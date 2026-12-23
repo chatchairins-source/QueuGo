@@ -34,8 +34,52 @@ class QueueGoVoiceWebController{
     if(typeof this.config.getToken!=='function'||typeof this.config.getSession!=='function'||typeof this.config.setSession!=='function')throw new Error('QueueGo Voice session adapter ไม่ครบ');
     this.phase='idle';this.call=null;this.caller=false;this.muted=false;this.media=null;this.peer=null;this.remoteAudio=null;this.socket=null;this.socketConnected=false;this.socketRef=2;this.joinRef='1';this.heartbeatTimer=null;this.pendingIce=[];this.remoteDescriptionReady=false;this.offerSent=false;this.readyTimer=null;this.watchTimer=null;this.authTimer=null;this.operation=0;this.overlay=null;this.elapsedTimer=null;this.connectedAt=0;this.incomingBusy=false;this.destroyed=false;this.sessionValidation={id:'',at:0};
     this._onVisibility=()=>{if(!document.hidden)this.refreshIncoming().catch(()=>{})};
-    this._onPageHide=()=>this.endActiveCallKeepalive();
+    this.callToneContext=null;this.callToneMode=null;this.callToneTimer=null;this.callToneNodes=new Set();this.callToneLastAt=0;
+    this._onAudioGesture=()=>this.unlockCallAudio();
+    for(const event of ['pointerdown','touchend','keydown'])document.addEventListener(event,this._onAudioGesture,true);
+    this._onPageHide=()=>{this.stopCallTone();this.endActiveCallKeepalive()};
     global.addEventListener('pagehide',this._onPageHide);
+  }
+
+  unlockCallAudio(){
+    if(this.destroyed)return;
+    try{
+      const AudioContext=global.AudioContext||global.webkitAudioContext;if(!AudioContext)return;
+      if(!this.callToneContext||this.callToneContext.state==='closed')this.callToneContext=new AudioContext();
+      const context=this.callToneContext;
+      // Resume during the user's tap, before any network or microphone await.
+      Promise.resolve(context.resume()).then(()=>{if(!this.destroyed&&this.callToneContext===context){this.playCallTone();this.renderOverlay()}}).catch(()=>{});
+    }catch(_){}
+  }
+
+  startCallTone(mode){
+    if(this.callToneMode===mode)return;
+    this.stopCallTone();this.callToneMode=mode;this.playCallTone();
+    this.callToneTimer=setInterval(()=>this.playCallTone(),mode==='incoming'?2400:4000);
+  }
+
+  playCallTone(){
+    const context=this.callToneContext,mode=this.callToneMode;
+    if(this.destroyed||!mode||context?.state!=='running')return;
+    const period=mode==='incoming'?2400:4000,now=Date.now();if(this.callToneLastAt&&now-this.callToneLastAt<period-100)return;
+    this.callToneLastAt=now;
+    const bursts=mode==='incoming'?[[0,.32],[.5,.32]]:[[0,1.2]],frequencies=mode==='incoming'?[660,880]:[440,480];
+    for(const [delay,duration] of bursts)for(const frequency of frequencies){
+      try{
+        const oscillator=context.createOscillator(),gain=context.createGain(),at=context.currentTime+delay;
+        oscillator.type='sine';oscillator.frequency.value=frequency;
+        gain.gain.setValueAtTime(0,at);gain.gain.linearRampToValueAtTime(.045,at+.025);gain.gain.setValueAtTime(.045,at+duration-.035);gain.gain.linearRampToValueAtTime(0,at+duration);
+        oscillator.connect(gain);gain.connect(context.destination);this.callToneNodes.add(oscillator);
+        oscillator.onended=()=>{this.callToneNodes.delete(oscillator);oscillator.disconnect();gain.disconnect()};
+        oscillator.start(at);oscillator.stop(at+duration+.01);
+      }catch(_){}
+    }
+  }
+
+  stopCallTone(){
+    clearInterval(this.callToneTimer);this.callToneTimer=null;this.callToneMode=null;this.callToneLastAt=0;
+    for(const node of this.callToneNodes){try{node.stop()}catch(_){}try{node.disconnect()}catch(_){}}
+    this.callToneNodes.clear();
   }
 
   notify(message){try{if(typeof this.config.toast==='function')this.config.toast(message);else console.warn(message)}catch(_){console.warn(message)}}
@@ -116,11 +160,12 @@ class QueueGoVoiceWebController{
     if(this.phase!=='idle'&&this.phase!=='ended'&&this.phase!=='error')return;
     if(!UUID.test(String(orderId||'')))throw new Error('ไม่พบออเดอร์สำหรับการโทร');
     if(!['shop','rider','customer'].includes(target))throw new Error('ปลายทางสายโทรไม่ถูกต้อง');
-    const op=++this.operation;this.phase='preparing';
+    this.unlockCallAudio();const op=++this.operation;this.phase='preparing';
     try{
       await this.requestMic();const session=await this.ensureSession();if(op!==this.operation)return;
       const call=await this.startRpcWithRecovery(orderId,target,session);if(op!==this.operation)return;
       this.call=call;this.caller=true;this.phase='ringing_out';this.showOverlay(label||call.callee_name||this.targetLabel(target));this.renderOverlay();
+      this.startCallTone('ringback');
       const until=Date.now()+50000;let accepted=null;
       while(op===this.operation&&Date.now()<until&&this.phase==='ringing_out'){
         await sleep(900);const latestSession=await this.ensureSession();if(op!==this.operation)return;
@@ -153,6 +198,7 @@ class QueueGoVoiceWebController{
       if(incoming.callee_user_id&&this.currentUserId()&&String(incoming.callee_user_id)!==this.currentUserId())return null;
       const changed=this.call?.id!==incoming.id||this.phase!=='incoming';
       this.call=incoming;this.caller=false;this.phase='incoming';this.showOverlay(incoming.caller_name||'QueueGo');this.renderOverlay();
+      this.startCallTone('incoming');
       if(changed){try{navigator.vibrate?.([300,180,300,180,300])}catch(_){}}
       return incoming;
     }catch(e){if(e?.status===401||e?.status===403)this.stopIncomingWatch();return null}
@@ -161,7 +207,7 @@ class QueueGoVoiceWebController{
 
   async answer(){
     if(this.phase!=='incoming'||!this.call)return;
-    const call=this.call,op=++this.operation;this.phase='answering';this.renderOverlay();
+    this.stopCallTone();const call=this.call,op=++this.operation;this.phase='answering';this.renderOverlay();
     try{
       await this.requestMic();const session=await this.ensureSession();if(op!==this.operation)return;
       const accepted=await this.rpc('qg_call_answer',{p_call_id:call.id,p_session_id:session.sessionId});if(op!==this.operation)return;
@@ -169,7 +215,7 @@ class QueueGoVoiceWebController{
     }catch(e){if(op===this.operation)this.fail(e)}
   }
 
-  async decline(){const call=this.call;++this.operation;try{if(call){const session=await this.ensureSession();await this.rpc('qg_call_decline',{p_call_id:call.id,p_session_id:session.sessionId})}}catch(_){}this.finish('ended');}
+  async decline(){this.stopCallTone();const call=this.call;++this.operation;try{if(call){const session=await this.ensureSession();await this.rpc('qg_call_decline',{p_call_id:call.id,p_session_id:session.sessionId})}}catch(_){}this.finish('ended');}
   async safeEndRpc(callId){if(!callId)return;try{const session=await this.ensureSession();await this.rpc('qg_call_end',{p_call_id:callId,p_session_id:session.sessionId})}catch(_){}}
   async hangup(){const call=this.call;if(this.socket&&this.socketConnected&&call)this.sendSignal('hangup',{call_id:call.id});++this.operation;if(call)this.safeEndRpc(call.id);this.finish('ended');}
 
@@ -184,6 +230,7 @@ class QueueGoVoiceWebController{
   }
 
   async connect(call,caller,op){
+    this.stopCallTone();
     if(op!==this.operation)return;const session=await this.ensureSession();if(op!==this.operation)return;
     this.phase='connecting';this.call=call;this.caller=caller;this.renderOverlay();
     const iceServers=await this.iceConfig(call.id,session);if(op!==this.operation)return;
@@ -264,7 +311,7 @@ class QueueGoVoiceWebController{
     name.textContent=this.overlay.dataset.label||this.call?.caller_name||this.call?.callee_name||'QueueGo';
     const map={ringing_out:'กำลังโทร…',incoming:'สายเรียกเข้าผ่าน QueueGo',answering:'กำลังรับสาย…',connecting:'กำลังเชื่อมต่อเสียง…',connected:'กำลังสนทนา',ended:'วางสายแล้ว',error:'โทรไม่สำเร็จ'};status.textContent=map[this.phase]||'';time.hidden=this.phase!=='connected';actions.innerHTML='';
     const btn=(cls,label,icon,fn)=>{const b=document.createElement('button');b.type='button';b.className='qg-voice-btn '+cls;b.innerHTML=svg(icon)+`<span>${label}</span>`;b.onclick=fn;actions.appendChild(b)};
-    if(this.phase==='incoming'){btn('accept','รับสาย','phone',()=>this.answer());btn('decline','ปฏิเสธ','end',()=>this.decline())}
+    if(this.phase==='incoming'){btn('accept','รับสาย','phone',()=>this.answer());btn('decline','ปฏิเสธ','end',()=>this.decline());if(this.callToneContext?.state!=='running')btn('neutral','เปิดเสียงเรียกเข้า','mic',()=>this.unlockCallAudio())}
     else if(['ringing_out','answering','connecting'].includes(this.phase)){btn('decline','วางสาย','end',()=>this.hangup())}
     else if(this.phase==='connected'){btn('neutral',this.muted?'เปิดไมค์':'ปิดไมค์',this.muted?'mic':'mute',()=>this.setMuted(!this.muted));btn('decline','วางสาย','end',()=>this.hangup())}
   }
@@ -273,13 +320,14 @@ class QueueGoVoiceWebController{
   fail(error){console.warn('QueueGo Voice:',error);if(this.call?.id&&['ringing_out','answering','connecting','connected'].includes(this.phase))this.safeEndRpc(this.call.id);const message=/call rate limited/i.test(String(error?.message||''))?'โทรครบ 3 ครั้งใน 5 นาทีแล้ว กรุณารอสักครู่ก่อนโทรใหม่':error?.message||'โทรผ่าน QueueGo ไม่สำเร็จ';this.finish('error',message)}
 
   finish(phase='ended',message){
+    this.stopCallTone();
     ++this.operation;this.phase=phase;clearInterval(this.readyTimer);this.readyTimer=null;clearInterval(this.authTimer);this.authTimer=null;clearInterval(this.elapsedTimer);this.elapsedTimer=null;this.closeRealtime();this.closePeer(true);this.renderOverlay();if(message)this.notify(message);
     const el=this.overlay;setTimeout(()=>{if(this.overlay===el&&['ended','error','idle'].includes(this.phase)){el?.remove();this.overlay=null;if(this.phase!=='idle')this.phase='idle';this.call=null;this.caller=false;this.muted=false}},phase==='idle'?0:1200);
   }
 
   closeRealtime(){clearInterval(this.heartbeatTimer);this.heartbeatTimer=null;const socket=this.socket;this.socket=null;this.socketConnected=false;if(socket){try{if(socket.readyState===WebSocket.OPEN&&this.call)socket.send(this.envelope('realtime:'+this.call.topic,'phx_leave',{},'leave',this.joinRef))}catch(_){}try{socket.close(1000,'voice call closed')}catch(_){}}}
   closePeer(stopMedia){try{this.peer?.close()}catch(_){}this.peer=null;this.pendingIce=[];this.remoteDescriptionReady=false;if(this.remoteAudio){try{this.remoteAudio.srcObject=null;this.remoteAudio.remove()}catch(_){}this.remoteAudio=null}if(stopMedia&&this.media){try{this.media.getTracks().forEach(track=>track.stop())}catch(_){}this.media=null}}
-  destroy(){this.destroyed=true;this.stopIncomingWatch();global.removeEventListener('pagehide',this._onPageHide);if(this.call?.id&&['ringing_out','connecting','connected'].includes(this.phase))this.safeEndRpc(this.call.id);++this.operation;this.finish('idle')}
+  destroy(){this.destroyed=true;this.stopIncomingWatch();for(const event of ['pointerdown','touchend','keydown'])document.removeEventListener(event,this._onAudioGesture,true);try{this.callToneContext?.close()?.catch(()=>{})}catch(_){}this.callToneContext=null;global.removeEventListener('pagehide',this._onPageHide);if(this.call?.id&&['ringing_out','connecting','connected'].includes(this.phase))this.safeEndRpc(this.call.id);++this.operation;this.finish('idle')}
 }
 
 function installStyles(){
