@@ -54,7 +54,7 @@ class RiderShopMembershipRosterTest {
         assertNull(roster.getOrNull(2))
     }
     @Test
-    fun onlyAcceptedShopMembershipsExposeMerchantAssignedOrders() {
+    fun retainsRlsApprovedPreRevocationOrdersForOwnMembershipShopsOnly() {
         val orders = listOf(
             RiderShopDeliveryOrder(
                 orderId = "order-one",
@@ -88,13 +88,23 @@ class RiderShopMembershipRosterTest {
             )
         )
 
+        // RLS has already removed revoked-gap/stale-epoch assignments before this
+        // projection. A pre-revocation assignment may still be returned for a revoked
+        // membership and must not be hidden by an accepted-only UI filter.
         assertEquals(
-            listOf("order-one"),
-            riderShopDeliveryOrdersForAcceptedShops(orders, setOf("shop-accepted")).map { it.orderId }
+            listOf("order-one", "order-two"),
+            riderShopDeliveryOrdersForMembershipShops(
+                orders,
+                setOf("shop-accepted", "shop-revoked")
+            ).map { it.orderId }
         )
         assertEquals(
             emptyList<RiderShopDeliveryOrder>(),
-            riderShopDeliveryOrdersForAcceptedShops(orders, emptySet())
+            riderShopDeliveryOrdersForMembershipShops(orders, emptySet())
+        )
+        assertEquals(
+            listOf("order-one"),
+            riderShopDeliveryOrdersForMembershipShops(orders, setOf("shop-accepted")).map { it.orderId }
         )
     }
 
