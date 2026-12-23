@@ -106,8 +106,6 @@ import kotlinx.coroutines.withContext
 import java.util.UUID
 
 // Web main is the visual/navigation blueprint for Customer Home.
-// Keep Express capability in the app, but do not surface an extra Home tile that
-// does not exist on Web.
 private val homeCategories = listOf(
     "food" to "อาหาร",
     "cafe" to "เครื่องดื่ม",
@@ -115,6 +113,7 @@ private val homeCategories = listOf(
     "laundry" to "ฝากซัก",
     "market" to "ตลาดสด",
     "ride" to "บริการเรียกรถ",
+    "express" to "ส่งด่วน",
     "shopping" to "ช้อปปิ้ง"
 )
 
