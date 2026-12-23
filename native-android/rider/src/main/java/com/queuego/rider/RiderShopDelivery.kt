@@ -24,13 +24,17 @@ import java.util.Locale
 internal data class RiderShopMembershipRow(
     val shopId: String?,
     val shopName: String?,
-    val status: String?
+    val status: String?,
+    val acceptedAt: String? = null,
+    val lastRevokedAt: String? = null
 )
 
 internal data class RiderShopMembership(
     val shopId: String,
     val shopName: String,
-    val status: String
+    val status: String,
+    val acceptedAt: String? = null,
+    val lastRevokedAt: String? = null
 )
 
 /** Normalize the authenticated Rider roster without trusting malformed or unknown rows. */
@@ -45,7 +49,13 @@ internal fun riderShopMembershipsFromRows(rows: List<RiderShopMembershipRow>): L
             ?: return@mapNotNull null
         if (!seenShopIds.add(shopId)) return@mapNotNull null
         val shopName = row.shopName?.trim()?.takeIf { it.isNotEmpty() && it != "null" } ?: "ร้านค้า"
-        RiderShopMembership(shopId = shopId, shopName = shopName, status = status)
+        RiderShopMembership(
+            shopId = shopId,
+            shopName = shopName,
+            status = status,
+            acceptedAt = row.acceptedAt?.trim()?.takeIf { it.isNotEmpty() && it != "null" },
+            lastRevokedAt = row.lastRevokedAt?.trim()?.takeIf { it.isNotEmpty() && it != "null" }
+        )
     }
 }
 
@@ -99,20 +109,46 @@ internal data class RiderShopDeliveryOrder(
     val status: String,
     val deliveryAddress: String?,
     val riderPayout: Double,
-    val assignedAt: String?
+    val assignedAt: String?,
+    /** Accepted membership epoch stamped by the canonical assignment trigger. */
+    val membershipAcceptedAt: String? = null
 )
 
 /**
- * Defense in depth: only orders belonging to shops with an accepted membership
- * may be rendered in merchant-managed Rider mode. Server RLS remains authoritative.
+ * Defense in depth for the canonical per-order membership epoch.
+ *
+ * A current accepted epoch may see its own assignments. Work assigned before
+ * the latest revocation boundary remains visible until completion, including
+ * while the Rider is revoked, pending, or re-invited. Assignments stamped in
+ * the revoked gap (or from a stale epoch after re-invitation) stay hidden.
+ * Supabase RLS and the canonical assignment RPC remain authoritative.
  */
-internal fun riderShopDeliveryOrdersForAcceptedShops(
+internal fun riderShopDeliveryOrdersForMemberships(
     orders: List<RiderShopDeliveryOrder>,
-    acceptedShopIds: Set<String>
+    memberships: List<RiderShopMembership>
 ): List<RiderShopDeliveryOrder> {
-    if (acceptedShopIds.isEmpty()) return emptyList()
-    return orders.filter { it.shopId in acceptedShopIds }
+    if (memberships.isEmpty()) return emptyList()
+    val membershipByShop = memberships.associateBy { it.shopId }
+    return orders.filter { order ->
+        val membership = membershipByShop[order.shopId] ?: return@filter false
+        val orderEpoch = order.membershipAcceptedAt ?: return@filter false
+        val currentEpoch = membership.acceptedAt
+        val belongsToCurrentEpoch = membership.status == "accepted" &&
+            currentEpoch != null && riderShopTimestampsEqual(orderEpoch, currentEpoch)
+        val grandfatheredBeforeRevocation = membership.lastRevokedAt != null &&
+            order.assignedAt != null &&
+            riderShopTimestampAtOrBefore(order.assignedAt, membership.lastRevokedAt)
+        belongsToCurrentEpoch || grandfatheredBeforeRevocation
+    }
 }
+
+private fun riderShopTimestampsEqual(left: String, right: String): Boolean =
+    runCatching { java.time.Instant.parse(left) == java.time.Instant.parse(right) }.getOrDefault(false)
+
+private fun riderShopTimestampAtOrBefore(value: String, boundary: String): Boolean =
+    runCatching {
+        !java.time.Instant.parse(value).isAfter(java.time.Instant.parse(boundary))
+    }.getOrDefault(false)
 
 internal data class RiderShopDeliveryState(
     val invites: List<RiderShopDeliveryInvite> = emptyList(),
