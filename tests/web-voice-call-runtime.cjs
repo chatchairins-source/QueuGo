@@ -125,5 +125,18 @@ function installAudio(context,running=true){
       pending.resolve({...call,status:'accepted'});await task;c.finish('ended');
     }checks++;
   }
+  // A gesture's audio-resume microtask must not replace the button before click.
+  {
+    const {controller:c,context}=harness();installAudio(context);let renders=0;
+    c.phase='incoming';c.call={...call};c.renderOverlay=()=>{renders++};
+    c._onAudioGesture();await settle();assert.equal(renders,0,'audio unlock must preserve the pressed call button');
+    c.phase='connected';c._onAudioGesture();await settle();assert.equal(renders,0,'audio unlock must preserve hangup/mute buttons too');c.destroy();checks++;
+  }
+  // Repeated incoming polls must leave the same call's existing controls intact.
+  {
+    const {controller:c}=harness();let renders=0;c.renderOverlay=()=>{renders++};c.rpc=async()=>({...call});
+    await c.refreshIncoming();assert.equal(renders,1);await c.refreshIncoming();await c.refreshIncoming();assert.equal(renders,1);
+    c.rpc=async()=>({...call,id:'44444444-4444-4444-8444-444444444444'});await c.refreshIncoming();assert.equal(renders,2);c.destroy();checks++;
+  }
   console.log(JSON.stringify({checks,failures:0,scope:'web voice asynchronous lifecycle and tone scheduling; mocked transport/audio, not physical audio acceptance'}));
 })().catch(error=>{console.error(error);process.exitCode=1});

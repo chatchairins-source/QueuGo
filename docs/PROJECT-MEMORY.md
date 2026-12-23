@@ -1,3 +1,8 @@
+## 2026-12-23 Preserve call buttons throughout a tap
+
+- Owner reported Answer/Decline controls unresponsive in iPhone Messenger webview after the ringtone release. The gesture capture handler resumed audio and rerendered the full overlay in a microtask before the subsequent click. This detached the pressed button. Remove the audio-unlock rerender; keep audio priming/tone playback. Incoming polls now retain the existing controls for the same call instead of replacing them every 2.5 seconds.
+- Fourteen executable lifecycle/tone checks pass, including new controls that audio gestures cannot rerender incoming or connected buttons and repeated same-call polls cannot rebuild controls. Physical Messenger/iPhone acceptance remains unverified. Bump all three web clients to voice4.
+
 ## 2026-12-23 Voice call disconnect investigation and web lifecycle fix
 
 - Read-only Production evidence found six answered calls ending approximately 1–2 seconds later. Function logs at 13:41–13:46 UTC show queuego-turn returning 503. Deployed v4 requires CLOUDFLARE_TURN_KEY_ID and CLOUDFLARE_TURN_KEY_API_TOKEN; neither is listed in the Production secret inventory. Repeated calls then hit the existing three-attempt/five-minute limit.

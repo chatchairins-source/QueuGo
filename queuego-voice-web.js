@@ -48,7 +48,7 @@ class QueueGoVoiceWebController{
       if(!this.callToneContext||this.callToneContext.state==='closed')this.callToneContext=new AudioContext();
       const context=this.callToneContext;
       // Resume during the user's tap, before any network or microphone await.
-      Promise.resolve(context.resume()).then(()=>{if(!this.destroyed&&this.callToneContext===context){this.playCallTone();this.renderOverlay()}}).catch(()=>{});
+      Promise.resolve(context.resume()).then(()=>{if(!this.destroyed&&this.callToneContext===context)this.playCallTone()}).catch(()=>{});
     }catch(_){}
   }
 
@@ -197,7 +197,7 @@ class QueueGoVoiceWebController{
       if(!incoming||incoming.none||!incoming.id){if(this.phase==='incoming')this.finish('idle');return null}
       if(incoming.callee_user_id&&this.currentUserId()&&String(incoming.callee_user_id)!==this.currentUserId())return null;
       const changed=this.call?.id!==incoming.id||this.phase!=='incoming';
-      this.call=incoming;this.caller=false;this.phase='incoming';this.showOverlay(incoming.caller_name||'QueueGo');this.renderOverlay();
+      this.call=incoming;this.caller=false;this.phase='incoming';if(changed){this.showOverlay(incoming.caller_name||'QueueGo');this.renderOverlay()}
       this.startCallTone('incoming');
       if(changed){try{navigator.vibrate?.([300,180,300,180,300])}catch(_){}}
       return incoming;
