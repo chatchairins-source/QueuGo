@@ -3,6 +3,7 @@ package com.queuego.shared
 import android.content.Context
 import android.media.AudioManager
 import android.media.ToneGenerator
+import android.media.RingtoneManager
 import java.io.Closeable
 import java.util.UUID
 import kotlinx.coroutines.Deferred
@@ -54,6 +55,7 @@ class NativeVoiceCallController(
     private var signalJob: Job? = null
     private var authorizationJob: Job? = null
     private var ringbackJob: Job? = null
+    private var incomingToneJob: Job? = null
     private var connectionDeadlineJob: Job? = null
     private val offerSent = AtomicBoolean(false)
     private val closed = AtomicBoolean(false)
@@ -421,6 +423,8 @@ class NativeVoiceCallController(
     }
 
     private fun closeTransport(releaseForeground: Boolean = true) {
+        incomingToneJob?.cancel()
+        incomingToneJob = null
         ringbackJob?.cancel()
         ringbackJob = null
         connectionDeadlineJob?.cancel()
@@ -456,7 +460,19 @@ class NativeVoiceCallController(
     }
 
     private fun setState(next: NativeVoiceControllerState) {
-        if (!closed.get()) _state.value = next
+        if (closed.get()) return
+        _state.value = next
+        if (next.phase == NativeVoicePhase.INCOMING && incomingToneJob?.isActive != true) {
+            incomingToneJob = scope.launch {
+                val ringtone = runCatching { RingtoneManager.getRingtone(appContext, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)) }.getOrNull() ?: return@launch
+                try {
+                    while (_state.value.phase == NativeVoicePhase.INCOMING) {
+                        if (!ringtone.isPlaying) ringtone.play()
+                        delay(250L)
+                    }
+                } finally { ringtone.stop() }
+            }
+        }
     }
 
     private fun checkOpen() {
