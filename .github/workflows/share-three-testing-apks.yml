@@ -1,0 +1,31 @@
+name: Share all QueueGo Testing APKs
+on:
+  push:
+    branches: [share/rider-testing-a6fe5ebc]
+    paths: [.github/workflows/share-three-testing-apks.yml]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  share:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: chatchairins-source/QueuGo
+    steps:
+      - name: Verify APKs and publish one ZIP
+        run: |
+          set -euo pipefail
+          for id in 17623558782 17624860679; do
+            gh api "repos/$GH_REPO/actions/artifacts/$id/zip" > artifact.zip
+            unzip -jo artifact.zip '*.apk' SHA256SUMS
+            sha256sum -c SHA256SUMS
+          done
+          rider=QueueGo-rider-Testing-a6fe5ebc.apk
+          gh release download rider-testing-a6fe5ebc --pattern "$rider"
+          echo "ef5fc0b9a55c153df486cdbbc7cfc18cb56cb4d9c0a9828395c0520a94a393a7  $rider" | sha256sum -c -
+          bundle=QueueGo-3-Apps-Testing-a6fe5ebc.zip
+          zip -0 "$bundle" QueueGo-*-Testing-a6fe5ebc.apk
+          gh release upload rider-testing-a6fe5ebc "$bundle"
+          curl -fsSL --retry 3 --range 0-3 "https://github.com/$GH_REPO/releases/download/rider-testing-a6fe5ebc/$bundle" -o probe
+          test "$(head -c 2 probe)" = PK
