@@ -68,7 +68,7 @@ class MerchantDeliveryJournalCipherTest {
         val applicationInfo = context.packageManager.getApplicationInfo(context.packageName, 0)
         assertFalse(
             "Merchant retry journal must not be included in Android backup",
-            applicationInfo.flags and ApplicationInfo.FLAG_ALLOW_BACKUP != 0
+            (applicationInfo.flags and ApplicationInfo.FLAG_ALLOW_BACKUP) != 0
         )
     }
 }
