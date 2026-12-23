@@ -66,14 +66,20 @@ private fun readMerchantShopDeliveryPending(context: Context, userId: String, sh
     val key = merchantShopDeliveryPendingStorageKey(userId, shopId)
     val secureRaw = store.get("$key.payload")
     if (secureRaw != null) {
-        val payload = runCatching { JSONObject(secureRaw) }.getOrNull() ?: return null
+        val payload = try {
+            JSONObject(secureRaw)
+        } catch (error: Exception) {
+            throw IllegalStateException(
+                "ข้อมูลคำขอมอบหมายที่เข้ารหัสเสียหาย ระบบระงับการมอบหมายใหม่เพื่อป้องกันรายการซ้ำ",
+                error
+            )
+        }
         val requestId = payload.optString("request_id")
         val fingerprint = payload.optString("fingerprint")
-        if (runCatching { UUID.fromString(requestId) }.isFailure ||
-            merchantShopDeliveryRequestPayload(fingerprint) == null
+        check(runCatching { UUID.fromString(requestId) }.isSuccess &&
+            merchantShopDeliveryRequestPayload(fingerprint) != null
         ) {
-            store.remove("$key.payload")
-            return null
+            "ข้อมูลคำขอมอบหมายเดิมไม่สมบูรณ์ ระบบระงับการมอบหมายใหม่เพื่อให้ QA ตรวจสอบ"
         }
         return requestId to fingerprint
     }
