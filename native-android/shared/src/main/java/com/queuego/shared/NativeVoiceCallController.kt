@@ -124,6 +124,9 @@ class NativeVoiceCallController(
             )
         ) return _state.value.call
         val incoming = api.incoming(nextAuth)
+        // A poll started before Answer must not overwrite the new call phase.
+        if (_state.value.phase in setOf(NativeVoicePhase.RINGING_OUT, NativeVoicePhase.CONNECTING, NativeVoicePhase.CONNECTED)) return _state.value.call
+        if (auth?.session?.sessionId != nextAuth.session.sessionId) return null
         if (incoming == null) {
             if (_state.value.phase == NativeVoicePhase.INCOMING) {
                 finishLocal(NativeVoicePhase.IDLE, null)
@@ -159,8 +162,10 @@ class NativeVoiceCallController(
 
     fun answerIncoming(nextAuth: NativeAuth) {
         checkOpen()
-        val current = _state.value.call ?: return
-        if (_state.value.phase != NativeVoicePhase.INCOMING) return
+        val snapshot = _state.value
+        val current = snapshot.call ?: return
+        if (snapshot.phase != NativeVoicePhase.INCOMING) return
+        if (!_state.compareAndSet(snapshot, snapshot.copy(phase = NativeVoicePhase.CONNECTING))) return
         cancelOperationOnly()
         updateAuth(nextAuth)
         try { prepareForeground() } catch (failure: Exception) {
