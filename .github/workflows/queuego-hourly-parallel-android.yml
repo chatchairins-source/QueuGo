@@ -5,11 +5,16 @@
 name: QueueGo Hourly Parallel Android QA
 
 on:
+  schedule:
+    - cron: '7 * * * *'
   workflow_dispatch:
   pull_request:
     branches: [main]
     paths:
       - '.github/workflows/queuego-hourly-parallel-android.yml'
+      - 'scripts/ci/resolve-hourly-pr-event.cjs'
+      - 'tests/ci-hourly-pr-event-source.test.cjs'
+      - 'tests/ci-hourly-rider-navigation-gate.test.cjs'
 
 permissions:
   contents: read
@@ -30,7 +35,7 @@ jobs:
       - name: Checkout reviewed resolver and regression tests
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Verify Native successor selection fails closed
-        run: node --test tests/ci-hourly-native-resolver.test.cjs tests/ci-hourly-rider-navigation-gate.test.cjs
+        run: node --test tests/ci-hourly-native-resolver.test.cjs tests/ci-hourly-pr-event-source.test.cjs tests/ci-hourly-rider-navigation-gate.test.cjs
       - id: target
         name: Pin deepest trusted open Native successor by actual PR base lineage
         env:
@@ -38,18 +43,22 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          gh api "/repos/$GITHUB_REPOSITORY/pulls/736" > "$RUNNER_TEMP/queuego-native-root.json"
-          gh api --paginate --slurp "/repos/$GITHUB_REPOSITORY/pulls?state=all&sort=created&direction=desc&per_page=100" > "$RUNNER_TEMP/queuego-recent-pulls.json"
-          node scripts/ci/resolve-hourly-native-pr.cjs \
-            "$RUNNER_TEMP/queuego-native-root.json" \
-            "$RUNNER_TEMP/queuego-recent-pulls.json" \
-            "$GITHUB_REPOSITORY" >> "$GITHUB_OUTPUT"
-          {
-            echo "### QueueGo hourly Android source"
-            echo "Pinned trusted successor by base-branch lineage (not a static PR list):"
-            cat "$GITHUB_OUTPUT"
-            echo "Customer/Merchant/Rider smoke and isolated RPC tests are not Production release approval."
-          } >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            node scripts/ci/resolve-hourly-pr-event.cjs "$GITHUB_EVENT_PATH" "$GITHUB_REPOSITORY" >> "$GITHUB_OUTPUT"
+            echo "### QueueGo PR smoke source" >> "$GITHUB_STEP_SUMMARY"
+            echo "Pinned immutable same-repository PR HEAD; fork and non-main events fail closed." >> "$GITHUB_STEP_SUMMARY"
+          else
+            gh api "/repos/$GITHUB_REPOSITORY/pulls/736" > "$RUNNER_TEMP/queuego-native-root.json"
+            gh api --paginate --slurp "/repos/$GITHUB_REPOSITORY/pulls?state=all&sort=created&direction=desc&per_page=100" > "$RUNNER_TEMP/queuego-recent-pulls.json"
+            node scripts/ci/resolve-hourly-native-pr.cjs \
+              "$RUNNER_TEMP/queuego-native-root.json" \
+              "$RUNNER_TEMP/queuego-recent-pulls.json" \
+              "$GITHUB_REPOSITORY" >> "$GITHUB_OUTPUT"
+            echo "### QueueGo scheduled/manual Android source" >> "$GITHUB_STEP_SUMMARY"
+            echo "Pinned trusted Native successor by actual PR base lineage; fail closed if absent." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          cat "$GITHUB_OUTPUT" >> "$GITHUB_STEP_SUMMARY"
+          echo "Customer/Merchant/Rider smoke and isolated RPC tests are not Production release approval." >> "$GITHUB_STEP_SUMMARY"
 
   three-role-android:
     name: ${{ matrix.role }} Kotlin/JVM + APK
