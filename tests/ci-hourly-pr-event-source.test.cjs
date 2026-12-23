@@ -1,6 +1,10 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const {spawnSync} = require('node:child_process');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const {resolvePullRequestSource} = require('../scripts/ci/resolve-hourly-pr-event.cjs');
 
 const repository = 'chatchairins-source/QueuGo';
@@ -30,4 +34,21 @@ test('missing or malformed immutable SHA fails closed', () => {
   const bad = structuredClone(valid);
   bad.pull_request.head.sha = 'not-a-sha';
   assert.throws(() => resolvePullRequestSource(bad, repository), /Untrusted/);
+});
+test('CLI emits sha and pr as separate GitHub output records', () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'qg-hourly-pr-'));
+  try {
+    const eventPath = path.join(directory, 'event.json');
+    fs.writeFileSync(eventPath, JSON.stringify(valid));
+    const result = spawnSync(
+      process.execPath,
+      [require.resolve('../scripts/ci/resolve-hourly-pr-event.cjs'), eventPath, repository],
+      {encoding: 'utf8'}
+    );
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout, 'sha=' + sha + '\npr=1964\n');
+    assert.equal(result.stderr, '');
+  } finally {
+    fs.rmSync(directory, {recursive: true, force: true});
+  }
 });
