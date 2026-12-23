@@ -1985,6 +1985,11 @@ class QueueGoApi {
                 }
             }
         )
+        // Keep every own membership state for display projection. The authenticated
+        // orders query below is already constrained by Supabase RLS, which preserves
+        // pre-revocation assignments and excludes revoked-gap/stale-epoch assignments.
+        // Do not apply an accepted-only UI filter: it would hide grandfathered work.
+        val membershipShopIds = membershipEntries.map { it.shopId }.toSet()
         val activeShopIds = membershipEntries.filter { it.status == "accepted" }.map { it.shopId }.distinct()
         val shopNames = membershipEntries.associate { it.shopId to it.shopName }
         val orderRows = JSONArray()
@@ -2019,9 +2024,10 @@ class QueueGoApi {
         RiderShopDeliveryState(
             invites = invites,
             shops = activeShopIds.mapNotNull { shopNames[it] }.distinct(),
-            // Never render a merchant order unless this Rider still has an accepted
-            // membership for that exact shop. RLS remains the security boundary.
-            orders = riderShopDeliveryOrdersForAcceptedShops(orders, activeShopIds.toSet())
+            // RLS is authoritative for the per-order accepted_at/revocation epoch.
+            // This local projection only rejects rows without any own shop membership;
+            // it must retain RLS-approved pre-revocation work after membership revocation.
+            orders = riderShopDeliveryOrdersForMembershipShops(orders, membershipShopIds)
         )
     }
 
