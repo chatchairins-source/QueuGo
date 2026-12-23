@@ -1,6 +1,7 @@
 package com.queuego.merchant
 
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -59,5 +60,15 @@ class MerchantDeliveryJournalCipherTest {
             KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
                 .deleteEntry("queuego.merchant.delivery.retry.v1")
         }
+    }
+
+    @Test
+    fun merchantRetryJournalIsExcludedFromAndroidBackup() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val applicationInfo = context.packageManager.getApplicationInfo(context.packageName, 0)
+        assertFalse(
+            "Merchant retry journal must not be included in Android backup",
+            applicationInfo.flags and ApplicationInfo.FLAG_ALLOW_BACKUP != 0
+        )
     }
 }
