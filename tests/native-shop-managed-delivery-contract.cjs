@@ -160,6 +160,14 @@ assert(merchant.includes('ข้อมูลคำขอมอบหมายท
 assert(merchant.includes('SecurePrivateStringStore') && merchant.includes('MERCHANT_DELIVERY_SECURE_KEY_ALIAS') && merchant.includes('store.put(\"$key.payload\", payload)') && merchant.includes('readMerchantShopDeliveryPending(context, auth.user.id, shop.id)'), 'pending assignment idempotency must be AES-GCM encrypted with an Android Keystore key and survive process recreation');
 assert(merchant.includes('if (existingRequestId != null) {') && merchant.includes('pendingPayload ?: run'), 'an unresolved batch must replay the exact saved payload with its original idempotency key');
 assert(merchant.includes('One-time migration of an unresolved legacy retry receipt') && merchant.includes('legacy.edit().remove(\"$key.request_id\")'), 'legacy plaintext retry receipts must be migrated to encrypted storage before removal');
+const legacyInvalidStart = merchant.indexOf('if (requestId == null || fingerprint == null ||');
+const legacyInvalidEnd = merchant.indexOf('val payload = JSONObject()', legacyInvalidStart);
+const legacyInvalidBranch = merchant.slice(legacyInvalidStart, legacyInvalidEnd);
+assert(legacyInvalidStart >= 0 && legacyInvalidEnd > legacyInvalidStart &&
+  legacyInvalidBranch.includes('throw IllegalStateException(') &&
+  legacyInvalidBranch.includes('retain the evidence and block assignment until QA recovery') &&
+  !legacyInvalidBranch.includes('legacy.edit().remove('),
+  'partial or malformed legacy receipts must be retained and fail closed, never be erased and treated as absent');
 assert(merchant.includes('val requestId = existingRequestId ?: UUID.randomUUID().toString()') && merchant.includes('persistMerchantShopDeliveryPending(context, auth.user.id, shop.id, requestId, fingerprint!!)'), 'a new batch must persist a fresh idempotency key and exact retry payload before RPC');
 assert(merchant.includes('pendingRequestId = null') && merchant.includes('pendingRequestFingerprint = null'), 'a successful batch must clear the prior request identity before a new payload is submitted');
 assert(merchant.includes('merchantShopDeliveryRequestPayload(pendingRequestFingerprint)'), 'a process-restored pending request must recover its exact rider/order/funding payload');
