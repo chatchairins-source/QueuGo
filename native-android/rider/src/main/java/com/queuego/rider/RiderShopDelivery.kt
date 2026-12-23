@@ -103,15 +103,19 @@ internal data class RiderShopDeliveryOrder(
 )
 
 /**
- * Defense in depth: only orders belonging to shops with an accepted membership
- * may be rendered in merchant-managed Rider mode. Server RLS remains authoritative.
+ * Defense in depth: retain only orders tied to one of this Rider's own shop
+ * memberships. The authenticated orders RPC/PostgREST query is RLS-filtered and
+ * is authoritative for accepted_at epochs and last_revoked_at boundaries:
+ * pre-revocation assignments remain visible, while revoked-gap and stale-epoch
+ * assignments remain hidden. An accepted-only client filter would incorrectly
+ * hide legitimate grandfathered work immediately after revocation.
  */
-internal fun riderShopDeliveryOrdersForAcceptedShops(
+internal fun riderShopDeliveryOrdersForMembershipShops(
     orders: List<RiderShopDeliveryOrder>,
-    acceptedShopIds: Set<String>
+    membershipShopIds: Set<String>
 ): List<RiderShopDeliveryOrder> {
-    if (acceptedShopIds.isEmpty()) return emptyList()
-    return orders.filter { it.shopId in acceptedShopIds }
+    if (membershipShopIds.isEmpty()) return emptyList()
+    return orders.filter { it.shopId in membershipShopIds }
 }
 
 internal data class RiderShopDeliveryState(
