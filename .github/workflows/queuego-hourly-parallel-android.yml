@@ -12,6 +12,9 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/queuego-hourly-parallel-android.yml'
+      - 'scripts/ci/resolve-hourly-pr-event.cjs'
+      - 'tests/ci-hourly-pr-event-source.test.cjs'
+      - 'tests/ci-hourly-rider-navigation-gate.test.cjs'
 
 permissions:
   contents: read
