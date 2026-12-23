@@ -2,7 +2,7 @@
   "schema": 1,
   "source_repository": "chatchairins-source/QueuGo",
   "source_web_ref": "main",
-  "source_web_sha": "7e036a0735cc49905e9b0a2434492470551a0c9d",
+  "source_web_sha": "61c7fba99887ed96cf97e03d4034e84bd0e81b3c",
   "captured_at": "2026-10-26",
   "customer": {
     "home": {
@@ -30,6 +30,10 @@
         {
           "route": "ride",
           "label": "บริการเรียกรถ"
+        },
+        {
+          "route": "express",
+          "label": "ส่งด่วน"
         },
         {
           "route": "shopping",

@@ -9,7 +9,7 @@ const blueprint=JSON.parse(fs.readFileSync('data/native-web-parity-blueprint.jso
 assert.equal(blueprint.source_web_ref,'main');
 assert.match(blueprint.source_web_sha,/^[0-9a-f]{40}$/);
 const webHome=blueprint.customer.home.categories;
-assert.deepEqual(webHome.map(x=>x.label),['อาหาร','เครื่องดื่ม','ร้านขายของชำ','ฝากซัก','ตลาดสด','บริการเรียกรถ','ช้อปปิ้ง']);
+assert.deepEqual(webHome.map(x=>x.label),['อาหาร','เครื่องดื่ม','ร้านขายของชำ','ฝากซัก','ตลาดสด','บริการเรียกรถ','ส่งด่วน','ช้อปปิ้ง']);
 const nearbyCategories=blueprint.customer.home.nearby_shop_categories;
 assert.deepEqual(nearbyCategories,['food','cafe']);
 const tile=blueprint.customer.home.category_tile;
@@ -64,7 +64,7 @@ assert.ok(!native.includes('key != "grocery" && key != "shopping"'),'Native Home
 const categorySource=fs.readFileSync('native-android/customer/src/main/java/com/queuego/customer/CustomerServiceCategory.kt','utf8');
 assert.ok(categorySource.includes('"food" -> it.category == "food"')&&categorySource.includes('"cafe" -> it.category == "cafe"')&&categorySource.includes('"grocery" -> it.category == "grocery"'),'Food/Cafe/Grocery category rows must use exact Web public_category filters');
 assert.ok(!categorySource.includes('setOf("food", "restaurant")')&&!categorySource.includes('setOf("cafe", "drink", "beverage")')&&!categorySource.includes('setOf("grocery", "convenience")'),'Customer categories must not admit Native-only legacy aliases');
-assert.ok(!block[1].includes('"express"'),'Express must not create an Android-only Home category tile');
+assert.ok(block[1].includes('"express" to "ส่งด่วน"'),'Android Home must expose the Web Express category');
 assert.ok(native.includes('"express" -> CustomerExpressScreen('),'Express capability must remain available; this change is Home presentation only');
 assert.ok(native.includes('"express" -> screen = "express"'),'Express routing must remain intact for existing entry points');
 const categoryFn=native.slice(native.indexOf('private fun CustomerCategoryButton('),native.indexOf('@Composable\nprivate fun CustomerBlueprintShopCard'));

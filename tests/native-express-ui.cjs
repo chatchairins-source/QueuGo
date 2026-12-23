@@ -7,9 +7,9 @@ const blueprint=JSON.parse(fs.readFileSync('data/native-web-parity-blueprint.jso
 let checks=0;const ok=(v,m)=>{assert(v,m);checks++;};
 
 const homeRoutes=blueprint.customer.home.categories.map(x=>x.route);
-ok(!homeRoutes.includes('express'),'Pinned Web main does not expose Express on Customer Home');
-ok(!app.match(/private val homeCategories = listOf\(([\s\S]*?)\n\)/)?.[1].includes('"express" to "ส่งด่วน"'),'Native Home must not add an Android-only Express tile');
-ok(app.includes('"express" -> screen = "express"')&&app.includes('"express" -> CustomerExpressScreen('),'Express capability and internal route must remain available off Home');
+ok(homeRoutes.includes('express'),'Web Home exposes Express');
+ok(app.match(/private val homeCategories = listOf\(([\s\S]*?)\n\)/)?.[1].includes('"express" to "ส่งด่วน"'),'Android Home exposes the same Express entry as Web');
+ok(app.includes('"express" -> screen = "express"')&&app.includes('"express" -> CustomerExpressScreen('),'Android Express opens the dedicated screen');
 ok(design.includes('"express" -> {'),'Shared QueueGo icon family must include Express');
 for(const token of ['queuego-express-quote','queuego_request_express','queuego_express_state','queuego_express_config','qg_customer_cancel_order']) ok(ui.includes(token),'Customer Express missing '+token);
 for(const token of ['senderName','senderPhone','receiverName','receiverPhone','itemType','weightText','itemSize','vehicleType','instructions']) ok(ui.includes(token),'Customer Express form missing '+token);
@@ -30,4 +30,4 @@ ok(refresh.includes('catch (e: QueueGoHttpException)')&&refresh.includes('e.stat
 ok(refresh.includes('enabled = config.optBoolean("enabled")')&&refresh.includes('val recent = api.state(auth)'),
   'Disabled but installed Express must still allow retrieving existing orders');
 
-console.log(JSON.stringify({checks,failures:0,scope:'Native Customer Express capability preserved off Home while Home presentation follows pinned Web main; no feature enablement or Production mutation'}));
+console.log(JSON.stringify({checks,failures:0,scope:'Native Customer Express capability available from Home while Home presentation follows pinned Web main; no feature enablement or Production mutation'}));
