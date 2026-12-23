@@ -87,7 +87,7 @@ jobs:
             # Keep this in the same Rider matrix lane so a broken navigation contract fails hourly QA.
             tasks+=(":rider-navigation-map:testDebugUnitTest")
           fi
-          gradle -p native-android "\${tasks[@]}" --no-daemon --stacktrace
+          gradle -p native-android "${tasks[@]}" --no-daemon --stacktrace
       - name: Check actual APK ZIP/16KB and record exact SHA
         shell: bash
         run: |
