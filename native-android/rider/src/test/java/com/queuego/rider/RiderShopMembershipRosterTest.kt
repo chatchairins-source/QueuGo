@@ -115,13 +115,13 @@ class RiderShopMembershipRosterTest {
     }
 
     @Test
-    fun noMembershipOrInvalidTimestampsFailClosed() {
+    fun noMembershipOrInvalidEpochTimestampsFailClosed() {
         val orders = listOf(
             order("no-membership", "shop-one", "2026-12-23T08:01:00Z", "2026-12-23T08:00:00Z"),
-            order("invalid-time", "shop-two", "not-a-time", "2026-12-23T08:00:00Z")
+            order("invalid-epoch", "shop-two", "2026-12-23T08:01:00Z", "2026-12-23T08:00:00Z")
         )
         val memberships = listOf(
-            RiderShopMembership("shop-two", "ร้านสอง", "accepted", "2026-12-23T08:00:00Z")
+            RiderShopMembership("shop-two", "ร้านสอง", "accepted", "not-a-time")
         )
 
         assertEquals(
