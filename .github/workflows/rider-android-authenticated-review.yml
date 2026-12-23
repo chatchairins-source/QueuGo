@@ -979,8 +979,8 @@ jobs:
               # Orders is the verified guest route into the Customer login form.
               ui.tap_label(wait_label("ออเดอร์"), "ออเดอร์")
               # Re-read each control after the keyboard changes the layout.
-              for label, value in (("เบอร์โทรหรืออีเมล", "queuego-food-e2e-20261215@example.com"),
-                                   ("รหัสผ่าน", password)):
+              field_labels = ("เบอร์โทรหรืออีเมล", "รหัสผ่าน")
+              for label, value in zip(field_labels, ("queuego-food-e2e-20261215@example.com", password)):
                   ui.tap_label(wait_label(label), label)
                   ui.input_credential(value)
               # The Checkout review dismisses the keyboard after entering the password.
