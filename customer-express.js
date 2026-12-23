@@ -21,7 +21,7 @@
   const active=rows.find(o=>!terminal(o));if(active)selected=active.id;
   const p=pending();if(p){const committed=rows.find(o=>o.id===p.p_request_id)||(await read(p.p_request_id))[0];if(!same(u))return;if(committed){selected=committed.id;rows=[committed,...rows.filter(o=>o.id!==committed.id)];localStorage.removeItem(key());}}
  }
- function schedule(){clearTimeout(timer);if(document.hidden||!onExpress())return;timer=setTimeout(async()=>{if(!busy&&!picker){try{await refresh();if(onExpress()&&(pending()||rows.some(o=>!terminal(o))))render()}catch(e){error=e.message;if(onExpress())render()}}schedule()},5000)}
+ function schedule(){clearTimeout(timer);if(document.hidden||!onExpress())return;timer=setTimeout(async()=>{if(!busy&&!picker){try{await refresh();if(onExpress()&&!picker&&(pending()||rows.some(o=>!terminal(o))))render()}catch(e){error=e.message;if(onExpress()&&!picker)render()}}schedule()},5000)}
  function clearExpressQuote(){
   const invalidated=Boolean(quote||quoteSource);
   quote=null;quoteSource='';
@@ -64,8 +64,8 @@
   }else{
    if(!config.enabled||!config.configured)html+='<p class="empty">บริการ Express ยังไม่เปิดให้ใช้ในขณะนี้</p>';
    html+='<section class="card">';
-   html+='<button class="lk" data-action="pickup" '+(busy||p||!config.enabled?'disabled':'')+'>จุดรับ: '+esc(pickup?.address||'เลือกบนแผนที่')+'</button><br>';
-   html+='<button class="lk" data-action="destination" '+(busy||p||!config.enabled?'disabled':'')+'>จุดส่ง: '+esc(destination?.address||'เลือกบนแผนที่')+'</button>';
+   html+='<button class="lk" data-action="pickup" '+(busy||p?'disabled':'')+'>จุดรับ: '+esc(pickup?.address||'เลือกบนแผนที่')+'</button><br>';
+   html+='<button class="lk" data-action="destination" '+(busy||p?'disabled':'')+'>จุดส่ง: '+esc(destination?.address||'เลือกบนแผนที่')+'</button><br>';
    html+='<label>ชื่อผู้ส่ง</label><input id="expressSenderName" class="in" maxlength="120" value="'+esc(form.senderName)+'">';
    html+='<label>เบอร์ผู้ส่ง</label><input id="expressSenderPhone" class="in" maxlength="30" value="'+esc(form.senderPhone)+'">';
    html+='<label>ชื่อผู้รับ</label><input id="expressReceiverName" class="in" maxlength="120" value="'+esc(form.receiverName)+'">';
