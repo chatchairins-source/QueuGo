@@ -9,7 +9,7 @@ const blueprint=JSON.parse(fs.readFileSync('data/native-web-parity-blueprint.jso
 assert.equal(blueprint.source_web_ref,'main');
 assert.match(blueprint.source_web_sha,/^[0-9a-f]{40}$/);
 const webHome=blueprint.customer.home.categories;
-assert.deepEqual(webHome.map(x=>x.label),['อาหาร','เครื่องดื่ม','ร้านขายของชำ','ฝากซัก','ตลาดสด','บริการเรียกรถ','ช้อปปิ้ง']);
+assert.deepEqual(webHome.map(x=>x.label),['อาหาร','เครื่องดื่ม','ร้านขายของชำ','ฝากซัก','ตลาดสด','บริการเรียกรถ','ส่งด่วน','ช้อปปิ้ง']);
 const nearbyCategories=blueprint.customer.home.nearby_shop_categories;
 assert.deepEqual(nearbyCategories,['food','cafe']);
 const tile=blueprint.customer.home.category_tile;
