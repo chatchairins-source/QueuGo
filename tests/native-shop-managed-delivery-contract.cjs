@@ -21,6 +21,8 @@ const riderApp = read('native-android/rider/src/main/java/com/queuego/rider/Queu
 const riderProfile = read('native-android/rider/src/main/java/com/queuego/rider/RiderProfileScreen.kt');
 const nativeWorkflow = read('.github/workflows/native-shop-managed-delivery.yml');
 const riderReviewWorkflow = read('.github/workflows/rider-android-authenticated-review.yml');
+const secureStore = read('native-android/shared/src/main/java/com/queuego/shared/SecurePrivateStringStore.kt');
+
 
 const eventBlock = event => {
   const marker = `  ${event}:`;
@@ -152,6 +154,9 @@ assert(merchant.includes('"p_rider_id"'), 'assignment and revocation must be sco
 assert(merchant.includes('"p_store_funded_free_delivery"'), 'Merchant must explicitly select store-funded free delivery');
 assert(merchant.includes('merchantShopDeliveryRequestFingerprint'), 'batch retries must key idempotency to the exact rider/order/funding payload');
 assert(merchant.includes('orderIds.distinct().sorted()'), 'batch retry fingerprint must be stable regardless of selection order');
+assert(secureStore.includes('Returns null only when no value exists') && secureStore.includes('Never delete unreadable ciphertext automatically'), 'encrypted receipt reads must distinguish absence from corruption and preserve ciphertext');
+assert(secureStore.includes('throw IllegalStateException(') && !/prefs\\.edit\\(\\)\\.remove\\("enc:\\$name"\\)/.test(secureStore), 'GCM, key-loss and oversized ciphertext failures must fail closed without deleting the pending receipt');
+assert(merchant.includes('ข้อมูลคำขอมอบหมายที่เข้ารหัสเสียหาย') && merchant.includes('ข้อมูลคำขอมอบหมายเดิมไม่สมบูรณ์'), 'malformed or invalid secure receipts must block assignment instead of being treated as absent');
 assert(merchant.includes('SecurePrivateStringStore') && merchant.includes('MERCHANT_DELIVERY_SECURE_KEY_ALIAS') && merchant.includes('store.put(\"$key.payload\", payload)') && merchant.includes('readMerchantShopDeliveryPending(context, auth.user.id, shop.id)'), 'pending assignment idempotency must be AES-GCM encrypted with an Android Keystore key and survive process recreation');
 assert(merchant.includes('if (existingRequestId != null) {') && merchant.includes('pendingPayload ?: run'), 'an unresolved batch must replay the exact saved payload with its original idempotency key');
 assert(merchant.includes('One-time migration of an unresolved legacy retry receipt') && merchant.includes('legacy.edit().remove(\"$key.request_id\")'), 'legacy plaintext retry receipts must be migrated to encrypted storage before removal');
