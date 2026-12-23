@@ -977,32 +977,14 @@ jobs:
                       "android.intent.category.LAUNCHER", "1"], stdout=subprocess.DEVNULL)
               # Orders is the verified guest route into the Customer login form.
               ui.tap_label(wait_label("ออเดอร์"), "ออเดอร์")
-              field_labels = ("เบอร์โทรหรืออีเมล", "รหัสผ่าน")
-              fields = ui.wait(lambda ns: all(any(
-                  n.get("package") == package and ui.has_label(n, label) for n in ns
-              ) for label in field_labels), 40)
-              if not fields:
-                  raise RuntimeError("Customer login fields are not accessible by their native labels")
-              fields = [
-                  next(n for n in fields if n.get("package") == package and ui.has_label(n, label))
-                  for label in field_labels
-              ]
-              # Use the confirmed Customer fixture used by Testing checkout.
-              for field, value in zip(fields, ("queuego-food-e2e-20261215@example.com", password)):
-                  ui.tap(field)
+              # Re-read each control after the keyboard changes the layout.
+              for label, value in (("เบอร์โทรหรืออีเมล", "queuego-food-e2e-20261215@example.com"),
+                                   ("รหัสผ่าน", password)):
+                  ui.tap_label(wait_label(label), label)
                   ui.input_credential(value)
-              # A hardware Back event can leave the auth route when no keyboard is shown.
-              # Find the form's actionable submit button while staying on the auth route.
-              for _ in range(6):
-                  candidates = [n for n in current() if ui.has_label(n, "เข้าสู่ระบบ")
-                                and n.get("clickable") == "true"
-                                and n.get("class") == "android.widget.Button"]
-                  if candidates:
-                      ui.tap(candidates[-1])
-                      break
-                  ui.swipe_vertical("up")
-              else:
-                  raise RuntimeError("Customer login submit button unavailable")
+              # The Checkout review dismisses the keyboard after entering the password.
+              ui.run(["shell", "input", "keyevent", "4"])
+              ui.tap_label(wait_label("เข้าสู่ระบบ"), "เข้าสู่ระบบ")
               ui.tap_label(wait_label("โปรไฟล์"), "โปรไฟล์")
               wait_label("บัญชีและการใช้งาน")
               ui.shot("profile")
