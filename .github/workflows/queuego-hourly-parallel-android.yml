@@ -1,7 +1,6 @@
-# Manual and PR smoke checks are independent of the unreleased Rider PR.
-# GitHub scheduled workflows run from main only; this workflow reads the newest
-# still-open *integrated* owner successor, pins its immutable head SHA, and
-# fans out roles on separate runners. No production APKs are published.
+# Scheduled/manual QA pins the immutable Main SHA. PR smoke checks pin the exact
+# same-repository PR head. Every role and isolated RPC lane checks that same source;
+# no stale Native PR lineage or static historical PR root is required.
 name: QueueGo Hourly Parallel Android QA
 
 on:
@@ -22,34 +21,41 @@ concurrency:
 
 jobs:
   resolve-source:
-    name: Resolve exact owner Android PR HEAD
+    name: Pin exact Main or PR source SHA
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
       sha: ${{ steps.target.outputs.sha }}
       pr: ${{ steps.target.outputs.pr }}
     steps:
-      - name: Checkout reviewed resolver and regression tests
+      - name: Checkout workflow source and regression tests
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - name: Verify Native successor selection fails closed
+      - name: Verify Native resolver fixtures and hourly workflow contract
         run: node --test tests/ci-hourly-native-resolver.test.cjs tests/ci-hourly-rider-navigation-gate.test.cjs
       - id: target
-        name: Pin deepest trusted open Native successor by actual PR base lineage
-        env:
-          GH_TOKEN: ${{ github.token }}
+        name: Pin exact trusted event source without historical PR dependency
         shell: bash
         run: |
           set -euo pipefail
-          gh api "/repos/$GITHUB_REPOSITORY/pulls/736" > "$RUNNER_TEMP/queuego-native-root.json"
-          gh api --paginate --slurp "/repos/$GITHUB_REPOSITORY/pulls?state=all&sort=created&direction=desc&per_page=100" > "$RUNNER_TEMP/queuego-recent-pulls.json"
-          node scripts/ci/resolve-hourly-native-pr.cjs \
-            "$RUNNER_TEMP/queuego-native-root.json" \
-            "$RUNNER_TEMP/queuego-recent-pulls.json" \
-            "$GITHUB_REPOSITORY" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            test "$GITHUB_BASE_REF" = "main"
+            test "${{ github.event.pull_request.head.repo.full_name }}" = "$GITHUB_REPOSITORY"
+            sha="${{ github.event.pull_request.head.sha }}"
+            pr="${{ github.event.pull_request.number }}"
+            [[ "$sha" =~ ^[a-f0-9]{40}$ ]]
+            echo "PR #$pr exact same-repository HEAD: $sha"
+          else
+            test "$GITHUB_REF" = "refs/heads/main"
+            sha="$GITHUB_SHA"
+            pr="main"
+            [[ "$sha" =~ ^[a-f0-9]{40}$ ]]
+            echo "Main event SHA: $sha"
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "pr=$pr" >> "$GITHUB_OUTPUT"
           {
-            echo "### QueueGo hourly Android source"
-            echo "Pinned trusted successor by base-branch lineage (not a static PR list):"
-            cat "$GITHUB_OUTPUT"
+            echo "### QueueGo Android QA source"
+            echo "Pinned exact immutable event source: $pr / $sha"
             echo "Customer/Merchant/Rider smoke and isolated RPC tests are not Production release approval."
           } >> "$GITHUB_STEP_SUMMARY"
 
