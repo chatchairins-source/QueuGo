@@ -159,10 +159,6 @@ def main():
     avd_home = Path(os.environ.get("RUNNER_TEMP", "/tmp")) / "qg-fused-avds"
     avd_home.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, ANDROID_AVD_HOME=str(avd_home))
-    name = "qg_fused_" + os.environ.get("GITHUB_RUN_ID", "local")
-    call([AVDMANAGER, "create", "avd", "-n", name, "-k",
-          FUSED_SYSTEM_IMAGE, "-d", "pixel_4"],
-         input="no\n", text=True, env=env, timeout=60)
     # A second region in the same emulator can inherit a cached Fused fix from
     # the first region. The Rider correctly rejects an implausible 300+ km
     # instantaneous jump; it must not be weakened to accommodate a test fixture.
@@ -172,6 +168,11 @@ def main():
         ("bangkok", 100.5018, 13.7563),
         ("buriram", 103.1029, 14.9930),
     ):
+        # Separate AVDs prevent a stale emulator lock from blocking the next region.
+        name = "qg_fused_" + os.environ.get("GITHUB_RUN_ID", "local") + "_" + label
+        call([AVDMANAGER, "create", "avd", "-n", name, "-k",
+              FUSED_SYSTEM_IMAGE, "-d", "pixel_4"],
+             input="no\n", text=True, env=env, timeout=60)
         with (OUT / (label + "-emulator.log")).open("w") as log:
             emulator = subprocess.Popen([EMULATOR, "-avd", name, "-port", "5556",
                 "-wipe-data", "-no-window", "-no-snapshot", "-no-audio",
