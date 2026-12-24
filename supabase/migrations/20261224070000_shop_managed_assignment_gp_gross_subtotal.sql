@@ -71,7 +71,13 @@ begin
   where u.auth_user_id=auth.uid()
     and u.role='shop' and u.status='active'
     and sp.status='active' and sp.archived_at is null
-  order by sp.created_at,sp.id
+    and sp.id = (
+      select current_profile.id
+      from public.shop_profiles current_profile
+      where current_profile.user_id=u.id and current_profile.archived_at is null
+      order by current_profile.created_at desc nulls last,current_profile.id desc
+      limit 1
+    )
   limit 1;
 
   if v_user is null then raise exception 'active shop login required'; end if;
