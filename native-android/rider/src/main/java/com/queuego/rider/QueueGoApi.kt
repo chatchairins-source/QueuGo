@@ -1985,6 +1985,10 @@ class QueueGoApi {
                 }
             }
         )
+        // Keep all own membership states for display projection. The authenticated
+        // // orders query below is RLS-filtered and remains authoritative for each order's
+        // // accepted_at/revocation epoch, including pre-revocation assignments.
+        val membershipShopIds = membershipEntries.map { it.shopId }.toSet()
         val activeShopIds = membershipEntries.filter { it.status == "accepted" }.map { it.shopId }.distinct()
         val shopNames = membershipEntries.associate { it.shopId to it.shopName }
         val orderRows = JSONArray()
@@ -2006,6 +2010,7 @@ class QueueGoApi {
                 val shopId = row.optString("shop_id")
                 add(RiderShopDeliveryOrder(
                     orderId = id,
+                    shopId = shopId,
                     orderNumber = nativeOrderNumber(row.optString("order_number")),
                     shopName = shopNames[shopId] ?: "ร้านค้า",
                     status = row.optString("status"),
@@ -2018,7 +2023,10 @@ class QueueGoApi {
         RiderShopDeliveryState(
             invites = invites,
             shops = activeShopIds.mapNotNull { shopNames[it] }.distinct(),
-            orders = orders
+            // RLS is authoritative for accepted_at/revocation epochs. This projection
+            // rejects orders with no own membership while retaining RLS-approved
+            // pre-revocation assignments for a Rider whose membership was later revoked.
+            orders = riderShopDeliveryOrdersForMembershipShops(orders, membershipShopIds)
         )
     }
 
