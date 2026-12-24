@@ -160,6 +160,15 @@ assert(merchant.includes('ข้อมูลคำขอมอบหมายท
 assert(merchant.includes('SecurePrivateStringStore') && merchant.includes('MERCHANT_DELIVERY_SECURE_KEY_ALIAS') && merchant.includes('store.put(\"$key.payload\", payload)') && merchant.includes('readMerchantShopDeliveryPending(context, auth.user.id, shop.id)'), 'pending assignment idempotency must be AES-GCM encrypted with an Android Keystore key and survive process recreation');
 assert(merchant.includes('if (existingRequestId != null) {') && merchant.includes('pendingPayload ?: run'), 'an unresolved batch must replay the exact saved payload with its original idempotency key');
 assert(merchant.includes('One-time migration of an unresolved legacy retry receipt') && merchant.includes('legacy.edit().remove(\"$key.request_id\")'), 'legacy plaintext retry receipts must be migrated to encrypted storage before removal');
+const secureReadStart = merchant.indexOf('if (secureRaw != null)');
+const secureReadEnd = merchant.indexOf('// One-time migration', secureReadStart);
+const secureReadBranch = merchant.slice(secureReadStart, secureReadEnd);
+assert(secureReadBranch.includes('clearLegacyMerchantShopDeliveryPending(context, userId, shopId)') &&
+  secureReadBranch.indexOf('merchantShopDeliveryRequestPayload(fingerprint)') < secureReadBranch.indexOf('clearLegacyMerchantShopDeliveryPending'),
+  'a valid encrypted retry receipt must finish any interrupted legacy plaintext cleanup before replay');
+assert(merchant.includes('private fun clearLegacyMerchantShopDeliveryPending') &&
+  merchant.includes('remove("$key.request_id").remove("$key.fingerprint").commit()'),
+  'legacy plaintext cleanup must be synchronous and shared by migration, secure-read recovery and final receipt clearing');
 const legacyInvalidStart = merchant.indexOf('if (requestId == null || fingerprint == null ||');
 const legacyInvalidEnd = merchant.indexOf('val payload = JSONObject()', legacyInvalidStart);
 const legacyInvalidBranch = merchant.slice(legacyInvalidStart, legacyInvalidEnd);
