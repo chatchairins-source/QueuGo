@@ -235,6 +235,7 @@ async function testProductionShapeGpMigration(){
     const assignmentIdentityMigration=read('supabase/migrations/20261201012000_shop_rider_assignment_identity_immutable.sql');
     const grossSubtotalGpMigration=read('supabase/migrations/20261212042000_queuego_delivery_gross_subtotal_gp.sql');
     const currentProfileMigration=read('supabase/migrations/20261221090000_shop_managed_current_profile_consistency.sql');
+    const assignmentGpMigration=read('supabase/migrations/20261224070000_shop_managed_assignment_gp_gross_subtotal.sql');
     ok(migrationSource.includes('faec72ee314f12ef37a2c72005c44bc0') &&
        migrationSource.includes('cd73f6eec0a50bb8fd02fa2684ed685d') &&
        migrationSource.includes('034a0abb8a4743ae46325d1923022126'),
@@ -250,6 +251,13 @@ async function testProductionShapeGpMigration(){
     await db.exec(membershipEpochMigration);
     await db.exec(currentProfileMigration);
     await db.exec(currentProfileMigration);
+    await db.exec(assignmentGpMigration);
+    const assignmentGpDefinition=(await db.query("select pg_get_functiondef('public.qg_shop_assign_orders(uuid,uuid,uuid[],boolean)'::regprocedure) source")).rows[0].source;
+    ok(assignmentGpDefinition.includes('10::numeric/100::numeric,2') && !assignmentGpDefinition.includes('10::numeric/110::numeric,2'),
+      'merchant assignment validates the canonical 10% gross merchandise subtotal GP snapshot');
+    ok(assignmentGpDefinition.includes("queuego_rule_numeric('merchant_rider.max_active_orders',null,now())") &&
+       assignmentGpDefinition.includes('v_active_limit is not null and'),
+       'merchant active-order capacity has no implicit business maximum; only an explicit owner rule caps it');
     const currentProfileRpcSignatures=[
       'public.qg_shop_invite_rider(text)',
       'public.qg_shop_rider_memberships()',
@@ -869,6 +877,47 @@ async function testProductionShapeGpMigration(){
       'active Rider queue capacity is configurable and enforced server-side'
     );
     await db.exec('reset role');
+    // No Owner-configured active cap means the technical RPC chunk limit must
+    // not become a business cap. Seed 501 already-active merchant assignments
+    // for this rider, then prove one more order can be assigned in isolation.
+    await db.query("delete from public.queuego_platform_rules where rule_key='merchant_rider.max_active_orders'");
+    const activeFixtureIds=Array.from({length:501},(_,i)=>id(20001+i));
+    for(let offset=0;offset<activeFixtureIds.length;offset+=25){
+      const chunk=activeFixtureIds.slice(offset,offset+25);
+      for(let i=0;i<chunk.length;i++){
+        await db.query(
+          "insert into public.orders(id,order_number,shop_id,customer_id,order_type,fulfillment_vertical,status,payment_status,sales_channel,subtotal,total_amount,delivery_fee,pickup_address,delivery_address) values($1,$2,$3,$4,'shopping','food','searching_rider','unpaid','QUEUEGO_DELIVERY',100,100,0,'Shop Two','Capacity Fixture')",
+          [chunk[i],'QT-SM-ACTIVE-'+(offset+i+1),'00000000-0000-4000-8000-000000000012','00000000-0000-4000-8000-000000000005']
+        );
+        await db.query(
+          "insert into public.deliveries(order_id,rider_id,status,delivery_fee) values($1,null,'pending',0)",
+          [chunk[i]]
+        );
+      }
+      await as('00000000-0000-4000-8000-000000000102');
+      const assigned=(await db.query(
+        'select public.qg_shop_assign_orders($1,$2,$3::uuid[],false) result',
+        [id(50000+Math.floor(offset/25)), '00000000-0000-4000-8000-000000000022', chunk]
+      )).rows[0].result;
+      eq(assigned.assigned_count,chunk.length,
+        '501-order fixture is established through the canonical assignment RPC without bypassing membership epoch guards');
+      await db.exec('reset role');
+    }
+    const beyondDefaultCap=id(21000);
+    await db.query(
+      "insert into public.orders(id,order_number,shop_id,customer_id,order_type,fulfillment_vertical,status,payment_status,sales_channel,subtotal,total_amount,delivery_fee,pickup_address,delivery_address) values($1,'QT-SM-BEYOND-500',$2,$3,'shopping','food','searching_rider','unpaid','QUEUEGO_DELIVERY',100,100,0,'Shop Two','Capacity Customer')",
+      [beyondDefaultCap,id(12),id(5)]
+    );
+    await db.query("insert into public.deliveries(order_id,rider_id,status,delivery_fee) values($1,null,'pending',0)",[beyondDefaultCap]);
+    await as(id(102));
+    const beyondCapacity=(await db.query(
+      'select public.qg_shop_assign_orders($1,$2,$3::uuid[],false) result',
+      [id(313),id(22),[beyondDefaultCap]]
+    )).rows[0].result;
+    eq(beyondCapacity.assigned_count,1,
+      'without an Owner capacity rule, assignment succeeds after 501 existing active orders');
+
+    await db.exec('reset role');
     await db.query("update public.queuego_platform_rules set value='500'::jsonb where rule_key='merchant_rider.max_active_orders'");
     await db.query(
       "insert into public.shop_rider_memberships(id,shop_id,rider_id,status,accepted_at,revoked_at,last_revoked_at) values($1,$2,$3,'revoked',now()-interval '1 day',now(),now())",
@@ -892,7 +941,7 @@ async function testProductionShapeGpMigration(){
       [id(38),id(22)]
     );
     await as(id(104));
-    eq(await count('select count(*)::int n from public.orders'),26,'Rider RLS exposes 25 own merchant orders plus the existing central assignment');
+    eq(await count('select count(*)::int n from public.orders'),528,'Rider RLS exposes all 527 own merchant assignments (501 capacity fixtures + 1 beyond-default + 25 existing) plus the existing central assignment');
     eq(await count('select count(*)::int n from public.deliveries where order_id=$1',[id(38)]),1,'central Rider delivery details remain visible through the parent-order policy');
     eq(await count('select count(*)::int n from public.orders where id=$1',[id(37)]),0,'Rider cannot read a merchant order from a shop where the membership is revoked');
     eq(await count('select count(*)::int n from public.orders where id=$1',[id(38)]),1,'existing central Rider assignments remain visible without merchant membership');
