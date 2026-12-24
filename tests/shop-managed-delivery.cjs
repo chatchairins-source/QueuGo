@@ -255,6 +255,9 @@ async function testProductionShapeGpMigration(){
     const assignmentGpDefinition=(await db.query("select pg_get_functiondef('public.qg_shop_assign_orders(uuid,uuid,uuid[],boolean)'::regprocedure) source")).rows[0].source;
     ok(assignmentGpDefinition.includes('10::numeric/100::numeric,2') && !assignmentGpDefinition.includes('10::numeric/110::numeric,2'),
       'merchant assignment validates the canonical 10% gross merchandise subtotal GP snapshot');
+    ok(assignmentGpDefinition.includes("queuego_rule_numeric('merchant_rider.max_active_orders',null,now())") &&
+       assignmentGpDefinition.includes('v_active_limit is not null and'),
+       'merchant active-order capacity has no implicit business maximum; only an explicit owner rule caps it');
     const currentProfileRpcSignatures=[
       'public.qg_shop_invite_rider(text)',
       'public.qg_shop_rider_memberships()',
