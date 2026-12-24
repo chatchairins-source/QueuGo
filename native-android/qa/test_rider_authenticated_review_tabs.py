@@ -131,18 +131,29 @@ class RiderTabVisualGateTest(unittest.TestCase):
         self.assertEqual(operations, ["tap", "wait", "shot"])
         self.assertEqual(review.screens[0]["file"], "02-messages-chat.png")
 
-    def test_failed_tab_never_captures_screenshot(self):
+    def test_failed_tab_retains_only_privacy_minimized_hierarchy(self):
         review.screens = []
         with (
-            patch.object(review, "nodes", return_value=[node("รายได้")]),
+            patch.object(review, "nodes", return_value=[
+                node("รายได้"), node("phone=0812345678"), node("ยังไม่มีการสนทนา")
+            ]),
             patch.object(review, "tap_label"),
             patch.object(review, "wait", return_value=[]),
             patch.object(review, "shot") as screenshot,
+            patch.object(Path, "write_text") as write_text,
         ):
             with self.assertRaisesRegex(AssertionError, "tab content did not render"):
                 review.capture_rider_tab("รายได้", "04-earnings-today", "earnings_today")
-        screenshot.assert_not_called()
         self.assertEqual(review.screens, [])
+        write_text.assert_called_once()
+        payload = write_text.call_args.args[0]
+        self.assertIn('"stage": "wait_for_tab_content"', payload)
+        self.assertIn('"error_type": "ReadinessTimeout"', payload)
+        self.assertIn('"label": "ยังไม่มีการสนทนา"', payload)
+        self.assertNotIn("0812345678", payload)
+        self.assertNotIn("phone=", payload)
+        self.assertNotIn('"screenshot"', payload)
+        screenshot.assert_not_called()
 
     def test_earnings_summary_requires_loaded_cards_not_controls(self):
         controls = [node(x) for x in ("วันนี้", "7 วัน", "30 วัน")]
