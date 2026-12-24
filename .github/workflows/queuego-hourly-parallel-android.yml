@@ -5,6 +5,8 @@
 name: QueueGo Hourly Parallel Android QA
 
 on:
+  schedule:
+    - cron: '7 * * * *'
   workflow_dispatch:
   pull_request:
     branches: [main]
@@ -20,34 +22,39 @@ concurrency:
 
 jobs:
   resolve-source:
-    name: Resolve exact owner Android PR HEAD
+    name: Pin exact event source SHA
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 2
     outputs:
       sha: ${{ steps.target.outputs.sha }}
       pr: ${{ steps.target.outputs.pr }}
     steps:
-      - name: Checkout reviewed resolver and regression tests
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - name: Verify Native successor selection fails closed
-        run: node --test tests/ci-hourly-native-resolver.test.cjs tests/ci-hourly-rider-navigation-gate.test.cjs
       - id: target
-        name: Pin deepest trusted open Native successor by actual PR base lineage
-        env:
-          GH_TOKEN: ${{ github.token }}
+        name: Pin PR head or scheduled Main SHA without historical PR dependencies
         shell: bash
         run: |
           set -euo pipefail
-          gh api "/repos/$GITHUB_REPOSITORY/pulls/736" > "$RUNNER_TEMP/queuego-native-root.json"
-          gh api --paginate --slurp "/repos/$GITHUB_REPOSITORY/pulls?state=all&sort=created&direction=desc&per_page=100" > "$RUNNER_TEMP/queuego-recent-pulls.json"
-          node scripts/ci/resolve-hourly-native-pr.cjs \
-            "$RUNNER_TEMP/queuego-native-root.json" \
-            "$RUNNER_TEMP/queuego-recent-pulls.json" \
-            "$GITHUB_REPOSITORY" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            sha="${{ github.event.pull_request.head.sha }}"
+            pr="${{ github.event.pull_request.number }}"
+          else
+            if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+              echo "::error::Manual and scheduled Android QA must run from main"
+              exit 1
+            fi
+            sha="$GITHUB_SHA"
+            pr="main"
+          fi
+          [[ "$sha" =~ ^[a-f0-9]{40}$ ]] || { echo "::error::Invalid source SHA"; exit 1; }
+          {
+            echo "sha=$sha"
+            echo "pr=$pr"
+          } >> "$GITHUB_OUTPUT"
           {
             echo "### QueueGo hourly Android source"
-            echo "Pinned trusted successor by base-branch lineage (not a static PR list):"
-            cat "$GITHUB_OUTPUT"
+            echo "Event: $GITHUB_EVENT_NAME"
+            echo "Source: $pr"
+            echo "Pinned immutable SHA: $sha"
             echo "Customer/Merchant/Rider smoke and isolated RPC tests are not Production release approval."
           } >> "$GITHUB_STEP_SUMMARY"
 
