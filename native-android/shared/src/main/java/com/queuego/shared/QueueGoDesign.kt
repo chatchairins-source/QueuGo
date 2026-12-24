@@ -66,7 +66,7 @@ import java.security.MessageDigest
 val QgRed = Color(0xFFEF3340)
 val QgRedDark = Color(0xFFD91F2D)
 val QgInk = Color(0xFF17191D)
-val QgMuted = Color(0xFF73777F)
+val QgMuted = Color(0xFF626770)
 val QgBg = Color(0xFFF7F7F8)
 val QgLine = Color(0xFFECEEF1)
 val QgGreen = Color(0xFF18B77A)
@@ -166,10 +166,10 @@ fun QgIconButton(
     badge: Int = 0,
     onClick: () -> Unit
 ) {
-    Box(modifier.size(40.dp)) {
+    Box(modifier.size(48.dp)) {
         Box(
             Modifier
-                .size(40.dp)
+                .size(48.dp)
                 .clip(RoundedCornerShape(13.dp))
                 .background(Color(0xFFF3F4F6))
                 .clickable(onClick = onClick),
@@ -213,7 +213,7 @@ fun QgBottomNav(selected: String, items: List<QgNavItem>, onSelect: (String) -> 
         ) {
             items.forEach { item ->
                 val active = selected == item.key
-                val color = if (active) Color(0xFFE7092B) else Color(0xFF8F97A2)
+                val color = if (active) Color(0xFFE7092B) else Color(0xFF646C77)
                 Column(
                     Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
                         .clickable { onSelect(item.key) }.padding(vertical = 3.dp),
@@ -227,7 +227,7 @@ fun QgBottomNav(selected: String, items: List<QgNavItem>, onSelect: (String) -> 
                     ) { QgIcon(item.glyph, Modifier.size(23.dp), color) }
                     Spacer(Modifier.height(2.dp))
                     Text(item.label, color = color, fontWeight = FontWeight.Bold,
-                        fontSize = 10.sp, lineHeight = 12.sp)
+                        fontSize = 11.sp, lineHeight = 14.sp)
                 }
             }
         }
