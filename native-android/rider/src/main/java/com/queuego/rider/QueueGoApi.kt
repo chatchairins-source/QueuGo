@@ -1986,8 +1986,8 @@ class QueueGoApi {
             }
         )
         // Keep all own membership states for display projection. The authenticated
-        // // orders query below is RLS-filtered and remains authoritative for each order's
-        // // accepted_at/revocation epoch, including pre-revocation assignments.
+        // orders query below is RLS-filtered and remains authoritative for each order's
+        // accepted_at/revocation epoch, including pre-revocation assignments.
         val membershipShopIds = membershipEntries.map { it.shopId }.toSet()
         val activeShopIds = membershipEntries.filter { it.status == "accepted" }.map { it.shopId }.distinct()
         val shopNames = membershipEntries.associate { it.shopId to it.shopName }
