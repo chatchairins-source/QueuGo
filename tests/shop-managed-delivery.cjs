@@ -941,7 +941,7 @@ async function testProductionShapeGpMigration(){
       [id(38),id(22)]
     );
     await as(id(104));
-    eq(await count('select count(*)::int n from public.orders'),26,'Rider RLS exposes 25 own merchant orders plus the existing central assignment');
+    eq(await count('select count(*)::int n from public.orders'),528,'Rider RLS exposes all 527 own merchant assignments (501 capacity fixtures + 1 beyond-default + 25 existing) plus the existing central assignment');
     eq(await count('select count(*)::int n from public.deliveries where order_id=$1',[id(38)]),1,'central Rider delivery details remain visible through the parent-order policy');
     eq(await count('select count(*)::int n from public.orders where id=$1',[id(37)]),0,'Rider cannot read a merchant order from a shop where the membership is revoked');
     eq(await count('select count(*)::int n from public.orders where id=$1',[id(38)]),1,'existing central Rider assignments remain visible without merchant membership');
