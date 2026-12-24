@@ -90,7 +90,8 @@ begin
   v_batch_limit:=greatest(1,least(500,coalesce(public.queuego_rule_numeric('merchant_rider.max_batch_orders',500,now()),500)::integer));
   -- 500 is a per-RPC transport chunk, not a business active-order ceiling.
   -- The owner-controlled active capacity may be configured above 500.
-  v_active_limit:=greatest(1,coalesce(public.queuego_rule_numeric('merchant_rider.max_active_orders',500,now()),500)::integer);
+  -- No default business maximum. Enforce only an explicit owner-configured active-capacity rule.
+  v_active_limit:=public.queuego_rule_numeric('merchant_rider.max_active_orders',null,now())::integer;
 
   if cardinality(p_order_ids)<1 or cardinality(p_order_ids)>v_batch_limit then
     raise exception 'batch exceeds configured limit';
@@ -166,7 +167,7 @@ begin
   if v_active_other then
     raise exception 'Rider has active work outside this shop-managed queue';
   end if;
-  if v_active_count+cardinality(v_order_ids)>v_active_limit then
+  if v_active_limit is not null and v_active_count+cardinality(v_order_ids)>v_active_limit then
     raise exception 'Rider shop-managed queue exceeds configured active-order limit';
   end if;
 
