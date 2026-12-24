@@ -881,20 +881,28 @@ async function testProductionShapeGpMigration(){
     // not become a business cap. Seed 501 already-active merchant assignments
     // for this rider, then prove one more order can be assigned in isolation.
     await db.query("delete from public.queuego_platform_rules where rule_key='merchant_rider.max_active_orders'");
-    await db.exec(`
-      insert into public.orders(
-        id,order_number,shop_id,rider_id,customer_id,order_type,fulfillment_vertical,
-        status,payment_status,sales_channel,subtotal,total_amount,delivery_fee,
-        rider_assigned_at,delivery_assignment_source
-      )
-      select
-        ('00000000-0000-4000-8000-'||lpad((20000+g)::text,12,'0'))::uuid,
-        'QT-SM-ACTIVE-'||g,
-        '${id(12)}'::uuid,'${id(22)}'::uuid,'${id(5)}'::uuid,
-        'shopping','food','rider_assigned','unpaid','QUEUEGO_DELIVERY',
-        100,100,0,now(),'merchant'
-      from generate_series(1,501) g
-    `);
+    const activeFixtureIds=Array.from({length:501},(_,i)=>id(20001+i));
+    for(let offset=0;offset<activeFixtureIds.length;offset+=25){
+      const chunk=activeFixtureIds.slice(offset,offset+25);
+      for(let i=0;i<chunk.length;i++){
+        await db.query(
+          "insert into public.orders(id,order_number,shop_id,customer_id,order_type,fulfillment_vertical,status,payment_status,sales_channel,subtotal,total_amount,delivery_fee,pickup_address,delivery_address) values($1,$2,$3,$4,'shopping','food','searching_rider','unpaid','QUEUEGO_DELIVERY',100,100,0,'Shop Two','Capacity Fixture')",
+          [chunk[i],'QT-SM-ACTIVE-'+(offset+i+1),'00000000-0000-4000-8000-000000000012','00000000-0000-4000-8000-000000000005']
+        );
+        await db.query(
+          "insert into public.deliveries(order_id,rider_id,status,delivery_fee) values($1,null,'pending',0)",
+          [chunk[i]]
+        );
+      }
+      await as('00000000-0000-4000-8000-000000000102');
+      const assigned=(await db.query(
+        'select public.qg_shop_assign_orders($1,$2,$3::uuid[],false) result',
+        [id(50000+Math.floor(offset/25)), '00000000-0000-4000-8000-000000000022', chunk]
+      )).rows[0].result;
+      eq(assigned.assigned_count,chunk.length,
+        '501-order fixture is established through the canonical assignment RPC without bypassing membership epoch guards');
+      await db.exec('reset role');
+    }
     const beyondDefaultCap=id(21000);
     await db.query(
       "insert into public.orders(id,order_number,shop_id,customer_id,order_type,fulfillment_vertical,status,payment_status,sales_channel,subtotal,total_amount,delivery_fee,pickup_address,delivery_address) values($1,'QT-SM-BEYOND-500',$2,$3,'shopping','food','searching_rider','unpaid','QUEUEGO_DELIVERY',100,100,0,'Shop Two','Capacity Customer')",
