@@ -1,7 +1,7 @@
 # Manual and PR smoke checks are independent of the unreleased Rider PR.
-# GitHub scheduled workflows run from main only; this workflow reads the newest
-# still-open *integrated* owner successor, pins its immutable head SHA, and
-# fans out roles on separate runners. No production APKs are published.
+# Scheduled/manual runs pin the immutable default-branch SHA; PR runs pin the
+# exact same-repository PR event SHA. All role lanes use that same source.
+# No production APKs are published.
 name: QueueGo Hourly Parallel Android QA
 
 on:
@@ -26,7 +26,7 @@ concurrency:
 
 jobs:
   resolve-source:
-    name: Resolve exact owner Android PR HEAD
+    name: Resolve trusted Android QA source SHA
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -36,9 +36,9 @@ jobs:
       - name: Checkout reviewed resolver and regression tests
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Verify Native successor selection fails closed
-        run: node --test tests/ci-hourly-native-resolver.test.cjs tests/ci-hourly-pr-event-source.test.cjs tests/ci-hourly-rider-navigation-gate.test.cjs
+        run: node --test tests/ci-hourly-native-resolver.test.cjs tests/ci-hourly-pr-event-source.test.cjs tests/ci-hourly-schedule-source.test.cjs tests/ci-hourly-rider-navigation-gate.test.cjs
       - id: target
-        name: Pin deepest trusted open Native successor by actual PR base lineage
+        name: Pin immutable PR HEAD or default-branch SHA
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -108,7 +108,11 @@ jobs:
           unzip -t "$apk" >/dev/null
           python3 native-android/qa/verify-16kb-page-size.py "$apk"
           sha256sum "$apk" > "$RUNNER_TEMP/${{ matrix.role }}-sha256.txt"
-          printf 'PR #%s Source %s Role %s\n' "${{ needs.resolve-source.outputs.pr }}" "${{ needs.resolve-source.outputs.sha }}" "${{ matrix.role }}" >> "$GITHUB_STEP_SUMMARY"
+          if [[ "${GITHUB_EVENT_NAME}" == "pull_request" ]]; then
+            printf 'PR #%s Source %s Role %s\\n' "${{ needs.resolve-source.outputs.pr }}" "${{ needs.resolve-source.outputs.sha }}" "${{ matrix.role }}" >> "$GITHUB_STEP_SUMMARY"
+          else
+            printf 'Main SHA %s Role %s\\n' "${{ needs.resolve-source.outputs.sha }}" "${{ matrix.role }}" >> "$GITHUB_STEP_SUMMARY"
+          fi
           cat "$RUNNER_TEMP/${{ matrix.role }}-sha256.txt" >> "$GITHUB_STEP_SUMMARY"
       - name: Preserve independently verifiable results
         if: always()
