@@ -1065,35 +1065,45 @@ function qtAudit(action, data={}){
 function qtPromoStatusLabel(s){
   return {pending:'รอ Admin อนุมัติ',approved:'อนุมัติแล้ว',active:'กำลังแสดงผล',rejected:'ไม่อนุมัติ',ended:'สิ้นสุด'}[s]||s||'-';
 }
-function adminApprovePromotion(id){
+const qgPromotionPending=new Set();
+async function qgChangePromotion(id,expected,status,reason){
   const admin=qtAdminOnly(); if(!admin)return;
-  let promos=dbGet('qt_promotions',[]); const p=promos.find(x=>x.id===id);
-  if(!p){toast('ไม่พบคำขอ Promote');return;}
-  if(p.status!=='pending'){toast('รายการนี้ไม่ได้อยู่ในสถานะรออนุมัติ');return;}
-  p.status='approved'; p.approvedBy=admin.id; p.approvedAt=Date.now(); p.rejectedBy=null; p.rejectedAt=null; p.rejectedReason=null;
-  dbSet('qt_promotions',promos); qtAudit('promotion_approve',{promotionId:id,shopId:p.shopId,bidPrice:p.bidPrice});
-  pushNotification(p.shopId,'✅ Promote ได้รับอนุมัติ','Admin อนุมัติคำขอแล้ว กรุณาดำเนินการชำระเงินก่อนเปิดใช้งาน','shop-promote');
-  toast('อนุมัติ Promote แล้ว — ยังไม่เปิดแสดงจนกว่าจะชำระเงิน'); renderAdminGovernance();
+  if(qgPromotionPending.has(id))return;
+  const p=dbGet('qt_promotions',[]).find(x=>x.id===id);
+  if(!p||!qtUuidLike(id)||p.status!==expected){toast('สถานะรายการไม่ถูกต้อง กรุณารีเฟรช');return;}
+  qgPromotionPending.add(id);
+  try{
+    const token=await qtGetAccessToken(); if(!token)throw new Error('กรุณาเข้าสู่ระบบใหม่');
+    const current=await qtSupabaseTable('promotions?select=id,status,metadata&id=eq.'+encodeURIComponent(id),{accessToken:token});
+    if(!Array.isArray(current)||current.length!==1||current[0].status!==expected)throw new Error('สถานะรายการเปลี่ยนแล้ว กรุณารีเฟรช');
+    const now=Date.now(), metadata={...(current[0].metadata||{}),status};
+    const body={status,updated_at:qtIso(now),metadata};
+    if(status==='approved'){Object.assign(metadata,{approvedBy:admin.id,approvedAt:now,rejectedBy:null,rejectedAt:null,rejectedReason:null});Object.assign(body,{approved_by:admin.id,approved_at:qtIso(now)});}
+    if(status==='rejected')Object.assign(metadata,{rejectedBy:admin.id,rejectedAt:now,rejectedReason:reason});
+    if(status==='ended')metadata.endedAt=now;
+    const rows=await qtTrackPersist(qtSupabaseTable('promotions?id=eq.'+encodeURIComponent(id)+'&status=eq.'+expected,{method:'PATCH',accessToken:token,body}));
+    if(!Array.isArray(rows)||rows.length!==1||rows[0].status!==status)throw new Error('เซิร์ฟเวอร์ไม่ยืนยันการเปลี่ยนสถานะ');
+    const next={...p,...metadata,status};
+    QT_DB_CACHE.qt_promotions=dbGet('qt_promotions',[]).map(x=>x.id===id?next:x);
+    if(QT_SYNC.busy)QT_SYNC.dirty.qt_promotions=QT_DB_CACHE.qt_promotions;
+    try{
+      qtAudit('promotion_'+({approved:'approve',rejected:'reject',ended:'end'}[status]),{promotionId:id,shopId:p.shopId,reason});
+      if(status==='approved')pushNotification(p.shopId,'Promote ได้รับอนุมัติ','Admin อนุมัติคำขอแล้ว กรุณาดำเนินการชำระเงินก่อนเปิดใช้งาน','shop-promote');
+      if(status==='rejected')pushNotification(p.shopId,'Promote ไม่ได้รับอนุมัติ',reason,'shop-promote');
+    }catch(e){console.warn('promotion auxiliary action failed',e);}
+    toast({approved:'อนุมัติ Promote แล้ว — ยังไม่เปิดแสดงจนกว่าจะชำระเงิน',rejected:'ไม่อนุมัติ Promote แล้ว',ended:'หยุดการโปรโมตแล้ว'}[status]);
+    renderAdminGovernance();
+  }catch(e){toast('ไม่สามารถยืนยันการเปลี่ยนสถานะ: '+e.message);}
+  finally{qgPromotionPending.delete(id);}
 }
+async function adminApprovePromotion(id){return qgChangePromotion(id,'pending','approved');}
 async function adminRejectPromotion(id){
-  const admin=qtAdminOnly(); if(!admin)return;
-  const reason=await qgAdminInput({title:'ปฏิเสธคำขอ Promote',label:'เหตุผลที่ไม่อนุมัติ'}); if(reason===null)return;
-  let promos=dbGet('qt_promotions',[]); const p=promos.find(x=>x.id===id);
-  if(!p){toast('ไม่พบคำขอ Promote');return;}
-  p.status='rejected'; p.rejectedBy=admin.id; p.rejectedAt=Date.now(); p.rejectedReason=reason.trim()||'ไม่ผ่านการตรวจสอบ';
-  dbSet('qt_promotions',promos); qtAudit('promotion_reject',{promotionId:id,shopId:p.shopId,reason:p.rejectedReason});
-  pushNotification(p.shopId,'❌ Promote ไม่ได้รับอนุมัติ',p.rejectedReason,'shop-promote');
-  toast('ไม่อนุมัติ Promote แล้ว'); renderAdminGovernance();
+  if(!qtAdminOnly())return;
+  const reason=await qgAdminInput({title:'ปฏิเสธคำขอ Promote',label:'เหตุผลที่ไม่อนุมัติ'});
+  if(reason===null)return;
+  return qgChangePromotion(id,'pending','rejected',reason.trim()||'ไม่ผ่านการตรวจสอบ');
 }
-
-function stopPromote(id){
-  const user=currentUser(); let promos=dbGet('qt_promotions',[]); const p=promos.find(x=>x.id===id);
-  if(!p){toast('ไม่พบรายการ');return;}
-  if(!user || user.type!=='admin'){toast('ไม่มีสิทธิ์');return;}
-  p.status='ended'; p.endedAt=Date.now(); dbSet('qt_promotions',promos); qtAudit('promotion_end',{promotionId:id,shopId:p.shopId,endedBy:user.id});
-  toast('หยุดการโปรโมตแล้ว'); renderAdminGovernance();
-}
-
+async function stopPromote(id){return qgChangePromotion(id,'active','ended');}
 
 async function adminDeleteUser(id){
   const admin=qtAdminOnly(); if(!admin)return; const users=dbGet('qt_users',[]); const u=users.find(x=>x.id===id);
