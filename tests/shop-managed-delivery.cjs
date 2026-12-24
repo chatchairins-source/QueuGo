@@ -302,6 +302,15 @@ async function testProductionShapeGpMigration(){
       'isolated baseline includes the legacy delivery-only GP trigger');
 
     await db.exec(grossSubtotalGpMigration);
+    // Assert the forward migration changes the live assignment RPC, not only its
+    // migration text. The later assignment cases below create orders through the
+    // canonical trigger and prove the resulting per-order 10% snapshots are accepted.
+    const assignmentAfterGpFix=(await db.query(
+      "select pg_get_functiondef('public.qg_shop_assign_orders(uuid,uuid,uuid[],boolean)'::regprocedure) definition"
+    )).rows[0].definition;
+    ok(assignmentAfterGpFix.includes('coalesce(v_order.subtotal,0)*10::numeric/100::numeric,2') &&
+       !assignmentAfterGpFix.includes('coalesce(v_order.subtotal,0)*10::numeric/110::numeric,2'),
+       'forward GP migration patches the executable assignment RPC to the canonical gross-subtotal 10% formula');
     eq(await count("select count(*)::int n from pg_trigger where tgrelid='public.orders'::regclass and not tgisinternal and tgfoid='public.orders_set_gp()'::regprocedure"),1,
       'gross-subtotal GP retains exactly one canonical GP trigger');
     eq(await count("select count(*)::int n from pg_trigger where tgrelid='public.orders'::regclass and not tgisinternal and tgname='qg_queuego_delivery_gp_snapshot'"),0,
