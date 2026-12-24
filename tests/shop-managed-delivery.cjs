@@ -877,6 +877,39 @@ async function testProductionShapeGpMigration(){
       'active Rider queue capacity is configurable and enforced server-side'
     );
     await db.exec('reset role');
+    // No Owner-configured active cap means the technical RPC chunk limit must
+    // not become a business cap. Seed 501 already-active merchant assignments
+    // for this rider, then prove one more order can be assigned in isolation.
+    await db.query("delete from public.queuego_platform_rules where rule_key='merchant_rider.max_active_orders'");
+    await db.exec(`
+      insert into public.orders(
+        id,order_number,shop_id,rider_id,customer_id,order_type,fulfillment_vertical,
+        status,payment_status,sales_channel,subtotal,total_amount,delivery_fee,
+        rider_assigned_at,delivery_assignment_source
+      )
+      select
+        ('00000000-0000-4000-8000-'||lpad((20000+g)::text,12,'0'))::uuid,
+        'QT-SM-ACTIVE-'||g,
+        '${id(12)}'::uuid,'${id(22)}'::uuid,'${id(5)}'::uuid,
+        'shopping','food','rider_assigned','unpaid','QUEUEGO_DELIVERY',
+        100,100,0,now(),'merchant'
+      from generate_series(1,501) g
+    `);
+    const beyondDefaultCap=id(21000);
+    await db.query(
+      "insert into public.orders(id,order_number,shop_id,customer_id,order_type,fulfillment_vertical,status,payment_status,sales_channel,subtotal,total_amount,delivery_fee,pickup_address,delivery_address) values($1,'QT-SM-BEYOND-500',$2,$3,'shopping','food','searching_rider','unpaid','QUEUEGO_DELIVERY',100,100,0,'Shop Two','Capacity Customer')",
+      [beyondDefaultCap,id(12),id(5)]
+    );
+    await db.query("insert into public.deliveries(order_id,rider_id,status,delivery_fee) values($1,null,'pending',0)",[beyondDefaultCap]);
+    await as(id(102));
+    const beyondCapacity=(await db.query(
+      'select public.qg_shop_assign_orders($1,$2,$3::uuid[],false) result',
+      [id(313),id(22),[beyondDefaultCap]]
+    )).rows[0].result;
+    eq(beyondCapacity.assigned_count,1,
+      'without an Owner capacity rule, assignment succeeds after 501 existing active orders');
+
+    await db.exec('reset role');
     await db.query("update public.queuego_platform_rules set value='500'::jsonb where rule_key='merchant_rider.max_active_orders'");
     await db.query(
       "insert into public.shop_rider_memberships(id,shop_id,rider_id,status,accepted_at,revoked_at,last_revoked_at) values($1,$2,$3,'revoked',now()-interval '1 day',now(),now())",
