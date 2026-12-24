@@ -54,36 +54,15 @@ private const val MERCHANT_DELIVERY_PENDING_PREFS = "qg_merchant_delivery_pendin
 internal fun merchantShopDeliveryPendingStorageKey(userId: String, shopId: String): String =
     "pending.${userId.length}:$userId.${shopId.length}:$shopId"
 
-private fun readMerchantShopDeliveryPending(context: Context, userId: String, shopId: String): Pair<String, String>? {
-    val prefs = context.getSharedPreferences(MERCHANT_DELIVERY_PENDING_PREFS, Context.MODE_PRIVATE)
-    val key = merchantShopDeliveryPendingStorageKey(userId, shopId)
-    val requestId = prefs.getString("$key.request_id", null) ?: return null
-    val fingerprint = prefs.getString("$key.fingerprint", null) ?: return null
-    if (runCatching { UUID.fromString(requestId) }.isFailure ||
-        merchantShopDeliveryRequestPayload(fingerprint) == null
-    ) return null
-    return requestId to fingerprint
-}
+private fun readMerchantShopDeliveryPending(context: Context, userId: String, shopId: String): Pair<String, String>? =
+    MerchantDeliveryPendingJournal.read(context, userId, shopId)
 
 private fun persistMerchantShopDeliveryPending(
     context: Context, userId: String, shopId: String, requestId: String, fingerprint: String
-) {
-    require(runCatching { UUID.fromString(requestId) }.isSuccess) { "รหัสคำขอมอบหมายไม่ถูกต้อง" }
-    require(merchantShopDeliveryRequestPayload(fingerprint) != null) { "ข้อมูลคำขอมอบหมายไม่สมบูรณ์" }
-    val key = merchantShopDeliveryPendingStorageKey(userId, shopId)
-    check(context.getSharedPreferences(MERCHANT_DELIVERY_PENDING_PREFS, Context.MODE_PRIVATE).edit()
-        .putString("$key.request_id", requestId)
-        .putString("$key.fingerprint", fingerprint)
-        .commit()) { "ไม่สามารถบันทึกคำขอมอบหมายเพื่อกู้คืนได้ กรุณาลองใหม่" }
-}
+) = MerchantDeliveryPendingJournal.write(context, userId, shopId, requestId, fingerprint)
 
-private fun clearMerchantShopDeliveryPending(context: Context, userId: String, shopId: String) {
-    val key = merchantShopDeliveryPendingStorageKey(userId, shopId)
-    check(context.getSharedPreferences(MERCHANT_DELIVERY_PENDING_PREFS, Context.MODE_PRIVATE).edit()
-        .remove("$key.request_id")
-        .remove("$key.fingerprint")
-        .commit()) { "ไม่สามารถล้างข้อมูลคำขอมอบหมายที่ยืนยันแล้วได้" }
-}
+private fun clearMerchantShopDeliveryPending(context: Context, userId: String, shopId: String) =
+    MerchantDeliveryPendingJournal.clear(context, userId, shopId)
 
 /** A missing or mismatched server-resolved shop must never authorize shop delivery access. */
 internal fun merchantShopDeliveryScopeMatches(expectedShopId: String, canonicalShopId: String?): Boolean =

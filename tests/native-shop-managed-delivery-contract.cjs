@@ -152,7 +152,12 @@ assert(merchant.includes('"p_rider_id"'), 'assignment and revocation must be sco
 assert(merchant.includes('"p_store_funded_free_delivery"'), 'Merchant must explicitly select store-funded free delivery');
 assert(merchant.includes('merchantShopDeliveryRequestFingerprint'), 'batch retries must key idempotency to the exact rider/order/funding payload');
 assert(merchant.includes('orderIds.distinct().sorted()'), 'batch retry fingerprint must be stable regardless of selection order');
-assert(merchant.includes('getSharedPreferences(MERCHANT_DELIVERY_PENDING_PREFS, Context.MODE_PRIVATE)') && merchant.includes('readMerchantShopDeliveryPending(context, auth.user.id, shop.id)'), 'pending assignment idempotency must survive Android process recreation in app-private storage');
+const pendingJournal = read('native-android/merchant/src/main/java/com/queuego/merchant/MerchantDeliveryPendingJournal.kt');
+assert(merchant.includes('MerchantDeliveryPendingJournal.read(context, userId, shopId)') && pendingJournal.includes('getSharedPreferences(V2_PREFS, Context.MODE_PRIVATE)'), 'pending assignment idempotency must survive Android process recreation in the encrypted app-private journal');
+assert(pendingJournal.includes('AndroidKeyStore') && pendingJournal.includes('AES/GCM/NoPadding') && pendingJournal.includes('setKeySize(256)'), 'pending delivery journal must use an AES-256-GCM Android Keystore key');
+assert(pendingJournal.includes('cipher.updateAAD(aad(userId, shopId))'), 'pending delivery ciphertext must be authenticated to the user and canonical shop scope');
+assert(pendingJournal.includes('write(context, userId, shopId, requestId, fingerprint)') && pendingJournal.includes('legacy.edit().remove'), 'legacy plaintext journal must be encrypted successfully before its old fields are removed');
+assert(pendingJournal.includes('Unsupported merchant delivery journal envelope') && pendingJournal.includes('cipher.doFinal(ciphertext)'), 'unsupported or tampered encrypted journal data must fail closed');
 assert(merchant.includes('if (existingRequestId != null) {') && merchant.includes('pendingPayload ?: run'), 'an unresolved batch must replay the exact saved payload with its original idempotency key');
 assert(merchant.includes('val requestId = existingRequestId ?: UUID.randomUUID().toString()') && merchant.includes('persistMerchantShopDeliveryPending(context, auth.user.id, shop.id, requestId, fingerprint!!)'), 'a new batch must persist a fresh idempotency key and exact retry payload before RPC');
 assert(merchant.includes('pendingRequestId = null') && merchant.includes('pendingRequestFingerprint = null'), 'a successful batch must clear the prior request identity before a new payload is submitted');
