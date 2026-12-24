@@ -38,7 +38,7 @@ class SecurePrivateStringStore(
         require(value.toByteArray(Charsets.UTF_8).size <= SECURE_PRIVATE_STRING_MAX_BYTES) {
             "ข้อมูลที่ต้องเข้ารหัสมีขนาดใหญ่เกินกำหนด"
         }
-        val encrypted = encrypt(value)
+        val encrypted = encrypt(value, name)
         require(encrypted.length <= SECURE_PRIVATE_STRING_MAX_CHARS)
         prefs.edit().putString("enc:$name", encrypted).commit()
     }
@@ -56,7 +56,19 @@ class SecurePrivateStringStore(
             "ข้อมูลเข้ารหัสเสียหายหรือมีขนาดเกินกำหนด กรุณาติดต่อ QA ก่อนส่งคำขอใหม่"
         }
         try {
-            decrypt(raw)
+            if (raw.startsWith("v2:")) {
+                decrypt(raw.removePrefix("v2:"), name)
+            } else {
+                // Upgrade ciphertext written by the first Keystore format. The
+                // legacy format authenticated only the key alias, not the entry
+                // name; re-encrypt under entry-bound AAD before returning it.
+                val legacyValue = decryptLegacy(raw)
+                val upgraded = encrypt(legacyValue, name)
+                check(prefs.edit().putString("enc:$name", upgraded).commit()) {
+                    "ไม่สามารถปรับปรุงการผูกข้อมูลเข้ารหัสกับรายการได้"
+                }
+                legacyValue
+            }
         } catch (error: Exception) {
             throw IllegalStateException(
                 "ไม่สามารถกู้คืนข้อมูลคำขอที่เข้ารหัสไว้ได้ ระบบระงับการมอบหมายใหม่เพื่อป้องกันรายการซ้ำ",
@@ -87,15 +99,30 @@ class SecurePrivateStringStore(
         return generator.generateKey()
     }
 
-    private fun encrypt(value: String): String {
+    private fun additionalAuthenticatedData(name: String): ByteArray =
+        keyAlias.toByteArray(Charsets.UTF_8) + byteArrayOf(0) + name.toByteArray(Charsets.UTF_8)
+
+    private fun encrypt(value: String, name: String): String {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, key())
-        cipher.updateAAD(keyAlias.toByteArray(Charsets.UTF_8))
+        cipher.updateAAD(additionalAuthenticatedData(name))
         val ciphertext = cipher.doFinal(value.toByteArray(Charsets.UTF_8))
-        return Base64.encodeToString(cipher.iv + ciphertext, Base64.NO_WRAP)
+        return "v2:" + Base64.encodeToString(cipher.iv + ciphertext, Base64.NO_WRAP)
     }
 
-    private fun decrypt(value: String): String {
+    private fun decrypt(value: String, name: String): String {
+        val bytes = Base64.decode(value, Base64.NO_WRAP)
+        require(bytes.size > 12)
+        val iv = bytes.copyOfRange(0, 12)
+        val ciphertext = bytes.copyOfRange(12, bytes.size)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, iv))
+        cipher.updateAAD(additionalAuthenticatedData(name))
+        return cipher.doFinal(ciphertext).toString(Charsets.UTF_8)
+    }
+
+    /** Reads the original alias-bound format only so get() can upgrade it. */
+    private fun decryptLegacy(value: String): String {
         val bytes = Base64.decode(value, Base64.NO_WRAP)
         require(bytes.size > 12)
         val iv = bytes.copyOfRange(0, 12)
