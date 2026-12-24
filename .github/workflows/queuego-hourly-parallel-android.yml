@@ -14,6 +14,7 @@ on:
       - '.github/workflows/queuego-hourly-parallel-android.yml'
       - 'scripts/ci/resolve-hourly-pr-event.cjs'
       - 'tests/ci-hourly-pr-event-source.test.cjs'
+      - 'tests/ci-hourly-schedule-source.test.cjs'
       - 'tests/ci-hourly-rider-navigation-gate.test.cjs'
 
 permissions:
@@ -48,14 +49,17 @@ jobs:
             echo "### QueueGo PR smoke source" >> "$GITHUB_STEP_SUMMARY"
             echo "Pinned immutable same-repository PR HEAD; fork and non-main events fail closed." >> "$GITHUB_STEP_SUMMARY"
           else
-            gh api "/repos/$GITHUB_REPOSITORY/pulls/736" > "$RUNNER_TEMP/queuego-native-root.json"
-            gh api --paginate --slurp "/repos/$GITHUB_REPOSITORY/pulls?state=all&sort=created&direction=desc&per_page=100" > "$RUNNER_TEMP/queuego-recent-pulls.json"
-            node scripts/ci/resolve-hourly-native-pr.cjs \
-              "$RUNNER_TEMP/queuego-native-root.json" \
-              "$RUNNER_TEMP/queuego-recent-pulls.json" \
-              "$GITHUB_REPOSITORY" >> "$GITHUB_OUTPUT"
+            # Scheduled/manual runs validate the immutable workflow-trigger SHA on main.
+            # Do not depend on a closed historical Native root PR or an unreleased PR chain.
+            if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+              echo "::error::Scheduled/manual Android QA must run from the default main branch"
+              exit 1
+            fi
+            test "$GITHUB_SHA" = "$(git rev-parse HEAD)"
+            echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+            echo "pr=main" >> "$GITHUB_OUTPUT"
             echo "### QueueGo scheduled/manual Android source" >> "$GITHUB_STEP_SUMMARY"
-            echo "Pinned trusted Native successor by actual PR base lineage; fail closed if absent." >> "$GITHUB_STEP_SUMMARY"
+            echo "Pinned immutable default-branch SHA: $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
           fi
           cat "$GITHUB_OUTPUT" >> "$GITHUB_STEP_SUMMARY"
           echo "Customer/Merchant/Rider smoke and isolated RPC tests are not Production release approval." >> "$GITHUB_STEP_SUMMARY"
