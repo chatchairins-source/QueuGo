@@ -235,6 +235,7 @@ async function testProductionShapeGpMigration(){
     const assignmentIdentityMigration=read('supabase/migrations/20261201012000_shop_rider_assignment_identity_immutable.sql');
     const grossSubtotalGpMigration=read('supabase/migrations/20261212042000_queuego_delivery_gross_subtotal_gp.sql');
     const currentProfileMigration=read('supabase/migrations/20261221090000_shop_managed_current_profile_consistency.sql');
+    const assignmentGpMigration=read('supabase/migrations/20261224070000_shop_managed_assignment_gp_gross_subtotal.sql');
     ok(migrationSource.includes('faec72ee314f12ef37a2c72005c44bc0') &&
        migrationSource.includes('cd73f6eec0a50bb8fd02fa2684ed685d') &&
        migrationSource.includes('034a0abb8a4743ae46325d1923022126'),
@@ -250,6 +251,10 @@ async function testProductionShapeGpMigration(){
     await db.exec(membershipEpochMigration);
     await db.exec(currentProfileMigration);
     await db.exec(currentProfileMigration);
+    await db.exec(assignmentGpMigration);
+    const assignmentGpDefinition=(await db.query("select pg_get_functiondef('public.qg_shop_assign_orders(uuid,uuid,uuid[],boolean)'::regprocedure) source")).rows[0].source;
+    ok(assignmentGpDefinition.includes('10::numeric/100::numeric,2') && !assignmentGpDefinition.includes('10::numeric/110::numeric,2'),
+      'merchant assignment validates the canonical 10% gross merchandise subtotal GP snapshot');
     const currentProfileRpcSignatures=[
       'public.qg_shop_invite_rider(text)',
       'public.qg_shop_rider_memberships()',
