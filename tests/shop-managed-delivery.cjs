@@ -103,7 +103,11 @@ async function testProductionShapeGpMigration(){
     const before=(await db.query("select md5(pg_get_functiondef('public.orders_set_gp()'::regprocedure)) gp,md5(pg_get_functiondef('public.effective_gp_rate_at(uuid,timestamptz)'::regprocedure)) effective")).rows[0];
     assert.deepEqual(before,{gp:'38a122f7703552847a46f47b8d525ac2',effective:'a394bccf0b423d1840dd2b7f97616ba7'});
 
-    await db.exec(read('supabase/migrations/20261212042000_queuego_delivery_gross_subtotal_gp.sql'));
+    const grossSubtotalMigration=read('supabase/migrations/20261212042000_queuego_delivery_gross_subtotal_gp.sql');
+    assert.ok(grossSubtotalMigration.includes("v_old_expression text:='coalesce(v_order.subtotal,0)*10::numeric/110::numeric,2'"));
+    assert.ok(grossSubtotalMigration.includes("v_new_expression text:='coalesce(v_order.subtotal,0)*10::numeric/100::numeric,2'"));
+    assert.ok(grossSubtotalMigration.includes('execute replace(v_source,v_old_expression,v_new_expression)'));
+    await db.exec(grossSubtotalMigration);
     const delivery=(await db.query("insert into public.orders(id,fulfillment_vertical,order_type,sales_channel,subtotal) values($1,'food','shopping','QUEUEGO_DELIVERY',150) returning gp_rate::float8 gp_rate,gp_amount::float8 gp_amount",[id(9911)])).rows[0];
     assert.deepEqual(delivery,{gp_rate:10,gp_amount:15});
     const pos=(await db.query("insert into public.orders(id,fulfillment_vertical,order_type,sales_channel,subtotal) values($1,'food','DINE_IN','POS',150) returning gp_rate::float8 gp_rate,gp_amount::float8 gp_amount",[id(9912)])).rows[0];
