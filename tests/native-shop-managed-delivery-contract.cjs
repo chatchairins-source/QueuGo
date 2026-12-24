@@ -156,6 +156,12 @@ assert(merchant.includes('merchantShopDeliveryRequestFingerprint'), 'batch retri
 assert(merchant.includes('orderIds.distinct().sorted()'), 'batch retry fingerprint must be stable regardless of selection order');
 assert(secureStore.includes('Returns null only when no value exists') && secureStore.includes('Never delete unreadable ciphertext automatically'), 'encrypted receipt reads must distinguish absence from corruption and preserve ciphertext');
 assert(secureStore.includes('throw IllegalStateException(') && !/prefs\\.edit\\(\\)\\.remove\\("enc:\\$name"\\)/.test(secureStore), 'GCM, key-loss and oversized ciphertext failures must fail closed without deleting the pending receipt');
+assert(secureStore.includes('additionalAuthenticatedData(name: String)') &&
+  secureStore.includes('cipher.updateAAD(additionalAuthenticatedData(name))') &&
+  secureStore.includes('private fun decryptLegacy(value: String)') &&
+  secureStore.includes('raw.startsWith("v2:")') &&
+  secureStore.includes('val upgraded = encrypt(legacyValue, name)'),
+  'AES-GCM ciphertext must be authenticated to its exact entry name, and prior alias-only ciphertext must be durably upgraded before read');
 assert(merchant.includes('ข้อมูลคำขอมอบหมายที่เข้ารหัสเสียหาย') && merchant.includes('ข้อมูลคำขอมอบหมายเดิมไม่สมบูรณ์'), 'malformed or invalid secure receipts must block assignment instead of being treated as absent');
 assert(merchant.includes('SecurePrivateStringStore') && merchant.includes('MERCHANT_DELIVERY_SECURE_KEY_ALIAS') && merchant.includes('store.put(\"$key.payload\", payload)') && merchant.includes('readMerchantShopDeliveryPending(context, auth.user.id, shop.id)'), 'pending assignment idempotency must be AES-GCM encrypted with an Android Keystore key and survive process recreation');
 assert(merchant.includes('if (existingRequestId != null) {') && merchant.includes('pendingPayload ?: run'), 'an unresolved batch must replay the exact saved payload with its original idempotency key');
