@@ -81,6 +81,10 @@ private fun readMerchantShopDeliveryPending(context: Context, userId: String, sh
         ) {
             "ข้อมูลคำขอมอบหมายเดิมไม่สมบูรณ์ ระบบระงับการมอบหมายใหม่เพื่อให้ QA ตรวจสอบ"
         }
+        // A previous migration may have committed the encrypted copy but failed
+        // while deleting legacy plaintext. Once the encrypted receipt validates,
+        // retry that cleanup before allowing any assignment retry.
+        clearLegacyMerchantShopDeliveryPending(context, userId, shopId)
         return requestId to fingerprint
     }
 
@@ -112,6 +116,14 @@ private fun readMerchantShopDeliveryPending(context: Context, userId: String, sh
     return requestId to fingerprint
 }
 
+private fun clearLegacyMerchantShopDeliveryPending(context: Context, userId: String, shopId: String) {
+    val key = merchantShopDeliveryPendingStorageKey(userId, shopId)
+    val legacy = context.getSharedPreferences(MERCHANT_DELIVERY_PENDING_PREFS, Context.MODE_PRIVATE)
+    check(legacy.edit().remove("$key.request_id").remove("$key.fingerprint").commit()) {
+        "ไม่สามารถล้างข้อมูลคำขอมอบหมายเดิมหลังเข้ารหัสได้"
+    }
+}
+
 private fun persistMerchantShopDeliveryPending(
     context: Context, userId: String, shopId: String, requestId: String, fingerprint: String
 ) {
@@ -138,10 +150,7 @@ private fun clearMerchantShopDeliveryPending(context: Context, userId: String, s
         "ไม่สามารถล้างข้อมูลคำขอมอบหมายที่ยืนยันแล้วได้"
     }
     // Remove any legacy plaintext residue left by an older app version.
-    val legacy = context.getSharedPreferences(MERCHANT_DELIVERY_PENDING_PREFS, Context.MODE_PRIVATE)
-    check(legacy.edit().remove("$key.request_id").remove("$key.fingerprint").commit()) {
-        "ไม่สามารถล้างข้อมูลคำขอมอบหมายเดิมได้"
-    }
+    clearLegacyMerchantShopDeliveryPending(context, userId, shopId)
 }
 
 /** A missing or mismatched server-resolved shop must never authorize shop delivery access. */
