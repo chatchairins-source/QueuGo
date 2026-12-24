@@ -322,7 +322,7 @@ async function qtPersistChat(orderId,messages){
 }
 function uid(){ return (window.crypto&&crypto.randomUUID) ? crypto.randomUUID() : ('00000000-0000-4000-8000-'+Math.random().toString(16).slice(2,14).padEnd(12,'0')); }
 
-const QT_ADMIN_SESSION_KEY='qg_admin_session_v1';
+const QT_ADMIN_SESSION_KEY='qg_admin_testing_session_v1';
 function qtSessionRead(){ try{let raw=localStorage.getItem(QT_ADMIN_SESSION_KEY)||sessionStorage.getItem(QT_ADMIN_SESSION_KEY);if(!raw){const legacy=sessionStorage.getItem('qt_session');if(legacy){const old=JSON.parse(legacy);if(old?.role==='admin'){raw=legacy;localStorage.setItem(QT_ADMIN_SESSION_KEY,legacy);sessionStorage.removeItem('qt_session')}}}return JSON.parse(raw||'null')}catch(e){return null} }
 function qtSessionWrite(s){ try{localStorage.setItem(QT_ADMIN_SESSION_KEY,JSON.stringify(s));sessionStorage.removeItem(QT_ADMIN_SESSION_KEY)}catch(e){try{sessionStorage.setItem(QT_ADMIN_SESSION_KEY,JSON.stringify(s))}catch(_){}} }
 function qtSessionClear(){ try{localStorage.removeItem(QT_ADMIN_SESSION_KEY);sessionStorage.removeItem(QT_ADMIN_SESSION_KEY)}catch(e){} }
@@ -2048,8 +2048,10 @@ async function qgLoadAdminCash(day){
       const target=rows?.[0];if(!target||target.role==='admin'||!['shop','rider','customer'].includes(target.role))throw Error('ไม่พบบัญชีที่จัดการได้');
       if(!transition.from.includes(target.status))throw Error('สถานะบัญชีเปลี่ยนไปแล้ว กรุณารีเฟรช');
       const path='users?id=eq.'+encodeURIComponent(id)+'&status=eq.'+encodeURIComponent(target.status)+'&role=eq.'+encodeURIComponent(target.role)+'&select=id,role,status';
+      if(action==='approve' && target.role==='rider'){ await qtSupabaseRpc('qg_admin_approve_rider',{p_user_id:id}); } else {
       const saved=await qtSupabaseTable(path,{method:'PATCH',accessToken:token,body:{status:transition.to,updated_at:new Date().toISOString(),...(action==='suspend'?{suspension_reason:reason}:{})}});
       if(!Array.isArray(saved)||saved.length!==1)throw Error('ไม่ได้บันทึกสถานะ กรุณารีเฟรช');
+      }
       committed=true;
     }catch(e){toast('บันทึกสถานะไม่สำเร็จ: '+e.message);return}
     finally{busy.delete(id)}
