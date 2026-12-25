@@ -116,7 +116,45 @@ async function testProductionShapeGpMigration(){
   }
 }
 
+
+async function testShopAssignmentGrossSubtotalGpRepair(){
+  const db=new PGlite();
+  try{
+    await db.exec(`
+      create role anon;
+      create role authenticated;
+      create table public.orders(subtotal numeric,gp_amount numeric);
+      create function public.qg_shop_assign_orders(uuid,uuid,uuid[],boolean)
+      returns jsonb language plpgsql security definer
+      set search_path to 'public','pg_temp'
+      as $function$
+      declare v_order public.orders%rowtype;
+      begin
+        if v_order.gp_amount is distinct from round(
+          coalesce(v_order.subtotal,0)*10::numeric/110::numeric,2
+        ) then
+          raise exception 'shop-managed delivery requires per-order 10 percent GP snapshot';
+        end if;
+        return '{}'::jsonb;
+      end
+      $function$;
+      revoke all on function public.qg_shop_assign_orders(uuid,uuid,uuid[],boolean) from public,anon;
+      grant execute on function public.qg_shop_assign_orders(uuid,uuid,uuid[],boolean) to authenticated;
+    `);
+    await db.exec(read('supabase/migrations/20261225200000_shop_assignment_gp_gross_subtotal.sql'));
+    const def=(await db.query("select pg_get_functiondef('public.qg_shop_assign_orders(uuid,uuid,uuid[],boolean)'::regprocedure) source")).rows[0].source;
+    assert.ok(def.includes('coalesce(v_order.subtotal,0)*10::numeric/100::numeric,2'));
+    assert.ok(!def.includes('coalesce(v_order.subtotal,0)*10::numeric/110::numeric,2'));
+    assert.equal((await db.query("select has_function_privilege('anon','public.qg_shop_assign_orders(uuid,uuid,uuid[],boolean)','EXECUTE') denied")).rows[0].denied,false);
+    assert.equal((await db.query("select has_function_privilege('authenticated','public.qg_shop_assign_orders(uuid,uuid,uuid[],boolean)','EXECUTE') allowed")).rows[0].allowed,true);
+    console.log(JSON.stringify({checks:4,failures:0,scope:'isolated PGlite additive RPC source patch; canonical 10/100 GP expression and existing ACLs retained'}));
+  }finally{
+    await db.close();
+  }
+}
+
 (async()=>{
+  await testShopAssignmentGrossSubtotalGpRepair();
   await testCentralOfferCleanup();
   await testProductionShapeGpMigration();
   const db=new PGlite();
