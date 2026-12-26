@@ -37,10 +37,17 @@ fun backendBuildConfigLiteral(value: String): String = "\"" + value
     .replace("\\", "\\\\").replace("\"", "\\\"")
     .replace("\n", "\\n").replace("\r", "\\r") + "\""
 
-// The owner uses one Production backend for every distributed app.
-// Keep isolated Debug QA; refuse the retired non-debug Testing build path.
-require(providers.environmentVariable("QG_PILOT_TESTING_RELEASE").orNull != "1") {
-    "Pilot Testing releases are retired. Build Customer, Merchant and Rider with assembleRelease against Production."
+// Pilot Testing is a separate, non-debuggable upload-key-signed variant.
+// It must use only the dedicated QueueGo-Testing backend and map service.
+// Production release configuration and its release gate remain unchanged.
+val pilotTesting = providers.environmentVariable("QG_PILOT_TESTING_RELEASE").orNull == "1"
+if (pilotTesting) {
+    require(debugBackendUrl == "https://ddauuodnxnclabevwmgu.supabase.co") {
+        "Pilot Testing must use the dedicated QueueGo-Testing backend"
+    }
+    require(debugBackendPublicKey.startsWith("sb_publishable_")) {
+        "Pilot Testing requires a dedicated public Testing key"
+    }
 }
 
 android {
@@ -69,6 +76,11 @@ androidComponents {
     beforeVariants(selector().withBuildType("release")) { variant ->
         requireNotNull(variant.hostTests[HostTestBuilder.UNIT_TEST_TYPE]) {
             "Production Release requires a JVM host test component"
+        }.enable = true
+    }
+    beforeVariants(selector().withBuildType("pilotTesting")) { variant ->
+        requireNotNull(variant.hostTests[HostTestBuilder.UNIT_TEST_TYPE]) {
+            "Pilot Testing requires a JVM host test component"
         }.enable = true
     }
 }
