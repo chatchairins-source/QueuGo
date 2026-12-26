@@ -18,6 +18,8 @@ on:
       - 'ops/backup-inventory.sql'
       - 'tests/backup-restore.cjs'
       - 'tests/backup-private-storage.py'
+      - 'ops/run-private-restore.py'
+      - 'tests/private-restore-diagnostic.py'
       - 'tests/backup-inventory-counts.cjs'
       - 'tests/backup-copy-inventory.cjs'
       - 'tests/backend/backup-copy-postgres.cjs'
@@ -42,6 +44,8 @@ on:
       - 'ops/backup-inventory.sql'
       - 'tests/backup-restore.cjs'
       - 'tests/backup-private-storage.py'
+      - 'ops/run-private-restore.py'
+      - 'tests/private-restore-diagnostic.py'
       - 'tests/backup-inventory-counts.cjs'
       - 'tests/backup-copy-inventory.cjs'
       - 'tests/backend/backup-copy-postgres.cjs'
@@ -98,6 +102,8 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
+      - name: Verify private restore diagnostics
+        run: python3 tests/private-restore-diagnostic.py
       - name: Verify backup safety and exact COPY snapshot counts
         run: node tests/backup-restore.cjs
       - name: Start local Supabase Storage for the synthetic restore

@@ -1,3 +1,10 @@
+## 2026-12-26 Diagnose the real isolated restore failure without exposing row data
+
+- Continue the owner's five-step Production execution. Existing backup run 51897254881, attempt 2, passed export/encryption but failed its atomic isolated database restore in job 160457167026. Do not retry the unchanged failure or claim a completed backup.
+- Wrap the existing local psql restore without changing file order, single-transaction, ON_ERROR_STOP, replica-mode data restore or exact inventory/history checks. Request SQLSTATE-only verbosity, keep stderr private and emit only a whitelisted restore stage and five-character SQLSTATE. Reject any non-local database target or missing atomic/fail-closed flags.
+- Three executable diagnostic tests passed, covering fixed-stage output, rejection of remote/unsafe execution, unknown private errors, failed commands and success. Actual restore diagnosis awaits the updated manually dispatched workflow; this change alone is not a restored backup or release certification.
+- Rider approval decision is pending the owner's document review. No approval was made, no original password is available for authenticated login acceptance, and no device evidence or APK/AAB success is claimed.
+
 ## 2026-12-26 Show migrated Rider documents in the primary Admin details
 
 - Owner's live screenshot confirms the migrated pending Rider is visible, but its details modal showed only generic account fields. The six documents existed in rider_profiles.metadata; the non-shop detail branch did not render or fetch them.
