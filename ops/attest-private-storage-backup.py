@@ -12,13 +12,14 @@ import os
 from pathlib import Path
 import re
 import subprocess
-import urllib.parse
+import urllib.error
 import urllib.request
 import zipfile
 
 BASE = "https://pkypiqhlrmzocysgeqew.supabase.co"
 BUCKET = "queuego-native-release-evidence"
 REPO = "chatchairins-source/QueuGo"
+STAGE = "inputs"
 spec = importlib.util.spec_from_file_location("reuse_restore", Path(__file__).with_name("reuse-restore-evidence.py"))
 reuse = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(reuse)
@@ -74,6 +75,7 @@ def validate_objects(manifest, objects, manifest_size):
 
 
 def main():
+    global STAGE
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--metadata", type=Path)
     args = parser.parse_args()
@@ -98,14 +100,16 @@ def main():
         with urllib.request.urlopen(request, timeout=30) as response:
             return response.read(1024 * 1024 + 1)
 
+    STAGE = "bucket_privacy"
     bucket = json.loads(storage("bucket/" + BUCKET))
     if bucket.get("id") != BUCKET or bucket.get("public") is not False:
         raise ValueError("Backup bucket is not private")
 
     def listing(prefix):
         return json.loads(storage("object/list/" + BUCKET,
-            {"prefix": prefix, "limit": 1000, "offset": 0, "sortBy": {"column": "name", "order": "desc"}}))
+            {"prefix": prefix.rstrip("/"), "limit": 1000, "offset": 0, "sortBy": {"column": "name", "order": "desc"}}))
 
+    STAGE = "retention_discovery"
     if expected:
         retention_id = expected.get("retention_run_id")
         if type(retention_id) is not int or retention_id <= 0:
@@ -116,6 +120,7 @@ def main():
         if not candidates:
             raise ValueError("No retained backup exists")
         retention_id = max(candidates)
+    STAGE = "retention_identity"
     retention = github(f"/actions/runs/{retention_id}")
     jobs = github(f"/actions/runs/{retention_id}/jobs?per_page=100")["jobs"]
     if (retention.get("repository", {}).get("full_name") != REPO or
@@ -133,11 +138,13 @@ def main():
     else:
         if steps.get("Reuse passed restore evidence only for unchanged restoration source") != "success":
             raise ValueError("No attested prior restore")
+        STAGE = "prior_restore_identity"
         logs = subprocess.check_output(["gh", "api", f"repos/{REPO}/actions/jobs/{jobs[0]['id']}/logs"], stderr=subprocess.DEVNULL).decode()
         matches = re.findall(r"Reusing passed database and Storage restore checks from run ([0-9]+); unchanged restore source verified\. New snapshot restore is not claimed\.", logs)
         if len(matches) != 1:
             raise ValueError("Ambiguous prior restore identity")
         restore_id = int(matches[0])
+    STAGE = "restore_identity"
     restore = github(f"/actions/runs/{restore_id}")
     restore_jobs = github(f"/actions/runs/{restore_id}/jobs?per_page=100")["jobs"]
     reuse.validate(restore, restore_jobs, REPO)
@@ -145,6 +152,7 @@ def main():
     def source(head, path):
         return subprocess.check_output(["git", "show", head + ":" + path], stderr=subprocess.DEVNULL)
 
+    STAGE = "source_equivalence"
     for run in (restore, retention):
         head = run["head_sha"]
         if not re.fullmatch(r"[0-9a-f]{40}", head):
@@ -161,14 +169,17 @@ def main():
         if source(retention["head_sha"], path) != source("HEAD", path):
             raise ValueError("Private retention implementation changed")
 
+    STAGE = "manifest_discovery"
     directories = [item["name"] for item in listing(f"backups/{retention_id}/")
                    if re.fullmatch(r"queuego-backup-[0-9]{8}T[0-9]{6}Z", item.get("name", ""))]
     if len(directories) != 1:
         raise ValueError("No unique retained encrypted backup")
     prefix = f"backups/{retention_id}/{directories[0]}"
     manifest_path = prefix + "/manifest.zip"
+    STAGE = "manifest_read"
     payload = storage("object/authenticated/" + BUCKET + "/" + manifest_path)
     manifest = manifest_document(payload)
+    STAGE = "retained_object_inventory"
     validate_objects(manifest, listing(prefix + "/"), len(payload))
     receipt = {"project_ref": "pkypiqhlrmzocysgeqew", "bucket": BUCKET,
         "restore_run_id": restore_id, "retention_run_id": retention_id,
@@ -188,5 +199,7 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except Exception:
-        raise SystemExit("::error::Private backup attestation failed; raw errors and credentials suppressed") from None
+    except Exception as error:
+        status = " HTTP=" + str(error.code) if isinstance(error, urllib.error.HTTPError) else ""
+        raise SystemExit("::error::Private backup attestation failed: stage=" + STAGE + status +
+                         "; raw errors and credentials suppressed") from None

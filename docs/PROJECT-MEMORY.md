@@ -1,3 +1,8 @@
+## 2026-12-26 Hosted backup attestation follow-up
+
+- Focused hosted attestation 51968395446 failed; no backup/restore was repeated. Service logs confirm the private bucket and root listing returned HTTP200, but no manifest was read. Keep certification blocked until the focused attestor succeeds.
+- Normalize raw Storage REST list prefixes without trailing separators and add fixed-stage/numeric-HTTP diagnostics, with no raw response/error content. The focused fixture now rejects a trailing separator, and all six attestation tests pass. Hosted confirmation remains pending.
+
 ## 2026-12-26 Release backup attestation supports existing private Storage
 
 - Release certification/build still required a private GitHub backup repository, although the existing private Production Storage backup already passed retention. Add private-Storage attestation when no private backup repository is configured; retain the legacy private-repository path.

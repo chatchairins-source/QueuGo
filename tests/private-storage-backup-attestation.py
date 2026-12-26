@@ -107,8 +107,9 @@ class PrivateBackupAttestation(unittest.TestCase):
                 result = {'id': attest.BUCKET, 'public': public}
             elif '/object/list/' in request.full_url:
                 prefix = json.loads(request.data)['prefix']
-                result = ([{'name': '20'}] if prefix == 'backups/' else
-                          [{'name': artifact}] if prefix == 'backups/20/' else self.objects(data, payload))
+                self.assertFalse(prefix.endswith('/'), 'raw Storage list prefixes must not append a separator')
+                result = ([{'name': '20'}] if prefix == 'backups' else
+                          [{'name': artifact}] if prefix == 'backups/20' else self.objects(data, payload))
             else:
                 self.assertIn('/object/authenticated/', request.full_url)
                 return Response(payload)
