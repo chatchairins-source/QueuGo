@@ -1,6 +1,9 @@
 package com.queuego.shared
 
 import android.content.Context
+import android.media.AudioManager
+import android.media.ToneGenerator
+import android.media.RingtoneManager
 import java.io.Closeable
 import java.util.UUID
 import kotlinx.coroutines.Deferred
@@ -51,6 +54,9 @@ class NativeVoiceCallController(
     private var operationJob: Job? = null
     private var signalJob: Job? = null
     private var authorizationJob: Job? = null
+    private var ringbackJob: Job? = null
+    private var incomingToneJob: Job? = null
+    private var connectionDeadlineJob: Job? = null
     private val offerSent = AtomicBoolean(false)
     private val closed = AtomicBoolean(false)
     private var foregroundOwner: String? = null
@@ -87,6 +93,7 @@ class NativeVoiceCallController(
                     phase = NativeVoicePhase.RINGING_OUT,
                     call = call
                 ))
+                startRingback()
                 var accepted: NativeVoiceCall? = null
                 val remainedAvailable = withTimeoutOrNull(50_000L) {
                     while (accepted == null) {
@@ -124,6 +131,9 @@ class NativeVoiceCallController(
             )
         ) return _state.value.call
         val incoming = api.incoming(nextAuth)
+        // A poll started before Answer must not overwrite the new call phase.
+        if (_state.value.phase in setOf(NativeVoicePhase.RINGING_OUT, NativeVoicePhase.CONNECTING, NativeVoicePhase.CONNECTED)) return _state.value.call
+        if (auth?.session?.sessionId != nextAuth.session.sessionId) return null
         if (incoming == null) {
             if (_state.value.phase == NativeVoicePhase.INCOMING) {
                 finishLocal(NativeVoicePhase.IDLE, null)
@@ -159,8 +169,10 @@ class NativeVoiceCallController(
 
     fun answerIncoming(nextAuth: NativeAuth) {
         checkOpen()
-        val current = _state.value.call ?: return
-        if (_state.value.phase != NativeVoicePhase.INCOMING) return
+        val snapshot = _state.value
+        val current = snapshot.call ?: return
+        if (snapshot.phase != NativeVoicePhase.INCOMING) return
+        if (!_state.compareAndSet(snapshot, snapshot.copy(phase = NativeVoicePhase.CONNECTING))) return
         cancelOperationOnly()
         updateAuth(nextAuth)
         try { prepareForeground() } catch (failure: Exception) {
@@ -234,6 +246,13 @@ class NativeVoiceCallController(
             speaker = false
         ))
 
+        connectionDeadlineJob = scope.launch {
+            delay(35_000L)
+            if (_state.value.call?.id == call.id && _state.value.phase == NativeVoicePhase.CONNECTING) {
+                runCatching { api.end(currentAuth, call.id) }
+                fail(IllegalStateException("หมดเวลาเชื่อมต่อเสียง"))
+            }
+        }
         val ice = api.iceConfig(currentAuth, call.id)
         val connection = realtime.connect(currentAuth.session.accessToken, call.topic)
         realtimeConnection = connection
@@ -387,7 +406,29 @@ class NativeVoiceCallController(
         }
     }
 
+    private fun startRingback() {
+        ringbackJob?.cancel()
+        ringbackJob = scope.launch {
+            val tone = runCatching { ToneGenerator(AudioManager.STREAM_VOICE_CALL, 65) }.getOrNull() ?: return@launch
+            try {
+                while (_state.value.phase == NativeVoicePhase.RINGING_OUT) {
+                    tone.startTone(ToneGenerator.TONE_SUP_RINGTONE, 1000)
+                    delay(3000L)
+                }
+            } finally {
+                tone.stopTone()
+                tone.release()
+            }
+        }
+    }
+
     private fun closeTransport(releaseForeground: Boolean = true) {
+        incomingToneJob?.cancel()
+        incomingToneJob = null
+        ringbackJob?.cancel()
+        ringbackJob = null
+        connectionDeadlineJob?.cancel()
+        connectionDeadlineJob = null
         authorizationJob?.cancel()
         authorizationJob = null
         signalJob?.cancel()
@@ -419,7 +460,19 @@ class NativeVoiceCallController(
     }
 
     private fun setState(next: NativeVoiceControllerState) {
-        if (!closed.get()) _state.value = next
+        if (closed.get()) return
+        _state.value = next
+        if (next.phase == NativeVoicePhase.INCOMING && incomingToneJob?.isActive != true) {
+            incomingToneJob = scope.launch {
+                val ringtone = runCatching { RingtoneManager.getRingtone(appContext, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)) }.getOrNull() ?: return@launch
+                try {
+                    while (_state.value.phase == NativeVoicePhase.INCOMING) {
+                        if (!ringtone.isPlaying) ringtone.play()
+                        delay(250L)
+                    }
+                } finally { ringtone.stop() }
+            }
+        }
     }
 
     private fun checkOpen() {
