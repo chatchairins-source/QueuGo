@@ -1,3 +1,10 @@
+## 2026-12-26 Align the isolated restore stack after resolving its role permissions
+
+- Actual backup run 51940421901 passed the local supabase_admin superuser preflight and restored roles/schema, then failed stage=data SQLSTATE=42703 (undefined column). The earlier stage=roles 42501 is resolved; no full restore is claimed.
+- Keep the existing pinned 2.120.0 export and all archived data intact. Update only the disposable local Supabase lifecycle commands to pinned 3.8.0, the version advertised by the actual CLI run, so its Auth/Storage schema can include newer platform columns. Do not skip COPY rows, drop unknown columns, change Production schemas or weaken exact inventory checks.
+- The secure Admin login supplied by the owner was rejected with Invalid login credentials after the persistent error fix deployed. Owner cannot access the cloud browser handoff; use the owner's existing primary Admin session on their phone for the necessary login/approval step. Owner's decision to approve the Rider is already recorded; no repeated approval is needed.
+- Signed APK/AAB and actual Rider login/order/600-second timeout acceptance remain pending. Do not certify from build/source tests or use manual SQL approval.
+
 ## 2026-12-26 Use the isolated restore administrator after the observed roles permission failure
 
 - Updated manually dispatched backup run 51938284271 reached Restore database and emitted stage=roles SQLSTATE=42501. Connection, export, encryption and local stack startup passed. No completed restore or retained backup is claimed.

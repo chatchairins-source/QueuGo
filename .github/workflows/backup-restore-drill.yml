@@ -218,9 +218,9 @@ jobs:
           set -euo pipefail
           mkdir -p restore-lab
           cd restore-lab
-          npx --yes supabase@2.120.0 init
-          npx --yes supabase@2.120.0 start
-          npx --yes supabase@2.120.0 status -o env > ../local-supabase.env
+          npx --yes supabase@3.8.0 init
+          npx --yes supabase@3.8.0 start
+          npx --yes supabase@3.8.0 status -o env > ../local-supabase.env
 
       - name: Restore database
         shell: bash
@@ -336,7 +336,7 @@ jobs:
         run: |
           if [ -d restore-lab ]; then
             cd restore-lab
-            npx --yes supabase@2.120.0 stop --no-backup || true
+            npx --yes supabase@3.8.0 stop --no-backup || true
           fi
 
       - name: Remove plaintext drill files on failure or cancellation
