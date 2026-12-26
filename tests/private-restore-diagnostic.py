@@ -34,4 +34,18 @@ class PrivateRestore(unittest.TestCase):
   output=io.StringIO()
   with patch.object(subprocess,'run',return_value=subprocess.CompletedProcess(args,0)),contextlib.redirect_stdout(output):self.assertEqual(m.main(args),0)
   self.assertIn('transaction completed',output.getvalue())
+ def test_verification_message_is_whitelisted(self):
+  message='psql:ops/restore-verify.sql:90: ERROR:  Restore invalid photo completion RPC permissions\nCONTEXT: private row content'
+  self.assertEqual(m.diagnostic(message),'Isolated restore verification failed: check=photo_completion_acl')
+  self.assertEqual(m.diagnostic('psql:ops/restore-verify.sql:90: ERROR: private content'),
+                   'Isolated database restore failed: stage=connection-or-client sqlstate=unavailable')
+  args=['psql','--dbname','postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres',
+        '--single-transaction','--variable','ON_ERROR_STOP=1','--file','ops/restore-verify.sql']
+  def fail(command,**kw):
+   self.assertEqual(command[-2:],['--variable','VERBOSITY=default'])
+   kw['stderr'].write(message.encode())
+   return subprocess.CompletedProcess(command,1)
+  output=io.StringIO()
+  with patch.object(subprocess,'run',side_effect=fail),contextlib.redirect_stdout(output):self.assertEqual(m.main(args),1)
+  self.assertEqual(output.getvalue(),'::error::Isolated restore verification failed: check=photo_completion_acl\n')
 if __name__=='__main__':unittest.main()

@@ -1,3 +1,10 @@
+## 2026-12-26 Normalize isolated destination defaults and expose safe verifier diagnostics
+
+- Corrected-photo verifier drill 51943251055 restored its database transaction and migration manifest but failed the verifier again. The exact same verifier passes in read-only Production, so the destination difference remains unresolved; do not claim a successful full backup or infer a data-loss fix.
+- Official current Supabase restore guidance requires resetting destination default client grants before restoring source grants. Add that reset for the disposable local postgres/supabase_admin creators only, inside the existing atomic restore. This preserves source ACLs rather than inheriting broader local defaults; never run this file against Production.
+- Add fixed-label verification diagnostics to the existing local-only private restore wrapper. It reports only whitelisted check names and suppresses raw database errors, context and rows. Unknown errors remain generic and fatal. Preserve every verifier/inventory/Storage check.
+- Isolated actual SQL reproduces excess anonymous EXECUTE from destination defaults, then proves the reset preserves source authenticated-only grants for both creators. Four private-diagnostic tests pass, including remote/non-atomic rejection and private-output redaction. Actual hosted restoration still requires the corrected run; no Production write.
+
 ## 2026-12-26 Correct the obsolete PIN requirement in restore acceptance
 
 - Actual CLI 3.8.0 drill 51941689425 completed its atomic database restore and exact migration-manifest comparison, then failed the separate restore verifier. Production read-only catalog confirms the verifier required retired qg_complete_with_proof, absent after the photo-only cleanup migration; both current photo-backed completion endpoints exist with authenticated EXECUTE and no anonymous EXECUTE.

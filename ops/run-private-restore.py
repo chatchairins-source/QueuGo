@@ -6,6 +6,26 @@ import tempfile
 
 
 def diagnostic(stderr):
+    # Application checks have fixed, non-sensitive messages. Never echo the
+    # database's detail/context, identifiers, SQL text or row contents.
+    checks = {
+        "Restore missing required tables:": "required_tables",
+        "Restore missing cash checkout RPC": "cash_checkout",
+        "Restore missing photo completion RPC": "photo_completion",
+        "Restore invalid photo completion RPC permissions": "photo_completion_acl",
+        "Restore missing push enqueue trigger function": "push_enqueue",
+        "Restore missing UGC report RPC": "ugc_report",
+        "Restore missing private chat moderation helper": "private_moderation",
+        "Restore exposed deprecated public chat moderation helper": "public_moderation_exposed",
+        "Restore missing UGC moderation evidence snapshot column": "moderation_snapshot",
+        "Restore missing unified notification push trigger": "notification_trigger",
+        "Restore lost RLS on a required table": "required_rls",
+        "Restore created orphan customer orders": "orphan_orders",
+    }
+    if re.search(r"psql:ops/restore-verify\.sql:[0-9]+: ERROR:", stderr):
+        for message, check in checks.items():
+            if message in stderr:
+                return "Isolated restore verification failed: check=" + check
     stages = {name + ".sql": name for name in ("roles", "schema", "data", "history-schema", "history-data")}
     match = re.search(r"psql:restore-lab/([a-z-]+\.sql):[0-9]+: (?:ERROR|FATAL):\s+([0-9A-Z]{5})(?:\s|$)", stderr)
     if match and match[1] in stages:
@@ -24,7 +44,9 @@ def main(args):
         return 1
     with tempfile.TemporaryFile(mode="w+b") as errors:
         try:
-            result = subprocess.run(args + ["--variable", "VERBOSITY=sqlstate"], stdout=subprocess.DEVNULL, stderr=errors, check=False)
+            verifying = "ops/restore-verify.sql" in args
+            verbosity = "default" if verifying else "sqlstate"
+            result = subprocess.run(args + ["--variable", "VERBOSITY=" + verbosity], stdout=subprocess.DEVNULL, stderr=errors, check=False)
         except OSError:
             print("::error::Isolated database restore client unavailable")
             return 1

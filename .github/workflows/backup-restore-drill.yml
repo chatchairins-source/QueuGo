@@ -241,6 +241,7 @@ jobs:
             --dbname "$LOCAL_DB_URL" \
             --single-transaction \
             --variable ON_ERROR_STOP=1 \
+            --file ops/restore-local-default-privileges.sql \
             --file restore-lab/roles.sql \
             --file restore-lab/schema.sql \
             --command 'SET session_replication_role = replica' \
@@ -255,7 +256,8 @@ jobs:
             exit 1
           }
 
-          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f ops/restore-verify.sql 2>/dev/null || { echo '::error::Private restore verification failed; details suppressed'; exit 1; }
+          python3 ops/run-private-restore.py psql --dbname "$LOCAL_DB_URL" \
+            --single-transaction --variable ON_ERROR_STOP=1 --file ops/restore-verify.sql
           psql "$LOCAL_DB_URL" -X -A -t -v ON_ERROR_STOP=1 -f ops/backup-inventory.sql > restore-input/restored-inventory.json
           node ops/compare-inventory.mjs restore-input/source-inventory.json restore-input/restored-inventory.json
 
