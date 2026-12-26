@@ -19,10 +19,10 @@ class PrivateRestore(unittest.TestCase):
   output=io.StringIO()
   with patch.object(subprocess,'run') as run,contextlib.redirect_stdout(output):
    self.assertEqual(m.main(['psql','--dbname','postgresql://remote']),1)
-   self.assertEqual(m.main(['psql','--dbname','postgresql://postgres:postgres@127.0.0.1:54322/postgres']),1)
+   self.assertEqual(m.main(['psql','--dbname','postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres']),1)
    run.assert_not_called()
  def test_process_output_never_forwarded(self):
-  args=['psql','--dbname','postgresql://postgres:postgres@127.0.0.1:54322/postgres','--single-transaction','--variable','ON_ERROR_STOP=1']
+  args=['psql','--dbname','postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres','--single-transaction','--variable','ON_ERROR_STOP=1']
   def fail(command,**kw):
    self.assertEqual(command[-2:],['--variable','VERBOSITY=sqlstate'])
    self.assertEqual(kw['stdout'],subprocess.DEVNULL)

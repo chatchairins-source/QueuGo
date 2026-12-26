@@ -226,7 +226,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          LOCAL_DB_URL='postgresql://postgres:postgres@127.0.0.1:54322/postgres'
+          # Production roles contain privileged grants; only the disposable local
+          # restore uses its built-in superuser. Hosted credentials are unchanged.
+          LOCAL_DB_URL='postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres'
+          test "$(psql "$LOCAL_DB_URL" -X -At -v ON_ERROR_STOP=1 -c 'SELECT rolsuper FROM pg_roles WHERE rolname = current_user' 2>/dev/null)" = t || {
+            echo '::error::Isolated restore superuser is unavailable'; exit 1;
+          }
 
           for dump in roles schema data history-schema history-data; do
             sed 's/^SET transaction_timeout/-- &/' "restore-input/${dump}.sql" > "restore-lab/${dump}.sql"

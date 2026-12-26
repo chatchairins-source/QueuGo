@@ -15,7 +15,7 @@ def diagnostic(stderr):
 
 def main(args):
     # This helper is only for the disposable local restore, never Production.
-    expected = "postgresql://postgres:postgres@127.0.0.1:54322/postgres"
+    expected = "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres"
     if len(args) < 3 or args[:2] != ["psql", "--dbname"] or args[2] != expected:
         print("::error::Private restore requires the isolated local database")
         return 1

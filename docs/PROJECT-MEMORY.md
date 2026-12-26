@@ -1,3 +1,10 @@
+## 2026-12-26 Use the isolated restore administrator after the observed roles permission failure
+
+- Updated manually dispatched backup run 51938284271 reached Restore database and emitted stage=roles SQLSTATE=42501. Connection, export, encryption and local stack startup passed. No completed restore or retained backup is claimed.
+- Change only the disposable loopback restore connection to its built-in supabase_admin account, with a rolsuper preflight. Keep Production credentials and permissions unchanged, atomic restore and all history/inventory acceptance checks intact. The private wrapper rejects any other database URL.
+- Owner explicitly confirmed review and approval of the pending Rider. Admin browser credentials were supplied through secure browserAuth, but sign-in did not reach the dashboard. Do not replace the UI operation with manual SQL approval. The login page hid its error in a short-lived toast; retain it in an accessible inline alert so the actual failure remains visible.
+- Local private-restore diagnostic and actual Admin login-handler regressions passed. The role correction requires another real isolated restore, and Admin login/approval and Signed APK/AAB acceptance are still pending.
+
 ## 2026-12-26 Diagnose the real isolated restore failure without exposing row data
 
 - Continue the owner's five-step Production execution. Existing backup run 51897254881, attempt 2, passed export/encryption but failed its atomic isolated database restore in job 160457167026. Do not retry the unchanged failure or claim a completed backup.
