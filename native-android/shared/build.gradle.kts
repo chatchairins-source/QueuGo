@@ -37,11 +37,10 @@ fun backendBuildConfigLiteral(value: String): String = "\"" + value
     .replace("\\", "\\\\").replace("\"", "\\\"")
     .replace("\n", "\\n").replace("\r", "\\r") + "\""
 
-val pilotTestingRelease = providers.environmentVariable("QG_PILOT_TESTING_RELEASE").orNull == "1"
-if (pilotTestingRelease) {
-    require(debugBackendUrl == "https://ddauuodnxnclabevwmgu.supabase.co" && debugBackendPublicKey.isNotEmpty()) {
-        "Pilot Testing requires the dedicated Testing backend and its public key"
-    }
+// The owner uses one Production backend for every distributed app.
+// Keep isolated Debug QA; refuse the retired non-debug Testing build path.
+require(providers.environmentVariable("QG_PILOT_TESTING_RELEASE").orNull != "1") {
+    "Pilot Testing releases are retired. Build Customer, Merchant and Rider with assembleRelease against Production."
 }
 
 android {
@@ -58,15 +57,7 @@ android {
             buildConfigField("String", "QG_DEBUG_BACKEND_URL", backendBuildConfigLiteral(debugBackendUrl))
             buildConfigField("String", "QG_DEBUG_BACKEND_PUBLISHABLE_KEY", backendBuildConfigLiteral(debugBackendPublicKey))
         }
-        if (pilotTestingRelease) {
-            create("pilotTesting") {
-                initWith(getByName("release"))
-                matchingFallbacks += listOf("release")
-                buildConfigField("boolean", "QG_PILOT_TESTING", "true")
-                buildConfigField("String", "QG_DEBUG_BACKEND_URL", backendBuildConfigLiteral(debugBackendUrl))
-                buildConfigField("String", "QG_DEBUG_BACKEND_PUBLISHABLE_KEY", backendBuildConfigLiteral(debugBackendPublicKey))
-            }
-        }
+
     }
     buildFeatures { compose = true; buildConfig = true }
     compileOptions {
@@ -74,15 +65,14 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 }
-if (pilotTestingRelease) {
-    androidComponents {
-        beforeVariants(selector().withBuildType("pilotTesting")) { variant ->
-            requireNotNull(variant.hostTests[HostTestBuilder.UNIT_TEST_TYPE]) {
-                "Pilot Testing requires a JVM host test component"
-            }.enable = true
-        }
+androidComponents {
+    beforeVariants(selector().withBuildType("release")) { variant ->
+        requireNotNull(variant.hostTests[HostTestBuilder.UNIT_TEST_TYPE]) {
+            "Production Release requires a JVM host test component"
+        }.enable = true
     }
 }
+
 dependencies {
     implementation(project(":rider-maplibre-osm"))
     testImplementation("junit:junit:4.13.2")

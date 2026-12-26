@@ -1,3 +1,10 @@
+## 2026-12-26 One Production backend for distributed Android apps
+
+- Owner explicitly requires Customer, Merchant/POS and Rider to use existing Production pkypiqhlrmzocysgeqew, shared with primary Admin. This supersedes earlier Testing-only distribution instructions; isolated Debug QA remains available.
+- Shared runtime selects Production for every non-debug build. Gradle rejects QG_PILOT_TESTING_RELEASE=1 and no longer creates the PilotTesting shared variant. Retired signed-pilot-testing-aabs workflow is disabled at job level, preserving its historical source.
+- Enable shared Release host tests and replace the old compiled Testing assertion with a compiled Production endpoint/key/WebSocket assertion. Existing installed Testing APKs are unchanged until updated; account migration and signed APK/device acceptance are separate pending work.
+- No database writes or account migrations performed by this change. Local source checks only; Android JVM/build acceptance still requires the connected Android CI environment.
+
 ## 2026-12-23 Preserve call buttons throughout a tap
 
 - Owner reported Answer/Decline controls unresponsive in iPhone Messenger webview after the ringtone release. The gesture capture handler resumed audio and rerendered the full overlay in a microtask before the subsequent click. This detached the pressed button. Remove the audio-unlock rerender; keep audio priming/tone playback. Incoming polls now retain the existing controls for the same call instead of replacing them every 2.5 seconds.

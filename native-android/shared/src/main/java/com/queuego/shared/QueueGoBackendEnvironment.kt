@@ -53,7 +53,7 @@ internal fun queueGoBackendConfiguration(
 object QueueGoBackendEnvironment {
     private val configuration by lazy {
         queueGoBackendConfiguration(
-            BuildConfig.DEBUG || BuildConfig.QG_PILOT_TESTING,
+            BuildConfig.DEBUG,
             BuildConfig.QG_DEBUG_BACKEND_URL,
             BuildConfig.QG_DEBUG_BACKEND_PUBLISHABLE_KEY
         )

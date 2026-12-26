@@ -55,7 +55,9 @@ concurrency:
 jobs:
   build-signed-pilot-testing-aab:
     environment: queuego-testing
-    if: github.ref == 'refs/heads/main'
+    # Retired by owner: all distributed apps must use Production.
+    # Historical steps remain for provenance; this job cannot publish Testing builds.
+    if: ${{ false }}
     strategy:
       fail-fast: false
       matrix:

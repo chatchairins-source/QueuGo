@@ -15,13 +15,12 @@ class QueueGoBackendEnvironmentTest {
         return "eyJhbGciOiJIUzI1NiJ9.$payload.test-signature"
     }
 
-    @Test fun compiledPilotVariantUsesTestingBackendWithoutDebugFlag() {
-        if (!BuildConfig.QG_PILOT_TESTING) return
-        assertEquals(false, BuildConfig.DEBUG)
-        assertEquals("https://ddauuodnxnclabevwmgu.supabase.co", QueueGoBackendEnvironment.baseUrl)
-        assertEquals("wss://ddauuodnxnclabevwmgu.supabase.co", QueueGoBackendEnvironment.websocketOrigin)
-        assertEquals(BuildConfig.QG_DEBUG_BACKEND_PUBLISHABLE_KEY, QueueGoBackendEnvironment.publishableKey)
-        org.junit.Assert.assertNotEquals(QUEUEGO_PRODUCTION_PUBLISHABLE_KEY, QueueGoBackendEnvironment.publishableKey)
+    @Test fun compiledReleaseUsesProductionBackend() {
+        if (BuildConfig.DEBUG) return
+        assertEquals(false, BuildConfig.QG_PILOT_TESTING)
+        assertEquals(QUEUEGO_PRODUCTION_BACKEND, QueueGoBackendEnvironment.baseUrl)
+        assertEquals("wss://pkypiqhlrmzocysgeqew.supabase.co", QueueGoBackendEnvironment.websocketOrigin)
+        assertEquals(QUEUEGO_PRODUCTION_PUBLISHABLE_KEY, QueueGoBackendEnvironment.publishableKey)
     }
 
     @Test fun releaseWithoutOverridesUsesProduction() {
