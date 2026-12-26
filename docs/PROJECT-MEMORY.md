@@ -1,3 +1,11 @@
+## 2026-12-26 Native call audio and stale incoming response correction
+
+- Owner closes Rider transfer/documents/approval: do not repeat those actions. Reuse passed evidence; run only affected, failed or missing checks. Existing Production remains the sole distributed backend. No new costs or fabricated Production data.
+- Android shared call controller had no incoming ringtone or outgoing ringback. Add lifecycle-owned platform audio, respect silent/vibrate mode for incoming calls, avoid restarting on identical polling states, and stop/release on connecting, terminal states and controller close.
+- Answer now changes state before its asynchronous RPC, preventing duplicate Answer taps. Compare-and-set incoming poll results against their original state and reject account/session changes so an old response cannot restore the incoming screen after Answer/Hang up. Decline updates the local controls immediately before its asynchronous request.
+- Compiled the actual two Kotlin production files using the project's Kotlin 2.4.10 compiler and coroutines 1.10.2 against isolated Android/audio/transport doubles. Executable coverage checks incoming deduplication, ringback repeat/cleanup, silent mode, close, duplicate Answer and late poll completion after Answer/Hang up. This is deterministic JVM behavior evidence, not actual Android audio, FCM, provider or physical-device acceptance. Reproduction: `QG_KOTLIN_TEST_CLASSPATH=<installed compiler/runtime JAR classpath> python3 tests/native-voice-controller-runtime.py`.
+- Relevant existing voice UI/background contracts pass. No full suite or new hosted workflow was requested for this change. Signed Production APK/AAB and actual background/two-device call acceptance remain open; no release binaries or launch readiness are claimed.
+
 ## 2026-12-26 Align the isolated restore stack after resolving its role permissions
 
 - Actual backup run 51940421901 passed the local supabase_admin superuser preflight and restored roles/schema, then failed stage=data SQLSTATE=42703 (undefined column). The earlier stage=roles 42501 is resolved; no full restore is claimed.

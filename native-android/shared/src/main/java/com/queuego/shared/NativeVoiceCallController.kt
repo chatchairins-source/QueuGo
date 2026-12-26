@@ -43,6 +43,7 @@ class NativeVoiceCallController(
     private val realtime: NativeVoiceRealtime = NativeVoiceRealtime()
 ) : Closeable {
     private val appContext = context.applicationContext
+    private val feedback = NativeVoiceCallFeedback(appContext)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val _state = MutableStateFlow(NativeVoiceControllerState())
     private var auth: NativeAuth? = null
@@ -75,6 +76,7 @@ class NativeVoiceCallController(
         require(target in setOf("shop", "rider", "customer"))
         cancelOperationOnly()
         updateAuth(nextAuth)
+        setState(NativeVoiceControllerState(phase = NativeVoicePhase.CONNECTING))
         try { prepareForeground() } catch (failure: Exception) {
             fail(failure)
             return
@@ -123,22 +125,27 @@ class NativeVoiceCallController(
                 NativeVoicePhase.CONNECTED
             )
         ) return _state.value.call
+        val beforePoll = _state.value
         val incoming = api.incoming(nextAuth)
+        // A response begun before Answer/Hang up or an account switch must not
+        // resurrect its old incoming UI or restart its ringtone.
+        if (closed.get() || auth?.user?.id != nextAuth.user.id ||
+            auth?.session?.sessionId != nextAuth.session.sessionId) return null
         if (incoming == null) {
-            if (_state.value.phase == NativeVoicePhase.INCOMING) {
-                finishLocal(NativeVoicePhase.IDLE, null)
+            if (beforePoll.phase == NativeVoicePhase.INCOMING &&
+                _state.compareAndSet(beforePoll, NativeVoiceControllerState())) {
+                feedback.update(NativeVoicePhase.IDLE)
             }
             return null
         }
         check(incoming.calleeUserId == nextAuth.user.id) {
             "สิทธิ์ผู้รับสายไม่ตรงกับ Session"
         }
-        setState(
-            NativeVoiceControllerState(
-                phase = NativeVoicePhase.INCOMING,
-                call = incoming
-            )
+        val next = NativeVoiceControllerState(
+            phase = NativeVoicePhase.INCOMING,
+            call = incoming
         )
+        if (_state.compareAndSet(beforePoll, next)) feedback.update(next.phase)
         return incoming
     }
 
@@ -163,6 +170,7 @@ class NativeVoiceCallController(
         if (_state.value.phase != NativeVoicePhase.INCOMING) return
         cancelOperationOnly()
         updateAuth(nextAuth)
+        setState(_state.value.copy(phase = NativeVoicePhase.CONNECTING))
         try { prepareForeground() } catch (failure: Exception) {
             fail(failure)
             return
@@ -182,10 +190,11 @@ class NativeVoiceCallController(
 
     fun declineIncoming(nextAuth: NativeAuth) {
         val current = _state.value.call ?: return
+        if (_state.value.phase != NativeVoicePhase.INCOMING) return
         updateAuth(nextAuth)
+        finishLocal(NativeVoicePhase.ENDED, null)
         scope.launch {
             runCatching { api.decline(nextAuth, current.id) }
-            finishLocal(NativeVoicePhase.ENDED, null)
         }
     }
 
@@ -261,10 +270,10 @@ class NativeVoiceCallController(
             onStateChanged = { peerState ->
                 when (peerState) {
                     NativeVoicePeerState.CONNECTED ->
-                        _state.value = _state.value.copy(
+                        setState(_state.value.copy(
                             phase = NativeVoicePhase.CONNECTED,
                             error = null
-                        )
+                        ))
                     NativeVoicePeerState.FAILED ->
                         scope.launch { fail(IllegalStateException("การเชื่อมต่อเสียงล้มเหลว")) }
                     NativeVoicePeerState.CLOSED -> Unit
@@ -407,7 +416,7 @@ class NativeVoiceCallController(
         cancelOperationOnly()
         closeTransport()
         val current = _state.value
-        _state.value = current.copy(phase = phase, error = message)
+        setState(current.copy(phase = phase, error = message))
     }
 
     private fun fail(failure: Throwable) {
@@ -419,7 +428,10 @@ class NativeVoiceCallController(
     }
 
     private fun setState(next: NativeVoiceControllerState) {
-        if (!closed.get()) _state.value = next
+        if (!closed.get()) {
+            _state.value = next
+            feedback.update(next.phase)
+        }
     }
 
     private fun checkOpen() {
@@ -430,6 +442,7 @@ class NativeVoiceCallController(
         if (!closed.compareAndSet(false, true)) return
         cancelOperationOnly()
         closeTransport()
+        feedback.close()
         scope.cancel()
         _state.value = _state.value.copy(phase = NativeVoicePhase.ENDED)
     }
