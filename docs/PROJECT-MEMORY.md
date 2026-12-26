@@ -1,3 +1,11 @@
+## 2026-12-26 Complete the pending Rider account transfer to Production
+
+- Migrated the one pending Rider from Testing to the existing Production project in an atomic transaction after a successful full rollback rehearsal. Preserved Auth user ID, password hash, identity/provider record, original public user/profile IDs and timestamps, application metadata and all six embedded document/photo values. Both user and profile remain pending for the owner to review; no approval, password reset or session transfer was performed.
+- Collision guards reject existing Auth ID/email, public ID/phone and profile/user matches before inserting. The original Testing account remains untouched as the recovery source. Exact fingerprints of all pre-existing Production users and Rider profiles were unchanged after commit. No bulk schema migration or backup/restore certification is claimed.
+- Read-only authenticated-role verification with the existing active Admin identity confirms is_active_admin=true and visibility of the pending user/profile, plus existing UPDATE grants. This tests database authorization, not a real browser login. The live primary Admin opened at its login page, so visual post-login approval remains unverified.
+- Retire the legacy Testing approval UI by redirecting its existing URL to the primary Production Admin. Current web entry points and shared Android Release configuration already select Production; installed Testing APKs still need replacement.
+- Signed Production APK/AAB remain blocked by the existing exact-source physical/Play/backup certification requirements. Do not substitute Debug artifacts or invent device evidence. No paid service or additional credits purchased.
+
 ## 2026-12-26 Normalize the saved backup credential safely
 
 - Owner completed GitHub reauthentication and the UI visibly confirmed Secret updated for QG_SUPABASE_DB_URL. Retried failed backup run 51895702140; it now fails with the generic preflight category, so connectivity is still unverified.
