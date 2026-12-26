@@ -11,6 +11,9 @@ const exporter=read('ops/backup-storage.mjs');
 const restorer=read('ops/restore-storage.mjs');
 const inventory=read('ops/backup-inventory.sql');
 const verify=read('ops/restore-verify.sql');
+assert(!verify.includes('qg_complete_with_proof'),'restore must not require the retired PIN RPC');
+assert(verify.includes('qg_complete_with_photo')&&verify.includes('qg_complete_market_with_photo'),
+  'restore must require both current photo-backed completion RPCs');
 
 ok(/workflow_dispatch/.test(workflow),'backup drill must be manually runnable');
 ok(/supabase@2\.120\.0 db dump/.test(workflow),'backup drill must use pinned Supabase-aware database dump');

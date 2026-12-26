@@ -19,8 +19,17 @@ begin
   if to_regprocedure('public.queuego_place_cash_order(uuid,uuid,jsonb,double precision,double precision,text,numeric,numeric,text)') is null then
     raise exception 'Restore missing cash checkout RPC';
   end if;
-  if to_regprocedure('public.qg_complete_with_proof(uuid,text)') is null then
-    raise exception 'Restore missing completion proof RPC';
+  -- PIN completion was retired by rider_photo_only_cleanup. Verify the two
+  -- active photo-backed endpoints and their client ACLs instead.
+  if to_regprocedure('public.qg_complete_with_photo(uuid,text,double precision,double precision)') is null
+     or to_regprocedure('public.qg_complete_market_with_photo(uuid,text,double precision,double precision)') is null then
+    raise exception 'Restore missing photo completion RPC';
+  end if;
+  if not has_function_privilege('authenticated', 'public.qg_complete_with_photo(uuid,text,double precision,double precision)', 'EXECUTE')
+     or not has_function_privilege('authenticated', 'public.qg_complete_market_with_photo(uuid,text,double precision,double precision)', 'EXECUTE')
+     or has_function_privilege('anon', 'public.qg_complete_with_photo(uuid,text,double precision,double precision)', 'EXECUTE')
+     or has_function_privilege('anon', 'public.qg_complete_market_with_photo(uuid,text,double precision,double precision)', 'EXECUTE') then
+    raise exception 'Restore invalid photo completion RPC permissions';
   end if;
   if to_regprocedure('public.qg_enqueue_push()') is null then
     raise exception 'Restore missing push enqueue trigger function';

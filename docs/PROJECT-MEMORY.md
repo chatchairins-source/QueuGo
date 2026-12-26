@@ -1,3 +1,9 @@
+## 2026-12-26 Correct the obsolete PIN requirement in restore acceptance
+
+- Actual CLI 3.8.0 drill 51941689425 completed its atomic database restore and exact migration-manifest comparison, then failed the separate restore verifier. Production read-only catalog confirms the verifier required retired qg_complete_with_proof, absent after the photo-only cleanup migration; both current photo-backed completion endpoints exist with authenticated EXECUTE and no anonymous EXECUTE.
+- Require qg_complete_with_photo and qg_complete_market_with_photo with their exact four-argument signatures and ACLs. Preserve all table/RLS/UGC/trigger/orphan checks, encrypted archive, exact inventory and Storage checksum requirements. No Production schema/data change or dropped data.
+- Executed the actual verifier SQL in isolated PGlite with current photo-only schema, missing endpoint/permission/RLS negative controls, and read-only Production source-catalog preflight. All pass. Full encrypted restore/Storage retention remains unproven until the corrected workflow succeeds; do not label the earlier partial restore as PASS.
+
 ## 2026-12-26 Native call audio and stale incoming response correction
 
 - Owner closes Rider transfer/documents/approval: do not repeat those actions. Reuse passed evidence; run only affected, failed or missing checks. Existing Production remains the sole distributed backend. No new costs or fabricated Production data.
