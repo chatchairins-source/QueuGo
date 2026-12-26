@@ -1,3 +1,8 @@
+## 2026-12-26 Diagnose observed backup export failure safely
+
+- Actual manually dispatched Production backup run 51895334548 passed private Storage and secret preflights but failed Export database and Storage with the existing deliberately suppressed dump error. No successful backup, account migration or Production schema change.
+- Add a bounded, read-only CLI/database connectivity preflight. Capture command output privately and emit only fixed failure categories; do not expose DB URL, password or raw errors. This distinguishes pinned CLI availability from database authentication/network failures before retrying the export.
+
 ## 2026-12-26 Retain encrypted restore drill in existing private Storage
 
 - Owner requested continued end-to-end execution without repeated continuation prompts. Browser confirms GitHub is signed in and the account has only three public repositories; no private backup repository is available.

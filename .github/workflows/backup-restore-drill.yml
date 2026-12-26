@@ -95,6 +95,43 @@ jobs:
           sudo apt-get install -y postgresql-client
           npm install --no-save --no-audit --no-fund @supabase/supabase-js@2.49.10
 
+      - name: Diagnose backup CLI and database connectivity without revealing credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, subprocess
+          def classify(output):
+              value = output.lower()
+              for marker, category in (
+                  ("no matching version", "pinned-cli-version-unavailable"),
+                  ("etarget", "pinned-cli-version-unavailable"),
+                  ("password authentication failed", "database-authentication-failed"),
+                  ("network is unreachable", "database-network-ipv6-unreachable"),
+                  ("could not translate host name", "database-dns-failed"),
+                  ("connection timed out", "database-connection-timeout"),
+                  ("connection refused", "database-connection-refused"),
+                  ("ssl", "database-tls-error"),
+              ):
+                  if marker in value:
+                      return category
+              return "backup-tool-preflight-failed"
+          commands = [
+              ["npx", "--yes", "supabase@2.120.0", "--version"],
+              ["psql", os.environ["QG_SUPABASE_DB_URL"], "-X", "-At", "-v", "ON_ERROR_STOP=1", "-c", "select 1"],
+          ]
+          env = {**os.environ, "PGCONNECT_TIMEOUT": "15",
+                 "PGOPTIONS": "-c default_transaction_read_only=on -c statement_timeout=10000"}
+          for index, command in enumerate(commands):
+              try:
+                  result = subprocess.run(command, capture_output=True, text=True, timeout=90, env=env)
+              except subprocess.TimeoutExpired:
+                  raise SystemExit("::error::Backup preflight timeout at stage " + str(index + 1))
+              if result.returncode:
+                  raise SystemExit("::error::" + classify(result.stdout + result.stderr))
+          print("Pinned CLI and read-only database connection: verified")
+          PY
+
       - name: Export database and Storage
         shell: bash
         run: |
