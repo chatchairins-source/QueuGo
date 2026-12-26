@@ -1,3 +1,9 @@
+## 2026-12-26 Read passed restore evidence from run/job metadata
+
+- Second focused attestation 51968757600 reached prior_restore_identity and failed. Existing backup/restore receipts remain closed; no new export, restore or application test occurred.
+- Remove the unnecessary job-log download dependency. Discover a real completed prior main restore from workflow/run/job metadata, require every actual restore/checksum step to have passed, then independently compare the tested restore/connection source and shell commands. Bind that same run into certification metadata; never claim the retained new snapshot was restored. Fixed-stage diagnostics remain in place.
+- Six focused attestation tests pass with metadata discovery and fail-closed missing/failed proof and source drift. Hosted validation remains pending.
+
 ## 2026-12-26 Hosted backup attestation follow-up
 
 - Focused hosted attestation 51968395446 failed; no backup/restore was repeated. Service logs confirm the private bucket and root listing returned HTTP200, but no manifest was read. Keep certification blocked until the focused attestor succeeds.

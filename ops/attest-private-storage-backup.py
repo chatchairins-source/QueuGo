@@ -139,11 +139,29 @@ def main():
         if steps.get("Reuse passed restore evidence only for unchanged restoration source") != "success":
             raise ValueError("No attested prior restore")
         STAGE = "prior_restore_identity"
-        logs = subprocess.check_output(["gh", "api", f"repos/{REPO}/actions/jobs/{jobs[0]['id']}/logs"], stderr=subprocess.DEVNULL).decode()
-        matches = re.findall(r"Reusing passed database and Storage restore checks from run ([0-9]+); unchanged restore source verified\. New snapshot restore is not claimed\.", logs)
-        if len(matches) != 1:
-            raise ValueError("Ambiguous prior restore identity")
-        restore_id = int(matches[0])
+        # Actions job-log downloads are not required to attest passed steps.
+        # Discover the actual earlier restore from immutable run/job metadata,
+        # then independently bind its complete restoration source below.
+        if expected:
+            restore_id = expected.get("restore_run_id")
+            if type(restore_id) is not int or restore_id <= 0:
+                raise ValueError("Invalid certified restore identity")
+        else:
+            runs = github(f"/actions/workflows/{retention['workflow_id']}/runs?branch=main&event=workflow_dispatch&per_page=100")["workflow_runs"]
+            restore_id = None
+            for candidate in sorted(runs, key=lambda item: item["id"], reverse=True):
+                if (candidate.get("status") != "completed" or candidate["id"] == retention_id or
+                    candidate.get("created_at", "~") > retention["created_at"]):
+                    continue
+                candidate_jobs = github(f"/actions/runs/{candidate['id']}/jobs?per_page=100")["jobs"]
+                try:
+                    reuse.validate(candidate, candidate_jobs, REPO)
+                except ValueError:
+                    continue
+                restore_id = candidate["id"]
+                break
+            if restore_id is None:
+                raise ValueError("No actual passed prior restore exists")
     STAGE = "restore_identity"
     restore = github(f"/actions/runs/{restore_id}")
     restore_jobs = github(f"/actions/runs/{restore_id}/jobs?per_page=100")["jobs"]
@@ -159,7 +177,7 @@ def main():
             raise ValueError("Invalid backup source identity")
         subprocess.run(["git", "fetch", "--no-tags", "--depth=1", "origin", head], check=True,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    for path in reuse.SCRIPTS:
+    for path in (*reuse.SCRIPTS, "ops/normalize-backup-connection.py"):
         if source(restore["head_sha"], path) != source("HEAD", path):
             raise ValueError("Tested restore implementation changed")
     for name in ("Start clean local Supabase", "Restore database", "Restore and verify Storage objects"):

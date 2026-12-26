@@ -75,8 +75,8 @@ class PrivateBackupAttestation(unittest.TestCase):
         repo = {'id': 1, 'full_name': attest.REPO}
         base_run = {'repository': repo, 'head_repository': repo, 'head_branch': 'main',
                     'path': attest.reuse.WORKFLOW, 'event': 'workflow_dispatch', 'status': 'completed'}
-        retained = {**base_run, 'head_sha': 'a' * 40, 'conclusion': 'success'}
-        restored = {**base_run, 'head_sha': 'b' * 40, 'conclusion': 'failure'}
+        retained = {**base_run, 'id': 20, 'workflow_id': 1, 'created_at': '2026-12-26T02:00:00Z', 'head_sha': 'a' * 40, 'conclusion': 'success'}
+        restored = {**base_run, 'id': 10, 'created_at': '2026-12-26T01:00:00Z', 'head_sha': 'b' * 40, 'conclusion': 'failure'}
         restore_steps = [{'name': name, 'conclusion': 'success'} for name in attest.reuse.CHECKS]
         restore_steps.append({'name': 'Retain and read back encrypted backup in existing private Storage', 'conclusion': 'failure'})
         if failed_restore: restore_steps[0]['conclusion'] = 'failure'
@@ -84,7 +84,8 @@ class PrivateBackupAttestation(unittest.TestCase):
             'Retain and read back encrypted backup in existing private Storage',
             'Verify encrypted artifact checksum before upload',
             'Reuse passed restore evidence only for unchanged restoration source')]
-        answers = {'/actions/runs/20': retained, '/actions/runs/10': restored,
+        answers = {'/actions/workflows/1/runs?branch=main&event=workflow_dispatch&per_page=100': {'workflow_runs': [retained, restored]},
+                   '/actions/runs/20': retained, '/actions/runs/10': restored,
                    '/actions/runs/20/jobs?per_page=100': {'jobs': [{'id': 30, 'steps': retain_steps}]},
                    '/actions/runs/10/jobs?per_page=100': {'jobs': [{'id': 31, 'steps': restore_steps}]}}
         workflow = (ROOT / attest.reuse.WORKFLOW).read_bytes()
