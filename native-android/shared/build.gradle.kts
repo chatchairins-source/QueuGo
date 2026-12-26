@@ -86,6 +86,13 @@ androidComponents {
             "Production Release requires a JVM host test component"
         }.enable = true
     }
+    // The isolated signed Testing variant must run the same JVM contract suite;
+    // inheriting release settings does not itself enable the host-test component.
+    beforeVariants(selector().withBuildType("pilotTesting")) { variant ->
+        requireNotNull(variant.hostTests[HostTestBuilder.UNIT_TEST_TYPE]) {
+            "Pilot Testing requires a JVM host test component"
+        }.enable = true
+    }
 }
 
 dependencies {
