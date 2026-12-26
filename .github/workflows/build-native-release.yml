@@ -152,6 +152,7 @@ jobs:
           CERTIFICATION_RUN_ID: ${{ inputs.certification_run_id }}
           QG_BACKUP_REPOSITORY: ${{ vars.QG_BACKUP_REPOSITORY }}
           QG_BACKUP_METADATA_TOKEN: ${{ secrets.QG_BACKUP_METADATA_TOKEN }}
+          QG_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.QG_SUPABASE_SERVICE_ROLE_KEY }}
         run: |
           set -euo pipefail
           case "$CERTIFICATION_RUN_ID" in
@@ -224,9 +225,17 @@ jobs:
           backup_run_id = data.get("backup_restore_run_id")
           if type(backup_run_id) is not int or backup_run_id <= 0:
               raise SystemExit("::error::Certification Backup Restore run id is missing or invalid")
-          for key in ("backup_repository_id", "backup_artifact_id"):
-              if type(data.get(key)) is not int or data[key] <= 0:
-                  raise SystemExit(f"::error::Certification {key} is missing or invalid")
+          backup_destination = data.get("backup_destination", "private-repository")
+          if backup_destination == "private-storage":
+              receipt = data.get("backup_storage")
+              if not isinstance(receipt, dict) or receipt.get("restore_run_id") != backup_run_id:
+                  raise SystemExit("::error::Certification private Storage backup receipt is missing or inconsistent")
+          elif backup_destination == "private-repository":
+              for key in ("backup_repository_id", "backup_artifact_id"):
+                  if type(data.get(key)) is not int or data[key] <= 0:
+                      raise SystemExit(f"::error::Certification {key} is missing or invalid")
+          else:
+              raise SystemExit("::error::Unsupported certification backup destination")
           routing_run_id = data.get("rider_offline_run_id")
           if routing_run_id is not None and (type(routing_run_id) is not int or routing_run_id <= 0):
               raise SystemExit("::error::Certification Rider offline run id is invalid")
@@ -248,38 +257,42 @@ jobs:
           fi
           echo "QG_CERTIFIED_NATIVE_PILOT_RUN_ID=$pilot_run_id" >> "$GITHUB_ENV"
 
-          backup_run_id="$(jq -r '.backup_restore_run_id // empty' "$certification_metadata")"
-          test -n "$QG_BACKUP_METADATA_TOKEN" || { echo '::error::Private backup metadata credential missing'; exit 1; }
-          [[ "$QG_BACKUP_REPOSITORY" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || { echo '::error::Private backup repository is not configured'; exit 1; }
-          [[ "${QG_BACKUP_REPOSITORY%%/*}" == "${GITHUB_REPOSITORY%%/*}" ]] || { echo '::error::Backup repository must belong to the release owner'; exit 1; }
-          backup_api() { GH_TOKEN="$QG_BACKUP_METADATA_TOKEN" gh api "$1"; }
-          repository="$(backup_api "repos/$QG_BACKUP_REPOSITORY")"
-          backup_repository_id="$(jq -er --arg repo "$QG_BACKUP_REPOSITORY" 'select(.private == true and .full_name == $repo) | .id | select(type == "number" and . > 0)' <<<"$repository")"
-          if [ "$backup_repository_id" != "$(jq -r '.backup_repository_id' "$certification_metadata")" ]; then
-            echo "::error::Certified backup repository identity changed"; exit 1
+          if [ "$(jq -r '.backup_destination // "private-repository"' "$certification_metadata")" = private-storage ]; then
+            python3 ops/attest-private-storage-backup.py --metadata "$certification_metadata"
+          else
+            backup_run_id="$(jq -r '.backup_restore_run_id // empty' "$certification_metadata")"
+            test -n "$QG_BACKUP_METADATA_TOKEN" || { echo '::error::Private backup metadata credential missing'; exit 1; }
+            [[ "$QG_BACKUP_REPOSITORY" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || { echo '::error::Private backup repository is not configured'; exit 1; }
+            [[ "${QG_BACKUP_REPOSITORY%%/*}" == "${GITHUB_REPOSITORY%%/*}" ]] || { echo '::error::Backup repository must belong to the release owner'; exit 1; }
+            backup_api() { GH_TOKEN="$QG_BACKUP_METADATA_TOKEN" gh api "$1"; }
+            repository="$(backup_api "repos/$QG_BACKUP_REPOSITORY")"
+            backup_repository_id="$(jq -er --arg repo "$QG_BACKUP_REPOSITORY" 'select(.private == true and .full_name == $repo) | .id | select(type == "number" and . > 0)' <<<"$repository")"
+            if [ "$backup_repository_id" != "$(jq -r '.backup_repository_id' "$certification_metadata")" ]; then
+              echo "::error::Certified backup repository identity changed"; exit 1
+            fi
+            backup_meta="$(backup_api "repos/$QG_BACKUP_REPOSITORY/actions/runs/$backup_run_id")"
+            backup_head="$(jq -r '.head_sha // empty' <<<"$backup_meta")"
+            backup_path="$(jq -r '.path // empty' <<<"$backup_meta")"
+            backup_branch="$(jq -r '.head_branch // empty' <<<"$backup_meta")"
+            backup_event="$(jq -r '.event // empty' <<<"$backup_meta")"
+            backup_conclusion="$(jq -r '.conclusion // empty' <<<"$backup_meta")"
+            if [ "$backup_head" != "$GITHUB_SHA" ] || \
+               [ "$backup_path" != ".github/workflows/backup-restore-drill.yml" ] || \
+               [ "$backup_branch" != "main" ] || \
+               [ "$backup_event" != "workflow_dispatch" ] || \
+               [ "$backup_conclusion" != "success" ] || \
+               ! jq -e --argjson rid "$backup_repository_id" --argjson run "$backup_run_id" '.id == $run and .repository.id == $rid and .head_repository.id == $rid' <<<"$backup_meta" >/dev/null; then
+              echo "::error::Certification references an invalid Backup Restore Drill run"
+              exit 1
+            fi
+            backup_artifacts="$(backup_api "repos/$QG_BACKUP_REPOSITORY/actions/runs/$backup_run_id/artifacts?per_page=100")"
+            backup_artifact_id="$(jq -r '.backup_artifact_id' "$certification_metadata")"
+            if ! jq -e --argjson aid "$backup_artifact_id" 'any(.artifacts[]; .id == $aid and .expired == false and .size_in_bytes > 0 and (.name | test("^queuego-backup-[0-9]{8}T[0-9]{6}Z$")))' <<<"$backup_artifacts" >/dev/null; then
+              echo "::error::Certification Backup Restore Drill artifact is unavailable or expired"
+              exit 1
+            fi
+            echo "QG_CERTIFIED_BACKUP_RESTORE_RUN_ID=$backup_run_id" >> "$GITHUB_ENV"
           fi
-          backup_meta="$(backup_api "repos/$QG_BACKUP_REPOSITORY/actions/runs/$backup_run_id")"
-          backup_head="$(jq -r '.head_sha // empty' <<<"$backup_meta")"
-          backup_path="$(jq -r '.path // empty' <<<"$backup_meta")"
-          backup_branch="$(jq -r '.head_branch // empty' <<<"$backup_meta")"
-          backup_event="$(jq -r '.event // empty' <<<"$backup_meta")"
-          backup_conclusion="$(jq -r '.conclusion // empty' <<<"$backup_meta")"
-          if [ "$backup_head" != "$GITHUB_SHA" ] || \
-             [ "$backup_path" != ".github/workflows/backup-restore-drill.yml" ] || \
-             [ "$backup_branch" != "main" ] || \
-             [ "$backup_event" != "workflow_dispatch" ] || \
-             [ "$backup_conclusion" != "success" ] || \
-             ! jq -e --argjson rid "$backup_repository_id" --argjson run "$backup_run_id" '.id == $run and .repository.id == $rid and .head_repository.id == $rid' <<<"$backup_meta" >/dev/null; then
-            echo "::error::Certification references an invalid Backup Restore Drill run"
-            exit 1
-          fi
-          backup_artifacts="$(backup_api "repos/$QG_BACKUP_REPOSITORY/actions/runs/$backup_run_id/artifacts?per_page=100")"
-          backup_artifact_id="$(jq -r '.backup_artifact_id' "$certification_metadata")"
-          if ! jq -e --argjson aid "$backup_artifact_id" 'any(.artifacts[]; .id == $aid and .expired == false and .size_in_bytes > 0 and (.name | test("^queuego-backup-[0-9]{8}T[0-9]{6}Z$")))' <<<"$backup_artifacts" >/dev/null; then
-            echo "::error::Certification Backup Restore Drill artifact is unavailable or expired"
-            exit 1
-          fi
-          echo "QG_CERTIFIED_BACKUP_RESTORE_RUN_ID=$backup_run_id" >> "$GITHUB_ENV"
           routing_run_id="$(jq -r '.rider_offline_run_id // empty' "$certification_metadata")"
           if [ -n "$routing_run_id" ]; then
             routing_meta="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$routing_run_id")"
@@ -368,12 +381,9 @@ jobs:
           chmod 600 "$keystore"
           echo "QG_ANDROID_KEYSTORE_PATH=$keystore" >> "$GITHUB_ENV"
 
-      - name: Install regression dependencies
-        run: npm ci --no-audit --no-fund
-
-      - name: Full QueueGo regression before release
-        run: npm test
-
+      # The attested exact-source Native Pilot already passed the full app
+      # regression and all role JVM tests. Package the release without repeating
+      # those suites; retain release-specific source and actual binary checks.
       - name: Native release source contracts
         run: |
           node tests/native-release-gate.cjs
@@ -385,9 +395,6 @@ jobs:
           node tests/native-voice-background.cjs
           node tests/native-backend-migration-sync.cjs
           node tests/native-android-source.cjs
-
-      - name: Native unit tests before release
-        run: gradle -p native-android :shared:testDebugUnitTest :customer:testDebugUnitTest :merchant:testDebugUnitTest :rider:testDebugUnitTest --no-build-cache --stacktrace
 
       - name: Verify Native release assets
         run: |

@@ -65,7 +65,7 @@ ok(verify.includes('queuego_restore_verification_ok'),'restore SQL must emit a s
 ok(verify.includes('qg_notifications_queuego_push'),'restore must verify unified notification trigger');
 ok(release.includes('QG_CERTIFIED_BACKUP_RESTORE_RUN_ID')&&release.includes('Certification references an invalid Backup Restore Drill run'),
   'Native certified release must bind the exact successful backup/restore run');
-ok(certification.includes('Require successful exact-HEAD Backup Restore Drill')&&certification.includes('queuego-backup-'),
+ok(certification.includes('Require attested Backup Restore Drill')&&certification.includes('queuego-backup-'),
   'Native certification must require a live encrypted backup artifact on the exact release HEAD');
 ok(nativeGate.includes('QG_CERTIFIED_BACKUP_RESTORE_RUN_ID')&&nativeGate.includes('backup_restore evidence does not match the attested Backup Restore Drill'),
   'Native release gate must verify restore evidence against the attested backup run');
