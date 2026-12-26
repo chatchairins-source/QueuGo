@@ -92,6 +92,8 @@ internal data class RiderShopDeliveryInvite(
 
 internal data class RiderShopDeliveryOrder(
     val orderId: String,
+    /** Canonical shop ID for fail-closed visibility against accepted memberships. */
+    val shopId: String,
     val orderNumber: String,
     val shopName: String,
     val status: String,
@@ -99,6 +101,22 @@ internal data class RiderShopDeliveryOrder(
     val riderPayout: Double,
     val assignedAt: String?
 )
+
+/**
+ * Defense in depth: retain only orders tied to one of this Rider's own shop
+ * memberships. The authenticated orders RPC/PostgREST query is RLS-filtered and
+ * is authoritative for accepted_at epochs and last_revoked_at boundaries:
+ * pre-revocation assignments remain visible, while revoked-gap and stale-epoch
+ * assignments remain hidden. An accepted-only client filter would incorrectly
+ * hide legitimate grandfathered work immediately after revocation.
+ */
+internal fun riderShopDeliveryOrdersForMembershipShops(
+    orders: List<RiderShopDeliveryOrder>,
+    membershipShopIds: Set<String>
+): List<RiderShopDeliveryOrder> {
+    if (membershipShopIds.isEmpty()) return emptyList()
+    return orders.filter { it.shopId in membershipShopIds }
+}
 
 internal data class RiderShopDeliveryState(
     val invites: List<RiderShopDeliveryInvite> = emptyList(),
