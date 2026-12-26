@@ -63,7 +63,7 @@ const riderManifest=read('native-android/rider/src/main/AndroidManifest.xml');
 ok(riderManifest.includes('android.permission.FOREGROUND_SERVICE_LOCATION')&&riderManifest.includes('android:foregroundServiceType="location"'),'Rider navigation has explicit location foreground-service contract');
 
 ok(certification.includes('Require successful exact-HEAD Native Pilot CI'),'certification requires successful real Native CI');
-ok(certification.includes('Require successful exact-HEAD Backup Restore Drill'),'certification requires verified backup recovery');
+ok(certification.includes('Require attested Backup Restore Drill')&&certification.includes('exact-HEAD successful Backup Restore Drill is required'),'certification requires verified exact-HEAD backup recovery');
 ok(certification.includes('Require reconciled Production migration ledger'),'certification checks Production migration consistency');
 ok(certification.includes('queuego-native-release-evidence'),'certification uses private role-bound evidence');
 ok(gate.includes('PHYSICAL_GATE_REQUIRED_ROLES')&&gate.includes('physical gate must be explicitly operator-certified'),'release demands explicit physical-device certification');
