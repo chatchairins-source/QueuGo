@@ -1,3 +1,10 @@
+## 2026-12-26 Show migrated Rider documents in the primary Admin details
+
+- Owner's live screenshot confirms the migrated pending Rider is visible, but its details modal showed only generic account fields. The six documents existed in rider_profiles.metadata; the non-shop detail branch did not render or fetch them.
+- Add an Admin-only on-demand document loader scoped to the selected Rider user_id, using the existing authenticated table API/RLS. Display all six labeled photos with missing/error states and a full-size modal. Accept only raster Base64 images or HTTPS sources without URL credentials; no HTML injection or public document storage.
+- Ignore responses after dialog removal or an Admin account change; close expanded photos with the parent and remove image content on close. Customer and shop detail paths are unchanged.
+- Executable regression passed for six-image loading, authenticated user scoping, expansion/cleanup, unsafe image rejection, missing/error states, account switches and non-Admin denial. Existing directory query regression passed 40 checks; syntax and diff checks passed. No database changes. Live post-login image rendering still requires the owner's Admin session.
+
 ## 2026-12-26 Complete the pending Rider account transfer to Production
 
 - Migrated the one pending Rider from Testing to the existing Production project in an atomic transaction after a successful full rollback rehearsal. Preserved Auth user ID, password hash, identity/provider record, original public user/profile IDs and timestamps, application metadata and all six embedded document/photo values. Both user and profile remain pending for the owner to review; no approval, password reset or session transfer was performed.
