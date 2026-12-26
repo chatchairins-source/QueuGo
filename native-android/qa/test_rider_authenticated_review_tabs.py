@@ -66,6 +66,18 @@ class RiderTabVisualGateTest(unittest.TestCase):
             with self.assertRaisesRegex(AssertionError, "not safely above"):
                 review.scroll_to_text(label)
 
+    def test_optional_laundry_can_be_absent_but_not_occluded(self):
+        label = "รับงานฝากซัก"
+        with (patch.object(review, "nodes", return_value=self.bottom_nav()) as nodes,
+              patch.object(review, "swipe_vertical"),
+              patch.object(review.time, "sleep"),
+              patch.object(review, "shot"),
+              patch.object(Path, "write_text")):
+            self.assertEqual(review.scroll_to_text(label, allow_absent=True), [])
+            nodes.return_value = self.bottom_nav() + [node(label, "[20,840][300,870]")]
+            with self.assertRaisesRegex(AssertionError, "not safely above"):
+                review.scroll_to_text(label, allow_absent=True)
+
     def test_profile_target_behind_navigation_icons_requires_scroll(self):
         nav = self.bottom_nav()
         blocked = nav + [node("ตรวจสอบระบบ Rider", "[20,840][300,870]")]

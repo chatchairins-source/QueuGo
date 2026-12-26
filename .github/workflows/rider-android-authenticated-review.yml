@@ -950,7 +950,7 @@ jobs:
               }, ensure_ascii=False, indent=2) + "\n")
               return screens
 
-          def customer_review(phone, password):
+          def customer_review(password):
               spec = importlib.util.spec_from_file_location(
                   "android_review", qa / "capture-merchant-authenticated-review.py"
               )
@@ -967,27 +967,23 @@ jobs:
                       n.get("package") == package and ui.has_label(n, label) for n in ns
                   ), 40)
                   if not result:
+                      (ui.OUT / "missing-screen-marker.json").write_text(
+                          json.dumps({"expected_label": label}, ensure_ascii=False) + "\n"
+                      )
                       raise RuntimeError("Customer screen marker missing: " + label)
                   return [n for n in result if n.get("package") == package]
 
-              # Guest navigation runs first and can leave the existing task on a registration screen.
               ui.run(["shell", "am", "force-stop", package])
               ui.run(["shell", "monkey", "-p", package, "-c",
                       "android.intent.category.LAUNCHER", "1"], stdout=subprocess.DEVNULL)
-              ui.tap_label(wait_label("เข้าสู่ระบบ"), "เข้าสู่ระบบ")
+              # Orders is the verified guest route into the Customer login form.
+              ui.tap_label(wait_label("ออเดอร์"), "ออเดอร์")
+              # Re-read each control after the keyboard changes the layout.
               field_labels = ("เบอร์โทรหรืออีเมล", "รหัสผ่าน")
-              fields = ui.wait(lambda ns: all(any(
-                  n.get("package") == package and ui.has_label(n, label) for n in ns
-              ) for label in field_labels), 40)
-              if not fields:
-                  raise RuntimeError("Customer login fields are not accessible by their native labels")
-              fields = [
-                  next(n for n in fields if n.get("package") == package and ui.has_label(n, label))
-                  for label in field_labels
-              ]
-              for field, value in zip(fields, (phone, password)):
-                  ui.tap(field)
+              for label, value in zip(field_labels, ("queuego-food-e2e-20261215@example.com", password)):
+                  ui.tap_label(wait_label(label), label)
                   ui.input_credential(value)
+              # The Checkout review dismisses the keyboard after entering the password.
               ui.run(["shell", "input", "keyevent", "4"])
               ui.tap_label(wait_label("เข้าสู่ระบบ"), "เข้าสู่ระบบ")
               ui.tap_label(wait_label("โปรไฟล์"), "โปรไฟล์")
@@ -1011,7 +1007,7 @@ jobs:
               expected_phone = expected_phones[role]
               prefix = "QG_" + role.upper() + "_REVIEW_"
               phone, password = (os.environ.get(prefix + key, "") for key in ("PHONE", "PASSWORD"))
-              if phone != expected_phone or not password:
+              if not password or (role != "customer" and phone != expected_phone):
                   report[role] = {"status": "configured_testing_account_missing_or_mismatched"}
                   continue
               try:
@@ -1019,7 +1015,7 @@ jobs:
                       apk, = root.glob("QueueGo-merchant-Testing-*.apk")
                       report[role] = {"status": "captured", "screens": merchant_stock_review(phone, password, apk)}
                   elif role == "customer":
-                      report[role] = {"status": "captured", "screens": customer_review(phone, password)}
+                      report[role] = {"status": "captured", "screens": customer_review(password)}
                   else:
                       apk, = root.glob(f"QueueGo-{role}-Testing-*.apk")
                       target = Path(f"native-android/{role}/build/outputs/apk/debug/{role}-debug.apk")
