@@ -53,4 +53,30 @@ class RiderShopMembershipRosterTest {
         assertEquals("ร้านค้า", roster[1].shopName)
         assertNull(roster.getOrNull(2))
     }
+    @Test
+    fun scopesAssignedOrdersToOwnMembershipShopsAndFailsClosedWhenEmpty() {
+        val orders = listOf(
+            RiderShopDeliveryOrder("order-one", "shop-one", "QG-001", "ร้านหนึ่ง",
+                "rider_assigned", null, 35.0, null),
+            RiderShopDeliveryOrder("order-two", "shop-two", "QG-002", "ร้านสอง",
+                "rider_assigned", null, 40.0, null),
+            RiderShopDeliveryOrder("order-three", "shop-other", "QG-003", "ร้านอื่น",
+                "rider_assigned", null, 45.0, null)
+        )
+        assertEquals(
+            listOf("order-one", "order-two"),
+            riderShopDeliveryOrdersForMembershipShops(orders, setOf("shop-one", "shop-two"))
+                .map { it.orderId }
+        )
+        assertEquals(
+            emptyList<RiderShopDeliveryOrder>(),
+            riderShopDeliveryOrdersForMembershipShops(orders, emptySet())
+        )
+        assertEquals(
+            listOf("order-one"),
+            riderShopDeliveryOrdersForMembershipShops(orders, setOf("shop-one"))
+                .map { it.orderId }
+        )
+    }
+
 }

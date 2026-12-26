@@ -1985,6 +1985,8 @@ class QueueGoApi {
                 }
             }
         )
+        // Keep every own membership state so RLS-approved pre-revocation assignments remain visible.
+        val membershipShopIds = membershipEntries.map { it.shopId }.toSet()
         val activeShopIds = membershipEntries.filter { it.status == "accepted" }.map { it.shopId }.distinct()
         val shopNames = membershipEntries.associate { it.shopId to it.shopName }
         val orderRows = JSONArray()
@@ -2006,6 +2008,7 @@ class QueueGoApi {
                 val shopId = row.optString("shop_id")
                 add(RiderShopDeliveryOrder(
                     orderId = id,
+                    shopId = shopId,
                     orderNumber = nativeOrderNumber(row.optString("order_number")),
                     shopName = shopNames[shopId] ?: "ร้านค้า",
                     status = row.optString("status"),
@@ -2018,7 +2021,8 @@ class QueueGoApi {
         RiderShopDeliveryState(
             invites = invites,
             shops = activeShopIds.mapNotNull { shopNames[it] }.distinct(),
-            orders = orders
+            // Defense in depth; Supabase RLS remains authoritative for membership epochs.
+            orders = riderShopDeliveryOrdersForMembershipShops(orders, membershipShopIds)
         )
     }
 
