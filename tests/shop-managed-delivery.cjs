@@ -302,6 +302,10 @@ async function testProductionShapeGpMigration(){
       'isolated baseline includes the legacy delivery-only GP trigger');
 
     await db.exec(grossSubtotalGpMigration);
+    const assignmentGpSource=(await db.query("select pg_get_functiondef('public.qg_shop_assign_orders(uuid,uuid,uuid[],boolean)'::regprocedure) source")).rows[0].source;
+    ok(assignmentGpSource.includes('coalesce(v_order.subtotal,0)*10::numeric/100::numeric,2') &&
+       !assignmentGpSource.includes('coalesce(v_order.subtotal,0)*10::numeric/110::numeric,2'),
+       'existing forward GP migration actually patches the assignment RPC to the canonical gross-subtotal basis');
     eq(await count("select count(*)::int n from pg_trigger where tgrelid='public.orders'::regclass and not tgisinternal and tgfoid='public.orders_set_gp()'::regprocedure"),1,
       'gross-subtotal GP retains exactly one canonical GP trigger');
     eq(await count("select count(*)::int n from pg_trigger where tgrelid='public.orders'::regclass and not tgisinternal and tgname='qg_queuego_delivery_gp_snapshot'"),0,
