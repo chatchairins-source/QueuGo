@@ -1,3 +1,11 @@
+## 2026-12-26 Passed restore; repair only private backup retention size
+
+- Actual run 51944732664 passed atomic database restore, migration manifest, application/ACL/RLS verification, exact inventory, and Storage restoration/readback (138 objects, 7 buckets). These restore checks are closed for that tested source; do not repeat them unchanged.
+- Only private retention failed. The bounded Supabase log window identifies EntityTooLarge/413 for the 239422433-byte upload. Existing bucket remains private, permits ZIP, and has no bucket-specific size override. Do not change the project plan/global limits or purchase storage.
+- Store the complete encrypted ZIP as bounded 5 MiB chunks, each inside a valid ZIP accepted by the existing bucket. Upload without overwrite, read back every part, compare all bytes and the reassembled archive SHA256, then commit a ZIP manifest last. No columns, rows, files or encrypted bytes are discarded; raw backup contents remain encrypted and private.
+- Add optional evidence reuse for retention repair. It verifies prior actual database/Storage/checksum step success, repository/run identity, byte-identical restoration scripts and unchanged restore shell bodies before skipping those tests. A new snapshot is still exported/encrypted/retained, but the receipt explicitly distinguishes its export from the previous restored snapshot; never claim the new snapshot was restored.
+- Focused multipart reconstruction/corruption tests and prior-evidence rejection/source-drift tests pass. Actual multipart retention is pending. No Production application schema/data mutation, new backend, costs, Rider approval repeat, full suite or Signed APK certification.
+
 ## 2026-12-26 Normalize isolated destination defaults and expose safe verifier diagnostics
 
 - Corrected-photo verifier drill 51943251055 restored its database transaction and migration manifest but failed the verifier again. The exact same verifier passes in read-only Production, so the destination difference remains unresolved; do not claim a successful full backup or infer a data-loss fix.

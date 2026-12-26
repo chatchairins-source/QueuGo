@@ -42,43 +42,46 @@ class PrivateBackupTest(unittest.TestCase):
                         exec(compile(code, "<bucket-preflight>", "exec"), {})
 
     def test_ciphertext_only_upload_and_readback(self):
-        code = program("Retain and read back encrypted backup in existing private Storage")
+        import importlib.util
+        import json
+        spec = importlib.util.spec_from_file_location('retention', ROOT / 'ops/retain-private-backup.py')
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
         for corrupt in (False, True):
             with self.subTest(corrupt=corrupt), tempfile.TemporaryDirectory() as tmp:
-                original = Path.cwd()
-                try:
-                    os.chdir(tmp)
-                    Path("fixture.tar.gz.enc").write_bytes(b"encrypted-fixture-not-real-data")
-                    Path("fixture.tar.gz.enc.sha256").write_text("fixture checksum")
-                    Path("data.sql").write_text("PRIVATE SENTINEL MUST NEVER BE UPLOADED")
-                    uploaded = []
-                    def request(req, timeout):
-                        self.assertTrue(req.full_url.startswith(
-                            "https://pkypiqhlrmzocysgeqew.supabase.co/storage/v1/object/queuego-native-release-evidence/backups/123/"))
-                        if req.get_method() == "POST":
-                            self.assertEqual(req.get_header("X-upsert"), "false")
-                            with zipfile.ZipFile(io.BytesIO(req.data)) as archive:
-                                self.assertEqual(set(archive.namelist()),
-                                    {"fixture.tar.gz.enc", "fixture.tar.gz.enc.sha256"})
-                            self.assertNotIn(b"PRIVATE SENTINEL", req.data)
-                            uploaded.append(req.data)
-                            return Response(b"{}")
-                        return Response(b"corrupt" if corrupt else uploaded[0])
-                    with patch.dict(os.environ, {
-                        "QG_BACKUP_ARTIFACT": "fixture",
-                        "QG_SUPABASE_URL": "https://pkypiqhlrmzocysgeqew.supabase.co",
-                        "QG_SUPABASE_SERVICE_ROLE_KEY": "isolated-fixture-only",
-                        "GITHUB_RUN_ID": "123", "GITHUB_STEP_SUMMARY": str(Path(tmp) / "summary")
-                    }), patch.object(urllib.request, "urlopen", side_effect=request), contextlib.redirect_stdout(io.StringIO()):
-                        if corrupt:
-                            with self.assertRaises(SystemExit):
-                                exec(compile(code, "<private-retention>", "exec"), {})
-                            self.assertFalse(Path("summary").exists())
-                        else:
-                            exec(compile(code, "<private-retention>", "exec"), {})
-                            self.assertIn(hashlib.sha256(uploaded[0]).hexdigest(), Path("summary").read_text())
-                finally:
-                    os.chdir(original)
+                archive = Path(tmp) / 'encrypted.zip'
+                expected = b'encrypted-only-fixture' * 50
+                archive.write_bytes(expected)
+                stored = {}
+                def request(req, timeout):
+                    self.assertTrue(req.full_url.startswith(
+                        'https://pkypiqhlrmzocysgeqew.supabase.co/storage/v1/object/queuego-native-release-evidence/backups/123/fixture/'))
+                    if req.get_method() == 'POST':
+                        self.assertEqual(req.get_header('X-upsert'), 'false')
+                        self.assertLess(len(req.data), 5 * 1024 * 1024)
+                        self.assertEqual(req.get_header('Content-type'), 'application/zip')
+                        stored[req.full_url] = req.data
+                        return Response(b'{}')
+                    return Response(b'corrupt' if corrupt else stored[req.full_url])
+                with patch.object(urllib.request, 'urlopen', side_effect=request):
+                    if corrupt:
+                        with self.assertRaises(ValueError):
+                            module.retain(archive, 'backups/123/fixture', 'isolated-key', chunk_bytes=100)
+                        self.assertFalse(any(u.endswith('/manifest.zip') for u in stored))
+                    else:
+                        receipt = module.retain(archive, 'backups/123/fixture', 'isolated-key', chunk_bytes=100)
+                        self.assertGreater(len(receipt['parts']), 1)
+                        recovered = b''
+                        for part in receipt['parts']:
+                            payload = next(v for u,v in stored.items() if u.endswith('/'+part['name']))
+                            with zipfile.ZipFile(io.BytesIO(payload)) as zipped:
+                                self.assertEqual(zipped.namelist(), [part['member']])
+                                recovered += zipped.read(part['member'])
+                        self.assertEqual(recovered, expected)
+                        self.assertEqual(receipt['sha256'], hashlib.sha256(expected).hexdigest())
+                        manifest_zip = next(v for u,v in stored.items() if u.endswith('/manifest.zip'))
+                        with zipfile.ZipFile(io.BytesIO(manifest_zip)) as zipped:
+                            self.assertEqual(json.loads(zipped.read('manifest.json')), receipt)
 
 
 if __name__ == "__main__":

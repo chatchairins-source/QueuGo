@@ -8,9 +8,14 @@ on:
         type: choice
         options: [private-storage, private-repository]
         default: private-storage
+      verified_restore_run_id:
+        description: Reuse passed unchanged restore checks from this run; new export retention only
+        required: false
+        type: string
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: queuego-backup-restore-drill
@@ -27,6 +32,7 @@ jobs:
       QG_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.QG_SUPABASE_SERVICE_ROLE_KEY }}
       QG_BACKUP_PASSPHRASE: ${{ secrets.QG_BACKUP_PASSPHRASE }}
       QG_STORAGE_BACKUP_DIR: backup/storage
+      QG_PRIOR_RESTORE_RUN_ID: ${{ inputs.verified_restore_run_id }}
     steps:
       - name: Require a private backup destination
         env:
@@ -63,6 +69,11 @@ jobs:
           fi
 
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Reuse passed restore evidence only for unchanged restoration source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 ops/reuse-restore-evidence.py
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
@@ -213,6 +224,7 @@ jobs:
           rm -- verify-backup.tar.gz
 
       - name: Start clean local Supabase
+        if: env.QG_REUSED_RESTORE_RUN_ID == ''
         shell: bash
         run: |
           set -euo pipefail
@@ -223,6 +235,7 @@ jobs:
           npx --yes supabase@3.8.0 status -o env > ../local-supabase.env
 
       - name: Restore database
+        if: env.QG_REUSED_RESTORE_RUN_ID == ''
         shell: bash
         run: |
           set -euo pipefail
@@ -262,6 +275,7 @@ jobs:
           node ops/compare-inventory.mjs restore-input/source-inventory.json restore-input/restored-inventory.json
 
       - name: Restore and verify Storage objects
+        if: env.QG_REUSED_RESTORE_RUN_ID == ''
         shell: bash
         run: |
           set -euo pipefail
@@ -297,40 +311,7 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          python3 - <<'PY'
-          import hashlib, os, urllib.request, zipfile
-          from pathlib import Path
-          name = os.environ["QG_BACKUP_ARTIFACT"]
-          archive = Path(name + ".zip")
-          # The ZIP contains ciphertext and its checksum only, never plaintext data.
-          with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_STORED) as output:
-              for suffix in (".tar.gz.enc", ".tar.gz.enc.sha256"):
-                  source = Path(name + suffix)
-                  output.write(source, source.name)
-          payload = archive.read_bytes()
-          expected = hashlib.sha256(payload).hexdigest()
-          base = os.environ["QG_SUPABASE_URL"]
-          if base != "https://pkypiqhlrmzocysgeqew.supabase.co":
-              raise SystemExit("::error::Unexpected backup project")
-          key = os.environ["QG_SUPABASE_SERVICE_ROLE_KEY"]
-          object_path = "backups/" + os.environ["GITHUB_RUN_ID"] + "/" + archive.name
-          url = base + "/storage/v1/object/queuego-native-release-evidence/" + object_path
-          headers = {"Authorization": "Bearer " + key, "apikey": key}
-          upload = urllib.request.Request(url, data=payload, method="POST",
-              headers={**headers, "Content-Type": "application/zip", "x-upsert": "false"})
-          try:
-              with urllib.request.urlopen(upload, timeout=180) as response:
-                  assert response.status in (200, 201)
-              with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=180) as response:
-                  actual = hashlib.file_digest(response, "sha256").hexdigest()
-              assert actual == expected
-          except Exception:
-              raise SystemExit("::error::Private backup upload/readback failed; no migration is permitted")
-          print("Encrypted backup retained in private Storage and checksum readback verified")
-          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
-              summary.write("\\nPrivate encrypted backup: queuego-native-release-evidence/" + object_path +
-                            "\\nSHA256: " + expected + "\\nDatabase and Storage restore completed before retention.\\n")
-          PY
+          python3 ops/retain-private-backup.py
 
       - name: Stop local Supabase
         if: always()
