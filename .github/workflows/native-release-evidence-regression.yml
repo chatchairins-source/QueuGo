@@ -5,6 +5,8 @@ on:
     paths:
       - 'tests/native-release-evidence-bundler.cjs'
       - 'native-android/qa/finalize-native-release-evidence.py'
+      - 'native-android/qa/verify-native-release-artifacts.py'
+      - 'tests/native-release-packaged-backend.py'
       - '.github/workflows/native-release-evidence-regression.yml'
       - '.github/workflows/native-release-certification.yml'
       - 'ops/p0/rider-dispatch-deployment-readonly.sql'
@@ -26,6 +28,8 @@ on:
     paths:
       - 'tests/native-release-evidence-bundler.cjs'
       - 'native-android/qa/finalize-native-release-evidence.py'
+      - 'native-android/qa/verify-native-release-artifacts.py'
+      - 'tests/native-release-packaged-backend.py'
       - '.github/workflows/native-release-evidence-regression.yml'
       - '.github/workflows/native-release-certification.yml'
       - 'ops/p0/rider-dispatch-deployment-readonly.sql'
@@ -64,6 +68,8 @@ jobs:
           python-version: '3.12'
       - name: Validate release evidence finalizer syntax
         run: python -m py_compile native-android/qa/finalize-native-release-evidence.py
+      - name: Reject packaged Testing backend in Release artifacts
+        run: python tests/native-release-packaged-backend.py
       - name: Run fail-closed evidence regression
         run: node tests/native-release-evidence-bundler.cjs
       - name: Exercise Production P0 certification gate with isolated psql fixtures

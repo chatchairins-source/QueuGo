@@ -1,3 +1,12 @@
+## 2026-12-26 Verify packaged Production backend before retaining Release artifacts
+
+- Owner requests complete Production handover. Exact Main f4bafb68 Android Pilot, RC, release-secret readiness and internal-sharing workflows completed successfully. Internal-sharing artifacts are explicitly Debug/Testing and cannot be delivered as Production Release APKs.
+- Add a shipped-byte check to the existing APK/AAB release verifier: inspect packaged DEX entries (including multidex), require the Production origin and reject the Testing project reference, malformed/missing DEX and duplicate DEX paths. This is packaged configuration evidence, not authenticated runtime acceptance. Retain existing signing, manifest, version, physical and backup gates.
+- Fourteen synthetic APK/AAB boundary cases pass locally; wire them into existing release evidence regression. No database writes, account migration or new release binaries.
+- Read-only Production/Testing comparison: Production has no pending Rider, Testing has one. Production public tables all have RLS enabled. Production lacks several shop delivery/membership and POS tax fields/routines present in Testing. Production has Express state/quote helpers but queuego_request_express remains absent. Do not bulk-copy Testing schemas.
+- Backup restore remains blocked: connected GitHub inventory exposes three public repositories and no private backup destination; Production native-release-evidence bucket is empty. Owner was asked for the existing private backup repository name. Signing/Firebase/backup secret presence passed existing readiness CI, which does not establish a completed restore.
+- Signed Production APKs, actual artifact inspection, account migration, authenticated Admin approval, physical Android/voice/FCM and full live checkout/timeout/POS/Express acceptance remain pending. Do not certify from Debug CI.
+
 ## 2026-12-26 One Production backend for distributed Android apps
 
 - Owner explicitly requires Customer, Merchant/POS and Rider to use existing Production pkypiqhlrmzocysgeqew, shared with primary Admin. This supersedes earlier Testing-only distribution instructions; isolated Debug QA remains available.

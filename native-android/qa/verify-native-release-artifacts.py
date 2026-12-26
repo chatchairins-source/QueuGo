@@ -16,6 +16,7 @@ import shutil
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
+import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
 NATIVE = ROOT / "native-android"
@@ -97,6 +98,33 @@ def verify_bundle_runtime_manifest(xml: str, role: str) -> dict:
     return {"aab_non_debuggable": True, "aab_target_sdk": int(target)}
 
 
+PRODUCTION_ORIGIN = b"https://pkypiqhlrmzocysgeqew.supabase.co"
+TESTING_PROJECT = b"ddauuodnxnclabevwmgu"
+
+
+def verify_packaged_backend(path: Path, bundle: bool = False) -> dict:
+    """Check packaged DEX constants; this is not authenticated runtime acceptance."""
+    pattern = r"base/dex/classes(?:[2-9]|[1-9][0-9]+)?[.]dex" if bundle else r"classes(?:[2-9]|[1-9][0-9]+)?[.]dex"
+    found_production = False
+    with zipfile.ZipFile(path) as archive:
+        dex = [entry for entry in archive.infolist() if re.fullmatch(pattern, entry.filename)]
+        if not dex or len({entry.filename for entry in dex}) != len(dex):
+            raise ValueError("release requires unique packaged DEX entries")
+        for entry in dex:
+            if entry.file_size > 256 * 1024 * 1024:
+                raise ValueError("packaged DEX exceeds verification limit")
+            data = archive.read(entry)
+            if not data.startswith(b"dex\n"):
+                raise ValueError("invalid packaged DEX header")
+            if TESTING_PROJECT in data.lower():
+                raise ValueError("release DEX contains the retired Testing backend")
+            found_production = found_production or PRODUCTION_ORIGIN in data
+    if not found_production:
+        raise ValueError("Production origin missing from packaged DEX")
+    return {"packaged_production_origin_verified": True,
+            "packaged_testing_origin_absent": True}
+
+
 def verify() -> dict:
     version_name = os.environ.get("QG_NATIVE_VERSION_NAME", "")
     if not re.fullmatch(r"\d+\.\d+\.\d+", version_name):
@@ -156,6 +184,9 @@ def verify() -> dict:
             if not path.is_file() or path.stat().st_size <= 0:
                 raise ValueError(f"release artifact missing or empty: {path.relative_to(ROOT)}")
 
+        apk_backend = verify_packaged_backend(apk)
+        aab_backend = verify_packaged_backend(aab, bundle=True)
+
         badging = run([aapt, "dump", "badging", str(apk)])
         match = PACKAGE_RE.search(badging)
         if not match:
@@ -211,6 +242,8 @@ def verify() -> dict:
 
         artifacts[role] = {
             "application_id": package,
+            "apk_backend": apk_backend,
+            "aab_backend": aab_backend,
             "version_code": expected_codes[role],
             "observed_play_max_version_code": observed_play_max[role],
             "version_name": version_name,
