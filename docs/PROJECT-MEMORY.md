@@ -1,3 +1,9 @@
+## 2026-12-26 Normalize the saved backup credential safely
+
+- Owner completed GitHub reauthentication and the UI visibly confirmed Secret updated for QG_SUPABASE_DB_URL. Retried failed backup run 51895702140; it now fails with the generic preflight category, so connectivity is still unverified.
+- Supabase signed-in Connect dialog confirms Production session pooler aws-0-ap-southeast-2.pooler.supabase.com:5432 and user postgres.pkypiqhlrmzocysgeqew. Add normalization of the existing secret: accept a validated Production URI or a bare database password, percent-encode the password and use that verified session pooler with sslmode=require. Mask the resulting URI before passing it to subsequent runner steps. Do not persist or print raw credentials.
+- Synthetic password roundtrip and wrong-project/placeholder rejection tests pass. This does not establish that the supplied password is correct. No database account or password was changed, and no Rider migration occurred.
+
 ## 2026-12-26 Diagnose observed backup export failure safely
 
 - Actual manually dispatched Production backup run 51895334548 passed private Storage and secret preflights but failed Export database and Storage with the existing deliberately suppressed dump error. No successful backup, account migration or Production schema change.

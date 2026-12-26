@@ -87,6 +87,11 @@ jobs:
             exit 1
           fi
 
+      - name: Normalize existing Production backup connection
+        run: |
+          python3 tests/backup-connection.py
+          python3 ops/normalize-backup-connection.py
+
       - name: Install backup tooling
         shell: bash
         run: |
