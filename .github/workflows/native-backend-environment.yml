@@ -94,7 +94,7 @@ jobs:
           import xml.etree.ElementTree as ET
           root = pathlib.Path("native-android/shared/build/test-results/testPilotTestingUnitTest")
           matches = [c for f in root.glob("TEST-*.xml") for c in ET.parse(f).getroot().iter("testcase")
-                     if c.attrib.get("name", "").startswith("compiledPilotVariantUsesTestingBackendWithoutDebugFlag")]
+                     if c.attrib.get("name", "").startswith("compiledVariantFlagsMatchSelectedBuildType")]
           assert len(matches) == 1 and not any(matches[0].find(t) is not None for t in ("failure", "error", "skipped")), "Pilot host test evidence missing"
           configs = list(pathlib.Path("native-android/shared/build/generated").rglob("BuildConfig.java"))
           pilot = [p.read_text() for p in configs if "pilottesting" in str(p).lower()]
