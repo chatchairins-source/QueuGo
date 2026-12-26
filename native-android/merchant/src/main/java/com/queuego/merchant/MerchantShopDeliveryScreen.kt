@@ -37,6 +37,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.queuego.shared.NativeAuth
+import com.queuego.shared.SecurePrivateStringStore
 import com.queuego.shared.QgMuted
 import com.queuego.shared.QueueGoNativeApi
 import kotlinx.coroutines.CancellationException
@@ -50,18 +51,64 @@ import kotlin.math.abs
 
 internal const val MERCHANT_SHOP_DELIVERY_BATCH_LIMIT = 20
 private const val MERCHANT_DELIVERY_PENDING_PREFS = "qg_merchant_delivery_pending_v1"
+private const val MERCHANT_DELIVERY_SECURE_PREFS = "queuego_merchant_delivery_pending_v2"
+private const val MERCHANT_DELIVERY_SECURE_KEY_ALIAS = "queuego_merchant_delivery_pending_v2_key"
 
 internal fun merchantShopDeliveryPendingStorageKey(userId: String, shopId: String): String =
     "pending.${userId.length}:$userId.${shopId.length}:$shopId"
 
 private fun readMerchantShopDeliveryPending(context: Context, userId: String, shopId: String): Pair<String, String>? {
-    val prefs = context.getSharedPreferences(MERCHANT_DELIVERY_PENDING_PREFS, Context.MODE_PRIVATE)
+    val store = SecurePrivateStringStore(
+        context,
+        MERCHANT_DELIVERY_SECURE_PREFS,
+        MERCHANT_DELIVERY_SECURE_KEY_ALIAS
+    )
     val key = merchantShopDeliveryPendingStorageKey(userId, shopId)
-    val requestId = prefs.getString("$key.request_id", null) ?: return null
-    val fingerprint = prefs.getString("$key.fingerprint", null) ?: return null
-    if (runCatching { UUID.fromString(requestId) }.isFailure ||
+    val secureRaw = store.get("$key.payload")
+    if (secureRaw != null) {
+        val payload = try {
+            JSONObject(secureRaw)
+        } catch (error: Exception) {
+            throw IllegalStateException(
+                "ข้อมูลคำขอมอบหมายที่เข้ารหัสเสียหาย ระบบระงับการมอบหมายใหม่เพื่อป้องกันรายการซ้ำ",
+                error
+            )
+        }
+        val requestId = payload.optString("request_id")
+        val fingerprint = payload.optString("fingerprint")
+        check(runCatching { UUID.fromString(requestId) }.isSuccess &&
+            merchantShopDeliveryRequestPayload(fingerprint) != null
+        ) {
+            "ข้อมูลคำขอมอบหมายเดิมไม่สมบูรณ์ ระบบระงับการมอบหมายใหม่เพื่อให้ QA ตรวจสอบ"
+        }
+        return requestId to fingerprint
+    }
+
+    // One-time migration of an unresolved legacy retry receipt. The new copy is
+    // durably encrypted before plaintext keys are removed; if encryption fails,
+    // assignment stays blocked and the legacy receipt is retained for recovery.
+    val legacy = context.getSharedPreferences(MERCHANT_DELIVERY_PENDING_PREFS, Context.MODE_PRIVATE)
+    val requestId = legacy.getString("$key.request_id", null)
+    val fingerprint = legacy.getString("$key.fingerprint", null)
+    if (requestId == null && fingerprint == null) return null
+    if (requestId == null || fingerprint == null ||
+        runCatching { UUID.fromString(requestId) }.isFailure ||
         merchantShopDeliveryRequestPayload(fingerprint) == null
-    ) return null
+    ) {
+        // A partial or malformed legacy receipt may represent an RPC whose
+        // server outcome was lost. Never erase it or treat it as a new batch:
+        // retain the evidence and block assignment until QA recovery.
+        throw IllegalStateException(
+            "พบข้อมูลคำขอมอบหมายเดิมที่ไม่สมบูรณ์ ระบบระงับการมอบหมายใหม่เพื่อป้องกันรายการซ้ำ"
+        )
+    }
+    val payload = JSONObject().put("request_id", requestId).put("fingerprint", fingerprint).toString()
+    check(store.put("$key.payload", payload)) {
+        "ไม่สามารถเข้ารหัสคำขอมอบหมายเดิมได้ กรุณาลองใหม่"
+    }
+    check(legacy.edit().remove("$key.request_id").remove("$key.fingerprint").commit()) {
+        "ไม่สามารถล้างข้อมูลคำขอมอบหมายเดิมหลังเข้ารหัสได้"
+    }
     return requestId to fingerprint
 }
 
@@ -71,18 +118,30 @@ private fun persistMerchantShopDeliveryPending(
     require(runCatching { UUID.fromString(requestId) }.isSuccess) { "รหัสคำขอมอบหมายไม่ถูกต้อง" }
     require(merchantShopDeliveryRequestPayload(fingerprint) != null) { "ข้อมูลคำขอมอบหมายไม่สมบูรณ์" }
     val key = merchantShopDeliveryPendingStorageKey(userId, shopId)
-    check(context.getSharedPreferences(MERCHANT_DELIVERY_PENDING_PREFS, Context.MODE_PRIVATE).edit()
-        .putString("$key.request_id", requestId)
-        .putString("$key.fingerprint", fingerprint)
-        .commit()) { "ไม่สามารถบันทึกคำขอมอบหมายเพื่อกู้คืนได้ กรุณาลองใหม่" }
+    val payload = JSONObject().put("request_id", requestId).put("fingerprint", fingerprint).toString()
+    check(SecurePrivateStringStore(
+        context,
+        MERCHANT_DELIVERY_SECURE_PREFS,
+        MERCHANT_DELIVERY_SECURE_KEY_ALIAS
+    ).put("$key.payload", payload)) {
+        "ไม่สามารถเข้ารหัสคำขอมอบหมายเพื่อกู้คืนได้ กรุณาลองใหม่"
+    }
 }
 
 private fun clearMerchantShopDeliveryPending(context: Context, userId: String, shopId: String) {
     val key = merchantShopDeliveryPendingStorageKey(userId, shopId)
-    check(context.getSharedPreferences(MERCHANT_DELIVERY_PENDING_PREFS, Context.MODE_PRIVATE).edit()
-        .remove("$key.request_id")
-        .remove("$key.fingerprint")
-        .commit()) { "ไม่สามารถล้างข้อมูลคำขอมอบหมายที่ยืนยันแล้วได้" }
+    check(SecurePrivateStringStore(
+        context,
+        MERCHANT_DELIVERY_SECURE_PREFS,
+        MERCHANT_DELIVERY_SECURE_KEY_ALIAS
+    ).remove("$key.payload")) {
+        "ไม่สามารถล้างข้อมูลคำขอมอบหมายที่ยืนยันแล้วได้"
+    }
+    // Remove any legacy plaintext residue left by an older app version.
+    val legacy = context.getSharedPreferences(MERCHANT_DELIVERY_PENDING_PREFS, Context.MODE_PRIVATE)
+    check(legacy.edit().remove("$key.request_id").remove("$key.fingerprint").commit()) {
+        "ไม่สามารถล้างข้อมูลคำขอมอบหมายเดิมได้"
+    }
 }
 
 /** A missing or mismatched server-resolved shop must never authorize shop delivery access. */
