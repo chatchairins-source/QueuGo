@@ -55,9 +55,9 @@ concurrency:
 jobs:
   build-signed-pilot-testing-aab:
     environment: queuego-testing
-    # Retired by owner: all distributed apps must use Production.
-    # Historical steps remain for provenance; this job cannot publish Testing builds.
-    if: ${{ false }}
+    # Owner override 2026-11-27: isolated QueueGo-Testing Play validation is authorized.
+    # Keep strict exact-Main, Testing backend, signing fingerprint, and version-code gates below.
+    if: github.ref == 'refs/heads/main'
     strategy:
       fail-fast: false
       matrix:
