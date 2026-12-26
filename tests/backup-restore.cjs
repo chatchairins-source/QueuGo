@@ -72,6 +72,7 @@ ok(!fs.existsSync(path.join(root,'.github/workflows/build-queuego-apks.yml')),
 ok(workflow.split('\n').filter(line=>line.includes('supabase@2.120.0 db dump')).every(line=>line.includes('>/dev/null 2>&1 ||')), 'database dump failures must not expose private details');
 ok(['node ops/backup-storage.mjs','node ops/restore-storage.mjs','node ops/inventory-from-copy-dump.mjs backup/data.sql > backup/source-inventory.json','psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f ops/restore-verify.sql'].every(command=>workflow.includes(command+' 2>/dev/null ||')), 'private Storage and restore error output must be suppressed and fail closed');
 
+require('node:child_process').execFileSync('python3',['tests/backup-private-storage.py'],{cwd:root,stdio:'inherit'});
 require('./restore-storage-target.cjs');
 require('./backup-storage-paths.cjs');
 require('./backup-inventory-counts.cjs');

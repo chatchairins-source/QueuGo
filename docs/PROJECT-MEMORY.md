@@ -1,3 +1,10 @@
+## 2026-12-26 Retain encrypted restore drill in existing private Storage
+
+- Owner requested continued end-to-end execution without repeated continuation prompts. Browser confirms GitHub is signed in and the account has only three public repositories; no private backup repository is available.
+- Extend the existing manually dispatched backup/restore workflow with an explicit private-storage destination using the existing Production queuego-native-release-evidence bucket. Validate that the bucket remains private before export; no new bucket, visibility change or credentials. Preserve private-repository mode and its original private-only guard.
+- Retain the existing encrypted database/Storage export and full isolated restore checks. After restore, package only ciphertext and its checksum in a ZIP, upload without overwrite, download and verify its exact checksum. Never upload database plaintext to public Actions artifacts. Private-repository artifact upload remains conditional on that destination.
+- Executed mocked private/public bucket and encrypted-only retention/readback corruption boundaries. Actual Production backup/restore is still pending manual workflow dispatch; do not claim a completed backup from tests or secret presence. Rider migration, Production schema rollout, signed release and device acceptance remain pending.
+
 ## 2026-12-26 Verify packaged Production backend before retaining Release artifacts
 
 - Owner requests complete Production handover. Exact Main f4bafb68 Android Pilot, RC, release-secret readiness and internal-sharing workflows completed successfully. Internal-sharing artifacts are explicitly Debug/Testing and cannot be delivered as Production Release APKs.
