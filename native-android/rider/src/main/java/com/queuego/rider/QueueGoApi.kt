@@ -1979,7 +1979,9 @@ class QueueGoApi {
                         RiderShopMembershipRow(
                             shopId = row.optString("shop_id"),
                             shopName = row.optString("shop_name"),
-                            status = row.optString("status")
+                            status = row.optString("status"),
+                            acceptedAt = riderNullableText(row.optString("accepted_at")),
+                            lastRevokedAt = riderNullableText(row.optString("last_revoked_at"))
                         )
                     )
                 }
@@ -1988,7 +1990,7 @@ class QueueGoApi {
         val activeShopIds = membershipEntries.filter { it.status == "accepted" }.map { it.shopId }.distinct()
         val shopNames = membershipEntries.associate { it.shopId to it.shopName }
         val orderRows = JSONArray()
-        val orderPath = "/rest/v1/orders?select=id,order_number,status,delivery_address,rider_delivery_payout,shop_id,rider_assigned_at" +
+        val orderPath = "/rest/v1/orders?select=id,order_number,status,delivery_address,rider_delivery_payout,shop_id,rider_assigned_at,merchant_rider_membership_accepted_at" +
             "&delivery_assignment_source=eq.merchant&rider_id=eq." + enc(riderId) +
             "&status=in.(rider_assigned,preparing,ready,assigned,picked_up,in_progress)" +
             "&order=created_at.asc,id.asc"
@@ -2006,19 +2008,23 @@ class QueueGoApi {
                 val shopId = row.optString("shop_id")
                 add(RiderShopDeliveryOrder(
                     orderId = id,
+                    shopId = shopId,
                     orderNumber = nativeOrderNumber(row.optString("order_number")),
                     shopName = shopNames[shopId] ?: "ร้านค้า",
                     status = row.optString("status"),
                     deliveryAddress = riderNullableText(row.optString("delivery_address")),
                     riderPayout = row.optDouble("rider_delivery_payout", 0.0),
-                    assignedAt = riderNullableText(row.optString("rider_assigned_at"))
+                    assignedAt = riderNullableText(row.optString("rider_assigned_at")),
+                    membershipAcceptedAt = riderNullableText(row.optString("merchant_rider_membership_accepted_at"))
                 ))
             }
         }
         RiderShopDeliveryState(
             invites = invites,
             shops = activeShopIds.mapNotNull { shopNames[it] }.distinct(),
-            orders = orders
+            // Preserve pre-revocation work while excluding revoked-gap and stale-epoch
+            // assignments. RLS remains the authoritative security boundary.
+            orders = riderShopDeliveryOrdersForMemberships(orders, membershipEntries)
         )
     }
 
