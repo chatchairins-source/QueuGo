@@ -16,9 +16,9 @@
   };
 
   function proofKey(o,mode){return 'qg-rider-express-proof-v1:'+(S.user?.id||'rider')+':'+String(o?.id||'')+':'+mode}
-  function readProof(o,mode){try{return localStorage.getItem(proofKey(o,mode))||null}catch(_){return null}}
-  function saveProof(o,mode,path){try{localStorage.setItem(proofKey(o,mode),String(path))}catch(_){}}
-  function clearProof(o,mode){try{localStorage.removeItem(proofKey(o,mode))}catch(_){}}
+  function readProof(o,mode){try{return sessionStorage.getItem(proofKey(o,mode))||null}catch(_){return null}}
+  function saveProof(o,mode,path){try{sessionStorage.setItem(proofKey(o,mode),String(path))}catch(_){}}
+  function clearProof(o,mode){try{sessionStorage.removeItem(proofKey(o,mode))}catch(_){}}
 
   window.qgExpressAction=async function(o,action,message){
     if(!window.qgIsExpress(o)||riderActionInFlight.has(o.id))return false;

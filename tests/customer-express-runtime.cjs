@@ -6,7 +6,7 @@ async function open(overrides={}){
  const state={html:'',maps:[],markers:[]};
  const row={id:'order',status:'rider_assigned',rider_id:'rider',pickup_latitude:null,pickup_longitude:null,delivery_latitude:15.02,delivery_longitude:103.02,...overrides};
  const ctx=vm.createContext({S:{get:()=>({userId:'customer'})},V:{order:async()=>{}},routeVersion:1,currentPos:null,
-  location:{hash:'#express'},localStorage:{getItem:()=>null},document:{hidden:false,querySelectorAll:()=>[],addEventListener:()=>{}},
+  location:{hash:'#express'},sessionStorage:{getItem:()=>null},document:{hidden:false,querySelectorAll:()=>[],addEventListener:()=>{}},
   addEventListener:()=>{},setTimeout:()=>1,clearTimeout:()=>{},layout:html=>{state.html=html},ico:()=>'',esc:String,baht:String,
   QueueGoOrderNumber:{format:o=>o.id},go:()=>{},$:id=>id==='express-live-map'&&state.html.includes('id="express-live-map"')?{}:null,
   qgQueueGoPickerStyle:()=>({}),db:async path=>path==='rpc/queuego_express_config'?{enabled:true,configured:true}:{express_orders:[row]},

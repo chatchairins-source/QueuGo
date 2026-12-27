@@ -11,7 +11,7 @@
  const onExpress=()=>location.hash.split('/')[0]==='#express';
  const rpc=(name,body={})=>db('rpc/'+name,{method:'POST',body});
  const same=u=>actor()===u&&onExpress();
- const pending=()=>{const raw=localStorage.getItem(key());if(!raw)return null;const p=JSON.parse(raw);if(!/^[0-9a-f-]{36}$/i.test(p.p_request_id)||!/^[0-9a-f-]{36}$/i.test(p.p_quote_id))throw Error('คำขอ Express เดิมอ่านไม่ได้ กรุณาติดต่อฝ่ายช่วยเหลือ');return p};
+ const pending=()=>{const raw=sessionStorage.getItem(key());if(!raw)return null;const p=JSON.parse(raw);if(!/^[0-9a-f-]{36}$/i.test(p.p_request_id)||!/^[0-9a-f-]{36}$/i.test(p.p_quote_id))throw Error('คำขอ Express เดิมอ่านไม่ได้ กรุณาติดต่อฝ่ายช่วยเหลือ');return p};
  const status=o=>({searching_rider:'กำลังหาไรเดอร์',rider_assigned:'ไรเดอร์กำลังไปจุดรับ',picked_up:'รับพัสดุแล้ว',in_progress:o.arrived_dropoff_at?'ถึงจุดส่งแล้ว':'กำลังนำส่ง',completed:'ส่งสำเร็จแล้ว',cancelled:'ยกเลิกแล้ว',no_rider_available:'ยังไม่มีไรเดอร์พร้อมรับงาน'})[o.status]||o.status;
  function friendlyError(e){
   const message=String(e?.message||e||'');
@@ -26,7 +26,7 @@
   const u=actor(),recent=await read();if(!same(u))return;
   if(selected&&!recent.some(r=>r.id===selected)){const old=await read(selected);if(!same(u))return;rows=[...old,...recent]}else rows=recent;
   const active=rows.find(o=>!terminal(o));if(active)selected=active.id;
-  const p=pending();if(p){const committed=rows.find(o=>o.id===p.p_request_id)||(await read(p.p_request_id))[0];if(!same(u))return;if(committed){selected=committed.id;rows=[committed,...rows.filter(o=>o.id!==committed.id)];localStorage.removeItem(key());}}
+  const p=pending();if(p){const committed=rows.find(o=>o.id===p.p_request_id)||(await read(p.p_request_id))[0];if(!same(u))return;if(committed){selected=committed.id;rows=[committed,...rows.filter(o=>o.id!==committed.id)];sessionStorage.removeItem(key());}}
  }
  function schedule(){clearTimeout(timer);if(!backendReady||document.hidden||!onExpress())return;timer=setTimeout(async()=>{if(!busy&&!picker){try{await refresh();if(onExpress()&&!picker&&(pending()||rows.some(o=>!terminal(o))))render()}catch(e){backendReady=false;error=friendlyError(e);if(onExpress()&&!picker)render()}}schedule()},5000)}
  function clearExpressQuote(){
@@ -141,14 +141,14 @@
     const res=await fetch(CFG.URL+'/functions/v1/queuego-express-quote',{method:'POST',headers:hdr(accessToken),body:source,signal:AbortSignal.timeout(30000)});
     const data=await res.json();if(!res.ok)throw Error(data.error||'ยังประเมินราคา Express ไม่ได้');if(!same(u))return;acceptExpressQuote(source,data);
    }else if(kind==='request'){
-    let p=pending();if(!p){if(!quote||!expressQuoteMatches(quoteSource))throw Error('ข้อมูลพัสดุเปลี่ยนแล้ว กรุณาตรวจค่าส่งอีกครั้ง');p={p_request_id:uuid(),p_quote_id:quote.quote_id};localStorage.setItem(key(),JSON.stringify(p))}
+    let p=pending();if(!p){if(!quote||!expressQuoteMatches(quoteSource))throw Error('ข้อมูลพัสดุเปลี่ยนแล้ว กรุณาตรวจค่าส่งอีกครั้ง');p={p_request_id:uuid(),p_quote_id:quote.quote_id};sessionStorage.setItem(key(),JSON.stringify(p))}
     const result=await rpc('queuego_request_express',p);if(!same(u))return;if(result?.id!==p.p_request_id)throw Error('ยังยืนยันเลขงาน Express ไม่ได้');selected=result.id;
-    try{localStorage.removeItem(key())}catch{}clearExpressQuote();await refresh();
+    try{sessionStorage.removeItem(key())}catch{}clearExpressQuote();await refresh();
    }else if(kind==='cancel'){
     const o=rows.find(r=>r.id===selected);if(!o||o.rider_id||o.status!=='searching_rider')throw Error('งานนี้ยกเลิกไม่ได้');await rpc('qg_customer_cancel_order',{p_order_id:o.id});if(same(u))await refresh();
    }
   }catch(e){
-   if(same(u)){error=friendlyError(e);if(kind==='request'){try{const p=pending(),committed=p&&(await read(p.p_request_id))[0];if(!same(u))return;if(committed){selected=committed.id;rows=[committed,...rows.filter(o=>o.id!==committed.id)];localStorage.removeItem(key());error='';clearExpressQuote()}}catch{}}}
+   if(same(u)){error=friendlyError(e);if(kind==='request'){try{const p=pending(),committed=p&&(await read(p.p_request_id))[0];if(!same(u))return;if(committed){selected=committed.id;rows=[committed,...rows.filter(o=>o.id!==committed.id)];sessionStorage.removeItem(key());error='';clearExpressQuote()}}catch{}}}
   }finally{busy=false;if(same(u))render()}
  }
  V.express=async(id,ticket=routeVersion)=>{
