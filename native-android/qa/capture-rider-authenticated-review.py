@@ -247,15 +247,17 @@ def rider_bottom_navigation_top(ns):
     return max(rows)
 
 
-def scroll_to_text(label):
+def scroll_to_text(label, *, allow_absent=False):
     # UIAutomator can report a partially occluded row as present. On the
     # authenticated Profile screen the support row may sit *behind* the fixed
     # bottom navigation; tapping its reported centre switches to Messages.
     # Require the entire target label to be above the navigation before tap.
+    found_target = False
     for attempt in range(24):
         ns=nodes()
         nav_top=rider_bottom_navigation_top(ns)
         matches=[n for n in ns if label_matches(n,label) and rect(n)]
+        found_target = found_target or bool(matches)
         if matches and any(rect(n)[3] < nav_top - 24 for n in matches):
             return ns
         swipe_vertical("up" if attempt < 12 else "down")
@@ -268,6 +270,8 @@ def scroll_to_text(label):
             for n in ns if (label_matches(n, label) or n.get("text", "").strip() in
             {"หน้าแรก", "ข้อความ", "รายได้", "โปรไฟล์"}) and rect(n)]
     (OUT / "failure-profile-scroll-bounds.json").write_text(json.dumps(safe) + "\n")
+    if allow_absent and not found_target:
+        return []
     raise AssertionError("Rider profile entry not safely above bottom navigation: "+label)
 
 def expand_profile_extra_tools():
@@ -408,14 +412,8 @@ def main():
         capture_rider_tab("โปรไฟล์", "07-profile", "profile")
     # Capture the Web-backed general work toggle separately from the collapsed
     # native-only tools so authenticated review covers the current Rider surface.
-    try:
-        laundry_profile=scroll_to_text("รับงานฝากซัก")
-    except AssertionError:
-        if not profile_only:
-            raise
-        # This control is conditional on the Rider's Laundry state. Preserve
-        # the failed evidence and continue collecting the other missing views.
-        laundry_profile=[]
+    laundry_profile=scroll_to_text("รับงานฝากซัก", allow_absent=True)
+    if not laundry_profile:
         for _ in range(12):
             swipe_vertical("down")
         time.sleep(1)
@@ -445,6 +443,8 @@ def main():
     captured={item["screen"] for item in screens}
     if profile_only:
         expected_screens=("profile_laundry","08-learning-center","09-safety-center","10-support","11-diagnostics")
+    if not laundry_profile:
+        expected_screens=tuple(name for name in expected_screens if name != "profile_laundry")
     missing_screens=[name for name in expected_screens if name not in captured]
     meta={
       "source_head":subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
@@ -457,6 +457,7 @@ def main():
       "viewport_px":"1080x2280","screens":screens,"physical_device":False,
       "production_order_or_dispatch_mutations":False,"visual_parity_certified":False,
       "scope":"Authenticated Rider Home map, messages, earnings, profile and Laundry work toggle; no job actions",
+      "laundry_control_observed":bool(laundry_profile),
       "expected_screens":list(expected_screens),
       "missing_screens":missing_screens,
       "review_complete":not missing_screens,
