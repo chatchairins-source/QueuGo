@@ -118,6 +118,16 @@ jobs:
         env:
           QG_RIDER_PLAY_ASSET_PACKS: '1'
         run: gradle -p native-android :customer:bundleRelease :merchant:bundleRelease :rider:bundleRelease --no-daemon --stacktrace
+      - name: Preserve completed signed files for verification recovery
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: queuego-production-raw-six-${{ github.sha }}
+          path: |
+            native-android/*/build/outputs/apk/release/*-release.apk
+            native-android/*/build/outputs/bundle/release/*-release.aab
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
       - name: Validate 16 KB APK packaging
         run: |
           python3 native-android/qa/verify-16kb-page-size.py \
@@ -139,4 +149,3 @@ jobs:
         run: |
           rm -f native-android/customer/google-services.json native-android/merchant/google-services.json native-android/rider/google-services.json
           rm -f "$RUNNER_TEMP/queuego-google-services.json" "$RUNNER_TEMP/queuego-release.keystore"
-

@@ -43,8 +43,10 @@ for role, filename in roles.items():
                 raise ValueError("Invalid release ZIP structure")
         if extension == "apk":
             signature = run([checks.android_build_tool("apksigner"), "verify", "--verbose", "--print-certs", str(path)])
-            cert = re.search(r"Signer #1 certificate SHA-256 digest:\s*([0-9a-fA-F]+)", signature)
-            if not cert or cert[1].lower() != inputs.EXPECTED_CERT:
+            digests = re.findall(r"^Signer [^\n]*certificate SHA-256 digest:\s*([0-9a-fA-F:]+)\s*$", signature, re.MULTILINE)
+            normalized = {value.replace(":", "").lower() for value in digests}
+            if normalized != {inputs.EXPECTED_CERT}:
+                print(signature)  # Public certificate details only; no signing credentials.
                 raise ValueError("Release APK signing identity mismatch")
             badging = run([checks.android_build_tool("aapt"), "dump", "badging", str(path)])
             match = checks.PACKAGE_RE.search(badging)
