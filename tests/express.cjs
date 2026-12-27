@@ -6,6 +6,16 @@ const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
  const reject=async(s,p,re)=>{await assert.rejects(q(s,p),re);checks++};
  const as=n=>q("select set_config('test.uid',$1,false)",[id(n)]);
  await db.exec(require('./fixtures/express-schema.cjs')());
+ // Match the deployed cash guard's completion prerequisite in this isolated fixture.
+ await db.exec(`create function test_express_cash_capture_guard() returns trigger language plpgsql as $$
+ begin
+   if old.status='pending' and new.status='paid' and not exists
+      (select 1 from orders where id=new.order_id and status='completed')
+   then raise exception 'cash capture requires completed parent order'; end if;
+   return new;
+ end $$;
+ create trigger test_express_cash_capture_guard before update on payments
+ for each row execute function test_express_cash_capture_guard();`);
  for(const [k,v] of Object.entries({'express.base_fare':20,'express.included_km':0,'express.per_km':10,'express.minimum_fare':20,'express.platform_fee_percent':0}))
   await q('insert into queuego_platform_rules(rule_key,value,effective_from,created_at) values($1,$2::jsonb,\'1970-01-01Z\',now())',[k,JSON.stringify(v)]);
  eq((await q("select has_function_privilege('authenticated','queuego_cache_express_quote(uuid,text,text,double precision,double precision,double precision,double precision,text,text,text,text,text,numeric,text,text,text,numeric,numeric)','execute') v")).rows[0].v,false);
@@ -21,6 +31,7 @@ const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
  const shape=(await q('select order_type,fulfillment_vertical,express_weight_kg,express_vehicle_type,shop_id,market_order_id from orders where id=$1',[id(90)])).rows[0];
  eq(shape.order_type,'service');eq(shape.fulfillment_vertical,'express');eq(Number(shape.express_weight_kg),2);eq(shape.express_vehicle_type,'motorcycle');eq(shape.shop_id,null);eq(shape.market_order_id,null);
  eq((await q("select status from payments where order_id=$1",[id(90)])).rows[0].status,'pending');
+ await reject("update payments set status='paid' where order_id=$1",[id(90)],/cash capture requires completed parent order/);
  await q('select qg_dispatch_rider_offers()');
  const offer=(await q('select rider_id,expires_at>now() live from qg_rider_order_offers where order_id=$1',[id(90)])).rows[0];
  eq(offer.rider_id,id(11));eq(offer.live,true);
