@@ -25,7 +25,7 @@ if checks.sha256(Path(tool)) != "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301
     raise ValueError("Bundletool checksum mismatch")
 manifest = {"source_sha": os.environ["GITHUB_SHA"], "backend": "pkypiqhlrmzocysgeqew",
             "device_tested": False, "play_uploaded": False, "play_version_history_verified": False,
-            "certified_for_public_launch": False, "files": {}}
+            "certified_for_public_launch": False, "verification_source_sha": os.environ.get("VERIFICATION_SOURCE_SHA", os.environ["GITHUB_SHA"]), "build_run_id": os.environ.get("ORIGINAL_BUILD_RUN_ID", os.environ.get("GITHUB_RUN_ID")), "files": {}}
 
 
 def run(args):
@@ -43,7 +43,7 @@ for role, filename in roles.items():
                 raise ValueError("Invalid release ZIP structure")
         if extension == "apk":
             signature = run([checks.android_build_tool("apksigner"), "verify", "--verbose", "--print-certs", str(path)])
-            digests = re.findall(r"^Signer [^\n]*certificate SHA-256 digest:\s*([0-9a-fA-F:]+)\s*$", signature, re.MULTILINE)
+            digests = re.findall(r"^[^\n]*certificate SHA-256 digest:\s*([0-9a-fA-F:]+)\s*$", signature, re.MULTILINE)
             normalized = {value.replace(":", "").lower() for value in digests}
             if normalized != {inputs.EXPECTED_CERT}:
                 print(signature)  # Public certificate details only; no signing credentials.
@@ -64,6 +64,9 @@ for role, filename in roles.items():
                 raise ValueError("AAB signing identity mismatch")
             xml = run(["java", "-jar", tool, "dump", "manifest", "--bundle=" + str(path), "--module=base"])
             checks.verify_bundle_runtime_manifest(xml, role)
+            config = run(["java", "-jar", tool, "dump", "config", "--bundle=" + str(path)])
+            if "PAGE_ALIGNMENT_16K" not in config:
+                raise ValueError("AAB must use 16 KB page alignment")
             root = ET.fromstring(xml)
             if root.get("package") != "com.queuego." + role:
                 raise ValueError("AAB package mismatch")
@@ -79,7 +82,10 @@ for role, filename in roles.items():
                         name = pack + "/" + member
                         with z.open(name) as stream:
                             digest = hashlib.file_digest(stream, "sha256").hexdigest()
-                        if digest != data.digest(original) or "base/" + member in z.namelist():
+                        with zipfile.ZipFile(ROOT / "native-android/rider/build/outputs/apk/release/rider-release.apk") as release_apk:
+                            with release_apk.open(member) as stream:
+                                apk_digest = hashlib.file_digest(stream, "sha256").hexdigest()
+                        if digest != apk_digest or "base/" + member in z.namelist():
                             raise ValueError("Rider offline pack data mismatch")
         if code != os.environ["QG_" + role.upper() + "_VERSION_CODE"] or version != os.environ["QG_NATIVE_VERSION_NAME"]:
             raise ValueError("Android version metadata mismatch")
@@ -87,7 +93,7 @@ for role, filename in roles.items():
         shutil.copyfile(path, target)
         manifest["files"][target.name] = {"sha256": checks.sha256(target), "bytes": target.stat().st_size,
                                             "signature_verified": True, "non_debuggable": True}
-with zipfile.ZipFile(out / "QueueGo-Production-Release-All-Apps.zip", "w", zipfile.ZIP_STORED) as z:
+with zipfile.ZipFile(out / "QueueGo-Production-Release-All-Apps.zip", "w", zipfile.ZIP_DEFLATED, compresslevel=1) as z:
     for filename in manifest["files"]:
         z.write(out / filename, filename)
 (out / "BUILD-STATUS.json").write_text(json.dumps(manifest, indent=2) + "\n")

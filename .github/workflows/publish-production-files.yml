@@ -27,7 +27,7 @@ jobs:
           set -euo pipefail
           [[ "$BUILD_RUN_ID" =~ ^[1-9][0-9]*$ ]]
           meta="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN_ID")"
-          jq -e '.head_branch == "main" and .event == "workflow_dispatch" and .conclusion == "success" and .path == ".github/workflows/build-production-files.yml"' <<<"$meta" >/dev/null
+          jq -e '.head_branch == "main" and .event == "workflow_dispatch" and .conclusion == "success" and (.path == ".github/workflows/build-production-files.yml" or .path == ".github/workflows/verify-production-files.yml")' <<<"$meta" >/dev/null
           sha="$(jq -r '.head_sha' <<<"$meta")"
           [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
           echo "BUILD_SHA=$sha" >> "$GITHUB_ENV"
@@ -42,7 +42,7 @@ jobs:
           root=Path(os.environ['RUNNER_TEMP'])/'files'
           report=json.loads((root/'BUILD-STATUS.json').read_text())
           expected={name+ext for name in ('QueueGo-Customer-Release','QueueMarket-Release','QueueRider-Release') for ext in ('.apk','.aab')}
-          if report['source_sha']!=os.environ['BUILD_SHA'] or report['backend']!='pkypiqhlrmzocysgeqew' or set(report['files'])!=expected:
+          if report.get('verification_source_sha',report['source_sha'])!=os.environ['BUILD_SHA'] or report['backend']!='pkypiqhlrmzocysgeqew' or set(report['files'])!=expected:
               raise ValueError('Build metadata/source/file set mismatch')
           if report.get('device_tested') is not False or report.get('play_uploaded') is not False:
               raise ValueError('Cannot imply device or Play acceptance')
@@ -59,14 +59,18 @@ jobs:
                   with z.open(name) as f:
                       if hashlib.file_digest(f,'sha256').hexdigest()!=report['files'][name]['sha256']:
                           raise ValueError('Combined ZIP hash mismatch')
+          if len(report['source_sha'])!=40 or any(c not in '0123456789abcdef' for c in report['source_sha']):
+              raise ValueError('Invalid original build source')
+          with open(os.environ['GITHUB_ENV'],'a') as env:
+              env.write('DELIVERED_SOURCE_SHA='+report['source_sha']+'\n')
           print('Six signed files and combined ZIP are intact')
           PY
       - name: Publish owner-requested public download links
         shell: bash
         run: |
           set -euo pipefail
-          tag="production-files-${BUILD_SHA:0:12}"
-          gh release create "$tag" "$RUNNER_TEMP/files/"* --repo "$GITHUB_REPOSITORY" --target "$BUILD_SHA" --prerelease \
+          tag="production-files-${DELIVERED_SOURCE_SHA:0:12}"
+          gh release create "$tag" "$RUNNER_TEMP/files/"* --repo "$GITHUB_REPOSITORY" --target "$DELIVERED_SOURCE_SHA" --prerelease \
             --title 'QueueGo Production signed files 1.0.0' \
-            --notes "Signed Production APK/AAB files for owner testing. Source: $BUILD_SHA. Physical acceptance, Play version history and Play upload remain unverified. This is not certification for public launch."
+            --notes "Signed Production APK/AAB files for owner testing. Source: $DELIVERED_SOURCE_SHA. Physical acceptance, Play version history and Play upload remain unverified. This is not certification for public launch."
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json url,assets

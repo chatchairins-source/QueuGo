@@ -1,0 +1,71 @@
+name: Verify retained Production signed files
+on:
+  workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: Existing main build with completed APK/AAB and retained raw six
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ORIGINAL_BUILD_RUN_ID: ${{ inputs.build_run_id }}
+      QG_NATIVE_VERSION_NAME: '1.0.0'
+      QG_CUSTOMER_VERSION_CODE: '20261227'
+      QG_MERCHANT_VERSION_CODE: '20261227'
+      QG_RIDER_VERSION_CODE: '20261227'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Recover successful build steps without compiling again
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$ORIGINAL_BUILD_RUN_ID" =~ ^[1-9][0-9]*$ ]]
+          meta="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ORIGINAL_BUILD_RUN_ID")"
+          jq -e '.head_branch == "main" and .event == "workflow_dispatch" and .path == ".github/workflows/build-production-files.yml" and .status == "completed"' <<<"$meta" >/dev/null
+          source="$(jq -r '.head_sha' <<<"$meta")"
+          [[ "$source" =~ ^[0-9a-f]{40}$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ORIGINAL_BUILD_RUN_ID/jobs" > "$RUNNER_TEMP/build-jobs.json"
+          python3 - "$RUNNER_TEMP/build-jobs.json" <<'PY'
+          import json,sys
+          jobs=json.load(open(sys.argv[1]))['jobs']
+          required={'Build all three signed Release APKs first','Build signed Release AABs with Rider install-time offline packs','Preserve completed signed files for verification recovery','Validate 16 KB APK packaging'}
+          rows=[j for j in jobs if j['name']=='build']
+          if len(rows)!=1 or not required <= {s['name'] for s in rows[0]['steps'] if s.get('conclusion')=='success'}:
+              raise ValueError('Original compile, asset retention or 16 KB step did not pass')
+          PY
+          gh run download "$ORIGINAL_BUILD_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "queuego-production-raw-six-$source" --dir native-android
+          echo "ORIGINAL_BUILD_SHA=$source" >> "$GITHUB_ENV"
+          echo "VERIFICATION_SOURCE_SHA=$GITHUB_SHA" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Obtain pinned bundletool
+        run: |
+          set -euo pipefail
+          tool="$RUNNER_TEMP/bundletool-all-1.18.3.jar"
+          curl -fsSL 'https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar' -o "$tool"
+          echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  $tool" | sha256sum -c -
+          echo "QG_BUNDLETOOL_JAR=$tool" >> "$GITHUB_ENV"
+      - name: Verify existing binaries and create delivery ZIP
+        run: |
+          set -euo pipefail
+          GITHUB_SHA="$ORIGINAL_BUILD_SHA" python3 native-android/qa/package-production-files.py
+      - name: Retain verified six and ZIP
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: QueueGo-Production-Release-All-Apps
+          path: ${{ runner.temp }}/production-release-files/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
