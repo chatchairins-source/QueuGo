@@ -21,7 +21,8 @@ ok(cert.includes('actions: read'),'certification must have read-only Actions per
 ok(cert.includes('Require successful exact-HEAD Native Pilot CI'),'certification must require automated Native Pilot CI attestation');
 ok(cert.includes('.github/workflows/build-native-rider-pilot.yml')&&cert.includes('.event == "push"')&&cert.includes('.conclusion == "success"'),'certification must pin the successful main-branch Native Pilot workflow identity');
 ok(cert.includes('QG_CERTIFIED_NATIVE_PILOT_RUN_ID'),'certification must retain the attested Native Pilot run id');
-ok(cert.includes('Require successful exact-HEAD Backup Restore Drill'),'certification must require an exact-HEAD Backup Restore Drill');
+ok(cert.includes('Require attested Backup Restore Drill')&&cert.includes('ops/attest-private-storage-backup.py'),
+  'certification must require independently attested backup recovery');
 ok(cert.includes('.github/workflows/backup-restore-drill.yml')&&cert.includes('.event == "workflow_dispatch"')&&cert.includes('.conclusion == "success"'),'certification must pin the successful Backup Restore workflow identity');
 ok(cert.includes('QG_CERTIFIED_BACKUP_RESTORE_RUN_ID'),'certification must retain the attested Backup Restore run id');
 ok(cert.includes('queuego-backup-')&&cert.includes('.expired == false')&&cert.includes('.size_in_bytes > 0'),'certification must require a live non-empty encrypted backup artifact');
