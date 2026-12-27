@@ -46,7 +46,11 @@ if (pilotTestingRelease) {
 
 val verifyNativeReleaseGate = tasks.register<Exec>("verifyNativeReleaseGate") {
     workingDir(rootProject.projectDir.parentFile)
-    commandLine("python3", rootProject.file("qa/verify-native-release-gate.py").absolutePath)
+    // Artifact creation is separate from device acceptance and public launch.
+    // The owner tests after Play installation; never manufacture certification.
+    val gate = if (providers.environmentVariable("QG_PRODUCTION_FILES_ONLY").orNull == "1")
+        "qa/verify-production-build-inputs.py" else "qa/verify-native-release-gate.py"
+    commandLine("python3", rootProject.file(gate).absolutePath)
 }
 
 subprojects {
@@ -102,3 +106,4 @@ subprojects {
         }
     }
 }
+

@@ -1,0 +1,142 @@
+name: QueueGo Production Signed Files
+# Artifact build only. Device acceptance and public launch are separate.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: queuego-production-signed-files
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    environment: queuego-production-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      QG_PRODUCTION_FILES_ONLY: '1'
+      QG_NATIVE_VERSION_NAME: '1.0.0'
+      QG_CUSTOMER_VERSION_CODE: '20261227'
+      QG_MERCHANT_VERSION_CODE: '20261227'
+      QG_RIDER_VERSION_CODE: '20261227'
+      QG_MAP_SERVICE_BASE_URL: https://queuego-map-buriram.onrender.com
+      QG_ANDROID_STORE_PASSWORD: ${{ secrets.QG_ANDROID_STORE_PASSWORD }}
+      QG_ANDROID_KEY_ALIAS: ${{ secrets.QG_ANDROID_KEY_ALIAS }}
+      QG_ANDROID_KEY_PASSWORD: ${{ secrets.QG_ANDROID_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Android SDK
+        run: '{ yes || true; } | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" >/dev/null'
+
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        with:
+          gradle-version: '9.6.0'
+
+      - name: Download verified Android bundletool
+        shell: bash
+        run: |
+          set -euo pipefail
+          bundletool="$RUNNER_TEMP/bundletool-all-1.18.3.jar"
+          curl -fsSL "https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar" -o "$bundletool"
+          echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  $bundletool" | sha256sum -c -
+          echo "QG_BUNDLETOOL_JAR=$bundletool" >> "$GITHUB_ENV"
+          echo "QG_BUNDLETOOL_SHA256=a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29" >> "$GITHUB_ENV"
+
+      - name: Prepare certified Firebase and signing inputs
+        shell: bash
+        env:
+          QG_FIREBASE_GOOGLE_SERVICES_JSON_B64: ${{ secrets.QG_FIREBASE_GOOGLE_SERVICES_JSON_B64 }}
+          QG_ANDROID_KEYSTORE_B64: ${{ secrets.QG_ANDROID_KEYSTORE_B64 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          firebase="$RUNNER_TEMP/queuego-google-services.json"
+          keystore="$RUNNER_TEMP/queuego-release.keystore"
+          printf '%s' "$QG_FIREBASE_GOOGLE_SERVICES_JSON_B64" | base64 --decode > "$firebase"
+          printf '%s' "$QG_ANDROID_KEYSTORE_B64" | base64 --decode > "$keystore"
+          test -s "$firebase"
+          test -s "$keystore"
+          QG_FIREBASE_CONFIG="$firebase" python3 - <<'PY'
+          import json, os, shutil
+          from pathlib import Path
+
+          source = Path(os.environ["QG_FIREBASE_CONFIG"])
+          data = json.loads(source.read_text())
+          if not data.get("project_info", {}).get("project_id"):
+              raise SystemExit("::error::Firebase config is missing project_id")
+          required = {
+              "com.queuego.customer": Path("native-android/customer/google-services.json"),
+              "com.queuego.merchant": Path("native-android/merchant/google-services.json"),
+              "com.queuego.rider": Path("native-android/rider/google-services.json"),
+          }
+          clients = data.get("client") or []
+          for package, target in required.items():
+              matches = [
+                  client for client in clients
+                  if client.get("client_info", {}).get("android_client_info", {}).get("package_name") == package
+              ]
+              if len(matches) != 1:
+                  raise SystemExit(f"::error::Firebase config requires exactly one Android client for {package}")
+              if not matches[0].get("client_info", {}).get("mobilesdk_app_id"):
+                  raise SystemExit(f"::error::Firebase client is incomplete for {package}")
+              shutil.copyfile(source, target)
+              target.chmod(0o600)
+          PY
+          chmod 600 "$keystore"
+          echo "QG_ANDROID_KEYSTORE_PATH=$keystore" >> "$GITHUB_ENV"
+
+
+      - name: Validate original signer and Production build inputs
+        run: python3 native-android/qa/verify-production-build-inputs.py
+      - name: Reuse checksummed nationwide offline data without repeating passed tests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 native-android/qa/stage-production-file-assets.py
+          echo "QG_OFFLINE_MAP_ASSETS=$GITHUB_WORKSPACE/native-android/rider_country_map/src/main/assets" >> "$GITHUB_ENV"
+          echo "QG_OFFLINE_ROUTING_ASSETS=$GITHUB_WORKSPACE/native-android/rider_country_routing/src/main/assets" >> "$GITHUB_ENV"
+      - name: Build all three signed Release APKs first
+        run: gradle -p native-android :customer:assembleRelease :merchant:assembleRelease :rider:assembleRelease --no-daemon --stacktrace
+      - name: Retain signed APKs before AAB creation
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: queuego-production-signed-apks-${{ github.sha }}
+          path: native-android/*/build/outputs/apk/release/*-release.apk
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Build signed Release AABs with Rider install-time offline packs
+        env:
+          QG_RIDER_PLAY_ASSET_PACKS: '1'
+        run: gradle -p native-android :customer:bundleRelease :merchant:bundleRelease :rider:bundleRelease --no-daemon --stacktrace
+      - name: Validate 16 KB APK packaging
+        run: |
+          python3 native-android/qa/verify-16kb-page-size.py \
+            native-android/customer/build/outputs/apk/release/customer-release.apk \
+            native-android/merchant/build/outputs/apk/release/merchant-release.apk \
+            native-android/rider/build/outputs/apk/release/rider-release.apk
+      - name: Verify actual signatures, Production DEX, package metadata and ZIP
+        run: python3 native-android/qa/package-production-files.py
+      - name: Retain six verified files and combined ZIP
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: QueueGo-Production-Release-All-Apps
+          path: ${{ runner.temp }}/production-release-files/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Remove decoded credentials
+        if: always()
+        run: |
+          rm -f native-android/customer/google-services.json native-android/merchant/google-services.json native-android/rider/google-services.json
+          rm -f "$RUNNER_TEMP/queuego-google-services.json" "$RUNNER_TEMP/queuego-release.keystore"
+
