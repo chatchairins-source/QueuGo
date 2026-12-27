@@ -53,4 +53,59 @@ class RiderShopMembershipRosterTest {
         assertEquals("ร้านค้า", roster[1].shopName)
         assertNull(roster.getOrNull(2))
     }
+    @Test
+    fun retainsRlsApprovedPreRevocationOrdersForOwnMembershipShopsOnly() {
+        val orders = listOf(
+            RiderShopDeliveryOrder(
+                orderId = "order-one",
+                shopId = "shop-accepted",
+                orderNumber = "QG-001",
+                shopName = "ร้านที่รับแล้ว",
+                status = "rider_assigned",
+                deliveryAddress = "ที่อยู่ลูกค้า",
+                riderPayout = 35.0,
+                assignedAt = null
+            ),
+            RiderShopDeliveryOrder(
+                orderId = "order-two",
+                shopId = "shop-revoked",
+                orderNumber = "QG-002",
+                shopName = "ร้านที่ถอนสิทธิ์",
+                status = "rider_assigned",
+                deliveryAddress = "ที่อยู่ลูกค้าอีกแห่ง",
+                riderPayout = 40.0,
+                assignedAt = null
+            ),
+            RiderShopDeliveryOrder(
+                orderId = "order-three",
+                shopId = "shop-pending",
+                orderNumber = "QG-003",
+                shopName = "ร้านที่ยังไม่ตอบรับ",
+                status = "rider_assigned",
+                deliveryAddress = "ที่อยู่ลูกค้ารายที่สาม",
+                riderPayout = 45.0,
+                assignedAt = null
+            )
+        )
+
+        // RLS has already removed revoked-gap/stale-epoch assignments before this
+        // projection. A pre-revocation assignment may still be returned for a revoked
+        // membership and must not be hidden by an accepted-only UI filter.
+        assertEquals(
+            listOf("order-one", "order-two"),
+            riderShopDeliveryOrdersForMembershipShops(
+                orders,
+                setOf("shop-accepted", "shop-revoked")
+            ).map { it.orderId }
+        )
+        assertEquals(
+            emptyList<RiderShopDeliveryOrder>(),
+            riderShopDeliveryOrdersForMembershipShops(orders, emptySet())
+        )
+        assertEquals(
+            listOf("order-one"),
+            riderShopDeliveryOrdersForMembershipShops(orders, setOf("shop-accepted")).map { it.orderId }
+        )
+    }
+
 }
