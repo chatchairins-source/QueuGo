@@ -92,21 +92,15 @@ jobs:
           import pathlib
           import re
           import xml.etree.ElementTree as ET
-          reports = pathlib.Path("native-android/shared/build/test-results")
-          xml_files = sorted(reports.rglob("TEST-*.xml"))
-          matches = []
-          observed = []
-          for report in xml_files:
-              root = ET.parse(report).getroot()
-              for case in root.iter("testcase"):
-                  name = case.attrib.get("name", "")
-                  observed.append((str(report), name))
-                  if name.startswith("compiledPilotTestingUsesDedicatedNonProductionBackend"):
-                      matches.append(case)
-          if len(matches) != 1:
-              print("Pilot test XML files:", [str(p) for p in xml_files])
-              print("Observed test cases:", observed)
-          assert len(matches) == 1 and not any(matches[0].find(t) is not None for t in ("failure", "error", "skipped")), "Pilot host test evidence missing or ambiguous"
+          report = pathlib.Path("native-android/shared/build/test-results/testPilotTestingUnitTest/TEST-com.queuego.shared.QueueGoPilotBackendEnvironmentTest.xml")
+          if not report.is_file():
+              raise SystemExit(f"Pilot-specific host test XML missing: {report}")
+          root = ET.parse(report).getroot()
+          matches = [
+              case for case in root.iter("testcase")
+              if case.attrib.get("name", "").startswith("compiledPilotTestingUsesDedicatedNonProductionBackend")
+          ]
+          assert len(matches) == 1 and not any(matches[0].find(t) is not None for t in ("failure", "error", "skipped")), "Pilot-specific host test evidence missing or ambiguous"
           configs = list(pathlib.Path("native-android/shared/build/generated").rglob("BuildConfig.java"))
           pilot = [p.read_text() for p in configs if "pilottesting" in str(p).lower()]
           assert any(re.search(r"QG_PILOT_TESTING\s*=\s*true", s) for s in pilot), "Pilot BuildConfig evidence missing"
