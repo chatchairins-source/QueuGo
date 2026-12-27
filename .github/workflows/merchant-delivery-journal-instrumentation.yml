@@ -1,0 +1,101 @@
+name: Merchant Delivery Journal Keystore Runtime
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'native-android/merchant/src/main/**'
+      - 'native-android/merchant/src/androidTest/**'
+      - '.github/workflows/merchant-delivery-journal-instrumentation.yml'
+permissions:
+  contents: read
+concurrency:
+  group: merchant-delivery-journal-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+jobs:
+  journal-keystore-api35:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
+        with:
+          gradle-version: '9.6.0'
+      - name: Install Android Emulator and API 35 image
+        shell: bash
+        run: |
+          set -euo pipefail
+          { yes || true; } | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platform-tools" "emulator" "platforms;android-35" \
+            "system-images;android-35;google_apis;x86_64" >/dev/null
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd \
+            --force --name qg-journal-api35 \
+            --package "system-images;android-35;google_apis;x86_64" \
+            --device "pixel_2" <<< "no"
+          test -s "$ANDROID_AVD_HOME/qg-journal-api35.ini"
+      - name: Grant ephemeral runner access to KVM
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -e /dev/kvm ]; then
+            echo "::error::Runner does not expose /dev/kvm; x86_64 emulator requires hardware acceleration."
+            exit 1
+          fi
+          sudo chmod 0666 /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+      - name: Boot isolated Android API 35 emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          LOG="$RUNNER_TEMP/qg-journal-emulator.log"
+          nohup "$ANDROID_HOME/emulator/emulator" \
+            -avd qg-journal-api35 -no-window -no-audio -no-boot-anim \
+            -no-snapshot -wipe-data -memory 2048 -cores 2 \
+            -gpu swiftshader_indirect -accel auto > "$LOG" 2>&1 &
+          adb start-server
+          if ! timeout 300s adb wait-for-device; then
+            tail -n 250 "$LOG" || true
+            exit 1
+          fi
+          booted=false
+          for attempt in $(seq 1 120); do
+            if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\\r')" = "1" ]; then
+              booted=true
+              break
+            fi
+            sleep 5
+          done
+          if [ "$booted" != "true" ]; then
+            tail -n 250 "$LOG" || true
+            timeout --kill-after=5s 15s adb logcat -d -t 3000 || true
+            exit 1
+          fi
+      - name: Execute Merchant Delivery Journal AES-GCM instrumentation
+        run: >-
+          gradle -p native-android :merchant:connectedDebugAndroidTest
+          -Pandroid.testInstrumentationRunnerArguments.class=com.queuego.merchant.MerchantDeliveryJournalCipherTest
+          --no-daemon --stacktrace
+      - name: Upload instrumentation XML and emulator diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: merchant-delivery-journal-api35-${{ github.run_id }}
+          path: |
+            native-android/merchant/build/outputs/androidTest-results/connected/**
+            native-android/merchant/build/reports/androidTests/connected/**
+            ${{ runner.temp }}/qg-journal-emulator.log
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Capture emulator diagnostics on failure
+        if: failure() || cancelled()
+        run: |
+          timeout --kill-after=5s 15s adb devices -l || true
+          timeout --kill-after=5s 15s adb logcat -d -t 3000 || true
+          tail -n 250 "$RUNNER_TEMP/qg-journal-emulator.log" || true

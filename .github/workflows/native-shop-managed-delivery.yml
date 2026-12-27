@@ -78,5 +78,5 @@ jobs:
           gradle-version: '9.6.0'
       - name: Install Android SDK
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" >/dev/null
-      - name: Compile Merchant and Rider and run JVM tests
-        run: gradle -p native-android :merchant:compileDebugKotlin :merchant:testDebugUnitTest :rider:compileDebugKotlin :rider:testDebugUnitTest --no-daemon --stacktrace
+      - name: Compile Merchant, Merchant instrumentation tests, Rider, and run JVM tests
+        run: gradle -p native-android :merchant:compileDebugKotlin :merchant:compileDebugAndroidTestKotlin :merchant:testDebugUnitTest :rider:compileDebugKotlin :rider:testDebugUnitTest --no-daemon --stacktrace
