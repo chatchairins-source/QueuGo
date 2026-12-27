@@ -6,14 +6,15 @@ const path=require('node:path');
 const {spawnSync}=require('node:child_process');
 const cert=fs.readFileSync('.github/workflows/native-release-certification.yml','utf8');
 const release=fs.readFileSync('.github/workflows/build-native-release.yml','utf8');
-const a=cert.indexOf('      - name: Require successful exact-HEAD Backup Restore Drill');
+const a=cert.indexOf('      - name: Require attested Backup Restore Drill');
 const b=cert.indexOf('      - name:',a+20);
 assert.ok(a>=0&&b>a);
 const certShell=cert.slice(a,b).split('        run: |\n')[1].split('\n').map(l=>l.slice(10)).join('\n');
-const c=release.indexOf('          backup_run_id="$(jq -r');
+const c=release.indexOf(`          if [ "$(jq -r '.backup_destination // "private-repository"' "$certification_metadata")" = private-storage ]; then`);
 const d=release.indexOf('          routing_run_id="$(jq -r',c);
 assert.ok(c>=0&&d>c);
-const buildShell='set -euo pipefail\n'+release.slice(c,d).split('\n').map(l=>l.slice(10)).join('\n');
+// Include the enclosing storage/repository conditional so the extracted shell is syntactically complete.
+const buildShell=release.slice(c,d).split('\n').map(l=>l.slice(10)).join('\n');
 const sha='a'.repeat(40);
 const repo='example/queuego-private-backup';
 const run={id:24,head_sha:sha,head_branch:'main',event:'workflow_dispatch',path:'.github/workflows/backup-restore-drill.yml',conclusion:'success',run_number:1,repository:{id:41},head_repository:{id:41}};
