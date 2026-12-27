@@ -70,7 +70,14 @@ jobs:
         run: |
           set -euo pipefail
           tag="production-files-${DELIVERED_SOURCE_SHA:0:12}"
-          gh release create "$tag" "$RUNNER_TEMP/files/"* --repo "$GITHUB_REPOSITORY" --target "$DELIVERED_SOURCE_SHA" --prerelease \
-            --title 'QueueGo Production signed files 1.0.0' \
-            --notes "Signed Production APK/AAB files for owner testing. Source: $DELIVERED_SOURCE_SHA. Physical acceptance, Play version history and Play upload remain unverified. This is not certification for public launch."
+          # Tag the publication Main HEAD; compiled source is retained explicitly
+          # in BUILD-STATUS.json and release notes. No workflow-write permission
+          # is requested to create a new historical tag.
+          if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --prerelease \
+              --title 'QueueGo Production signed files 1.0.0' \
+              --notes "Signed Production APK/AAB files for owner testing. Compiled source: $DELIVERED_SOURCE_SHA. Verification source: $BUILD_SHA. Tag records publication source. Physical acceptance, Play version history and Play upload remain unverified. This is not certification for public launch."
+          fi
+          gh release upload "$tag" "$RUNNER_TEMP/files/"* --repo "$GITHUB_REPOSITORY" --clobber
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json url,assets
