@@ -201,12 +201,14 @@ begin
  elsif v_action='complete' and o.status='in_progress' and o.rider_arrived_customer_at is not null then
   if not exists(select 1 from public.qg_delivery_proofs p where p.order_id=o.id and p.rider_id=v_rider and p.photo_path is not null)
   then raise exception 'delivery photo required'; end if;
+  update public.orders set status='completed',completed_at=coalesce(completed_at,now()),updated_at=now() where id=o.id;
+  update public.deliveries set status='delivered',delivered_at=coalesce(delivered_at,now()),updated_at=now() where order_id=o.id;
+  -- The cash guard permits Rider capture only after the assigned order is completed.
+  -- Keep all three writes in this transaction so a rejected capture rolls them back.
   update public.payments set status='paid',paid_at=coalesce(paid_at,now()),updated_at=now()
    where order_id=o.id and payment_method='cash' and status='pending';
   if not found and not exists(select 1 from public.payments where order_id=o.id and payment_method='cash' and status='paid')
   then raise exception 'cash payment record required'; end if;
-  update public.orders set status='completed',completed_at=coalesce(completed_at,now()),updated_at=now() where id=o.id;
-  update public.deliveries set status='delivered',delivered_at=coalesce(delivered_at,now()),updated_at=now() where order_id=o.id;
  else
   raise exception 'Express stage changed';
  end if;
