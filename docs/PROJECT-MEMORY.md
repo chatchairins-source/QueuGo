@@ -1,3 +1,9 @@
+## 2026-12-28 Admin launch cash-report scope and timeout accounting
+
+- Confirmed Production cash RPC selects shopping orders; actual POS uses DINE_IN/TAKEAWAY and Ride uses service. Label the existing cash page explicitly as Delivery-only, excluding POS/Express/Ride, to avoid treating this limited report as consolidated platform revenue.
+- Cash UI previously excluded only cancelled orders from GP and reconciliation. Exclude the existing terminal no_rider_available state too and show zero GP on both terminal unsuccessful states. Preserve recorded cash advances/receipts for reconciliation rather than hiding real cash movements. No backend price, order state, credit or ledger changes.
+- Focused isolated runtime covers completed, cancelled and timeout rows, GP exclusion, completed revenue, no false cash discrepancy, date defaults and stale actor responses. Genuine positive licence approval remains unavailable with an empty real queue. No dummy Production data or physical-device certification.
+
 ## 2026-12-28 Merchant Delivery print Signed APK/AAB delivered
 
 - Merchant-only Production build 52244513310 succeeded on compiled source 83bc524f70c3ec341778443cd968a4a4072804b0. Native Kotlin compilation, the new MerchantDeliveryTicketTest, assembleRelease, bundleRelease, existing signer/Production DEX/non-debuggable/version/16KB checks and exact Web renderer asset parity all passed. VersionName 1.0.0, Merchant versionCode 20261228. Earlier configuration runs 52243696665/52244081770 failed before compilation; corrected AGP SourceSet Provider resolution and selected the existing debug unit-test variant before the actual Release build. Do not rebuild these passed files merely to change logs/docs.

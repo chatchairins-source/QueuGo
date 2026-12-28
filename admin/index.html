@@ -1783,7 +1783,7 @@ function qgAdminToday(){const f=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/
 function renderAdminCash(){
  const u=currentUser();if(!u||u.type!=='admin'){navigate('login');return;}
  const day=window.qgAdminCashDay||qgAdminToday();
- layout('เส้นทางเงินสด',`<div class="qt-gp-shell"><div class="qt-gp-hero"><p>ไรเดอร์จ่ายค่าสินค้าให้ร้าน แล้วเก็บยอดรวมจากลูกค้า • GP เป็นค่าบริการร้านค้า</p></div><div class="order-detail-card"><label>เลือกวันที่ <input id="qg-admin-cash-day" type="date" max="${qgAdminToday()}" value="${escapeHtml(day)}"></label><div id="qg-admin-cash-results" style="margin-top:14px">กำลังโหลดข้อมูล...</div></div><button class="btn-secondary btn-block" onclick="navigate('admin')">กลับหน้าแอดมิน</button></div>`);
+ layout('เส้นทางเงินสด Delivery',`<div class="qt-gp-shell"><div class="qt-gp-hero"><p>รายงานเงินสด Delivery เท่านั้น • ไม่รวม POS, Express และ Ride</p><p>ไรเดอร์จ่ายค่าสินค้าให้ร้าน แล้วเก็บยอดรวมจากลูกค้า • GP เป็นค่าบริการร้านค้า</p></div><div class="order-detail-card"><label>เลือกวันที่ <input id="qg-admin-cash-day" type="date" max="${qgAdminToday()}" value="${escapeHtml(day)}"></label><div id="qg-admin-cash-results" style="margin-top:14px">กำลังโหลดข้อมูล...</div></div><button class="btn-secondary btn-block" onclick="navigate('admin')">กลับหน้าแอดมิน</button></div>`);
  const input=document.getElementById('qg-admin-cash-day');input.onchange=()=>{window.qgAdminCashDay=input.value;renderAdminCash()};
  qgLoadAdminCash(day);
 }
@@ -1799,7 +1799,8 @@ async function qgLoadAdminCash(day=window.qgAdminCashDay||qgAdminToday()){
    if(!alive())return;
    const money=n=>Number(n||0).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
    const total=(key)=>rows.reduce((a,x)=>a+Number(x[key]||0),0);
-   const live=rows.filter(x=>x.order_status!=='cancelled');
+   const inactive=x=>['cancelled','no_rider_available'].includes(x.order_status);
+   const live=rows.filter(x=>!inactive(x));
    const issues=live.filter(x=>['picked_up','in_progress','completed'].includes(x.order_status)&&(
      x.rider_advance==null||x.merchant_receipt==null||Number(x.rider_advance)!==Number(x.subtotal)||
      Number(x.merchant_receipt||0)!==Number(x.subtotal)||
@@ -1809,7 +1810,7 @@ async function qgLoadAdminCash(day=window.qgAdminCashDay||qgAdminToday()){
      <p>เงินสดที่ร้านรับเงิน (บันทึกอัตโนมัติ): <b>฿${money(total('merchant_receipt'))}</b></p>
      <p>GP ของออเดอร์: <b>฿${money(live.reduce((a,x)=>a+Number(x.gp_amount||0),0))}</b></p>
      <p>ยอดรวมออเดอร์ส่งสำเร็จ: <b>฿${money(rows.filter(x=>x.order_status==='completed').reduce((a,x)=>a+Number(x.total_amount||0),0))}</b></p>`
-     +rows.map(x=>`<div style="padding:12px 0;border-top:1px solid #e5e7eb"><b>${escapeHtml(QueueGoOrderNumber.format(x.order_number))}</b> · ${escapeHtml(x.shop_name||'ร้านค้า')}<br><small>สถานะ ${escapeHtml(x.order_status||'-')} • ไรเดอร์ ${escapeHtml(x.rider_name||'-')}</small><br><small>ค่าสินค้า ฿${money(x.subtotal)} • ไรเดอร์สำรอง ฿${money(x.rider_advance)} • ร้านรับเงิน (อัตโนมัติ) ฿${money(x.merchant_receipt)}</small><br><small>ลูกค้าชำระ ${escapeHtml(x.customer_payment_status||'-')} • GP ฿${money(x.gp_amount)} (${escapeHtml(x.gp_status||'-')})</small>${issues.includes(x)?'<br><strong style="color:#b91c1c">ต้องตรวจสอบยอดหรือสถานะ</strong>':''}</div>`).join('');
+     +rows.map(x=>`<div style="padding:12px 0;border-top:1px solid #e5e7eb"><b>${escapeHtml(QueueGoOrderNumber.format(x.order_number))}</b> · ${escapeHtml(x.shop_name||'ร้านค้า')}<br><small>สถานะ ${escapeHtml(x.order_status||'-')} • ไรเดอร์ ${escapeHtml(x.rider_name||'-')}</small><br><small>ค่าสินค้า ฿${money(x.subtotal)} • ไรเดอร์สำรอง ฿${money(x.rider_advance)} • ร้านรับเงิน (อัตโนมัติ) ฿${money(x.merchant_receipt)}</small><br><small>ลูกค้าชำระ ${escapeHtml(x.customer_payment_status||'-')} • GP ฿${money(inactive(x)?0:x.gp_amount)} (${escapeHtml(x.gp_status||'-')})</small>${issues.includes(x)?'<br><strong style="color:#b91c1c">ต้องตรวจสอบยอดหรือสถานะ</strong>':''}</div>`).join('');
    if(el)el.innerHTML=body;
  }catch(e){if(alive())el.textContent='โหลดข้อมูลไม่สำเร็จ: '+e.message;}
 }
