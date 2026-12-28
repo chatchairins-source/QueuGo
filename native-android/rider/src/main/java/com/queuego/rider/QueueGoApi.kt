@@ -1986,7 +1986,7 @@ class QueueGoApi {
             }
         )
         // Keep all own membership states so only RLS-approved pre-revocation assignments survive.
-        val membershipShopIds = membershipEntries.map { it.shopId }.toSet()
+        val membershipShopIds = riderShopDeliveryMembershipShopIds(membershipEntries)
         val activeShopIds = membershipEntries.filter { it.status == "accepted" }.map { it.shopId }.distinct()
         val shopNames = membershipEntries.associate { it.shopId to it.shopName }
         val orderRows = JSONArray()
