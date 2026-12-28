@@ -9,7 +9,17 @@ for(const file of scan(root)){
  for(const m of s.matchAll(/(?:src|href)\s*=\s*['"]([^'"]+)['"]/gi)){
   const ref=m[1];if(/^(?:https?:|data:|blob:|javascript:|mailto:|tel:|#)/.test(ref)||/[${}]/.test(ref))continue;
   const relative=ref.split(/[?#]/)[0];if(!relative)continue;
-  const target=path.resolve(path.dirname(file),relative);assert(fs.existsSync(target),`Broken reference: ${path.relative(root,file)} -> ${ref}`);refs++;
+  let target=path.resolve(path.dirname(file),relative);
+  if(path.relative(root,file)==='native-android/merchant/src/main/assets/delivery-print.html'&&relative==='delivery-ticket.js'){
+   const gradle=fs.readFileSync(path.join(root,'native-android/merchant/build.gradle.kts'),'utf8');
+   assert(gradle.includes('val prepareDeliveryPrintAssets by tasks.registering(Copy::class) {'));
+   assert(gradle.includes('from(rootProject.file("../merchant/delivery-ticket.js"))'));
+   assert(gradle.includes('into(deliveryPrintAssets)'));
+   assert(gradle.includes('assets.srcDir(deliveryPrintAssets.get().asFile)'));
+   assert(gradle.includes('tasks.named("preBuild").configure { dependsOn(prepareDeliveryPrintAssets) }'));
+   target=path.join(root,'merchant/delivery-ticket.js');
+  }
+  assert(fs.existsSync(target),`Broken reference: ${path.relative(root,file)} -> ${ref}`);refs++;
  }
 }
 for(const dead of ['market.js','market.css','queuego-market-ai-banner.jpg','merchant/pos.js','merchant/pos.css','merchant/pos-qr-v1.js','merchant/pos-qr-v1.css','laundry/customer-integration.js','laundry/merchant-integration.js'])assert(!fs.existsSync(path.join(root,dead)),`Deleted implementation returned: ${dead}`);
