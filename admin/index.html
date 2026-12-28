@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 
 <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="interface.css?v=20261021-design-language1">
+<link rel="stylesheet" href="interface.css?v=20261228-bundle-switch">
 <script defer src="forms.js?v=20261005-rebuild"></script>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.19.0/dist/maplibre-gl.css">
 <script defer src="https://unpkg.com/maplibre-gl@5.19.0/dist/maplibre-gl.js"></script>
@@ -2222,7 +2222,7 @@ async function qgLoadAdminCash(day=window.qgAdminCashDay||qgAdminToday()){
       '<p class="qt-admin-note">ค่าราคามีผลกับออเดอร์ใหม่ ออเดอร์ที่สร้างแล้วใช้ราคาที่บันทึกไว้เดิม ส่วนส่งประหยัดใช้ปุ่มบันทึกเฉพาะและมีผลทันที</p>'+
       '<div class="qt-settings-grid">'+
         '<label class="qt-settings-toggle">ตลาดสดซื้อหลายร้าน <input id="qg-feature-market" type="checkbox" '+(getActive('feature.market_multi_shop')?'checked':'')+'></label>'+
-        '<div><label class="qt-settings-toggle">ส่งประหยัด (เส้นทางร่วม) <input id="qg-feature-bundle" type="checkbox" '+(getActive('feature.route_bundle')?'checked':'')+'></label>'+        '<p id="qg-saver-status" role="status">'+(getActive('feature.route_bundle')?'เปิดรับส่งประหยัด':'ปิด · รอระบบพร้อม')+'</p>'+        '<button id="qg-save-saver" class="btn-secondary" type="button" onclick="qgSaveSaverAvailability()">บันทึกส่งประหยัดตอนนี้</button>'+        '<p class="qt-admin-note">บันทึกแยกจากราคาอื่น มีผลทันทีและยกเลิกเวลาที่ตั้งล่วงหน้าของส่งประหยัด ปิดแล้วหยุดข้อเสนอ/งานพ่วงใหม่ งานที่รับแล้วทำต่อด้วยราคาและเงินสดเดิม</p></div>'+
+        '<div><label class="qt-settings-toggle qg-bundle-switch-label" for="qg-feature-bundle">งานพ่วง (ส่งประหยัด / เส้นทางร่วม) <input id="qg-feature-bundle" type="checkbox" role="switch" aria-describedby="qg-saver-status" '+(getActive('feature.route_bundle')?'checked':'')+'></label>'+        '<p id="qg-saver-status" role="status">'+(getActive('feature.route_bundle')?'เปิดรับส่งประหยัด':'ปิด · รอระบบพร้อม')+'</p>'+        '<button id="qg-save-saver" class="btn-secondary" type="button" onclick="qgSaveSaverAvailability()">บันทึกส่งประหยัดตอนนี้</button>'+        '<p class="qt-admin-note">บันทึกแยกจากราคาอื่น มีผลทันทีและยกเลิกเวลาที่ตั้งล่วงหน้าของส่งประหยัด ปิดแล้วหยุดข้อเสนอ/งานพ่วงใหม่ งานที่รับแล้วทำต่อด้วยราคาและเงินสดเดิม</p></div>'+
         '<label class="qt-settings-toggle">ฝากซัก <input id="qg-feature-laundry" type="checkbox" '+(getActive('feature.laundry')?'checked':'')+'></label>'+
         '<label class="qt-settings-toggle">คิด GP <input id="qg-feature-gp" type="checkbox" '+(getActive('feature.gp')?'checked':'')+'></label>'+
         '<label>GP มาตรฐาน (%)<input id="qg-price-gp" type="number" min="0" max="100" step="0.1" value="'+getActive('pricing.gp_default_rate')+'"></label>'+

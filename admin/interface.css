@@ -722,3 +722,13 @@
   .qg-header-tools button{border-radius:12px}
   .qg-notification-button:active,.qg-header-menu:active{background:#f1f3f6}
 }
+
+/* Admin global bundle availability: accessible keyboard/touch switch. */
+.qg-bundle-switch-label{display:flex;align-items:center;justify-content:space-between;gap:16px;cursor:pointer}
+#qg-feature-bundle{appearance:none;-webkit-appearance:none;display:inline-block;position:relative;box-sizing:border-box;flex:0 0 52px;width:52px;min-width:52px;height:32px;min-height:32px;margin:6px 0;padding:0;border:2px solid #64748b;border-radius:999px;background:#64748b;cursor:pointer;transition:background .15s,border-color .15s}
+#qg-feature-bundle::before{content:"";position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:transform .15s}
+#qg-feature-bundle:checked{background:var(--red,#dc2626);border-color:var(--red,#dc2626)}
+#qg-feature-bundle:checked::before{transform:translateX(20px)}
+#qg-feature-bundle:focus-visible{outline:3px solid #2563eb;outline-offset:4px}
+#qg-feature-bundle:disabled{opacity:.55;cursor:wait}
+@media(prefers-reduced-motion:reduce){#qg-feature-bundle,#qg-feature-bundle::before{transition:none}}

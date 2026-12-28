@@ -1,3 +1,7 @@
+## 2026-12-28 Admin global work-bundle switch presentation
+
+- Owner located the global route-bundle control and requests a sliding ON/OFF switch instead of the visible checkbox. Style only qg-feature-bundle as a 52x32 rounded track/thumb with role=switch, associated label/status, keyboard focus, disabled and reduced-motion states. Label it งานพ่วง (ส่งประหยัด / เส้นทางร่วม). Retain the existing explicit save button and scoped queuego_admin_set_saver_enabled RPC, backend-confirmed success and rollback on failure. No Production flag/price or Rider UI changed. Bump Admin stylesheet version to refresh cached presentation. Verify the existing saver runtime; do not repeat unrelated passed suites.
+
 ## 2026-12-28 Admin launch preparation verification complete
 
 - Final RC run 52265268162 on 38accffd01a46c1cd08a514e3ba77dd75a6dcbfe succeeded, including the complete npm suite, private backup helper unit tests, mobile WebKit Admin fast boot/section isolation, Merchant document, map/search and Grocery responsive browser gates. Reuse these results for unchanged sources. Pages deployment 52265265790 succeeded; Admin runtime remains the cash fix 4adebdf059233cbebb8cf4b5680a486498e54c25 whose live HTML was byte-verified.
