@@ -55,6 +55,22 @@ class RiderShopMembershipRosterTest {
     }
 
     @Test
+    fun onlyAcceptedOrRevokedMembershipsCanProjectAssignedOrders() {
+        val memberships = riderShopMembershipsFromRows(
+            listOf(
+                RiderShopMembershipRow("shop-pending", "ร้านรอรับ", "pending"),
+                RiderShopMembershipRow("shop-rejected", "ร้านปฏิเสธ", "rejected"),
+                RiderShopMembershipRow("shop-accepted", "ร้านรับแล้ว", "accepted"),
+                RiderShopMembershipRow("shop-revoked", "ร้านถอนสิทธิ์", "revoked")
+            )
+        )
+        assertEquals(
+            setOf("shop-accepted", "shop-revoked"),
+            riderShopDeliveryMembershipShopIds(memberships)
+        )
+    }
+
+    @Test
     fun scopesAssignedOrdersToOwnMembershipShopsAndFailsClosedWhenEmpty() {
         val orders = listOf(
             RiderShopDeliveryOrder("order-one", "shop-one", "QG-001", "ร้านหนึ่ง",
