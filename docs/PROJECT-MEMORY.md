@@ -1,3 +1,10 @@
+## 2026-12-28 Restored Admin work-bundle availability save
+
+- Owner requests Admin opening/closing of work bundles. Existing live Admin HTML already has qg-feature-bundle/qg-save-saver and qgSaveSaverAvailability, but Production lacked public.queuego_admin_set_saver_enabled(boolean), so its save RPC could not work.
+- Applied migration 20261228020335_restore_admin_saver_availability_rpc: restored ONLY the existing scoped RPC from 20261015004228, adding current live-session verification and locking the active Admin row. Did not rerun the historical default-OFF seed or change any current feature flag, order, payout or cash state.
+- RPC preserves the existing rule table and audit trail, serializes toggles, handles same-state saves without duplicate rules, removes conflicting future schedules only when Admin explicitly saves, and requires active Admin plus explicit boolean. Anon execute denied; authenticated may call but server verifies Admin.
+- Readback confirms the RPC exists and feature.route_bundle remains false. An unauthorized call was rejected with no rule count or flag change. Public live Admin HTML was checked and already calls this RPC. No new APK or UI rebuild is necessary. Authenticated positive toggle through the UI was not performed; do not claim real dispatch acceptance from this scoped fix.
+
 ## 2026-12-28 Admin-adjustable Express and passenger distance pricing
 
 - Owner wants Admin-adjustable distance breakpoint/rate for BOTH Express and passenger Ride; do not assert a legal tariff without confirming the applicable law. Preserve current live prices until an Admin explicitly saves new values.
