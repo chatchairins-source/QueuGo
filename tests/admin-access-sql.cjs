@@ -6,11 +6,13 @@ try{
  create function qg_private.assert_live_session() returns void language plpgsql as $$begin if current_setting('qa.live_session',true) is distinct from 'true' then raise exception 'live session required';end if;end$$;
  create table public.users(id uuid primary key,auth_user_id uuid,role text,status text,name text,phone text);
  create table public.audit_logs(id uuid default gen_random_uuid(),user_id uuid,action text,entity_type text,entity_id uuid,description text,metadata jsonb,created_at timestamptz default now());
+ alter table audit_logs enable row level security;create policy audit_fixture_baseline on audit_logs for all to authenticated using(true) with check(true);grant select,insert,update,delete on audit_logs to authenticated;
  grant usage on schema public,auth,qg_private to authenticated,anon,service_role;grant select,update,delete on users to authenticated;
  insert into users values('${id(1)}','${id(101)}','admin','active','Primary',null),('${id(2)}','${id(102)}','customer','active','Staff',null),('${id(3)}','${id(103)}','customer','active','Another',null);
  `);
  await db.exec(fs.readFileSync('supabase/migrations/20261228102332_admin_access_foundation.sql','utf8'));
  await db.exec('begin');await db.exec(fs.readFileSync('ops/admin-access/rollback.sql','utf8'));eq((await db.query('select count(*)::int n from users')).rows[0].n,3);await db.exec('rollback');
+ await db.exec(fs.readFileSync('supabase/migrations/20261228115700_admin_audit_immutability.sql','utf8'));
  const q=(s,p)=>db.query(s,p),actor=async n=>db.exec(`reset role;set role authenticated;set request.jwt.claim.sub='${id(n)}';set qa.live_session='true'`);
  const context=async()=>(await q('select qg_admin_access_context() v')).rows[0].v;
  const save=async(overrides={})=>{const p={request:id(501),target:id(2),role:'administrator',status:'active',permissions:[],version:0,reason:'Owner approved existing staff account',...overrides};return (await q('select qg_admin_access_save($1,$2,$3,$4,$5,$6,$7) v',[p.request,p.target,p.role,p.status,p.permissions,p.version,p.reason])).rows[0].v};
@@ -49,7 +51,8 @@ try{
  eq((await q("select count(*)::int n from qg_private.admin_access_requests")).rows[0].n,4);
  eq((await q('select count(*)::int n from qg_private.admin_access_prechange_backup')).rows[0].n,1);
  await rejects(()=>db.exec(fs.readFileSync('ops/admin-access/rollback.sql','utf8')),/Enrollment exists/);
- await actor(101);await db.exec("set qa.live_session='false'");await rejects(context,/live session/);
+ await actor(101);eq((await q("delete from audit_logs returning id")).rows.length,0);eq((await q("update audit_logs set description='forged' returning id")).rows.length,0);
+ await db.exec("set qa.live_session='false'");await rejects(context,/live session/);
 }finally{await db.close()}
 console.log(JSON.stringify({checks,failures:0,scope:'isolated real migration: private registry, explicit owner bootstrap, deny self/owner escalation, limited-activation gate, last-owner protection, CAS, idempotence, suspension/revoke and audit; legacy per-module enforcement NOT certified'}));
 })().catch(e=>{console.error(e);process.exit(1)});
