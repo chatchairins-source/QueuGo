@@ -10,7 +10,7 @@ const root=path.resolve(__dirname,'..'),owner='00000000-0000-4000-8000-000000000
   const baselinePath=pathname.split('/').filter(Boolean).join('/');const baselineFile=baselinePath?baselinePath+(pathname.endsWith('/')?'/index.html':''):'index.html';try{const body=baseline?cp.execFileSync('git',['show',`b8b9f9883b50d7da3efbd0d37d1e0080bc4b158e:${baselineFile}`]):fs.readFileSync(file);res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html');res.end(body)}catch(e){res.writeHead(404).end()}
  });await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
  const browser=await webkit.launch();let checks=0;const results=[];
- try{for(const mode of ['before','after']){
+ try{for(const mode of (process.env.ADMIN_BROWSER_MODES||'before,after,limited').split(',')){
  baseline=mode==='before';const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});const page=await context.newPage(),calls=[],errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  await context.route('https://**/*',async route=>{
@@ -20,8 +20,9 @@ const root=path.resolve(__dirname,'..'),owner='00000000-0000-4000-8000-000000000
   let data=[];
   if(u.pathname.endsWith('/users'))data=[{id:owner,auth_user_id:owner,role:'admin',name:'Local QA Admin',status:'active',metadata:{},created_at:'2026-10-01T00:00:00Z'}];
   if(u.pathname.endsWith('/rpc/qg_admin_access_self_user'))data={id:owner,auth_user_id:owner,role:'admin',name:'Local QA Admin',status:'active',metadata:{},created_at:'2026-10-01T00:00:00Z'};
-  if(u.pathname.endsWith('/rpc/qg_admin_access_context'))data={role:'legacy',can_manage:false,owner_configured:false,scoped_enforcement_ready:false,catalog:{accounts:['view']}};
+  if(u.pathname.endsWith('/rpc/qg_admin_access_context'))data={user_id:owner,status:'active',permissions:mode==='limited'?['orders.view']:[],role:mode==='limited'?'limited':'legacy',can_manage:false,owner_configured:false,scoped_enforcement_ready:false,catalog:{accounts:['view']}};
   if(u.pathname.endsWith('/rpc/qg_admin_access_list'))data={items:[{id:owner,name:'Local QA Admin',admin_role:'legacy',status:'active',permissions:[],version:0}],more:false};
+  if(u.pathname.endsWith('/rpc/qg_admin_orders_page'))data={items:mode==='limited'?[{id:owner,order_number:'QT-SCOPED',status:'pending',created_at:'2026-12-28T00:00:00Z',shop_name:'ร้านในออร์เดอร์',customer_name:'ลูกค้าในออร์เดอร์'}]:[],more:false,can_delete:false};
   if(u.pathname.endsWith('/system_settings'))data=[{value:{}}];
   if(u.pathname.endsWith('/rpc/queuego_feature_enabled'))data=true;
   if(u.pathname.endsWith('/rpc/qg_admin_live_counts'))data={shops_open:1,riders_online:1,orders:{pending:1}};
@@ -32,6 +33,15 @@ const root=path.resolve(__dirname,'..'),owner='00000000-0000-4000-8000-000000000
  });
  await context.addInitScript(({owner})=>{localStorage.setItem('qg_admin_session_v1',JSON.stringify({userId:owner,authUserId:owner,role:'admin',accessToken:'qa-token',expiresAt:Math.floor(Date.now()/1000)+3600}));},{owner});
  const start=Date.now();await page.goto(origin+'/admin/#admin',{waitUntil:'domcontentloaded'});
+ if(mode==='limited'){
+  await page.waitForFunction(()=>document.querySelector('.qg-page-title h1')?.textContent==='พื้นที่ทำงานผู้ดูแล');await page.waitForLoadState('networkidle');
+  assert.equal(await page.locator('.qg-admin-sidebar a[data-page=admin-access]').count(),0);assert.equal(await page.locator('.qt-bottomnav a[data-page=admin-governance]').count(),0);checks+=2;
+  await page.evaluate(()=>location.hash='#admin-orders');await page.waitForFunction(()=>document.querySelector('#qg-v22-order-list article'));await page.waitForLoadState('networkidle');
+  assert.equal(await page.locator('[data-op=delete]').count(),0);assert.equal(await page.locator('[data-op=trace]').count(),1);checks+=2;
+  await page.evaluate(()=>location.hash='#admin-access');await page.waitForFunction(()=>document.getElementById('app')?.textContent.includes('ยังเปิดหน้านี้ไม่ได้'));checks++;
+  assert(!calls.some(x=>/\/(orders|shop_profiles|rider_profiles|audit_logs|payments|settlements)\?/.test(x.path)),'limited page must not issue legacy raw reads: '+JSON.stringify(calls));checks++;
+  assert.deepEqual(errors,[]);checks++;results.push({mode,shellMs:Date.now()-start,readyMs:Date.now()-start,bootRequests:calls.length,boot:calls});await context.close();continue;
+ }
  await page.locator('.qg-dashboard').waitFor();const shellMs=Date.now()-start;
  if(mode==='after')await page.waitForFunction(()=>window.QG_ADMIN_SUMMARY?.orders===1);
  else await page.waitForFunction(()=>typeof QT_DB_FULL_TRIED!=='undefined'&&QT_DB_FULL_TRIED);
@@ -42,7 +52,7 @@ const root=path.resolve(__dirname,'..'),owner='00000000-0000-4000-8000-000000000
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);checks++;
   await page.evaluate(()=>qgAdminSection('qt-sec-users'));await page.waitForFunction(()=>location.hash==='#admin-governance'&&window.QG_ADMIN_DIRECTORY_PAGE);await page.waitForLoadState('networkidle');
   const reads=calls.length;await page.evaluate(()=>{qtAdminTab('qt-sec-security');qtAdminTab('qt-sec-users')});await page.waitForLoadState('networkidle');assert.equal(calls.length,reads,'cached directory tab must not re-fetch: '+JSON.stringify(calls.slice(reads)));checks++;
-  await page.evaluate(()=>qtAdminTab('qt-sec-audit'));await page.waitForFunction(()=>document.querySelector('#qt-sec-audit').classList.contains('active'));await page.waitForLoadState('networkidle');assert(calls.some(x=>x.path.includes('/audit_logs?')&&x.path.includes('order=created_at.desc,id.desc')&&x.path.includes('limit=101')&&!x.path.includes('offset=')));checks++;
+  await page.evaluate(()=>qtAdminTab('qt-sec-audit'));await page.waitForFunction(()=>document.querySelector('#qt-sec-audit')?.classList.contains('active'));await page.waitForLoadState('networkidle');assert(calls.some(x=>x.path.includes('/audit_logs?')&&x.path.includes('order=created_at.desc,id.desc')&&x.path.includes('limit=101')&&!x.path.includes('offset=')));checks++;
   for(const routeName of ['admin-access','admin-orders','admin-cash','admin-support','admin-gp-rates','admin-market','admin-grocery','notifications','admin-credit','admin-ride','admin-express','admin-dispatch','admin-laundry','admin-system','admin-rider-review','admin-content','admin-pricing','admin-catalog','admin-market-master']){
    await page.evaluate(name=>{location.hash='#'+name},routeName);await page.waitForFunction(name=>location.hash==='#'+name,routeName);await page.waitForLoadState('networkidle');
    assert((await page.locator('#app').innerText()).trim().length>0,'visible page: '+routeName);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,'mobile overflow: '+routeName);checks+=2;
@@ -89,7 +99,7 @@ const root=path.resolve(__dirname,'..'),owner='00000000-0000-4000-8000-000000000
  }
  assert.deepEqual(errors,[]);checks++;results.push({mode,shellMs,readyMs,bootRequests:boot.length,boot});await context.close();
  }
- assert(results[1].bootRequests<results[0].bootRequests);checks++;
+ if(results.some(x=>x.mode==='before')&&results.some(x=>x.mode==='after')){assert(results.find(x=>x.mode==='after').bootRequests<results.find(x=>x.mode==='before').bootRequests);checks++;}
  fs.writeFileSync(process.env.ADMIN_METRICS_PATH||'/tmp/queuego-admin-metrics.json',JSON.stringify({checks,results,scope:'50ms/request localhost fixture; not Production latency or physical iPhone'},null,2));
  console.log(JSON.stringify({checks,results:results.map(({boot,...x})=>x),scope:'whole-document mobile WebKit; isolated transport, not live authorization'}));
  }finally{await browser.close();await new Promise(r=>server.close(r))}

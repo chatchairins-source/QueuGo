@@ -39,6 +39,7 @@ function readScope(){const key=section();if(directory.has(key))return'directory:
 window.addEventListener('hashchange',()=>stopStale());window.addEventListener('qg:admin-section',()=>stopStale());
 const metrics=window.QG_ADMIN_LOAD_METRICS=[];
 function reset(){epoch++;stopStale(true);cache.clear();window.qgAdminClearReadCache();actor=identity();window.QG_ADMIN_SUMMARY=null;window.QG_ADMIN_DIRECTORY_CURSOR='';window.QG_ADMIN_DIRECTORY_QUERY='';history.length=0;window.QG_ADMIN_DIRECTORY_PAGE=null;window.QG_ADMIN_AUDIT_PAGE=0;window.QG_ADMIN_NOTIFICATION_PAGE=0;window.QG_ADMIN_AUDIT_CURSOR=null;window.QG_ADMIN_NOTIFICATION_CURSOR=null;auditHistory.length=0;notificationHistory.length=0;window.QG_ADMIN_AUDIT_PAGE_INFO=null;window.QG_ADMIN_NOTIFICATION_PAGE_INFO=null;}
+window.qgAdminResetAuthorization=reset;
 async function resource(key,load,force){
  if(identity()!==actor)reset();if(!actor)return false;
  stopStale();const now=Date.now(),old=cache.get(key);if(old?.promise&&old.scope===readScope())return old.promise.then(changed=>{if(old.dirty&&identity()===actor&&readScope()===old.scope){old.dirty=false;return resource(key,load,true)}return changed});
@@ -82,6 +83,7 @@ window.qgAdminRealtimeTables=function(){
  return scopes[key]||[];
 };
 window.qgAdminLoadSection=async function(force=false,reason=''){
+ if(window.QG_ADMIN_ROUTE_READY===false)return false;
  const key=section();
  if(reason&&reason.includes(':')){
   const table=reason.split(':')[0];
@@ -121,7 +123,7 @@ window.qgAdminLoadSection=async function(force=false,reason=''){
 };
 let rendering=false;const ensures=new Map();
 window.qgAdminEnsureSection=function(){
- if(rendering||!identity())return;
+ if(window.QG_ADMIN_ROUTE_READY===false||rendering||!identity())return;
  const before=section(),owner=identity(),ensureKey=before+':'+owner;if(ensures.has(ensureKey))return;
  const task=window.qgAdminLoadSection().then(changed=>{
   if(!changed||before!==section()||owner!==identity())return;

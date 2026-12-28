@@ -1276,7 +1276,7 @@ window.addEventListener('DOMContentLoaded', async ()=>{
 
 /* V5.33: a page that throws while rendering used to leave the previous screen frozen with dead buttons and no clue why. Now the error is logged and shown. */
 function router(){
-  try{ qtRouteRender(); if(window.qgAdminEnsureSection)window.qgAdminEnsureSection(); }
+  try{ const result=qtRouteRender();if(result&&typeof result.then==='function'){result.then(()=>{if(window.QG_ADMIN_ROUTE_READY!==false)window.qgAdminEnsureSection?.()}).catch(err=>console.error('admin route failed',err));}else if(window.qgAdminEnsureSection)window.qgAdminEnsureSection(); }
   catch(err){ console.error('router error',err); try{ toast('แสดงหน้านี้ไม่สำเร็จ: '+String((err&&err.message)||err).slice(0,90)); }catch(e){} }
 }
 
@@ -1308,11 +1308,11 @@ function layout(title, content){
  document.title=title+' · QueueGo Admin';const user=currentUser();
  document.getElementById('app').innerHTML=`<div class="qg-admin-shell">
  <aside class="qg-admin-sidebar"><a class="qg-brand" href="#admin">${qgAdminBrand()}</a><p class="qg-nav-caption">พื้นที่ทำงาน</p><nav aria-label="เมนูผู้ดูแล">${qgAdminNavigation()}</nav><div class="qg-sidebar-user"><span class="qg-avatar">${escapeHtml((user?.name||'A').slice(0,1))}</span><div><b>${escapeHtml(user?.name||'Admin')}</b><small>ผู้ดูแลระบบ</small></div><button type="button" onclick="logout()" aria-label="ออกจากระบบ">↪</button></div></aside>
- <div class="qg-admin-workspace"><header class="qt-header qt-appbar"><a class="qg-brand" href="#admin">${qgAdminBrand()}</a><div class="qg-header-tools"><a class="qg-notification-button" href="#notifications" aria-label="การแจ้งเตือน">${qgAdminIcon('bell')}${notificationBadgeHTML(user?.id)}</a><button type="button" class="qg-header-menu" onclick="document.getElementById('qg-admin-menu').showModal()" aria-label="เปิดเมนู">${qgAdminIcon('menu')}</button><span class="qg-avatar qg-header-avatar">${escapeHtml((user?.name||'A').slice(0,1))}</span></div></header>
- <main class="qt-main"><div class="qg-page-title"><div><p>QUEUEGO / ADMIN</p><h1>${escapeHtml(title)}</h1></div><button type="button" class="qg-page-back" onclick="navigate('admin')">หน้าแรก ${qgAdminIcon('arrow')}</button></div>${content}</main>${bottomNav()}</div></div><dialog id="qg-admin-menu" class="qg-admin-menu"><div class="qg-menu-head"><b>เมนูจัดการ</b><button type="button" onclick="document.getElementById('qg-admin-menu').close()" aria-label="ปิดเมนู">✕</button></div><nav aria-label="เมนูเพิ่มเติม">${qgAdminNavigation()}<a href="#admin-support">${qgAdminIcon('users')}<span>ข้อความร้านค้า</span></a><a href="#admin-governance" onclick="event.preventDefault();qgAdminSection('qt-sec-audit')">${qgAdminIcon('orders')}<span>ประวัติการทำงาน</span></a><button type="button" onclick="qgAdminTickets()">${qgAdminIcon('shield')}<span>เรื่องร้องเรียน</span></button><button type="button" onclick="logout()">ออกจากระบบ</button></nav></dialog><div id="notif-toast-box"></div>`;
+ <div class="qg-admin-workspace"><header class="qt-header qt-appbar"><a class="qg-brand" href="#admin">${qgAdminBrand()}</a><div class="qg-header-tools">${(!window.qgAdminCanRoute||qgAdminCanRoute('notifications'))?`<a class="qg-notification-button" href="#notifications" aria-label="การแจ้งเตือน">${qgAdminIcon('bell')}${notificationBadgeHTML(user?.id)}</a>`:''}<button type="button" class="qg-header-menu" onclick="document.getElementById('qg-admin-menu').showModal()" aria-label="เปิดเมนู">${qgAdminIcon('menu')}</button><span class="qg-avatar qg-header-avatar">${escapeHtml((user?.name||'A').slice(0,1))}</span></div></header>
+ <main class="qt-main"><div class="qg-page-title"><div><p>QUEUEGO / ADMIN</p><h1>${escapeHtml(title)}</h1></div><button type="button" class="qg-page-back" onclick="navigate('admin')">หน้าแรก ${qgAdminIcon('arrow')}</button></div>${content}</main>${bottomNav()}</div></div><dialog id="qg-admin-menu" class="qg-admin-menu"><div class="qg-menu-head"><b>เมนูจัดการ</b><button type="button" onclick="document.getElementById('qg-admin-menu').close()" aria-label="ปิดเมนู">✕</button></div><nav aria-label="เมนูเพิ่มเติม">${qgAdminNavigation()}${(!window.qgAdminCanRoute||qgAdminCanRoute('admin-support'))?`<a href="#admin-support">${qgAdminIcon('users')}<span>ข้อความร้านค้า</span></a><a href="#admin-governance" onclick="event.preventDefault();qgAdminSection('qt-sec-audit')">${qgAdminIcon('orders')}<span>ประวัติการทำงาน</span></a><button type="button" onclick="qgAdminTickets()">${qgAdminIcon('shield')}<span>เรื่องร้องเรียน</span></button>`:''}<button type="button" onclick="logout()">ออกจากระบบ</button></nav></dialog><div id="notif-toast-box"></div>`;
  document.querySelectorAll('#qg-admin-menu a').forEach(a=>a.addEventListener('click',()=>document.getElementById('qg-admin-menu')?.close()));qgAdminSyncNavigation();
 }
-function bottomNav(){return `<nav class="qt-bottomnav" aria-label="เมนูหลัก">${[['home','หน้าแรก','admin',''],['orders','ออเดอร์','admin-orders',''],['shop','ร้านค้า','admin-governance','qt-sec-shops'],['users','ผู้ใช้','admin-governance','qt-sec-users']].map(([icon,label,page,tab])=>`<a href="#${page}" data-page="${page}" data-section="${tab}" ${tab?`onclick="event.preventDefault();qgAdminSection('${tab}')"`:''}>${qgAdminIcon(icon)}<span>${label}</span></a>`).join('')}<button type="button" onclick="document.getElementById('qg-admin-menu').showModal()">${qgAdminIcon('menu')}<span>เพิ่มเติม</span></button></nav>`;}
+function bottomNav(){return `<nav class="qt-bottomnav" aria-label="เมนูหลัก">${[['home','หน้าแรก','admin',''],['orders','ออเดอร์','admin-orders',''],['shop','ร้านค้า','admin-governance','qt-sec-shops'],['users','ผู้ใช้','admin-governance','qt-sec-users']].filter(([, ,page,tab])=>!window.qgAdminCanRoute||qgAdminCanRoute(page,tab)).map(([icon,label,page,tab])=>`<a href="#${page}" data-page="${page}" data-section="${tab}" ${tab?`onclick="event.preventDefault();qgAdminSection('${tab}')"`:''}>${qgAdminIcon(icon)}<span>${label}</span></a>`).join('')}<button type="button" onclick="document.getElementById('qg-admin-menu').showModal()">${qgAdminIcon('menu')}<span>เพิ่มเติม</span></button></nav>`;}
 
 /* ---------- 1. HOME ---------- */
 
@@ -2419,8 +2419,9 @@ async function qgLoadAdminCash(day=window.qgAdminCashDay||qgAdminToday()){
 <script src="access.js?v=20261228-lifecycle2"></script>
 <script src="workspace.js?v=20261020-official-preview"></script>
 <script src="rider-documents.js?v=20261226-1"></script>
-<script src="section-loader.js?v=20261021-home-orders-off"></script>
+<script src="section-loader.js?v=20261228-permission-route"></script>
 <script src="shop-products.js?v=20261020-1"></script>
+<script src="permission-navigation.js?v=20261228-1"></script>
 
 </body>
 </html>
