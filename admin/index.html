@@ -2061,24 +2061,28 @@ async function qgLoadAdminCash(day=window.qgAdminCashDay||qgAdminToday()){
     },0);
   };
 
-  const busy=new Set();
+  const busy=new Set();const pendingAccountCommands=new Map();
+  window.qgAdminClearPendingAccountCommands=()=>pendingAccountCommands.clear();
   async function accountAction(action,id){
     const admin=currentUser();if(!admin||admin.type!=='admin'||admin.status!=='approved'||busy.has(id))return;
     const transitions={approve:{from:['pending','rejected'],to:'active'},reject:{from:['pending'],to:'rejected'},suspend:{from:['active'],to:'suspended'},restore:{from:['suspended'],to:'active'}};
     const transition=transitions[action];if(!transition)return;
-    let reason=null;
-    if(action==='reject'){reason=await qgAdminInput({title:'ปฏิเสธการสมัคร',label:'เหตุผลที่ไม่อนุมัติ'});if(reason===null)return;reason=reason.trim();if(reason.length<3){toast('กรุณาระบุเหตุผลอย่างน้อย 3 ตัวอักษร');return}}
-    if(action==='suspend'){reason=await qgAdminInput({title:'ระงับบัญชี',label:'เหตุผลระงับบัญชี'});if(reason===null)return;reason=reason.trim()||'ตามการตรวจสอบของ Admin'}
+    const title={approve:'อนุมัติบัญชี',reject:'ปฏิเสธการสมัคร',suspend:'ระงับบัญชี',restore:'ปลดระงับบัญชี'}[action];
+    let reason=await qgAdminInput({title,label:'เหตุผลในการดำเนินการ'});if(reason===null)return;reason=reason.trim();if(reason.length<3){toast('กรุณาระบุเหตุผลอย่างน้อย 3 ตัวอักษร');return;}if(busy.has(id))return;
     busy.add(id);let committed=false;
     try{
       const token=await qtGetAccessToken();if(!token)throw Error('กรุณาเข้าสู่ระบบ Admin ใหม่');
-      const rows=await qtSupabaseTable('users?select=id,role,status,metadata&id=eq.'+encodeURIComponent(id)+'&limit=1',{accessToken:token});
-      const target=rows?.[0];if(!target||target.role==='admin'||!['shop','rider','customer'].includes(target.role))throw Error('ไม่พบบัญชีที่จัดการได้');
-      if(!transition.from.includes(target.status))throw Error('สถานะบัญชีเปลี่ยนไปแล้ว กรุณารีเฟรช');
+      const commandKey=admin.id+':'+action+':'+id;let command=pendingAccountCommands.get(commandKey);
+      if(!command||command.p_reason!==reason){
+       const rows=await qtSupabaseTable('users?select=id,role,status,updated_at&id=eq.'+encodeURIComponent(id)+'&limit=1',{accessToken:token});
+       const target=rows?.[0];if(!target||target.role==='admin'||!['shop','rider','customer'].includes(target.role))throw Error('ไม่พบบัญชีที่จัดการได้');
+       if(!transition.from.includes(target.status))throw Error('สถานะบัญชีเปลี่ยนไปแล้ว กรุณารีเฟรช');
+       command={p_request_id:crypto.randomUUID(),p_target_id:id,p_action:action,p_expected_status:target.status,p_expected_updated_at:target.updated_at,p_reason:reason};pendingAccountCommands.set(commandKey,command);
+      }
       if(currentUser()?.id!==admin.id||currentUser()?.type!=='admin'||currentUser()?.status!=='approved')throw Error('บัญชีผู้ดูแลเปลี่ยนไป กรุณาเข้าสู่ระบบใหม่');
-      const path='users?id=eq.'+encodeURIComponent(id)+'&status=eq.'+encodeURIComponent(target.status)+'&role=eq.'+encodeURIComponent(target.role)+'&select=id,role,status';
-      const saved=await qtSupabaseTable(path,{method:'PATCH',accessToken:token,body:{status:transition.to,updated_at:new Date().toISOString(),...(action==='suspend'?{suspension_reason:reason}:action==='reject'?{metadata:{...target.metadata,rejectedReason:reason,rejectedBy:admin.id,rejectedAt:Date.now()}}:{})}});
-      if(!Array.isArray(saved)||saved.length!==1)throw Error('ไม่ได้บันทึกสถานะ กรุณารีเฟรช');
+      const saved=await qtSupabaseTable('rpc/qg_admin_account_action',{method:'POST',accessToken:token,body:command});
+      if(saved?.user_id!==id||saved.status!==transition.to||saved.request_id!==command.p_request_id)throw Error('Backend ยังไม่ยืนยันผลสถานะ');
+      pendingAccountCommands.delete(commandKey);
       committed=true;
     }catch(e){toast('บันทึกสถานะไม่สำเร็จ: '+e.message);return}
     finally{busy.delete(id)}
@@ -2421,7 +2425,8 @@ async function qgLoadAdminCash(day=window.qgAdminCashDay||qgAdminToday()){
 <script src="rider-documents.js?v=20261226-1"></script>
 <script src="section-loader.js?v=20261228-permission-route"></script>
 <script src="shop-products.js?v=20261020-1"></script>
-<script src="permission-navigation.js?v=20261228-1"></script>
+<script src="scoped-accounts.js?v=20261228-1"></script>
+<script src="permission-navigation.js?v=20261228-accounts"></script>
 
 </body>
 </html>

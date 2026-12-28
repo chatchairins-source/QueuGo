@@ -10,7 +10,7 @@ const root=path.resolve(__dirname,'..'),owner='00000000-0000-4000-8000-000000000
   const baselinePath=pathname.split('/').filter(Boolean).join('/');const baselineFile=baselinePath?baselinePath+(pathname.endsWith('/')?'/index.html':''):'index.html';try{const body=baseline?cp.execFileSync('git',['show',`b8b9f9883b50d7da3efbd0d37d1e0080bc4b158e:${baselineFile}`]):fs.readFileSync(file);res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html');res.end(body)}catch(e){res.writeHead(404).end()}
  });await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
  const browser=await webkit.launch();let checks=0;const results=[];
- try{for(const mode of (process.env.ADMIN_BROWSER_MODES||'before,after,limited').split(',')){
+ try{for(const mode of (process.env.ADMIN_BROWSER_MODES||'before,after,limited,limited-accounts').split(',')){
  baseline=mode==='before';const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});const page=await context.newPage(),calls=[],errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  await context.route('https://**/*',async route=>{
@@ -20,9 +20,10 @@ const root=path.resolve(__dirname,'..'),owner='00000000-0000-4000-8000-000000000
   let data=[];
   if(u.pathname.endsWith('/users'))data=[{id:owner,auth_user_id:owner,role:'admin',name:'Local QA Admin',status:'active',metadata:{},created_at:'2026-10-01T00:00:00Z'}];
   if(u.pathname.endsWith('/rpc/qg_admin_access_self_user'))data={id:owner,auth_user_id:owner,role:'admin',name:'Local QA Admin',status:'active',metadata:{},created_at:'2026-10-01T00:00:00Z'};
-  if(u.pathname.endsWith('/rpc/qg_admin_access_context'))data={user_id:owner,status:'active',permissions:mode==='limited'?['orders.view']:[],role:mode==='limited'?'limited':'legacy',can_manage:false,owner_configured:false,scoped_enforcement_ready:false,catalog:{accounts:['view']}};
+  if(u.pathname.endsWith('/rpc/qg_admin_access_context'))data={user_id:owner,status:'active',permissions:mode==='limited'?['orders.view']:mode==='limited-accounts'?['accounts.view']:[],role:mode.startsWith('limited')?'limited':'legacy',can_manage:false,owner_configured:false,scoped_enforcement_ready:false,catalog:{accounts:['view']}};
   if(u.pathname.endsWith('/rpc/qg_admin_access_list'))data={items:[{id:owner,name:'Local QA Admin',admin_role:'legacy',status:'active',permissions:[],version:0}],more:false};
   if(u.pathname.endsWith('/rpc/qg_admin_orders_page'))data={items:mode==='limited'?[{id:owner,order_number:'QT-SCOPED',status:'pending',created_at:'2026-12-28T00:00:00Z',shop_name:'ร้านในออร์เดอร์',customer_name:'ลูกค้าในออร์เดอร์'}]:[],more:false,can_delete:false};
+  if(u.pathname.endsWith('/rpc/qg_admin_accounts_page'))data={items:[{id:'00000000-0000-4000-8000-000000000777',name:'Rider ในรายชื่อ',role:'rider',status:'pending',rider_status:'pending',updated_at:'2026-12-28T00:00:00Z'}],more:false};
   if(u.pathname.endsWith('/system_settings'))data=[{value:{}}];
   if(u.pathname.endsWith('/rpc/queuego_feature_enabled'))data=true;
   if(u.pathname.endsWith('/rpc/qg_admin_live_counts'))data={shops_open:1,riders_online:1,orders:{pending:1}};
@@ -33,6 +34,13 @@ const root=path.resolve(__dirname,'..'),owner='00000000-0000-4000-8000-000000000
  });
  await context.addInitScript(({owner})=>{localStorage.setItem('qg_admin_session_v1',JSON.stringify({userId:owner,authUserId:owner,role:'admin',accessToken:'qa-token',expiresAt:Math.floor(Date.now()/1000)+3600}));},{owner});
  const start=Date.now();await page.goto(origin+'/admin/#admin',{waitUntil:'domcontentloaded'});
+ if(mode==='limited-accounts'){
+  await page.waitForFunction(()=>document.querySelector('.qg-page-title h1')?.textContent==='พื้นที่ทำงานผู้ดูแล');await page.waitForLoadState('networkidle');
+  await page.evaluate(()=>qgAdminSection('qt-sec-delivery'));await page.waitForFunction(()=>document.getElementById('qg-scoped-accounts-rows')?.textContent.includes('Rider ในรายชื่อ'));await page.waitForLoadState('networkidle');
+  assert.equal(await page.locator('#qg-scoped-accounts-rows button').count(),0);assert.equal(await page.locator('#qg-scoped-accounts-role').inputValue(),'rider');checks+=2;
+  assert(!calls.some(x=>/\/(users|orders|shop_profiles|rider_profiles|audit_logs|payments|settlements)\?/.test(x.path)),'scoped directory must use RPCs only');checks++;
+  assert.deepEqual(errors,[]);checks++;results.push({mode,shellMs:Date.now()-start,readyMs:Date.now()-start,bootRequests:calls.length,boot:calls});await context.close();continue;
+ }
  if(mode==='limited'){
   await page.waitForFunction(()=>document.querySelector('.qg-page-title h1')?.textContent==='พื้นที่ทำงานผู้ดูแล');await page.waitForLoadState('networkidle');
   assert.equal(await page.locator('.qg-admin-sidebar a[data-page=admin-access]').count(),0);assert.equal(await page.locator('.qt-bottomnav a[data-page=admin-governance]').count(),0);checks+=2;

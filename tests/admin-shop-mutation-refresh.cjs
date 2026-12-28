@@ -88,15 +88,15 @@ verifyShopReviewRefresh().catch(e=>{console.error(e);process.exitCode=1});
 async function verifyRiderRejection() {
  const html=fs.readFileSync('admin/index.html','utf8'),vm=require('node:vm');
  const start=html.indexOf('  const busy=new Set();',html.indexOf('window.qgAdminOpenControl=')),end=html.indexOf('})();',start);
- for(const scenario of ['success','cancel','blank','switch']){
-  let admin={id:uid(90),type:'admin',status:'approved'},writes=[];
-  const context={window:{},currentUser:()=>admin,dbGet:()=>[{id:uid(9),type:'rider'}],qgAdminInput:async()=>scenario==='cancel'?null:scenario==='blank'?' ':'เอกสารยังไม่ครบ',qtGetAccessToken:async()=> 'fixture',qtSupabaseTable:async(path,options={})=>{
-   if(!options.method){if(scenario==='switch')admin={...admin,id:uid(91)};return [{id:uid(9),role:'rider',status:'pending',metadata:{keep:'original'}}]}
-   writes.push(options.body);return [{id:uid(9),role:'rider',status:'rejected'}];
+ for(const scenario of ['success','cancel','blank','switch','retry']){
+  let admin={id:uid(90),type:'admin',status:'approved'},writes=[],reads=0,committed=false;
+  const context={window:{},crypto:require('node:crypto').webcrypto,currentUser:()=>admin,dbGet:()=>[{id:uid(9),type:'rider'}],qgAdminInput:async()=>scenario==='cancel'?null:scenario==='blank'?' ':'เอกสารยังไม่ครบ',qtGetAccessToken:async()=> 'fixture',qtSupabaseTable:async(path,options={})=>{
+   if(!options.method){reads++;if(scenario==='switch')admin={...admin,id:uid(91)};return [{id:uid(9),role:'rider',status:committed?'rejected':'pending',updated_at:'2026-12-28T00:00:00Z'}]}
+   assert.equal(path,'rpc/qg_admin_account_action');writes.push(options.body);committed=true;if(scenario==='retry'&&writes.length===1)throw Error('lost reply');return {user_id:uid(9),status:'rejected',request_id:options.body.p_request_id};
   },qtHydrateAdminDirectory:async()=>{},location:{hash:'#admin-governance'},renderAdminGovernance:()=>{},setTimeout:()=>{},toast:()=>{},console:{warn:()=>{}}};
   vm.runInNewContext(html.slice(start,end),context);await context.window.adminRejectUser(uid(9));
-  assert.equal(writes.length,scenario==='success'?1:0);
-  if(scenario==='success'){assert.equal(writes[0].metadata.rejectedReason,'เอกสารยังไม่ครบ');assert.equal(writes[0].metadata.rejectedBy,uid(90));assert.equal(writes[0].metadata.keep,'original')}
+  if(scenario==='retry'){await context.window.adminRejectUser(uid(9));assert.equal(writes.length,2);assert.equal(writes[0].p_request_id,writes[1].p_request_id);assert.equal(reads,1);}else assert.equal(writes.length,scenario==='success'?1:0);
+  if(scenario==='success'){assert.equal(writes[0].p_reason,'เอกสารยังไม่ครบ');assert.equal(writes[0].p_action,'reject');assert.equal(writes[0].p_expected_status,'pending')}
  }
  console.log('Admin Rider rejection: reason persistence, cancellation and changed actor scenarios passed');
 }
