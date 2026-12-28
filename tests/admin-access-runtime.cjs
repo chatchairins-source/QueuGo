@@ -18,6 +18,9 @@ const form=w.document.getElementById('qg-access-edit');form.dispatchEvent(new w.
 w.document.getElementById('qg-access-reason').dispatchEvent(new w.Event('input',{bubbles:true}));eq(w.document.querySelector('#qg-access-confirm button'),null);
 form.dispatchEvent(new w.Event('submit',{cancelable:true}));fail=true;w.document.querySelector('#qg-access-confirm button').click();await tick();await tick();eq(saves.length,1);assert(w.document.getElementById('qg-access-save-note').textContent.includes('บันทึกไม่สำเร็จ'));checks++;
 const request=saves[0].p_request_id;fail=false;w.document.querySelector('#qg-access-confirm button').click();await tick();await tick();eq(saves.length,2);eq(saves[1].p_request_id,request);eq(saves[1].p_permissions.length,0);
+records=[{id:'target',name:'Staff',admin_role:'limited',status:'active',permissions:['orders.view'],version:1}];w.qgRenderAdminAccess();await tick();await tick();w.document.querySelector('#qg-access-rows button').click();
+w.document.getElementById('qg-access-state').value='revoked';w.document.getElementById('qg-access-state').dispatchEvent(new w.Event('change',{bubbles:true}));w.document.getElementById('qg-access-reason').value='Withdraw staff authority';w.document.getElementById('qg-access-edit').dispatchEvent(new w.Event('submit',{cancelable:true}));
+eq(!!w.document.querySelector('#qg-access-confirm button'),true);eq(w.document.getElementById('qg-access-role').disabled,true);
 // A response arriving after account switch must not render a privileged directory.
 defer=true;w.qgRenderAdminAccess();await tick();actor={id:'other',type:'admin',status:'approved'};defer(context());await tick();eq(w.document.querySelectorAll('#qg-access-rows article').length,0);
 actor={id:'customer',type:'customer',status:'approved'};w.qgRenderAdminAccess();eq(w.location.hash,'#login');

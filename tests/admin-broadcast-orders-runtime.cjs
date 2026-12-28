@@ -42,6 +42,8 @@ const tick=async()=>{for(let n=0;n<12;n++)await new Promise(r=>setImmediate(r))}
  const trace=w.qgAdminTrace(uid(1));await tick();traceResolve({order:{id:uid(1),status:'completed'},items:[{item_name:'ข้าว',quantity:2,total_price:100}]});await trace;
  assert(w.document.querySelector('.qg-v22-admin-modal').textContent.includes('ข้าว × 2'));checks++;
  w.document.querySelector('.qg-v22-admin-modal').remove();
+ const scopedTrace=w.qgAdminTrace(uid(1));await tick();traceResolve({order:{id:uid(1)},scope_redactions:['audit','settlement','tickets']});await scopedTrace;
+ assert(w.document.querySelector('.qg-v22-admin-modal').textContent.includes('ข้อมูลที่ไม่แสดงตามสิทธิ์'));assert(!w.document.querySelector('.qg-v22-admin-modal').textContent.includes('Audit Trail'));checks+=2;w.document.querySelector('.qg-v22-admin-modal').remove();
  const staleTrace=w.qgAdminTrace(uid(1));await tick();actor={...actor,id:'another-admin'};traceResolve({order:{id:uid(1)},items:[{item_name:'private-item'}]});await staleTrace;
  assert(!w.document.querySelector('.qg-v22-admin-modal'));checks++;
  actor={id:'admin',type:'admin',status:'approved'};

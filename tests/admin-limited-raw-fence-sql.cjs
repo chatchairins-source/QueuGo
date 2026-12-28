@@ -37,7 +37,7 @@ try{
  await actor(101);eq(await count('users'),3);eq(await count('orders'),2);eq(await count('storage.objects'),4);
  await actor(103);eq(await count('orders'),2); // Existing non-member policies are unchanged; this fixture intentionally permits all.
  await db.exec('reset role');await q("update qg_private.admin_memberships set status='revoked' where user_id=$1",[id(2)]);await actor(102);eq(await count('orders'),0);
- await db.exec("reset role;set request.jwt.claim.sub=''");await q("update users set role='customer' where id=$1",[id(2)]);await db.exec(fs.readFileSync('ops/admin-access/rollback-raw-fences.sql','utf8'));
+ await db.exec("reset role;set request.jwt.claim.sub=''");await q("update users set role='customer' where id=$1",[id(2)]);await q('update qg_private.admin_access_state set scoped_enforcement_ready=true');await db.exec(fs.readFileSync('ops/admin-access/rollback-raw-fences.sql','utf8'));
  eq((await q("select count(*)::int n from pg_policies where policyname like 'qg_limited_%'")).rows[0].n,0);
  eq((await q('select scoped_enforcement_ready v from qg_private.admin_access_state')).rows[0].v,false);
 }finally{await db.close()}

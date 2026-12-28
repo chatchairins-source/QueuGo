@@ -42,7 +42,7 @@ try{
  await db.exec("set qa.live_session='false'");await rejects(()=>request('/rpc/test_guarded'),/live session/);
  await db.exec('reset role');await q("update qg_private.admin_memberships set status='revoked' where user_id=$1",[id(2)]);await actor(102);await rejects(()=>request('/rpc/qg_admin_access_context'),/access revoked/);
  await db.exec('reset role');await rejects(()=>db.exec(fs.readFileSync('ops/admin-access/rollback-ingress.sql','utf8')),/limited administrators retain Admin role/);
- await db.exec("set request.jwt.claim.sub=''");await q("update users set role='customer' where id=$1",[id(2)]);await db.exec(fs.readFileSync('ops/admin-access/rollback-ingress.sql','utf8'));
+ await db.exec("set request.jwt.claim.sub=''");await q("update users set role='customer' where id=$1",[id(2)]);await q('update qg_private.admin_access_state set scoped_enforcement_ready=true');await db.exec(fs.readFileSync('ops/admin-access/rollback-ingress.sql','utf8'));
  eq((await q("select coalesce(rolconfig,'{}')::text[] values from pg_roles where rolname='authenticator'")).rows[0].values.includes('pgrst.db_pre_request=public.qg_admin_scoped_pre_request'),false);
  eq((await q('select scoped_enforcement_ready v from qg_private.admin_access_state')).rows[0].v,false);
  await db.exec("alter role authenticator set pgrst.db_pre_request='public.test_unknown'");

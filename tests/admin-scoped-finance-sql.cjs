@@ -34,7 +34,8 @@ try{
  await db.exec('reset role');await q("update qg_private.admin_memberships set status='suspended' where user_id=$1",[id(2)]);
  await actor(102);await rejects(()=>call('queuego_admin_configure_ride'),/admin permission required/);
  await db.exec('reset role;set role anon');await rejects(()=>call('queuego_admin_credit_accounts'),/permission denied/);
- await db.exec("reset role;set request.jwt.claim.sub=''");await q("update users set role='customer' where id=$1",[id(2)]);await db.exec(fs.readFileSync('ops/admin-access/rollback-finance-guards.sql','utf8'));
+ await db.exec("reset role;set request.jwt.claim.sub=''");await q("update users set role='customer' where id=$1",[id(2)]);await q('update qg_private.admin_access_state set scoped_enforcement_ready=true');await db.exec(fs.readFileSync('ops/admin-access/rollback-finance-guards.sql','utf8'));
+ eq((await q('select scoped_enforcement_ready v from qg_private.admin_access_state')).rows[0].v,false);
  eq((await q("select count(*)::int n from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname=any($1) and p.prosrc like '%admin_require_permission%';",[names])).rows[0].n,0);
 }finally{await db.close()}
 console.log(JSON.stringify({checks,failures:0,scope:'isolated real SQL injector: ten exact RPC guards, legacy compatibility, credit-view cannot mutate, separate pricing/dispatch/grant/report rights, live session, private backup ACL and guarded definition restore; real financial payloads unchanged and not executed'}));
