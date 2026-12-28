@@ -114,6 +114,18 @@ internal fun riderShopDeliveryOrdersForMembershipShops(
     return orders.filter { it.shopId in membershipShopIds }
 }
 
+/**
+ * Pending and rejected invitations do not grant delivery-order visibility.
+ * Revoked memberships are retained only as candidate scope for assignments
+ * that the authoritative backend RLS explicitly permits from before revocation.
+ */
+internal fun riderShopDeliveryMembershipShopIds(
+    memberships: List<RiderShopMembership>
+): Set<String> = memberships.asSequence()
+    .filter { it.status == "accepted" || it.status == "revoked" }
+    .map { it.shopId }
+    .toSet()
+
 internal data class RiderShopDeliveryState(
     val invites: List<RiderShopDeliveryInvite> = emptyList(),
     val shops: List<String> = emptyList(),
