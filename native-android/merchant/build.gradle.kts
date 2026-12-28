@@ -51,5 +51,5 @@ val prepareDeliveryPrintAssets by tasks.registering(Copy::class) {
     from(rootProject.file("../merchant/delivery-ticket.js"))
     into(deliveryPrintAssets)
 }
-android.sourceSets.getByName("main").assets.srcDir(deliveryPrintAssets)
+android.sourceSets.getByName("main").assets.srcDir(deliveryPrintAssets.get().asFile)
 tasks.named("preBuild").configure { dependsOn(prepareDeliveryPrintAssets) }
