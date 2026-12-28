@@ -1,3 +1,12 @@
+## 2026-12-28 Restored missing public-driving-licence document workflow
+
+- Applied Production migration 20261228021418_restore_public_license_review_plumbing after checking the existing status function digest and missing objects. Restored private submission storage, Rider submit/status plumbing, Admin queue and review RPCs from the existing source with scoped compatibility corrections.
+- Extended the existing document-expiry CHECKs for public_driver_license, preserving all other keys/vehicle constraints. Private submission table has RLS and no direct anon/authenticated access. Evidence must exist in the existing private qg-evidence bucket under the authenticated Rider's own path.
+- Session and active-role guards protect submit/read/review; reviews lock Rider/submission rows and audit the result. Only pending evidence can be approved. No unavailable requeue function is called and no accepted order is altered.
+- Existing owner-authorized Ride eligibility is preserved (owner function digest bd56194f817bab2a7fbcd87e83c8e612 unchanged). Document validity is separate; reviewing evidence does not grant or revoke owner authorization.
+- Verification: three public RPCs exist, anon execute denied, direct authenticated table SELECT denied, RLS enabled, all three unauthenticated calls rejected. Zero submissions/expiry rows before and after. No actual Rider review performed, no fake evidence or orders created. Authenticated positive document upload/review has not been exercised.
+- Server-only change uses existing Admin callers; no APK rebuild required. Signed release assets remain available; Play upload and actual device journeys remain unverified/blocked as previously recorded.
+
 ## 2026-12-28 Restored Admin work-bundle availability save
 
 - Owner requests Admin opening/closing of work bundles. Existing live Admin HTML already has qg-feature-bundle/qg-save-saver and qgSaveSaverAvailability, but Production lacked public.queuego_admin_set_saver_enabled(boolean), so its save RPC could not work.
