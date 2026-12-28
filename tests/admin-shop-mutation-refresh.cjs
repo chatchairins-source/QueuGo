@@ -84,3 +84,20 @@ async function verifyShopReviewRefresh() {
  console.log('Admin shop review: 12 mutation and refresh scenarios passed');
 }
 verifyShopReviewRefresh().catch(e=>{console.error(e);process.exitCode=1});
+
+async function verifyRiderRejection() {
+ const html=fs.readFileSync('admin/index.html','utf8'),vm=require('node:vm');
+ const start=html.indexOf('  const busy=new Set();',html.indexOf('window.qgAdminOpenControl=')),end=html.indexOf('})();',start);
+ for(const scenario of ['success','cancel','blank','switch']){
+  let admin={id:uid(90),type:'admin',status:'approved'},writes=[];
+  const context={window:{},currentUser:()=>admin,dbGet:()=>[{id:uid(9),type:'rider'}],qgAdminInput:async()=>scenario==='cancel'?null:scenario==='blank'?' ':'เอกสารยังไม่ครบ',qtGetAccessToken:async()=> 'fixture',qtSupabaseTable:async(path,options={})=>{
+   if(!options.method){if(scenario==='switch')admin={...admin,id:uid(91)};return [{id:uid(9),role:'rider',status:'pending',metadata:{keep:'original'}}]}
+   writes.push(options.body);return [{id:uid(9),role:'rider',status:'rejected'}];
+  },qtHydrateAdminDirectory:async()=>{},location:{hash:'#admin-governance'},renderAdminGovernance:()=>{},setTimeout:()=>{},toast:()=>{},console:{warn:()=>{}}};
+  vm.runInNewContext(html.slice(start,end),context);await context.window.adminRejectUser(uid(9));
+  assert.equal(writes.length,scenario==='success'?1:0);
+  if(scenario==='success'){assert.equal(writes[0].metadata.rejectedReason,'เอกสารยังไม่ครบ');assert.equal(writes[0].metadata.rejectedBy,uid(90));assert.equal(writes[0].metadata.keep,'original')}
+ }
+ console.log('Admin Rider rejection: reason persistence, cancellation and changed actor scenarios passed');
+}
+verifyRiderRejection().catch(e=>{console.error(e);process.exitCode=1});

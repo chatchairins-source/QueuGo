@@ -115,7 +115,7 @@ async function jobs(kind,host,alive){
   try{
    const token=await qtGetAccessToken();if(!current())return;
    const after=requested?'&or='+encodeURIComponent('(created_at.lt.'+requested.at+',and(created_at.eq.'+requested.at+',id.lt.'+requested.id+'))'):'';
-   const query=table+'?select=id,status,created_at'+(kind&&kind!=='laundry'?'&order_type=eq.'+kind:'')+'&order=created_at.desc,id.desc&limit=101'+after;
+   const query=table+'?select=id,status,created_at'+(kind&&kind!=='laundry'?'&fulfillment_vertical=eq.'+kind:'')+'&order=created_at.desc,id.desc&limit=101'+after;
    const raw=await qtSupabaseTable(query,{accessToken:token});if(!current())return;
    const rows=(Array.isArray(raw)?raw:[]).slice(0,100);host.dataset.jobHistoryPage=String(history.length+1);host.replaceChildren();
    const note=document.createElement('p');note.textContent='หน้า '+(history.length+1)+' · สูงสุด 100 รายการต่อหน้า · '+(kind==='laundry'?'เลือกดูรายละเอียดเพื่ออ่านข้อมูลออเดอร์และประวัติสถานะ':'เปิดรายละเอียดเพื่อดูประวัติและหลักฐาน');host.append(note);

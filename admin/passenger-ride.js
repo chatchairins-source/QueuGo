@@ -30,7 +30,7 @@ const qgAdminRideReadRpc=(fn,args={})=>typeof qgAdminRpcRead==='function'?qgAdmi
     const config=await qgAdminRideReadRpc('queuego_ride_config',{});if(!adminAlive(host,owner))return;
     if(!config||Array.isArray(config)||typeof config.enabled!=='boolean')throw Error('ข้อมูลบริการผู้โดยสารไม่ครบ');
     const state=!config.configured?'ข้อมูลค่าโดยสารยังไม่ครบ · ระบบควรปิดรับงาน':config.enabled?'เปิดบริการ':'ปิดบริการ';
-    configPanel.innerHTML='<h3 id="qg-ride-config-title">รับส่งผู้โดยสาร</h3><p>ค่าโดยสารเงินสดแยกต่อเที่ยว · ค่าเริ่มต้นและอัตราทุกช่วงอ่านจากกฎราคาปัจจุบัน</p><form id="qg-ride-policy"><label>เปิดบริการ <input id="qg-ride-enabled" type="checkbox" '+(config.enabled?'checked':'')+'></label><div class="qt-settings-grid">'+fields.map(([k,label])=>'<label>'+label+'<input name="'+k+'" type="number" min="0" max="'+(k==='platform_fee_percent'?'99.99':'100000')+'" step="0.01" required value="'+(Number(config[k])>=0?esc(config[k]):'')+'"></label>').join('')+'</div><p>ค่าธรรมเนียมมากกว่า 0% จะบันทึกได้เมื่อเชื่อมระบบเครดิต Rider แล้วเท่านั้น</p><button class="btn-primary" type="submit">บันทึกบริการผู้โดยสาร</button><p id="qg-ride-policy-status" role="status">'+esc(state)+'</p></form>';
+    configPanel.innerHTML='<h3 id="qg-ride-config-title">รับส่งผู้โดยสาร</h3><p>ค่าโดยสารเงินสดแยกต่อเที่ยว · ระยะไม่เกินระยะที่รวมใช้ค่าเริ่มต้น จากนั้นคิดเฉพาะส่วนเกินตามอัตราปกติ · เมื่อเกินจุดเริ่มระยะไกล คิดระยะทางทั้งเที่ยว × อัตราระยะไกล · ใช้ราคาขั้นต่ำแล้วปัดเป็นบาทเต็ม</p><form id="qg-ride-policy"><label>เปิดบริการ <input id="qg-ride-enabled" type="checkbox" '+(config.enabled?'checked':'')+'></label><div class="qt-settings-grid">'+fields.map(([k,label])=>'<label>'+label+'<input name="'+k+'" type="number" min="0" max="'+(k==='platform_fee_percent'?'99.99':'100000')+'" step="0.01" required value="'+(Number(config[k])>=0?esc(config[k]):'')+'"></label>').join('')+'</div><p>ค่าธรรมเนียมมากกว่า 0% จะบันทึกได้เมื่อเชื่อมระบบเครดิต Rider แล้วเท่านั้น</p><button class="btn-primary" type="submit">บันทึกบริการผู้โดยสาร</button><p id="qg-ride-policy-status" role="status">'+esc(state)+'</p></form>';
     const form=configPanel.querySelector('#qg-ride-policy');
     form.onsubmit=async event=>{
      event.preventDefault();if(!adminAlive(host,owner)||saving)return;saving=true;
@@ -42,6 +42,7 @@ const qgAdminRideReadRpc=(fn,args={})=>typeof qgAdminRpcRead==='function'?qgAdmi
       if(!adminAlive(host,owner))return;
       if(!result||typeof result.enabled!=='boolean'||result.configured!==true)throw Error('ระบบยังไม่ยืนยันการตั้งค่าครบ');
       status.textContent=result.configured?(result.enabled?'บันทึกแล้ว · เปิดบริการ':'บันทึกแล้ว · ปิดบริการ'):'บันทึกแล้ว แต่ค่าโดยสารยังตั้งค่าไม่ครบ';
+      window.qgAdminClearReadCache?.();
       await loadConfig();
      }catch(e){if(adminAlive(host,owner)){toggle.checked=config.enabled===true;status.textContent='ยังบันทึกไม่ได้: '+e.message;}}
      finally{saving=false;if(button.isConnected)button.disabled=false;}
@@ -53,9 +54,9 @@ const qgAdminRideReadRpc=(fn,args={})=>typeof qgAdminRpcRead==='function'?qgAdmi
    if(!adminAlive(host,owner))return;expressPanel.innerHTML='<h3 id="qg-express-config-title">Express ส่งด่วน</h3><p role="status">กำลังอ่านการตั้งค่าจากระบบ…</p>';
    try{
     const config=await qgAdminRideReadRpc('queuego_express_config',{});if(!adminAlive(host,owner))return;
-    if(!config||Array.isArray(config)||typeof config.enabled!=='boolean')throw Error('ข้อมูล Expressไม่ครบ');
+    if(!config||Array.isArray(config)||typeof config.enabled!=='boolean')throw Error('ข้อมูล Express ไม่ครบ');
     const state=!config.configured?'ข้อมูลค่าส่งยังไม่ครบ · ระบบควรปิดรับงาน':config.enabled?'เปิดบริการ':'ปิดบริการ';
-    expressPanel.innerHTML='<h3 id="qg-express-config-title">Express ส่งด่วน</h3><p>ค่าส่งเงินสดแยกต่อเที่ยว · อัตราระยะไกลคิดเฉพาะระยะที่เกินจุดเริ่ม ไม่ย้อนหลังทั้งเที่ยว</p><form id="qg-express-policy"><label>เปิดบริการ <input id="qg-express-enabled" type="checkbox" '+(config.enabled?'checked':'')+'></label><div class="qt-settings-grid">'+fields.map(([k,label])=>'<label>'+label+'<input name="'+k+'" type="number" min="0" max="'+(k==='platform_fee_percent'?'99.99':'100000')+'" step="0.01" required value="'+(Number(config[k])>=0?esc(config[k]):'')+'"></label>').join('')+'</div><p>ค่าธรรมเนียมมากกว่า 0% จะบันทึกได้เมื่อเชื่อมระบบเครดิต Rider แล้วเท่านั้น</p><button class="btn-primary" type="submit">บันทึกExpress</button><p id="qg-express-policy-status" role="status">'+esc(state)+'</p></form>';
+    expressPanel.innerHTML='<h3 id="qg-express-config-title">Express ส่งด่วน</h3><p>ค่าส่งเงินสดแยกต่อเที่ยว · อัตราระยะไกลคิดเฉพาะระยะที่เกินจุดเริ่ม ไม่ย้อนหลังทั้งเที่ยว · ใช้ราคาขั้นต่ำแล้วปัดทศนิยม 2 ตำแหน่ง</p><form id="qg-express-policy"><label>เปิดบริการ <input id="qg-express-enabled" type="checkbox" '+(config.enabled?'checked':'')+'></label><div class="qt-settings-grid">'+fields.map(([k,label])=>'<label>'+label+'<input name="'+k+'" type="number" min="0" max="'+(k==='platform_fee_percent'?'99.99':'100000')+'" step="0.01" required value="'+(Number(config[k])>=0?esc(config[k]):'')+'"></label>').join('')+'</div><p>ค่าธรรมเนียมมากกว่า 0% จะบันทึกได้เมื่อเชื่อมระบบเครดิต Rider แล้วเท่านั้น</p><button class="btn-primary" type="submit">บันทึก Express</button><p id="qg-express-policy-status" role="status">'+esc(state)+'</p></form>';
     const form=expressPanel.querySelector('#qg-express-policy');
     form.onsubmit=async event=>{
      event.preventDefault();if(!adminAlive(host,owner)||saving)return;saving=true;
@@ -67,6 +68,7 @@ const qgAdminRideReadRpc=(fn,args={})=>typeof qgAdminRpcRead==='function'?qgAdmi
       if(!adminAlive(host,owner))return;
       if(!result||typeof result.enabled!=='boolean'||result.configured!==true)throw Error('ระบบยังไม่ยืนยันการตั้งค่าครบ');
       status.textContent=result.configured?(result.enabled?'บันทึกแล้ว · เปิดบริการ':'บันทึกแล้ว · ปิดบริการ'):'บันทึกแล้ว แต่ค่าส่งยังตั้งค่าไม่ครบ';
+      window.qgAdminClearReadCache?.();
       await loadExpressConfig();
      }catch(e){if(adminAlive(host,owner)){toggle.checked=config.enabled===true;status.textContent='ยังบันทึกไม่ได้: '+e.message;}}
      finally{saving=false;if(button.isConnected)button.disabled=false;}
@@ -109,6 +111,7 @@ const qgAdminRideReadRpc=(fn,args={})=>typeof qgAdminRpcRead==='function'?qgAdmi
           });
           if(!adminAlive(host,owner))return;
           status.textContent='บันทึกผลตรวจแล้ว';
+          window.qgAdminClearReadCache?.();
           await loadLicenses();
         }catch(e){if(adminAlive(host,owner))status.textContent='บันทึกไม่ได้: '+String(e.message||e);}
         finally{if(button.isConnected)button.disabled=false;}
