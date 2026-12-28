@@ -55,7 +55,7 @@ internal fun MerchantDeliveryPrintDialog(order: MerchantOrder, items: List<Merch
                 }
                 Button(Modifier.fillMaxWidth(), enabled = ticketLines.isSuccess && !printing, onClick = {
                     runCatching {
-                        val manager = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager ?: error("อุปกรณ์นี้ไม่มีบริการพิมพ์")
+                        val manager = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager ?: throw IllegalStateException("อุปกรณ์นี้ไม่มีบริการพิมพ์")
                         printing = true
                         manager.print("QueueGo-" + order.number, merchantDeliveryPrintAdapter(context, ticketLines.getOrThrow(), width) { printing = false }, merchantDeliveryPrintAttributes(width))
                     }.onFailure { printing = false; error = it.message ?: "เปิดบริการพิมพ์ไม่ได้" }
