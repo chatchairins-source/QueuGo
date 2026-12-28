@@ -115,7 +115,7 @@ jobs:
       - name: Build all three signed Release APKs first
         run: |
           if [ "$QG_RELEASE_ROLES" = merchant ]; then
-            gradle -p native-android :merchant:testReleaseUnitTest --tests com.queuego.merchant.MerchantDeliveryTicketTest :merchant:assembleRelease --no-daemon --stacktrace
+            gradle -p native-android :merchant:testDebugUnitTest --tests com.queuego.merchant.MerchantDeliveryTicketTest :merchant:assembleRelease --no-daemon --stacktrace
           else
             gradle -p native-android :customer:assembleRelease :merchant:assembleRelease :rider:assembleRelease --no-daemon --stacktrace
           fi
