@@ -12,10 +12,10 @@ const tick=async()=>{for(let n=0;n<12;n++)await new Promise(r=>setImmediate(r))}
   if(path==='rpc/qg_admin_order_trace')return new Promise(resolve=>traceResolve=resolve);
   if(path.startsWith('notifications?')){sent.push(options.body.map(x=>({...x})));assert.equal(options.ignoreDuplicates,true);if(failOnce){failOnce=false;throw Error('lost reply')}return null}
   if(path.startsWith('users?select=id&role='))return path.includes('&id=gt.')?(path.includes(uid(200))?Array.from({length:5},(_,i)=>({id:uid(201+i)})):[]):Array.from({length:200},(_,i)=>({id:uid(i+1)}));
-  if(path.startsWith('orders?')){
-    const p=qOf(path),cursor=p.get('or')||'';
-    if(cursor)return [{id:uid(101),order_number:'QT-101',status:'pending',shop_id:uid(700),customer_id:uid(701),created_at:'2026-10-19T23:59:59Z'}];
-    return Array.from({length:101},(_,i)=>({id:uid(i+1),order_number:'QT-'+i,status:'pending',shop_id:uid(700),customer_id:uid(701),created_at:'2026-10-20T00:00:00Z'}));
+  if(path==='rpc/qg_admin_orders_page'){
+    const cursor=options.body.p_before_id;
+    const rows=cursor?[{id:uid(101),order_number:'QT-101',status:'pending',created_at:'2026-10-19T23:59:59Z'}]:Array.from({length:100},(_,i)=>({id:uid(i+1),order_number:'QT-'+i,status:'pending',shop_id:uid(700),customer_id:uid(701),shop_name:'ชื่อร้านจริงจากหน้านี้',customer_name:'ชื่อลูกค้าจากหน้านี้',created_at:'2026-10-20T00:00:00Z'}));
+    return {items:rows,more:!cursor,can_delete:false};
   }
   if(path.startsWith('shop_profiles?'))return [{id:uid(700),shop_name:'ชื่อร้านจริงจากหน้านี้'}];
   if(path.startsWith('users?select=id,name'))return [{id:uid(701),name:'ชื่อลูกค้าจากหน้านี้'}];
@@ -23,20 +23,16 @@ const tick=async()=>{for(let n=0;n<12;n++)await new Promise(r=>setImmediate(r))}
  };
  for(const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g))if(m[1].includes('qg-v22-admin-operations')||m[1].includes('qt-v546-admin-full-control-script'))w.eval(m[2]);
  w.renderAdminOrderCenter();await tick();assert.equal(w.document.querySelectorAll('#qg-v22-order-list article').length,100);checks++;
- const firstOrderCall=calls.find(c=>c.path.startsWith('orders?'));assert(firstOrderCall);assert(!firstOrderCall.path.includes('order_type=not.in.'),'The all-orders center must include POS');assert(firstOrderCall.path.includes('fulfillment_vertical,sales_channel'),'Order categories must come from the backend');assert(firstOrderCall.path.includes('limit=101'));assert(!firstOrderCall.path.includes('offset='));assert(!qOf(firstOrderCall.path).get('or'));checks+=4;
- assert(w.document.querySelector('#qg-v22-order-list').textContent.includes('ชื่อร้านจริงจากหน้านี้'));checks++;
- w.document.querySelector('#qg-orders-next').click();await tick();
- const orderCalls=()=>calls.filter(c=>c.path.startsWith('orders?')),secondOrderCall=orderCalls().at(-1),cursor=qOf(secondOrderCall.path).get('or')||'';
- assert(cursor.includes('created_at.lt.2026-10-20T00:00:00Z'));assert(cursor.includes('created_at.eq.2026-10-20T00:00:00Z'));assert(cursor.includes('id.lt.'+uid(100)));assert(!secondOrderCall.path.includes('offset='));checks+=4;
- assert.equal(w.document.querySelectorAll('#qg-v22-order-list article').length,1);assert.equal(w.qgAdminOrderPage,1);checks+=2;
- w.document.querySelector('#qg-orders-prev').click();await tick();const prevOrderCall=orderCalls().at(-1);assert(!qOf(prevOrderCall.path).get('or'));assert.equal(w.qgAdminOrderPage,0);assert.equal(w.document.querySelectorAll('#qg-v22-order-list article').length,100);checks+=3;
+ const orderCalls=()=>calls.filter(c=>c.path==='rpc/qg_admin_orders_page');
+ const firstOrderCall=orderCalls()[0];assert.equal(firstOrderCall.options.method,'POST');assert.deepEqual(JSON.parse(JSON.stringify(firstOrderCall.options.body)),{p_service:'all',p_status:'all',p_before_at:null,p_before_id:null});checks+=2;
+ assert(w.document.querySelector('#qg-v22-order-list').textContent.includes('ชื่อร้านจริงจากหน้านี้'));assert.equal(w.document.querySelectorAll('[data-op=delete]').length,0);checks+=2;
+ assert(!calls.some(c=>c.path.startsWith('orders?')||c.path.startsWith('shop_profiles?')||c.path.startsWith('users?select=id,name')));checks++;
+ w.document.querySelector('#qg-orders-next').click();await tick();const second=orderCalls().at(-1).options.body;
+ assert.equal(second.p_before_at,'2026-10-20T00:00:00Z');assert.equal(second.p_before_id,uid(100));assert.equal(w.document.querySelectorAll('#qg-v22-order-list article').length,1);assert.equal(w.qgAdminOrderPage,1);checks+=4;
+ w.document.querySelector('#qg-orders-prev').click();await tick();assert.equal(orderCalls().at(-1).options.body.p_before_id,null);assert.equal(w.qgAdminOrderPage,0);checks+=2;
  w.document.querySelector('#qg-orders-next').click();await tick();w.document.querySelector('[data-status=completed]').click();await tick();
- const filteredCall=orderCalls().at(-1);assert(filteredCall.path.includes('&status=eq.completed'));assert(!qOf(filteredCall.path).get('or'));assert.equal(w.qgAdminOrderPage,0);checks+=3;
- assert(orderCalls().every(c=>!c.path.includes('offset=')));checks++;
- for(const [service,filter] of [['pos','sales_channel=eq.POS'],['ride','fulfillment_vertical=eq.ride'],['express','fulfillment_vertical=eq.express'],['delivery','fulfillment_vertical=in.(food,market,grocery)']]){
-  const select=w.document.querySelector('#qg-admin-order-service');select.value=service;select.dispatchEvent(new w.Event('change'));await tick();
-  assert(orderCalls().at(-1).path.includes(filter));assert(!qOf(orderCalls().at(-1).path).get('or'));assert.equal(w.qgAdminOrderPage,0);checks+=3;
- }
+ assert.equal(orderCalls().at(-1).options.body.p_status,'completed');assert.equal(orderCalls().at(-1).options.body.p_before_id,null);assert.equal(w.qgAdminOrderPage,0);checks+=3;
+ for(const service of ['pos','ride','express','delivery']){const select=w.document.querySelector('#qg-admin-order-service');select.value=service;select.dispatchEvent(new w.Event('change'));await tick();assert.equal(orderCalls().at(-1).options.body.p_service,service);assert.equal(orderCalls().at(-1).options.body.p_before_id,null);assert.equal(w.qgAdminOrderPage,0);checks+=3;}
 
 
  const trace=w.qgAdminTrace(uid(1));await tick();traceResolve({order:{id:uid(1),status:'completed'},items:[{item_name:'ข้าว',quantity:2,total_price:100}]});await trace;

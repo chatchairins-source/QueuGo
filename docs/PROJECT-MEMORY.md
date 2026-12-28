@@ -1,3 +1,8 @@
+## 2026-12-28 Order directory uses scoped RPC
+
+- Applied Production20261228133200_admin_orders_page. New authenticated-only RPC explicitly checks orders.view/live session, projects only listed fields with exact-page party names, uses descending(created_at,id) cursor and101/100 paging, separates POS from Delivery/Ride/Express, returns orders.delete capability. Anonymous executefalse; membership0/readinessfalse unchanged. No order/business mutation. New endpoint is additive; frontend rollback can use parent96810d3 without dropping endpoint.
+- Migrated main Admin order center from three raw reads to this bounded RPC; view-only response hides delete controls, direct delete remains independently backend-checked. Isolated SQL22 checks and actual JSDOM order/broadcast41, interface70 and source integrity115/123 pass. Local fixtures do not prove real authenticated Production usage; browser session must be refreshed for that acceptance. Limited UI adapters for other sections and permission navigation still incomplete, so limited enrollment remains blocked.
+
 ## 2026-12-28 Safe Admin lifecycle and order trace scope
 
 - Applied Production migrations20261228132623_admin_access_lifecycle_hardening and20261228132818_admin_order_trace_scope. Private pre-change function definitions retained. No owner bootstrap, membership, user promotion, money, pricing or order state mutation. Production readback: memberships0, readinessfalse, updated trace ingress SHA matches.
