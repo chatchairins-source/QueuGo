@@ -35,6 +35,8 @@ class MerchantShopDeliveryPendingStoreTest {
         context.getSharedPreferences("qg_merchant_delivery_pending_v2", 0).edit()
             .putString("$otherKey.payload", ciphertext).commit()
         assertNull(store.read(user, "another-shop"))
+        context.getSharedPreferences("qg_merchant_delivery_pending_v2", 0).edit()
+            .remove("$otherKey.payload").commit()
 
         store.clear(user, shop)
         assertNull(store.read(user, shop))
@@ -46,6 +48,7 @@ class MerchantShopDeliveryPendingStoreTest {
         val requestId = UUID.fromString("2b8f7e31-2a8c-4c41-9e25-3a5f0f4d6c10").toString()
         val fingerprint = merchantShopDeliveryRequestFingerprint("rider-legacy", listOf("order-legacy"), false)
         val key = merchantShopDeliveryPendingStorageKey(user, shop)
+        MerchantShopDeliveryPendingStore(context).clear(user, shop)
         context.getSharedPreferences("qg_merchant_delivery_pending_v1", 0).edit()
             .putString("$key.request_id", requestId)
             .putString("$key.fingerprint", fingerprint)
