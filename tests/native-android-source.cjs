@@ -208,18 +208,16 @@ ok(
   'All three native apps must record coarse Android exit reasons without collecting exit traces'
 );
 
-// Android PrintManager renders the shared receipt locally; application screens stay native.
+// Merchant Delivery printing is native Compose + Android PrintDocumentAdapter/PDF.
 const deliveryPrintSource=read('merchant/src/main/java/com/queuego/merchant/MerchantDeliveryPrintDialog.kt');
-const nativeUiSource=source.replace(deliveryPrintSource,'');
-ok(!/android\.webkit\.WebView|<WebView\b|loadUrl\(/.test(nativeUiSource),'native application screens must not use WebView UI');
-for(const guard of ['settings.allowFileAccess = false','settings.allowContentAccess = false',
- 'settings.domStorageEnabled = false','settings.blockNetworkLoads = true',
- 'override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?) = true',
- 'JSONObject.quote(payload.getOrThrow())','createPrintDocumentAdapter','view.stopLoading(); view.destroy()']){
- ok(deliveryPrintSource.includes(guard),'local Delivery print preview requires '+guard);
+ok(!/android\\.webkit\\.WebView|WebViewClient|AndroidView|loadUrl\\(|evaluateJavascript|delivery-print\\.html/.test(deliveryPrintSource),
+  'Merchant Delivery printing must contain no WebView, HTML or JavaScript');
+for(const guard of ['PrintedPdfDocument','PrintDocumentAdapter','PrintManager','merchantDeliveryTicketLines',
+ 'PrintAttributes.MediaSize','MerchantPrintBridge().print']){
+  ok(deliveryPrintSource.includes(guard),'native Delivery print requires '+guard);
 }
-ok(!/addJavascriptInterface|https?:\/\//.test(deliveryPrintSource),'print preview must not expose a JavaScript bridge or remote page');
-ok((deliveryPrintSource.match(/loadUrl\(/g)||[]).length===1&&deliveryPrintSource.includes('loadUrl("file:///android_asset/delivery-print.html")'),'print preview may load only the bundled Delivery template');
+ok(source.includes('internal fun merchantDeliveryTicketLines') && source.includes('order.subtotal') && source.includes('item.totalPrice'),
+  'native Delivery ticket text uses saved order and item snapshots');
 ok(source.includes('expectedRole = "customer"')&&source.includes('expectedRole = "shop"'),'Customer/Merchant must validate real QueueGo roles');
 const customerMain=read('customer/src/main/java/com/queuego/customer/MainActivity.kt');
 const merchantMain=read('merchant/src/main/java/com/queuego/merchant/MainActivity.kt');
