@@ -1,0 +1,25 @@
+const fs=require('fs'),assert=require('assert/strict'),{JSDOM}=require('jsdom');
+(async()=>{let checks=0;const eq=(a,b)=>{assert.deepEqual(a,b);checks++};const tick=()=>new Promise(r=>setImmediate(r));
+const dom=new JSDOM('<div id="app"></div>',{runScripts:'outside-only',url:'https://isolated.invalid/admin/#admin-access'}),w=dom.window;
+let actor={id:'owner',type:'admin',status:'approved'},canManage=false,fail=false,saves=[],records=[{id:'owner',name:'<img src=x onerror=alert(1)>',phone:'',admin_role:'legacy',status:'active',permissions:[],version:0}],defer=null;
+const context=()=>({can_manage:canManage,owner_configured:canManage,scoped_enforcement_ready:false,catalog:{orders:['view','cancel'],credit:['view','grant'],administrators:['view','manage']}});
+w.currentUser=()=>actor;w.navigate=p=>{w.location.hash='#'+p};w.layout=(title,html)=>{w.document.getElementById('app').innerHTML=html};w.escapeHtml=s=>String(s).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));w.qtGetAccessToken=async()=>'isolated';
+w.qtSupabaseTable=async(path,opts)=>{if(path.endsWith('context'))return defer?new Promise(resolve=>defer=resolve):context();if(path.endsWith('list'))return {items:records,more:false};if(path.endsWith('candidates'))return {items:[{id:'target',name:'Staff',role:'customer',status:'active'}],more:false};if(path.endsWith('save')){saves.push(opts.body);if(fail)throw Error('network lost');records=[{id:'target',name:'Staff',admin_role:'administrator',status:'active',permissions:[],version:1}];return {user_id:'target',status:'active',version:1}}throw Error('unexpected RPC')};
+w.eval(fs.readFileSync('admin/access.js','utf8'));w.qgRenderAdminAccess();await tick();await tick();
+eq(w.document.getElementById('qg-access-add').disabled,true);eq(w.document.querySelectorAll('#qg-access-rows img').length,0);assert(w.document.body.textContent.includes('ยังไม่กำหนดบัญชีเจ้าของ'));checks++;
+eq(w.document.getElementById('qg-access-prev').disabled,true);eq(w.document.getElementById('qg-access-next').disabled,true);
+canManage=true;records=[{id:'owner',name:'Owner',admin_role:'owner',status:'active',permissions:[],version:1}];w.qgRenderAdminAccess();await tick();await tick();
+w.document.querySelector('#qg-access-rows button').click();eq(w.document.querySelector('#qg-access-edit'),null);
+w.document.getElementById('qg-access-add').click();w.document.getElementById('qg-access-candidate-query').value='Staff';w.document.getElementById('qg-access-candidate-form').dispatchEvent(new w.Event('submit',{cancelable:true}));await tick();
+w.document.querySelector('#qg-access-candidates button').click();eq(w.document.querySelectorAll('#qg-access-permissions input').length,4);eq(w.document.querySelectorAll('#qg-access-permissions input:checked').length,0);
+w.document.getElementById('qg-access-reason').value='Explicit owner grant';w.document.getElementById('qg-access-edit').dispatchEvent(new w.Event('submit',{cancelable:true}));eq(saves.length,0);assert(w.document.getElementById('qg-access-save-note').textContent.includes('ยังบันทึกผู้ดูแลจำกัดสิทธิ์ไม่ได้'));checks++;
+const role=w.document.getElementById('qg-access-role');role.value='administrator';role.dispatchEvent(new w.Event('change',{bubbles:true}));
+const form=w.document.getElementById('qg-access-edit');form.dispatchEvent(new w.Event('submit',{cancelable:true}));eq(saves.length,0);assert(w.document.getElementById('qg-access-confirm').textContent.includes('target'));checks++;
+w.document.getElementById('qg-access-reason').dispatchEvent(new w.Event('input',{bubbles:true}));eq(w.document.querySelector('#qg-access-confirm button'),null);
+form.dispatchEvent(new w.Event('submit',{cancelable:true}));fail=true;w.document.querySelector('#qg-access-confirm button').click();await tick();await tick();eq(saves.length,1);assert(w.document.getElementById('qg-access-save-note').textContent.includes('บันทึกไม่สำเร็จ'));checks++;
+const request=saves[0].p_request_id;fail=false;w.document.querySelector('#qg-access-confirm button').click();await tick();await tick();eq(saves.length,2);eq(saves[1].p_request_id,request);eq(saves[1].p_permissions.length,0);
+// A response arriving after account switch must not render a privileged directory.
+defer=true;w.qgRenderAdminAccess();await tick();actor={id:'other',type:'admin',status:'approved'};defer(context());await tick();eq(w.document.querySelectorAll('#qg-access-rows article').length,0);
+actor={id:'customer',type:'customer',status:'approved'};w.qgRenderAdminAccess();eq(w.location.hash,'#login');
+dom.window.close();console.log(JSON.stringify({checks,failures:0,scope:'actual Admin team UI: pending owner/limited gate, private actions hidden, account choice, XSS, review invalidation, denied/lost reply, stable request ID and stale actor; no Production writes'}));
+})().catch(e=>{console.error(e);process.exit(1)});

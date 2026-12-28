@@ -1,0 +1,1710 @@
+{
+  "production_project": "pkypiqhlrmzocysgeqew",
+  "scoped_enforcement_ready": false,
+  "warning": "Inventory only; not authorization policy. Limited-role activation is blocked until each entry and Edge/Storage paths is covered.",
+  "policies": [
+    {
+      "name": "grocery_category_admin_insert",
+      "table": "grocery_catalog_categories",
+      "schema": "public",
+      "command": "INSERT"
+    },
+    {
+      "name": "grocery_category_admin_update",
+      "table": "grocery_catalog_categories",
+      "schema": "public",
+      "command": "UPDATE"
+    },
+    {
+      "name": "grocery_master_read",
+      "table": "grocery_master_products",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "grocery_master_admin_insert",
+      "table": "grocery_master_products",
+      "schema": "public",
+      "command": "INSERT"
+    },
+    {
+      "name": "grocery_master_admin_update",
+      "table": "grocery_master_products",
+      "schema": "public",
+      "command": "UPDATE"
+    },
+    {
+      "name": "grocery_source_admin_read",
+      "table": "grocery_master_sources",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "grocery_source_admin_insert",
+      "table": "grocery_master_sources",
+      "schema": "public",
+      "command": "INSERT"
+    },
+    {
+      "name": "grocery_source_admin_update",
+      "table": "grocery_master_sources",
+      "schema": "public",
+      "command": "UPDATE"
+    },
+    {
+      "name": "grocery_image_admin_insert",
+      "table": "objects",
+      "schema": "storage",
+      "command": "INSERT"
+    },
+    {
+      "name": "market_master_authenticated_read",
+      "table": "market_master_products",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "technician_profiles_admin_select",
+      "table": "technician_profiles",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "technician_profiles_admin_update",
+      "table": "technician_profiles",
+      "schema": "public",
+      "command": "UPDATE"
+    },
+    {
+      "name": "rider_profiles_admin_select",
+      "table": "rider_profiles",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "rider_profiles_admin_update",
+      "table": "rider_profiles",
+      "schema": "public",
+      "command": "UPDATE"
+    },
+    {
+      "name": "order_items_admin_select",
+      "table": "order_items",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "order_items_admin_insert",
+      "table": "order_items",
+      "schema": "public",
+      "command": "INSERT"
+    },
+    {
+      "name": "orders_admin_select",
+      "table": "orders",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "orders_admin_insert",
+      "table": "orders",
+      "schema": "public",
+      "command": "INSERT"
+    },
+    {
+      "name": "orders_admin_update",
+      "table": "orders",
+      "schema": "public",
+      "command": "UPDATE"
+    },
+    {
+      "name": "orders_admin_delete",
+      "table": "orders",
+      "schema": "public",
+      "command": "DELETE"
+    },
+    {
+      "name": "order_items_admin_update",
+      "table": "order_items",
+      "schema": "public",
+      "command": "UPDATE"
+    },
+    {
+      "name": "order_items_admin_delete",
+      "table": "order_items",
+      "schema": "public",
+      "command": "DELETE"
+    },
+    {
+      "name": "payments_admin_select",
+      "table": "payments",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "payments_admin_insert",
+      "table": "payments",
+      "schema": "public",
+      "command": "INSERT"
+    },
+    {
+      "name": "payments_admin_update",
+      "table": "payments",
+      "schema": "public",
+      "command": "UPDATE"
+    },
+    {
+      "name": "payments_admin_delete",
+      "table": "payments",
+      "schema": "public",
+      "command": "DELETE"
+    },
+    {
+      "name": "quotations_admin_delete",
+      "table": "quotations",
+      "schema": "public",
+      "command": "DELETE"
+    },
+    {
+      "name": "deliveries_admin_select",
+      "table": "deliveries",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "deliveries_admin_insert",
+      "table": "deliveries",
+      "schema": "public",
+      "command": "INSERT"
+    },
+    {
+      "name": "deliveries_admin_update",
+      "table": "deliveries",
+      "schema": "public",
+      "command": "UPDATE"
+    },
+    {
+      "name": "deliveries_admin_delete",
+      "table": "deliveries",
+      "schema": "public",
+      "command": "DELETE"
+    },
+    {
+      "name": "quotations_admin_select",
+      "table": "quotations",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "quotations_admin_insert",
+      "table": "quotations",
+      "schema": "public",
+      "command": "INSERT"
+    },
+    {
+      "name": "quotations_admin_update",
+      "table": "quotations",
+      "schema": "public",
+      "command": "UPDATE"
+    },
+    {
+      "name": "notifications_admin_select",
+      "table": "notifications",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "notifications_admin_insert",
+      "table": "notifications",
+      "schema": "public",
+      "command": "INSERT"
+    },
+    {
+      "name": "notifications_admin_update",
+      "table": "notifications",
+      "schema": "public",
+      "command": "UPDATE"
+    },
+    {
+      "name": "notifications_admin_delete",
+      "table": "notifications",
+      "schema": "public",
+      "command": "DELETE"
+    },
+    {
+      "name": "settlements_admin_insert",
+      "table": "settlements",
+      "schema": "public",
+      "command": "INSERT"
+    },
+    {
+      "name": "settlements_admin_delete",
+      "table": "settlements",
+      "schema": "public",
+      "command": "DELETE"
+    },
+    {
+      "name": "products_admin_select",
+      "table": "products",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "products_admin_insert",
+      "table": "products",
+      "schema": "public",
+      "command": "INSERT"
+    },
+    {
+      "name": "products_admin_update",
+      "table": "products",
+      "schema": "public",
+      "command": "UPDATE"
+    },
+    {
+      "name": "products_admin_delete",
+      "table": "products",
+      "schema": "public",
+      "command": "DELETE"
+    },
+    {
+      "name": "settlements_admin_update",
+      "table": "settlements",
+      "schema": "public",
+      "command": "UPDATE"
+    },
+    {
+      "name": "promotions_admin_select",
+      "table": "promotions",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "promotions_admin_insert",
+      "table": "promotions",
+      "schema": "public",
+      "command": "INSERT"
+    },
+    {
+      "name": "promotions_admin_update",
+      "table": "promotions",
+      "schema": "public",
+      "command": "UPDATE"
+    },
+    {
+      "name": "promotions_admin_delete",
+      "table": "promotions",
+      "schema": "public",
+      "command": "DELETE"
+    },
+    {
+      "name": "settlements_admin_select",
+      "table": "settlements",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "audit_logs_admin_select",
+      "table": "audit_logs",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "audit_logs_admin_insert",
+      "table": "audit_logs",
+      "schema": "public",
+      "command": "INSERT"
+    },
+    {
+      "name": "audit_logs_admin_delete",
+      "table": "audit_logs",
+      "schema": "public",
+      "command": "DELETE"
+    },
+    {
+      "name": "order_audit_admin_select",
+      "table": "order_audit",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "order_audit_admin_insert",
+      "table": "order_audit",
+      "schema": "public",
+      "command": "INSERT"
+    },
+    {
+      "name": "order_audit_admin_update",
+      "table": "order_audit",
+      "schema": "public",
+      "command": "UPDATE"
+    },
+    {
+      "name": "order_audit_admin_delete",
+      "table": "order_audit",
+      "schema": "public",
+      "command": "DELETE"
+    },
+    {
+      "name": "order_chat_messages_admin_select",
+      "table": "order_chat_messages",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "order_chat_messages_admin_insert",
+      "table": "order_chat_messages",
+      "schema": "public",
+      "command": "INSERT"
+    },
+    {
+      "name": "order_chat_messages_admin_delete",
+      "table": "order_chat_messages",
+      "schema": "public",
+      "command": "DELETE"
+    },
+    {
+      "name": "users_admin_select",
+      "table": "users",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "users_admin_update",
+      "table": "users",
+      "schema": "public",
+      "command": "UPDATE"
+    },
+    {
+      "name": "users_admin_insert",
+      "table": "users",
+      "schema": "public",
+      "command": "INSERT"
+    },
+    {
+      "name": "shop_profiles_authenticated_select",
+      "table": "shop_profiles",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "route_bundles_rider_read",
+      "table": "route_bundles",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "qg_order_item_adjustments_admin_select",
+      "table": "qg_order_item_adjustments",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "rider_profile_select",
+      "table": "rider_profiles",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "laundry_rider_invites_participant_read",
+      "table": "laundry_rider_invites",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "system_settings_admin_insert",
+      "table": "system_settings",
+      "schema": "public",
+      "command": "INSERT"
+    },
+    {
+      "name": "system_settings_admin_update",
+      "table": "system_settings",
+      "schema": "public",
+      "command": "UPDATE"
+    },
+    {
+      "name": "system_settings_admin_delete",
+      "table": "system_settings",
+      "schema": "public",
+      "command": "DELETE"
+    },
+    {
+      "name": "shop_gp_rates_admin_all_select",
+      "table": "shop_gp_rates",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "shop_gp_rates_admin_insert",
+      "table": "shop_gp_rates",
+      "schema": "public",
+      "command": "INSERT"
+    },
+    {
+      "name": "shop_gp_rates_admin_update",
+      "table": "shop_gp_rates",
+      "schema": "public",
+      "command": "UPDATE"
+    },
+    {
+      "name": "shop_gp_rates_admin_delete",
+      "table": "shop_gp_rates",
+      "schema": "public",
+      "command": "DELETE"
+    },
+    {
+      "name": "shop_profiles_admin_select",
+      "table": "shop_profiles",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "shop_profiles_admin_update",
+      "table": "shop_profiles",
+      "schema": "public",
+      "command": "UPDATE"
+    },
+    {
+      "name": "rider_profiles_admin_insert",
+      "table": "rider_profiles",
+      "schema": "public",
+      "command": "INSERT"
+    },
+    {
+      "name": "shop_profiles_admin_insert",
+      "table": "shop_profiles",
+      "schema": "public",
+      "command": "INSERT"
+    },
+    {
+      "name": "technician_profiles_admin_insert",
+      "table": "technician_profiles",
+      "schema": "public",
+      "command": "INSERT"
+    },
+    {
+      "name": "shop_support_select",
+      "table": "shop_support_messages",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "shop_support_insert",
+      "table": "shop_support_messages",
+      "schema": "public",
+      "command": "INSERT"
+    },
+    {
+      "name": "shop_modules_admin_select",
+      "table": "shop_modules",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "shop_modules_admin_insert",
+      "table": "shop_modules",
+      "schema": "public",
+      "command": "INSERT"
+    },
+    {
+      "name": "laundry_events_hub_read",
+      "table": "laundry_order_events",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "laundry_orders_hub_select",
+      "table": "laundry_orders",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "shop_modules_admin_update",
+      "table": "shop_modules",
+      "schema": "public",
+      "command": "UPDATE"
+    },
+    {
+      "name": "shop_modules_admin_delete",
+      "table": "shop_modules",
+      "schema": "public",
+      "command": "DELETE"
+    },
+    {
+      "name": "queuego_platform_rules_admin_insert",
+      "table": "queuego_platform_rules",
+      "schema": "public",
+      "command": "INSERT"
+    },
+    {
+      "name": "queuego_platform_rules_admin_update",
+      "table": "queuego_platform_rules",
+      "schema": "public",
+      "command": "UPDATE"
+    },
+    {
+      "name": "queuego_platform_rules_admin_delete",
+      "table": "queuego_platform_rules",
+      "schema": "public",
+      "command": "DELETE"
+    },
+    {
+      "name": "gp_slips_read",
+      "table": "objects",
+      "schema": "storage",
+      "command": "SELECT"
+    },
+    {
+      "name": "merchant_cash_shop_read",
+      "table": "merchant_cash_receipts",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "market_requests_shop_select",
+      "table": "market_requests",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "market_requests_admin_update",
+      "table": "market_requests",
+      "schema": "public",
+      "command": "UPDATE"
+    },
+    {
+      "name": "rider_cash_own_read",
+      "table": "rider_cash_advances",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "market_requests_admin_delete",
+      "table": "market_requests",
+      "schema": "public",
+      "command": "DELETE"
+    },
+    {
+      "name": "qg_admin_shop_open_insert",
+      "table": "shop_open_states",
+      "schema": "public",
+      "command": "INSERT"
+    },
+    {
+      "name": "qg_admin_shop_open_update",
+      "table": "shop_open_states",
+      "schema": "public",
+      "command": "UPDATE"
+    },
+    {
+      "name": "qg_tickets_read",
+      "table": "qg_support_tickets",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "qg_ticket_events_read",
+      "table": "qg_ticket_events",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "qg_markets_admin_update",
+      "table": "markets",
+      "schema": "public",
+      "command": "UPDATE"
+    },
+    {
+      "name": "qg_markets_admin_delete",
+      "table": "markets",
+      "schema": "public",
+      "command": "DELETE"
+    },
+    {
+      "name": "qg_proofs_read",
+      "table": "qg_delivery_proofs",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "qg_evidence_read",
+      "table": "objects",
+      "schema": "storage",
+      "command": "SELECT"
+    },
+    {
+      "name": "qg_presence_read",
+      "table": "qg_rider_presence_events",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "pos_events_admin_read",
+      "table": "pos_events",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "market_stock_owner_read",
+      "table": "market_products",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "market_movement_owner_read",
+      "table": "market_stock_movements",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "queuego_banners_admin_insert",
+      "table": "objects",
+      "schema": "storage",
+      "command": "INSERT"
+    },
+    {
+      "name": "queuego_banners_admin_update",
+      "table": "objects",
+      "schema": "storage",
+      "command": "UPDATE"
+    },
+    {
+      "name": "queuego_banners_admin_delete",
+      "table": "objects",
+      "schema": "storage",
+      "command": "DELETE"
+    },
+    {
+      "name": "qg_market_pickups_read_participants",
+      "table": "market_order_pickups",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "qg_markets_public_read",
+      "table": "markets",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "qg_markets_admin_insert",
+      "table": "markets",
+      "schema": "public",
+      "command": "INSERT"
+    },
+    {
+      "name": "qg_market_orders_participant_read",
+      "table": "market_orders",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "laundry_settings_read",
+      "table": "laundry_shop_settings",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "laundry_services_read",
+      "table": "laundry_services",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "laundry_hubs_read",
+      "table": "laundry_hubs",
+      "schema": "public",
+      "command": "SELECT"
+    },
+    {
+      "name": "laundry_jobs_rider_select",
+      "table": "laundry_rider_jobs",
+      "schema": "public",
+      "command": "SELECT"
+    }
+  ],
+  "functions": [
+    {
+      "name": "market_guard_vehicle_verification",
+      "schema": "public",
+      "trigger": true,
+      "language": "plpgsql",
+      "arguments": "",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "market_verify_rider_vehicle",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_rider uuid, p_capacity numeric, p_status text",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "guard_rider_reverification_online",
+      "schema": "qg_private",
+      "trigger": true,
+      "language": "plpgsql",
+      "arguments": "",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "queuego_admin_shop_overview",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_user_ids uuid[]",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "queuego_admin_review_market_membership",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_shop_id uuid, p_approve boolean, p_reason text",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "admin_dispatch_overview",
+      "schema": "qg_private",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_limit integer",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "users_guard",
+      "schema": "public",
+      "trigger": true,
+      "language": "plpgsql",
+      "arguments": "",
+      "direct_role_check": true,
+      "active_admin_helper": false
+    },
+    {
+      "name": "queuego_guard_cash_payment",
+      "schema": "public",
+      "trigger": true,
+      "language": "plpgsql",
+      "arguments": "",
+      "direct_role_check": true,
+      "active_admin_helper": false
+    },
+    {
+      "name": "admin_notification_health",
+      "schema": "qg_private",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "admin_rider_review_page",
+      "schema": "qg_private",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_kind text, p_limit integer, p_offset integer",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "queuego_admin_review_market_request",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_request_id uuid, p_approve boolean, p_reason text, p_assignment_radius_km numeric",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "queuego_shop_readiness_guard",
+      "schema": "public",
+      "trigger": true,
+      "language": "plpgsql",
+      "arguments": "",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "market_pickup_route_summary",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_market_order_id uuid",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "get_my_role",
+      "schema": "public",
+      "trigger": false,
+      "language": "sql",
+      "arguments": "",
+      "direct_role_check": true,
+      "active_admin_helper": false
+    },
+    {
+      "name": "is_active_admin",
+      "schema": "public",
+      "trigger": false,
+      "language": "sql",
+      "arguments": "",
+      "direct_role_check": true,
+      "active_admin_helper": false
+    },
+    {
+      "name": "record_user_suspension",
+      "schema": "public",
+      "trigger": true,
+      "language": "plpgsql",
+      "arguments": "",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "qg_admin_update_shop_category",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_shop_id uuid, p_category text, p_subcategories text[], p_reason text",
+      "direct_role_check": true,
+      "active_admin_helper": true
+    },
+    {
+      "name": "market_pickup_cash_summary",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_market_order_id uuid",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "admin_delete_user",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "target_user_id uuid",
+      "direct_role_check": true,
+      "active_admin_helper": false
+    },
+    {
+      "name": "admin_suspicious_orders",
+      "schema": "public",
+      "trigger": false,
+      "language": "sql",
+      "arguments": "",
+      "direct_role_check": true,
+      "active_admin_helper": false
+    },
+    {
+      "name": "audit_admin_rider_program_change",
+      "schema": "qg_private",
+      "trigger": true,
+      "language": "plpgsql",
+      "arguments": "",
+      "direct_role_check": true,
+      "active_admin_helper": false
+    },
+    {
+      "name": "admin_review_gp",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_settlement_id uuid, p_approve boolean, p_reason text",
+      "direct_role_check": true,
+      "active_admin_helper": false
+    },
+    {
+      "name": "admin_ugc_reports_page",
+      "schema": "qg_private",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_status text, p_limit integer, p_cursor_created_at timestamp with time zone, p_cursor_id uuid",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "qg_admin_ugc_reports",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_status text",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "qg_guard_rider_profile_insert",
+      "schema": "public",
+      "trigger": true,
+      "language": "plpgsql",
+      "arguments": "",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "qg_admin_ugc_report_action",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_report_id uuid, p_status text, p_note text",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "effective_gp_rate",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_shop_profile_id uuid, p_day date",
+      "direct_role_check": true,
+      "active_admin_helper": false
+    },
+    {
+      "name": "queuego_shop_insert_review_guard",
+      "schema": "public",
+      "trigger": true,
+      "language": "plpgsql",
+      "arguments": "",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "queuego_admin_archive_shop",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_shop_id uuid, p_reason text",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "queuego_admin_reverse_credit",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_entry uuid, p_reason text",
+      "direct_role_check": true,
+      "active_admin_helper": false
+    },
+    {
+      "name": "queuego_admin_merchant_credit_targets",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_query text",
+      "direct_role_check": true,
+      "active_admin_helper": false
+    },
+    {
+      "name": "queuego_admin_grant_merchant_credit",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_request uuid, p_user uuid, p_amount_minor bigint, p_reason text",
+      "direct_role_check": true,
+      "active_admin_helper": false
+    },
+    {
+      "name": "queuego_admin_credit_accounts",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "",
+      "direct_role_check": true,
+      "active_admin_helper": false
+    },
+    {
+      "name": "queuego_admin_grant_rider_credit",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_request uuid, p_user uuid, p_amount_minor bigint, p_reason text",
+      "direct_role_check": true,
+      "active_admin_helper": false
+    },
+    {
+      "name": "queuego_admin_configure_ride",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_enabled boolean, p_pricing jsonb",
+      "direct_role_check": true,
+      "active_admin_helper": false
+    },
+    {
+      "name": "queuego_admin_configure_express",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_enabled boolean, p_pricing jsonb",
+      "direct_role_check": true,
+      "active_admin_helper": false
+    },
+    {
+      "name": "qg_admin_update_location",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_entity_type text, p_entity_id uuid, p_lat double precision, p_lng double precision, p_reason text, p_expected_lat double precision, p_expected_lng double precision",
+      "direct_role_check": true,
+      "active_admin_helper": true
+    },
+    {
+      "name": "queuego_admin_rider_credit_targets",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_query text",
+      "direct_role_check": true,
+      "active_admin_helper": false
+    },
+    {
+      "name": "queuego_admin_set_saver_enabled",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_enabled boolean",
+      "direct_role_check": true,
+      "active_admin_helper": false
+    },
+    {
+      "name": "qg_admin_ticket_action",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_ticket_id uuid, p_status text, p_note text, p_admin_id uuid",
+      "direct_role_check": true,
+      "active_admin_helper": false
+    },
+    {
+      "name": "queuego_admin_review_public_license",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_rider_id uuid, p_expires_on date, p_note text",
+      "direct_role_check": true,
+      "active_admin_helper": false
+    },
+    {
+      "name": "queuego_guard_cash_items",
+      "schema": "public",
+      "trigger": true,
+      "language": "plpgsql",
+      "arguments": "",
+      "direct_role_check": true,
+      "active_admin_helper": false
+    },
+    {
+      "name": "admin_cash_report",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_from date, p_to date",
+      "direct_role_check": true,
+      "active_admin_helper": false
+    },
+    {
+      "name": "pos_guard_write",
+      "schema": "public",
+      "trigger": true,
+      "language": "plpgsql",
+      "arguments": "",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "admin_delete_order_cash_safe",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_order_id uuid",
+      "direct_role_check": true,
+      "active_admin_helper": false
+    },
+    {
+      "name": "qg_chat_postjob_allowed",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_order_id uuid, p_sender_id uuid",
+      "direct_role_check": true,
+      "active_admin_helper": false
+    },
+    {
+      "name": "queuego_admin_public_licenses",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "qg_guard_delivery_proof",
+      "schema": "public",
+      "trigger": true,
+      "language": "plpgsql",
+      "arguments": "",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "qg_admin_order_trace",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_order_id uuid",
+      "direct_role_check": true,
+      "active_admin_helper": false
+    },
+    {
+      "name": "qg_guard_user_privilege",
+      "schema": "public",
+      "trigger": true,
+      "language": "plpgsql",
+      "arguments": "",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "qg_admin_change_audit",
+      "schema": "public",
+      "trigger": true,
+      "language": "plpgsql",
+      "arguments": "",
+      "direct_role_check": true,
+      "active_admin_helper": false
+    },
+    {
+      "name": "qg_admin_live_counts",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "",
+      "direct_role_check": true,
+      "active_admin_helper": false
+    },
+    {
+      "name": "qg_v22_order_transition_guard",
+      "schema": "public",
+      "trigger": true,
+      "language": "plpgsql",
+      "arguments": "",
+      "direct_role_check": true,
+      "active_admin_helper": false
+    },
+    {
+      "name": "qg_chat_read_allowed",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_order_id uuid",
+      "direct_role_check": true,
+      "active_admin_helper": false
+    },
+    {
+      "name": "market_item_stock_guard",
+      "schema": "public",
+      "trigger": true,
+      "language": "plpgsql",
+      "arguments": "",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "pos_guard_delivery_enabled",
+      "schema": "public",
+      "trigger": true,
+      "language": "plpgsql",
+      "arguments": "",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "qg_guard_pickup_photo",
+      "schema": "public",
+      "trigger": true,
+      "language": "plpgsql",
+      "arguments": "",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "guard_ride_order_write",
+      "schema": "qg_private",
+      "trigger": true,
+      "language": "plpgsql",
+      "arguments": "",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "queuego_guard_cash_delivery",
+      "schema": "public",
+      "trigger": true,
+      "language": "plpgsql",
+      "arguments": "",
+      "direct_role_check": true,
+      "active_admin_helper": false
+    },
+    {
+      "name": "queuego_account_deletion_begin",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_auth_user_id uuid",
+      "direct_role_check": true,
+      "active_admin_helper": false
+    },
+    {
+      "name": "queuego_account_deletion_eligibility",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_auth_user_id uuid",
+      "direct_role_check": true,
+      "active_admin_helper": false
+    },
+    {
+      "name": "queuego_account_deletion_finalize",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_request_id uuid, p_auth_user_id uuid",
+      "direct_role_check": true,
+      "active_admin_helper": false
+    },
+    {
+      "name": "qg_report_chat",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_order_id uuid, p_message_id uuid, p_reason text, p_details text",
+      "direct_role_check": true,
+      "active_admin_helper": false
+    },
+    {
+      "name": "queuego_shop_readiness",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_shop_id uuid",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "queuego_admin_shop_overview",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "queuego_shop_review_fields_guard",
+      "schema": "public",
+      "trigger": true,
+      "language": "plpgsql",
+      "arguments": "",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "queuego_admin_approve_shop",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_shop_id uuid",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "queuego_admin_request_shop_changes",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_shop_id uuid, p_reason text",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "queuego_admin_reject_shop",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_shop_id uuid, p_reason text",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "queuego_admin_shop_application",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_shop_user_id uuid",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "queuego_admin_delete_unopened_shop",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_shop_user_id uuid, p_reason text",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "qg_guard_rider_profile_approval",
+      "schema": "public",
+      "trigger": true,
+      "language": "plpgsql",
+      "arguments": "",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "qg_grocery_product_guard",
+      "schema": "public",
+      "trigger": true,
+      "language": "plpgsql",
+      "arguments": "",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "qg_report_chat_with_evidence",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_order_id uuid, p_reason text, p_details text, p_evidence_data text",
+      "direct_role_check": true,
+      "active_admin_helper": false
+    },
+    {
+      "name": "qg_grocery_import",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_rows jsonb",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "qg_grocery_merge",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_from uuid, p_into uuid, p_reason text",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "qg_grocery_admin_page",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_query text, p_offset integer",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "admin_review_rider_reverification",
+      "schema": "qg_private",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_request_id uuid, p_decision text, p_note text",
+      "direct_role_check": true,
+      "active_admin_helper": true
+    },
+    {
+      "name": "admin_request_rider_reverification",
+      "schema": "qg_private",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_rider_id uuid, p_reason text",
+      "direct_role_check": true,
+      "active_admin_helper": true
+    },
+    {
+      "name": "admin_rider_missions",
+      "schema": "qg_private",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "admin_create_rider_mission",
+      "schema": "qg_private",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_title text, p_description text, p_target_jobs integer, p_reward_note text, p_starts_at timestamp with time zone, p_ends_at timestamp with time zone",
+      "direct_role_check": true,
+      "active_admin_helper": true
+    },
+    {
+      "name": "admin_set_rider_mission_active",
+      "schema": "qg_private",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_mission_id uuid, p_active boolean",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "admin_review_rider_map_feedback",
+      "schema": "qg_private",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_feedback_id uuid, p_decision text, p_note text",
+      "direct_role_check": true,
+      "active_admin_helper": true
+    },
+    {
+      "name": "admin_request_rider_vehicle_inspection",
+      "schema": "qg_private",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_rider_id uuid, p_reason text",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "admin_review_rider_vehicle_inspection",
+      "schema": "qg_private",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_request_id uuid, p_decision text, p_note text",
+      "direct_role_check": true,
+      "active_admin_helper": true
+    },
+    {
+      "name": "guard_rider_vehicle_inspection_online",
+      "schema": "qg_private",
+      "trigger": true,
+      "language": "plpgsql",
+      "arguments": "",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "admin_review_rider_vehicle",
+      "schema": "qg_private",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_vehicle_id uuid, p_decision text, p_note text",
+      "direct_role_check": true,
+      "active_admin_helper": true
+    },
+    {
+      "name": "guard_rider_selected_vehicle_online",
+      "schema": "qg_private",
+      "trigger": true,
+      "language": "plpgsql",
+      "arguments": "",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "admin_set_rider_document_expiry",
+      "schema": "qg_private",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_rider_id uuid, p_document_key text, p_expires_on date, p_vehicle_id uuid",
+      "direct_role_check": true,
+      "active_admin_helper": true
+    },
+    {
+      "name": "admin_set_rider_benefit_enabled",
+      "schema": "qg_private",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_benefit_id uuid, p_enabled boolean",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "guard_rider_document_expiry_online",
+      "schema": "qg_private",
+      "trigger": true,
+      "language": "plpgsql",
+      "arguments": "",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "admin_rider_insurance_queue",
+      "schema": "qg_private",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "admin_save_rider_insurance",
+      "schema": "qg_private",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_policy_id uuid, p_rider_id uuid, p_coverage_type text, p_provider_name text, p_product_name text, p_policy_number text, p_starts_on date, p_expires_on date, p_coverage_summary text, p_support_phone text, p_support_url text",
+      "direct_role_check": true,
+      "active_admin_helper": true
+    },
+    {
+      "name": "admin_delete_rider_insurance",
+      "schema": "qg_private",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_policy_id uuid",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "admin_rider_benefits",
+      "schema": "qg_private",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "admin_save_rider_benefit",
+      "schema": "qg_private",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_benefit_id uuid, p_category text, p_provider_name text, p_title text, p_description text, p_starts_on date, p_expires_on date, p_action_label text, p_action_url text, p_support_phone text, p_enabled boolean",
+      "direct_role_check": true,
+      "active_admin_helper": true
+    },
+    {
+      "name": "admin_delete_rider_benefit",
+      "schema": "qg_private",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_benefit_id uuid",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "qg_admin_delivery_return_cases",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "",
+      "direct_role_check": true,
+      "active_admin_helper": false
+    },
+    {
+      "name": "qg_admin_delivery_return_cases_v2",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "",
+      "direct_role_check": true,
+      "active_admin_helper": false
+    },
+    {
+      "name": "qg_rider_report_delivery_issue",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_case_id uuid, p_ticket_id uuid, p_order_id uuid, p_reason text, p_note text",
+      "direct_role_check": true,
+      "active_admin_helper": false
+    },
+    {
+      "name": "qg_admin_delivery_return_action",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_case_id uuid, p_action text, p_note text",
+      "direct_role_check": true,
+      "active_admin_helper": false
+    },
+    {
+      "name": "admin_publish_rider_road_alert",
+      "schema": "qg_private",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_feedback_id uuid, p_duration_minutes integer",
+      "direct_role_check": true,
+      "active_admin_helper": true
+    },
+    {
+      "name": "admin_disable_rider_road_alert",
+      "schema": "qg_private",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_alert_id uuid",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "admin_rider_map_feedback_queue",
+      "schema": "qg_private",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_status text, p_limit integer",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "qg_admin_grocery_source_import",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_rows jsonb",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "qg_admin_grocery_source_finalize",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_retrieved_at timestamp with time zone, p_target integer",
+      "direct_role_check": false,
+      "active_admin_helper": true
+    },
+    {
+      "name": "queuego_ride_state",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_order_id uuid",
+      "direct_role_check": true,
+      "active_admin_helper": false
+    },
+    {
+      "name": "queuego_guard_cash_order",
+      "schema": "public",
+      "trigger": true,
+      "language": "plpgsql",
+      "arguments": "",
+      "direct_role_check": true,
+      "active_admin_helper": false
+    },
+    {
+      "name": "queuego_express_state",
+      "schema": "public",
+      "trigger": false,
+      "language": "plpgsql",
+      "arguments": "p_order_id uuid",
+      "direct_role_check": true,
+      "active_admin_helper": false
+    }
+  ]
+}

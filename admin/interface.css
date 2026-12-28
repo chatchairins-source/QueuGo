@@ -732,3 +732,12 @@
 #qg-feature-bundle:focus-visible{outline:3px solid #2563eb;outline-offset:4px}
 #qg-feature-bundle:disabled{opacity:.55;cursor:wait}
 @media(prefers-reduced-motion:reduce){#qg-feature-bundle,#qg-feature-bundle::before{transition:none}}
+
+#qg-access-permissions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin:16px 0}
+#qg-access-permissions[hidden]{display:none}
+#qg-access-permissions fieldset{min-width:0;border:1px solid var(--line);border-radius:12px;padding:12px}
+#qg-access-permissions label{display:flex;align-items:center;gap:10px;min-height:44px;margin:0}
+#qg-access-permissions input{width:20px;min-width:20px;height:20px;min-height:20px;margin:0;flex:0 0 20px}
+#qg-access-editor{margin-top:20px;overflow-wrap:anywhere}
+#qg-access-candidates{display:grid;gap:10px;margin:12px 0}
+#qg-access-confirm{padding:12px 0;overflow-wrap:anywhere}

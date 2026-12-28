@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 
 <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="interface.css?v=20261228-bundle-switch">
+<link rel="stylesheet" href="interface.css?v=20261228-admin-access">
 <script defer src="forms.js?v=20261005-rebuild"></script>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.19.0/dist/maplibre-gl.css">
 <script defer src="https://unpkg.com/maplibre-gl@5.19.0/dist/maplibre-gl.js"></script>
@@ -1293,12 +1293,12 @@ function qgAdminSection(section){
 }
 function qgAdminFilterUsers(value){const q=String(value||'').trim().toLocaleLowerCase('th');document.querySelectorAll('.qg-user-card').forEach(card=>card.hidden=!card.textContent.toLocaleLowerCase('th').includes(q));}
 function qgAdminMenuItems(){return [
- ['home','ภาพรวม','admin',''],['shield','ศูนย์อนุมัติ','admin-governance','qt-sec-approval'],['users','ผู้ใช้','admin-governance','qt-sec-users'],['shop','ร้านค้า','admin-governance','qt-sec-shops'],['rider','ไรเดอร์','admin-governance','qt-sec-delivery'],['rider','โปรแกรมไรเดอร์','admin-rider-programs',''],['orders','ออเดอร์','admin-orders',''],['rider','จัดสรรงาน','admin-dispatch',''],['rider','Ride','admin-ride',''],['orders','Express','admin-express',''],['shop','ฝากซัก','admin-laundry',''],['shop','แคตตาล็อก','admin-catalog',''],['money','เติมเครดิตฟรีร้านค้า','admin-credit',''],['chart','ราคา / ค่าบริการ','admin-pricing',''],['bell','แบนเนอร์ / ประกาศ','admin-content',''],['users','ช่วยเหลือ','admin-support',''],['settings','ระบบ','admin-system',''],['shield','ประวัติการทำงาน','admin-governance','qt-sec-audit']
+ ['home','ภาพรวม','admin',''],['shield','ศูนย์อนุมัติ','admin-governance','qt-sec-approval'],['users','ผู้ใช้','admin-governance','qt-sec-users'],['shop','ร้านค้า','admin-governance','qt-sec-shops'],['rider','ไรเดอร์','admin-governance','qt-sec-delivery'],['rider','โปรแกรมไรเดอร์','admin-rider-programs',''],['orders','ออเดอร์','admin-orders',''],['rider','จัดสรรงาน','admin-dispatch',''],['rider','Ride','admin-ride',''],['orders','Express','admin-express',''],['shop','ฝากซัก','admin-laundry',''],['shop','แคตตาล็อก','admin-catalog',''],['money','เติมเครดิตฟรีร้านค้า','admin-credit',''],['chart','ราคา / ค่าบริการ','admin-pricing',''],['bell','แบนเนอร์ / ประกาศ','admin-content',''],['users','ช่วยเหลือ','admin-support',''],['settings','ระบบ','admin-system',''],['shield','ผู้ดูแลและสิทธิ์','admin-access',''],['shield','ประวัติการทำงาน','admin-governance','qt-sec-audit']
 ];}
 
 function qgAdminNavigation(){
  const hash=location.hash.slice(1),section=sessionStorage.getItem('qt_admin_active_tab');
- const groups=[['ภาพรวมและผู้ให้บริการ',['admin','qt-sec-approval','qt-sec-users','qt-sec-shops','qt-sec-delivery','admin-rider-programs']],['งานและบริการ',['admin-orders','admin-dispatch','admin-ride','admin-express','admin-laundry','admin-catalog']],['การเงินและการดูแลระบบ',['admin-credit','admin-pricing','admin-content','admin-support','admin-system','qt-sec-audit']]];
+ const groups=[['ภาพรวมและผู้ให้บริการ',['admin','qt-sec-approval','qt-sec-users','qt-sec-shops','qt-sec-delivery','admin-rider-programs']],['งานและบริการ',['admin-orders','admin-dispatch','admin-ride','admin-express','admin-laundry','admin-catalog']],['การเงินและการดูแลระบบ',['admin-credit','admin-pricing','admin-content','admin-support','admin-system','admin-access','qt-sec-audit']]];
  return groups.map(([label,keys])=>`<div class="qg-nav-group"><p class="qg-nav-group-title">${label}</p>${qgAdminMenuItems().filter(([, ,page,tab])=>keys.includes(tab||page)).map(([icon,label,page,tab])=>`<a href="#${page}" data-page="${page}" data-section="${tab}" class="${hash===page&&(!tab||section===tab)?'active':''}" ${tab?`onclick="event.preventDefault();qgAdminSection('${tab}')"`:''}>${qgAdminIcon(icon)}<span>${label}</span></a>`).join('')}</div>`).join('');
 }
 function qgAdminSyncNavigation(){const hash=location.hash.slice(1),section=sessionStorage.getItem('qt_admin_active_tab');document.querySelectorAll('[data-page]').forEach(a=>{const active=hash===a.dataset.page&&(!a.dataset.section||section===a.dataset.section);a.classList.toggle('active',active);if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
@@ -1902,12 +1902,12 @@ async function qgLoadAdminCash(day=window.qgAdminCashDay||qgAdminToday()){
 </script>
 <script id="qg-v22-admin-operations">
 (function(){
- const adminPages=new Set(['admin','admin-governance','admin-orders','admin-cash','admin-support','admin-gp-rates','notifications','admin-market','admin-grocery','admin-credit','admin-ride','admin-express','admin-dispatch','admin-laundry','admin-system','admin-rider-review','admin-rider-programs','admin-content','admin-pricing','admin-catalog','admin-market-master']);
+ const adminPages=new Set(['admin-access','admin','admin-governance','admin-orders','admin-cash','admin-support','admin-gp-rates','notifications','admin-market','admin-grocery','admin-credit','admin-ride','admin-express','admin-dispatch','admin-laundry','admin-system','admin-rider-review','admin-rider-programs','admin-content','admin-pricing','admin-catalog','admin-market-master']);
  window.qtRouteRender=function(){const page=(location.hash.replace('#','')||'login').split('/')[0],u=currentUser();
    if(!u){if(page!=='login'&&location.hash!=='#login'){location.hash='#login';return}renderLogin();return}
    if(u.type!=='admin'||u.status!=='approved'){document.getElementById('app').innerHTML='<main class="qg-v23-admin-denied"><h1>เฉพาะบัญชีผู้ดูแล QueueGo</h1><p>มีบัญชีบทบาทอื่นค้างอยู่ในแท็บนี้</p><button type="button" onclick="qgAdminSwitchAccount()">เข้าสู่ระบบผู้ดูแล</button></main>';return}
    if(!adminPages.has(page)){location.hash='#admin';return}
-   switch(page){case'admin-content':case'admin-pricing':case'admin-catalog':case'admin-market-master':return qgRenderAdminWorkspace(page);case'admin-credit':return renderAdminCreditCenter();case'admin-rider-programs':return qgRenderAdminRiderPrograms();case'admin-ride':case'admin-express':case'admin-dispatch':case'admin-laundry':case'admin-system':case'admin-rider-review':return qgRenderAdminOperations(page);case'admin-grocery':return qgRenderAdminGrocery();case'admin-market':return renderAdminMarket();case'admin':return renderAdminDashboard(u);case'admin-governance':return renderAdminGovernance();case'admin-orders':return renderAdminOrderCenter(u);case'admin-cash':return renderAdminCash();case'admin-support':return renderAdminSupportInbox();case'admin-gp-rates':return renderAdminGpRates();case'notifications':return renderNotifications()}
+   switch(page){case'admin-access':return qgRenderAdminAccess();case'admin-content':case'admin-pricing':case'admin-catalog':case'admin-market-master':return qgRenderAdminWorkspace(page);case'admin-credit':return renderAdminCreditCenter();case'admin-rider-programs':return qgRenderAdminRiderPrograms();case'admin-ride':case'admin-express':case'admin-dispatch':case'admin-laundry':case'admin-system':case'admin-rider-review':return qgRenderAdminOperations(page);case'admin-grocery':return qgRenderAdminGrocery();case'admin-market':return renderAdminMarket();case'admin':return renderAdminDashboard(u);case'admin-governance':return renderAdminGovernance();case'admin-orders':return renderAdminOrderCenter(u);case'admin-cash':return renderAdminCash();case'admin-support':return renderAdminSupportInbox();case'admin-gp-rates':return renderAdminGpRates();case'notifications':return renderNotifications()}
  };
  window.qgAdminSwitchAccount=function(){clearSession();qtResetCache();location.hash='#login';router()};
  window.renderLogin=function(){document.title='เข้าสู่ระบบ Admin - QueueGo';document.getElementById('app').innerHTML='<main class="qg-v23-admin-login"><div class="qg-v23-admin-card"><div class="qg-v23-admin-mark">Q</div><h1>QueueGo</h1><p>เข้าสู่ระบบผู้ดูแล</p><form onsubmit="return handleLogin(event)"><label>เบอร์โทรศัพท์หรืออีเมล<input id="login-phone" required autocomplete="username" inputmode="email"></label><label>รหัสผ่าน<input id="login-password" required type="password" autocomplete="current-password"></label><p id="qg-admin-login-error" role="alert" hidden></p><button type="submit">เข้าสู่ระบบ</button></form></div></main>'};
@@ -2413,6 +2413,7 @@ async function qgLoadAdminCash(day=window.qgAdminCashDay||qgAdminToday()){
 <script src="passenger-ride.js?v=20261228-admin-completion"></script>
 <script src="operations.js?v=20261228-admin-completion"></script>
 <script src="rider-programs.js?v=20261020-1"></script>
+<script src="access.js?v=20261228-1"></script>
 <script src="workspace.js?v=20261020-official-preview"></script>
 <script src="rider-documents.js?v=20261226-1"></script>
 <script src="section-loader.js?v=20261021-home-orders-off"></script>
