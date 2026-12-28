@@ -53,21 +53,21 @@ internal fun MerchantDeliveryPrintDialog(order: MerchantOrder, items: List<Merch
                 if (ticketLines.isSuccess) Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
                     ticketLines.getOrThrow().forEach { Text(it.ifEmpty { " " }, fontSize = 12.sp, lineHeight = 16.sp) }
                 }
-                Button(Modifier.fillMaxWidth(), enabled = ticketLines.isSuccess && !printing, onClick = {
+                Button(onClick = {
                     runCatching {
                         val manager = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager ?: throw IllegalStateException("อุปกรณ์นี้ไม่มีบริการพิมพ์")
                         printing = true
                         manager.print("QueueGo-" + order.number, merchantDeliveryPrintAdapter(context, ticketLines.getOrThrow(), width) { printing = false }, merchantDeliveryPrintAttributes(width))
                     }.onFailure { printing = false; error = it.message ?: "เปิดบริการพิมพ์ไม่ได้" }
                 }) { Text("พิมพ์ / บันทึก PDF") }
-                if (printerSettings.bridgeUrl.isNotBlank()) Button(Modifier.fillMaxWidth(), enabled = ticketLines.isSuccess && !printing && shopId.isNotBlank(), onClick = {
+                if (printerSettings.bridgeUrl.isNotBlank()) Button(onClick = {
                     printing = true
                     scope.launch {
                         runCatching { MerchantPrintBridge().print(printerSettings.copy(widthMm = width), "kitchen", ticketLines.getOrThrow().joinToString("\n"), shopId, shopName) }
                             .onFailure { error = (it.message ?: "ส่งพิมพ์ไม่ได้") + " · ตรวจเครื่องก่อนพิมพ์ซ้ำ" }
                         printing = false
                     }
-                }) { Text("ส่งไป Print Bridge ของร้าน") }
+                }, modifier = Modifier.fillMaxWidth(), enabled = ticketLines.isSuccess && !printing && shopId.isNotBlank()) { Text("ส่งไป Print Bridge ของร้าน") }
             }
         }
     }
