@@ -1,3 +1,7 @@
+## 2026-12-28 Native print-only rendering source gate
+
+- RC a638a620 run 52264384125 passed source integrity and Admin tests, then stopped at the historical blanket ban on android.webkit.WebView. Existing signed native Delivery printing intentionally uses an isolated bundled receipt renderer for Android PrintManager. Scope the exception to the exact MerchantDeliveryPrintDialog source only; all other native screen sources retain the ban. Add requirements for blocked network/content/file/DOM storage, navigation refusal, quoted payloads, destruction and exactly one bundled template load, with no JS interface or remote URL. No APK source or already delivered release files changed; do not rebuild them for this test correction.
+
 ## 2026-12-28 Admin deploy and generated Android asset integrity gate
 
 - Admin cash fix 4adebdf059233cbebb8cf4b5680a486498e54c25 deployed successfully, Pages 52263892884. Live Admin HTML SHA256 5c5e6e3e84b87716fbcc2f5cebbda52fb1b481f675321f48d1c9ad34b1bbebae matches source exactly. Focused cash runtime, orders 43, interface 70 and section loader 65 checks passed.
