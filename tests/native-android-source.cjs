@@ -210,7 +210,7 @@ ok(
 
 // Merchant Delivery printing is native Compose + Android PrintDocumentAdapter/PDF.
 const deliveryPrintSource=read('merchant/src/main/java/com/queuego/merchant/MerchantDeliveryPrintDialog.kt');
-ok(!/android\\.webkit\\.WebView|WebViewClient|AndroidView|loadUrl\\(|evaluateJavascript|delivery-print\\.html/.test(deliveryPrintSource),
+ok(!/android\.webkit\\.WebView|WebViewClient|AndroidView|loadUrl\(|evaluateJavascript|delivery-print\\.html/.test(deliveryPrintSource),
   'Merchant Delivery printing must contain no WebView, HTML or JavaScript');
 for(const guard of ['PrintedPdfDocument','PrintDocumentAdapter','PrintManager','merchantDeliveryTicketLines',
  'PrintAttributes.MediaSize','MerchantPrintBridge().print']){
