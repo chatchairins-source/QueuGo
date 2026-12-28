@@ -2,6 +2,12 @@ name: QueueGo Production Signed Files
 # Artifact build only. Device acceptance and public launch are separate.
 on:
   workflow_dispatch:
+    inputs:
+      app:
+        description: Build all applications or only the changed Merchant app
+        type: choice
+        default: all
+        options: [all, merchant]
 permissions:
   contents: read
   actions: read
@@ -18,7 +24,8 @@ jobs:
       QG_PRODUCTION_FILES_ONLY: '1'
       QG_NATIVE_VERSION_NAME: '1.0.0'
       QG_CUSTOMER_VERSION_CODE: '20261227'
-      QG_MERCHANT_VERSION_CODE: '20261227'
+      QG_MERCHANT_VERSION_CODE: ${{ inputs.app == 'merchant' && '20261228' || '20261227' }}
+      QG_RELEASE_ROLES: ${{ inputs.app == 'merchant' && 'merchant' || 'all' }}
       QG_RIDER_VERSION_CODE: '20261227'
       QG_MAP_SERVICE_BASE_URL: https://queuego-map-buriram.onrender.com
       QG_ANDROID_STORE_PASSWORD: ${{ secrets.QG_ANDROID_STORE_PASSWORD }}
@@ -97,6 +104,7 @@ jobs:
       - name: Validate original signer and Production build inputs
         run: python3 native-android/qa/verify-production-build-inputs.py
       - name: Reuse checksummed nationwide offline data without repeating passed tests
+        if: inputs.app != 'merchant'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -105,7 +113,12 @@ jobs:
           echo "QG_OFFLINE_MAP_ASSETS=$GITHUB_WORKSPACE/native-android/rider_country_map/src/main/assets" >> "$GITHUB_ENV"
           echo "QG_OFFLINE_ROUTING_ASSETS=$GITHUB_WORKSPACE/native-android/rider_country_routing/src/main/assets" >> "$GITHUB_ENV"
       - name: Build all three signed Release APKs first
-        run: gradle -p native-android :customer:assembleRelease :merchant:assembleRelease :rider:assembleRelease --no-daemon --stacktrace
+        run: |
+          if [ "$QG_RELEASE_ROLES" = merchant ]; then
+            gradle -p native-android :merchant:testReleaseUnitTest --tests com.queuego.merchant.MerchantDeliveryTicketTest :merchant:assembleRelease --no-daemon --stacktrace
+          else
+            gradle -p native-android :customer:assembleRelease :merchant:assembleRelease :rider:assembleRelease --no-daemon --stacktrace
+          fi
       - name: Retain signed APKs before AAB creation
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -117,7 +130,12 @@ jobs:
       - name: Build signed Release AABs with Rider install-time offline packs
         env:
           QG_RIDER_PLAY_ASSET_PACKS: '1'
-        run: gradle -p native-android :customer:bundleRelease :merchant:bundleRelease :rider:bundleRelease --no-daemon --stacktrace
+        run: |
+          if [ "$QG_RELEASE_ROLES" = merchant ]; then
+            gradle -p native-android :merchant:bundleRelease --no-daemon --stacktrace
+          else
+            gradle -p native-android :customer:bundleRelease :merchant:bundleRelease :rider:bundleRelease --no-daemon --stacktrace
+          fi
       - name: Preserve completed signed files for verification recovery
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -130,16 +148,17 @@ jobs:
           retention-days: 14
       - name: Validate 16 KB APK packaging
         run: |
-          python3 native-android/qa/verify-16kb-page-size.py \
-            native-android/customer/build/outputs/apk/release/customer-release.apk \
-            native-android/merchant/build/outputs/apk/release/merchant-release.apk \
-            native-android/rider/build/outputs/apk/release/rider-release.apk
+          if [ "$QG_RELEASE_ROLES" = merchant ]; then
+            python3 native-android/qa/verify-16kb-page-size.py native-android/merchant/build/outputs/apk/release/merchant-release.apk
+          else
+            python3 native-android/qa/verify-16kb-page-size.py native-android/customer/build/outputs/apk/release/customer-release.apk native-android/merchant/build/outputs/apk/release/merchant-release.apk native-android/rider/build/outputs/apk/release/rider-release.apk
+          fi
       - name: Verify actual signatures, Production DEX, package metadata and ZIP
         run: python3 native-android/qa/package-production-files.py
       - name: Retain six verified files and combined ZIP
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: QueueGo-Production-Release-All-Apps
+          name: ${{ inputs.app == 'merchant' && 'QueueMarket-Production-Release' || 'QueueGo-Production-Release-All-Apps' }}
           path: ${{ runner.temp }}/production-release-files/
           if-no-files-found: error
           compression-level: 0

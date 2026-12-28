@@ -788,6 +788,8 @@ private fun MerchantShell(
                 }
                 "order" -> MerchantOrderDetail(
                     order = selectedOrder,
+                    shopId = shop?.id.orEmpty(),
+                    shopName = shop?.name.orEmpty(),
                     rider = selectedRiderContext,
                     items = orderItems,
                     products = products,
@@ -1691,6 +1693,8 @@ private fun MerchantOrderCard(order: MerchantOrder, onOpen: (MerchantOrder) -> U
 @Composable
 private fun MerchantOrderDetail(
     order: MerchantOrder?,
+    shopId: String,
+    shopName: String,
     rider: MerchantRiderContext?,
     items: List<MerchantOrderItem>,
     products: List<MerchantProduct>,
@@ -1706,6 +1710,8 @@ private fun MerchantOrderDetail(
     val context = LocalContext.current
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
     var preparingFallbackStart by remember(order?.id) { mutableLongStateOf(0L) }
+    var deliveryPrintOpen by remember(order?.id) { mutableStateOf(false) }
+    if (deliveryPrintOpen && order != null) MerchantDeliveryPrintDialog(order, items, shopId, shopName) { deliveryPrintOpen = false }
     var cancelOpen by remember(order?.id) { mutableStateOf(false) }
     var editOpen by remember(order?.id) { mutableStateOf(false) }
     LaunchedEffect(order?.id, order?.status, order?.preparingAt) {
@@ -1730,6 +1736,7 @@ private fun MerchantOrderDetail(
             return
         }
         Text(order.number, fontWeight = FontWeight.Black, style = MaterialTheme.typography.headlineSmall)
+        OutlinedButton(onClick = { deliveryPrintOpen = true }, enabled = !busy && items.isNotEmpty() && shopId.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("พิมพ์ใบออเดอร์ Delivery") }
         Spacer(Modifier.height(6.dp))
         QgStatusPill(merchantStatus(order.status, order.riderArrivedCustomerAt), order.status !in setOf("cancelled", "no_rider_available"))
         if (merchantOrderShowsProgress(order.status)) {

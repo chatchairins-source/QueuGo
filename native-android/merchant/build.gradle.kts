@@ -44,3 +44,12 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     implementation("com.google.zxing:core:3.5.3")
 }
+
+// Package the exact Web Delivery renderer; never maintain a second receipt layout.
+val deliveryPrintAssets = layout.buildDirectory.dir("generated/delivery-print-assets")
+val prepareDeliveryPrintAssets by tasks.registering(Copy::class) {
+    from(rootProject.file("../merchant/delivery-ticket.js"))
+    into(deliveryPrintAssets)
+}
+android.sourceSets.getByName("main").assets.srcDir(deliveryPrintAssets)
+tasks.named("preBuild").configure { dependsOn(prepareDeliveryPrintAssets) }

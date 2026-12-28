@@ -6,6 +6,11 @@ on:
         description: Successful QueueGo Production Signed Files run
         required: true
         type: string
+      app:
+        description: Verified artifact scope
+        type: choice
+        default: all
+        options: [all, merchant]
 permissions:
   contents: write
   actions: read
@@ -20,6 +25,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       BUILD_RUN_ID: ${{ inputs.build_run_id }}
+      RELEASE_APP: ${{ inputs.app || 'all' }}
     steps:
       - name: Require successful trusted main build
         shell: bash
@@ -31,7 +37,9 @@ jobs:
           sha="$(jq -r '.head_sha' <<<"$meta")"
           [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
           echo "BUILD_SHA=$sha" >> "$GITHUB_ENV"
-          gh run download "$BUILD_RUN_ID" --repo "$GITHUB_REPOSITORY" --name QueueGo-Production-Release-All-Apps --dir "$RUNNER_TEMP/files"
+          artifact=QueueGo-Production-Release-All-Apps
+          if [ "$RELEASE_APP" = merchant ]; then artifact=QueueMarket-Production-Release; fi
+          gh run download "$BUILD_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "$artifact" --dir "$RUNNER_TEMP/files"
       - name: Recheck six delivered hashes and combined ZIP
         shell: bash
         run: |
@@ -41,7 +49,12 @@ jobs:
           from pathlib import Path
           root=Path(os.environ['RUNNER_TEMP'])/'files'
           report=json.loads((root/'BUILD-STATUS.json').read_text())
-          expected={name+ext for name in ('QueueGo-Customer-Release','QueueMarket-Release','QueueRider-Release') for ext in ('.apk','.aab')}
+          merchant_only=os.environ['RELEASE_APP']=='merchant'
+          names=('QueueMarket-Release',) if merchant_only else ('QueueGo-Customer-Release','QueueMarket-Release','QueueRider-Release')
+          expected={name+ext for name in names for ext in ('.apk','.aab')}
+          archive='QueueMarket-Production-Release.zip' if merchant_only else 'QueueGo-Production-Release-All-Apps.zip'
+          if merchant_only and report.get('release_roles')!=['merchant']:
+              raise ValueError('Merchant-only release metadata required')
           if report.get('verification_source_sha',report['source_sha'])!=os.environ['BUILD_SHA'] or report['backend']!='pkypiqhlrmzocysgeqew' or set(report['files'])!=expected:
               raise ValueError('Build metadata/source/file set mismatch')
           if report.get('device_tested') is not False or report.get('play_uploaded') is not False:
@@ -52,8 +65,8 @@ jobs:
                   digest=hashlib.file_digest(f,'sha256').hexdigest()
               if path.stat().st_size!=data['bytes'] or digest!=data['sha256'] or data.get('signature_verified') is not True or data.get('non_debuggable') is not True:
                   raise ValueError('Delivered file integrity mismatch')
-          with zipfile.ZipFile(root/'QueueGo-Production-Release-All-Apps.zip') as z:
-              if len(z.namelist())!=6 or set(z.namelist())!=expected or z.testzip() is not None:
+          with zipfile.ZipFile(root/archive) as z:
+              if len(z.namelist())!=len(expected) or set(z.namelist())!=expected or z.testzip() is not None:
                   raise ValueError('Combined ZIP is invalid')
               for name in expected:
                   with z.open(name) as f:
