@@ -6,6 +6,8 @@ name: QueueGo Hourly Parallel Android QA
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '7 * * * *'
   pull_request:
     branches: [main]
     paths:
