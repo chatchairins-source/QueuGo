@@ -1787,13 +1787,16 @@ function renderAdminCash(){
  const input=document.getElementById('qg-admin-cash-day');input.onchange=()=>{window.qgAdminCashDay=input.value;renderAdminCash()};
  qgLoadAdminCash(day);
 }
-async function qgLoadAdminCash(day){
- const el=document.getElementById('qg-admin-cash-results');
+async function qgLoadAdminCash(day=window.qgAdminCashDay||qgAdminToday()){
+ const el=document.getElementById('qg-admin-cash-results'),owner=currentUser()?.id;
+ if(!el||currentUser()?.type!=='admin'||currentUser()?.status!=='approved')return;
+ const version=window.QG_ADMIN_CASH_LOAD_VERSION=(window.QG_ADMIN_CASH_LOAD_VERSION||0)+1;
+ const alive=()=>el.isConnected&&version===window.QG_ADMIN_CASH_LOAD_VERSION&&currentUser()?.id===owner&&currentUser()?.type==='admin'&&currentUser()?.status==='approved'&&location.hash.split('/')[0]==='#admin-cash';
  try{
    const token=await qtGetAccessToken();if(!token)throw Error('กรุณาเข้าสู่ระบบใหม่');
    const rows=await qtSupabaseTable('rpc/admin_cash_report',{method:'POST',accessToken:token,body:{p_from:day,p_to:day}});
    if(!Array.isArray(rows))throw Error('ข้อมูลรายงานไม่ถูกต้อง');
-   if(location.hash.replace('#','').split('/')[0]!=='admin-cash')return;
+   if(!alive())return;
    const money=n=>Number(n||0).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
    const total=(key)=>rows.reduce((a,x)=>a+Number(x[key]||0),0);
    const live=rows.filter(x=>x.order_status!=='cancelled');
@@ -1808,7 +1811,7 @@ async function qgLoadAdminCash(day){
      <p>ยอดรวมออเดอร์ส่งสำเร็จ: <b>฿${money(rows.filter(x=>x.order_status==='completed').reduce((a,x)=>a+Number(x.total_amount||0),0))}</b></p>`
      +rows.map(x=>`<div style="padding:12px 0;border-top:1px solid #e5e7eb"><b>${escapeHtml(QueueGoOrderNumber.format(x.order_number))}</b> · ${escapeHtml(x.shop_name||'ร้านค้า')}<br><small>สถานะ ${escapeHtml(x.order_status||'-')} • ไรเดอร์ ${escapeHtml(x.rider_name||'-')}</small><br><small>ค่าสินค้า ฿${money(x.subtotal)} • ไรเดอร์สำรอง ฿${money(x.rider_advance)} • ร้านรับเงิน (อัตโนมัติ) ฿${money(x.merchant_receipt)}</small><br><small>ลูกค้าชำระ ${escapeHtml(x.customer_payment_status||'-')} • GP ฿${money(x.gp_amount)} (${escapeHtml(x.gp_status||'-')})</small>${issues.includes(x)?'<br><strong style="color:#b91c1c">ต้องตรวจสอบยอดหรือสถานะ</strong>':''}</div>`).join('');
    if(el)el.innerHTML=body;
- }catch(e){if(el)el.textContent='โหลดข้อมูลไม่สำเร็จ: '+e.message;}
+ }catch(e){if(alive())el.textContent='โหลดข้อมูลไม่สำเร็จ: '+e.message;}
 }
 </script>
 

@@ -1,3 +1,9 @@
+## 2026-12-28 Authenticated Admin cash-report repair
+
+- Real owner Admin sign-in exposed a report error: section-loader invokes qgLoadAdminCash(undefined), overriding the date-aware initial load and sending an empty RPC body. Existing Production admin_cash_report requires p_from/p_to, so PostgREST reports the no-parameter function missing. No backend migration is needed.
+- Default the actual cash loader to the selected day or Bangkok today; fence responses by request version, current active Admin, route and connected host. Added isolated execution tests for absent/selected/explicit dates, empty data, late responses and account changes. The default-date regression explains the observed live failure; do not replace the existing report or financial model.
+- Additional authenticated reads: Promote queue empty; applicant face, ID front/back, licence, insurance and vehicle images all loaded. Same-state work-bundle OFF save completed; Production readback remains bundle=false and express=true. No funds or order states changed by these browser checks.
+
 ## 2026-12-28 Admin order classification, readback and verified QA exclusion
 
 - Continued from main c57ded94 with Production only. Reproduced wrong Ride/Express history filters: stored orders use order_type=service and fulfillment_vertical=ride/express; previous UI queried impossible order_type values. Fixed operational history to use the authoritative vertical. The main order center now includes POS, filters Delivery/POS/Express/Ride on the server with keyset paging, labels each category and separates Rider fees from merchant GP. Order detail now renders existing RPC item rows and discards results after an Admin account switch.

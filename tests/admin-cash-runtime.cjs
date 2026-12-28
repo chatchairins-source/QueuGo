@@ -1,0 +1,17 @@
+const fs=require('fs'),assert=require('assert/strict'),{JSDOM}=require('jsdom');
+(async()=>{
+ const html=fs.readFileSync('admin/index.html','utf8'),start=html.indexOf('async function qgLoadAdminCash('),end=html.indexOf('</script>',start);
+ const dom=new JSDOM('<div id="qg-admin-cash-results"></div>',{url:'https://isolated.invalid/admin/#admin-cash',runScripts:'outside-only'}),w=dom.window;
+ let actor={id:'admin',type:'admin',status:'approved'},calls=[],deferred=[];
+ w.currentUser=()=>actor;w.qgAdminToday=()=> '2026-12-28';w.qtGetAccessToken=async()=> 'fixture';w.escapeHtml=String;w.QueueGoOrderNumber={format:String};
+ w.qtSupabaseTable=async(path,options)=>{calls.push({path,options});return []};w.eval(html.slice(start,end));
+ await w.qgLoadAdminCash(undefined);assert.equal(calls[0].options.body.p_from,'2026-12-28');assert.equal(calls[0].options.body.p_to,'2026-12-28');assert(w.document.body.textContent.includes('ออเดอร์ 0'));
+ w.qgAdminCashDay='2026-12-23';await w.qgLoadAdminCash(undefined);assert.equal(calls[1].options.body.p_from,'2026-12-23');
+ await w.qgLoadAdminCash('2026-12-22');assert.equal(calls[2].options.body.p_to,'2026-12-22');
+ w.qtSupabaseTable=()=>new Promise(resolve=>deferred.push(resolve));
+ const tick=()=>new Promise(r=>setImmediate(r));const stale=w.qgLoadAdminCash('2026-12-21');await tick();const fresh=w.qgLoadAdminCash('2026-12-22');await tick();deferred[1]([]);await fresh;
+ const el=w.document.getElementById('qg-admin-cash-results');el.textContent='latest report';deferred[0]([]);await stale;assert.equal(el.textContent,'latest report');
+ const switched=w.qgLoadAdminCash();await tick();actor={...actor,id:'other-admin'};el.textContent='another account';deferred[2]([]);await switched;assert.equal(el.textContent,'another account');
+ actor={...actor,type:'customer'};await w.qgLoadAdminCash();assert.equal(deferred.length,3);
+ dom.window.close();console.log('Admin cash: default/selected/explicit dates, empty data, late response and changed actor checks passed');
+})().catch(e=>{console.error(e);process.exit(1)});
