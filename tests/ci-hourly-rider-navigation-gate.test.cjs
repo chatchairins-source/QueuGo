@@ -22,3 +22,12 @@ test('Rider hourly smoke compiles navigation-map JVM tests as well as Rider APK'
   assert.ok(workflow.includes('native-android/rider-navigation-map/build/test-results/testDebugUnitTest/'));
   assert.ok(workflow.includes('native-android/rider-navigation-map/build/reports/tests/testDebugUnitTest/'));
 });
+
+test('scheduled and manual QA pin Main SHA; PR smoke pins exact same-repository PR HEAD', () => {
+  assert.ok(workflow.includes('sha="$GITHUB_SHA"'));
+  assert.ok(workflow.includes('GITHUB_EVENT_NAME" == "pull_request"'));
+  assert.ok(workflow.includes('github.event.pull_request.head.sha'));
+  assert.ok(workflow.includes('github.event.pull_request.head.repo.full_name'));
+  assert.ok(!workflow.includes('/pulls/736'));
+  assert.ok(!workflow.includes('resolve-hourly-native-pr.cjs'));
+});
