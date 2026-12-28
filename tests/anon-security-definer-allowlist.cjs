@@ -18,6 +18,11 @@ const expected=[
 const actual=allow.rules.map(x=>x.signature).sort();
 ok(JSON.stringify(actual)===JSON.stringify(expected),'anonymous SECURITY DEFINER allowlist must contain exactly the 9 reviewed RPCs');
 ok(new Set(actual).size===9,'anonymous RPC allowlist must not contain duplicates');
+const hooks=allow.request_hooks||[];ok(hooks.length===1&&hooks[0].signature==='qg_admin_scoped_pre_request()'&&hooks[0].returns==='void','the separate request hook must return no data');
+const hookSql=read('supabase/migrations/20261228123729_admin_scoped_rpc_ingress.sql'),hookBody=hookSql.match(/create function public\.qg_admin_scoped_pre_request\(\)[\s\S]*?as \$\$([\s\S]*?)\$\$;/i)[1];
+ok(hookBody.includes('if auth.uid() is null then return;end if;'),'anonymous request hook must return before account lookup');
+ok(!/\b(insert|update|delete|truncate)\b/i.test(hookBody),'request hook must not mutate application rows');
+ok(!/set_config\('(?:role|row_security|request\.jwt)/i.test(hookBody),'request hook must not alter identity or row security');
 for(const denied of ['market_public_catalog()','queuego_nearest_market(double precision,double precision,numeric)']){
   ok(!actual.includes(denied),'retired/non-public RPC must not return to anon allowlist: '+denied);
   ok(allow.explicitly_not_anonymous.includes(denied),'non-anonymous RPC must remain explicitly documented: '+denied);

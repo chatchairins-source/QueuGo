@@ -19,6 +19,9 @@ const root=path.resolve(__dirname,'..'),owner='00000000-0000-4000-8000-000000000
   if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});calls.push({method:req.method(),path:u.pathname+u.search});
   let data=[];
   if(u.pathname.endsWith('/users'))data=[{id:owner,auth_user_id:owner,role:'admin',name:'Local QA Admin',status:'active',metadata:{},created_at:'2026-10-01T00:00:00Z'}];
+  if(u.pathname.endsWith('/rpc/qg_admin_access_self_user'))data={id:owner,auth_user_id:owner,role:'admin',name:'Local QA Admin',status:'active',metadata:{},created_at:'2026-10-01T00:00:00Z'};
+  if(u.pathname.endsWith('/rpc/qg_admin_access_context'))data={role:'legacy',can_manage:false,owner_configured:false,scoped_enforcement_ready:false,catalog:{accounts:['view']}};
+  if(u.pathname.endsWith('/rpc/qg_admin_access_list'))data={items:[{id:owner,name:'Local QA Admin',admin_role:'legacy',status:'active',permissions:[],version:0}],more:false};
   if(u.pathname.endsWith('/system_settings'))data=[{value:{}}];
   if(u.pathname.endsWith('/rpc/queuego_feature_enabled'))data=true;
   if(u.pathname.endsWith('/rpc/qg_admin_live_counts'))data={shops_open:1,riders_online:1,orders:{pending:1}};
@@ -40,7 +43,7 @@ const root=path.resolve(__dirname,'..'),owner='00000000-0000-4000-8000-000000000
   await page.evaluate(()=>qgAdminSection('qt-sec-users'));await page.waitForFunction(()=>location.hash==='#admin-governance'&&window.QG_ADMIN_DIRECTORY_PAGE);await page.waitForLoadState('networkidle');
   const reads=calls.length;await page.evaluate(()=>{qtAdminTab('qt-sec-security');qtAdminTab('qt-sec-users')});await page.waitForLoadState('networkidle');assert.equal(calls.length,reads,'cached directory tab must not re-fetch: '+JSON.stringify(calls.slice(reads)));checks++;
   await page.evaluate(()=>qtAdminTab('qt-sec-audit'));await page.waitForFunction(()=>document.querySelector('#qt-sec-audit').classList.contains('active'));await page.waitForLoadState('networkidle');assert(calls.some(x=>x.path.includes('/audit_logs?')&&x.path.includes('order=created_at.desc,id.desc')&&x.path.includes('limit=101')&&!x.path.includes('offset=')));checks++;
-  for(const routeName of ['admin-orders','admin-cash','admin-support','admin-gp-rates','admin-market','admin-grocery','notifications','admin-credit','admin-ride','admin-express','admin-dispatch','admin-laundry','admin-system','admin-rider-review','admin-content','admin-pricing','admin-catalog','admin-market-master']){
+  for(const routeName of ['admin-access','admin-orders','admin-cash','admin-support','admin-gp-rates','admin-market','admin-grocery','notifications','admin-credit','admin-ride','admin-express','admin-dispatch','admin-laundry','admin-system','admin-rider-review','admin-content','admin-pricing','admin-catalog','admin-market-master']){
    await page.evaluate(name=>{location.hash='#'+name},routeName);await page.waitForFunction(name=>location.hash==='#'+name,routeName);await page.waitForLoadState('networkidle');
    assert((await page.locator('#app').innerText()).trim().length>0,'visible page: '+routeName);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,'mobile overflow: '+routeName);checks+=2;
   }

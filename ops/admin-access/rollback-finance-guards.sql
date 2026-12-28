@@ -2,7 +2,8 @@
 do $restore$
 declare fn record;
 begin
- if exists(select 1 from qg_private.admin_memberships where admin_role='limited' and status='active') then
+ perform pg_advisory_xact_lock(hashtextextended('queuego-admin-access',0));
+ if exists(select 1 from qg_private.admin_memberships m join public.users u on u.id=m.user_id where m.admin_role='limited' and u.role='admin') then
   raise exception 'cannot remove scope guards while an active limited administrator exists';
  end if;
  for fn in select definition from qg_private.admin_access_function_backups order by signature loop

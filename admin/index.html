@@ -129,8 +129,10 @@ function qtAuthEmailFromPhone(phone){
 }
 
 async function qtLoadOwnSupabaseUser(accessToken, authUserId){
-  const rows=await qtSupabaseTable('users?select=*&auth_user_id=eq.'+encodeURIComponent(authUserId),{accessToken});
-  return Array.isArray(rows)?rows[0]:null;
+  const row=await qtSupabaseTable('rpc/qg_admin_access_self_user',{method:'POST',accessToken,body:{}});
+  if(row==null)return null;
+  if(Array.isArray(row)||typeof row!=='object'||row.auth_user_id!==authUserId)throw Error('ข้อมูลบัญชีไม่ตรงกับผู้เข้าสู่ระบบ');
+  return row;
 }
 </script>
 

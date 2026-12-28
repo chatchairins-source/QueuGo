@@ -21,5 +21,11 @@ const request=saves[0].p_request_id;fail=false;w.document.querySelector('#qg-acc
 // A response arriving after account switch must not render a privileged directory.
 defer=true;w.qgRenderAdminAccess();await tick();actor={id:'other',type:'admin',status:'approved'};defer(context());await tick();eq(w.document.querySelectorAll('#qg-access-rows article').length,0);
 actor={id:'customer',type:'customer',status:'approved'};w.qgRenderAdminAccess();eq(w.location.hash,'#login');
+const html=fs.readFileSync('admin/index.html','utf8'),selfStart=html.indexOf('async function qtLoadOwnSupabaseUser('),selfEnd=html.indexOf('</script>',selfStart),vm=require('vm');
+let own={id:'account',auth_user_id:'auth-own',role:'admin',status:'active'},selfCalls=[];
+const ownContext={qtSupabaseTable:async(path,options)=>{selfCalls.push({path,options});return own}};vm.runInNewContext(html.slice(selfStart,selfEnd),ownContext);
+eq((await ownContext.qtLoadOwnSupabaseUser('isolated','auth-own')).id,'account');eq(selfCalls[0].path,'rpc/qg_admin_access_self_user');eq(selfCalls[0].options.method,'POST');eq(Object.keys(selfCalls[0].options.body).length,0);
+own=null;eq(await ownContext.qtLoadOwnSupabaseUser('isolated','auth-own'),null);
+own={auth_user_id:'other'};await assert.rejects(()=>ownContext.qtLoadOwnSupabaseUser('isolated','auth-own'),/ไม่ตรง/);checks++;
 dom.window.close();console.log(JSON.stringify({checks,failures:0,scope:'actual Admin team UI: pending owner/limited gate, private actions hidden, account choice, XSS, review invalidation, denied/lost reply, stable request ID and stale actor; no Production writes'}));
 })().catch(e=>{console.error(e);process.exit(1)});

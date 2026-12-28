@@ -1,0 +1,45 @@
+const fs=require('fs'),assert=require('assert/strict'),{PGlite}=require('@electric-sql/pglite');
+(async()=>{const db=new PGlite();let checks=0;const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');const eq=(a,b)=>{assert.deepEqual(a,b);checks++};const rejects=async(fn,re)=>{await assert.rejects(fn,re);checks++};
+try{
+ await db.exec(`create role anon;create role authenticated;create role service_role;create schema auth;create schema qg_private;create schema storage;
+ create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+ create function qg_private.assert_live_session() returns void language plpgsql as $$begin end$$;
+ create table users(id uuid primary key,auth_user_id uuid,role text,status text,name text,phone text);
+ create function get_my_user_id() returns uuid language sql stable security definer as $$select id from users where auth_user_id=auth.uid()$$;
+ create table audit_logs(id uuid default gen_random_uuid(),user_id uuid,action text,entity_type text,entity_id uuid,description text,metadata jsonb,created_at timestamptz default now());
+ create table orders(id uuid primary key,status text);create table notifications(id uuid,user_id uuid);
+ create table qg_delivery_proofs(photo_path text,extra_photo_path text);
+ create table qg_private.rider_reverification_requests(selfie_path text);create table qg_private.rider_vehicle_inspection_requests(vehicle_photo_path text);create table qg_private.rider_vehicles(photo_path text);create table qg_private.rider_public_license_submissions(evidence_path text);
+ create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text,owner uuid,owner_id text);
+ grant usage on schema public,auth,qg_private,storage to authenticated,anon;
+ grant select,insert,update,delete on users,orders,notifications,qg_delivery_proofs,storage.objects to authenticated;
+ alter table users enable row level security;alter table orders enable row level security;alter table notifications enable row level security;alter table qg_delivery_proofs enable row level security;alter table storage.objects enable row level security;
+ create policy legacy_fixture on users for all to authenticated using(true) with check(true);create policy legacy_fixture on orders for all to authenticated using(true) with check(true);create policy legacy_fixture on notifications for all to authenticated using(true) with check(true);create policy legacy_fixture on qg_delivery_proofs for all to authenticated using(true) with check(true);create policy legacy_fixture on storage.objects for all to authenticated using(true) with check(true);
+ insert into users values('${id(1)}','${id(101)}','admin','active','Legacy',null),('${id(2)}','${id(102)}','admin','active','Scoped fixture',null),('${id(3)}','${id(103)}','customer','active','Customer fixture',null);
+ insert into orders values('${id(21)}','pending'),('${id(22)}','completed');insert into notifications values('${id(31)}','${id(1)}'),('${id(32)}','${id(2)}');
+ insert into storage.objects(bucket_id,name,owner,owner_id) values('qg-evidence','own','${id(102)}','${id(102)}'),('qg-evidence','rider-document','${id(103)}','${id(103)}'),('qg-evidence','delivery-proof','${id(103)}','${id(103)}'),('qg-evidence','unregistered','${id(103)}','${id(103)}');
+ insert into qg_private.rider_public_license_submissions values('rider-document');insert into qg_delivery_proofs values('delivery-proof',null);
+ `);
+ await db.exec(fs.readFileSync('supabase/migrations/20261228102332_admin_access_foundation.sql','utf8'));
+ await db.exec(fs.readFileSync('supabase/migrations/20261228122003_admin_limited_raw_access_fence.sql','utf8'));
+ const q=(s,p)=>db.query(s,p),actor=async n=>db.exec(`reset role;set role authenticated;set request.jwt.claim.sub='${id(n)}'`),count=async table=>(await q('select count(*)::int n from '+table)).rows[0].n;
+ await q("insert into qg_private.admin_memberships(user_id,admin_role,status,permissions,original_role) values($1,'limited','active','{}','customer')",[id(2)]);
+ await actor(102);eq(await count('users'),1);eq(await count('orders'),0);eq(await count('notifications'),1);eq(await count('storage.objects'),1);
+ eq((await q("update users set name='changed' returning id")).rows.length,0);eq((await q("delete from orders returning id")).rows.length,0);
+ await rejects(()=>q("insert into orders values($1,'pending')",[id(23)]),/row-level security/);
+ await rejects(()=>q("insert into storage.objects(bucket_id,name,owner,owner_id) values('qg-evidence','forged',$1,$2)",[id(103),id(103)]),/row-level security/);
+ eq((await q("delete from storage.objects where name='rider-document' returning id")).rows.length,0);
+ const rights=async permissions=>{await db.exec('reset role');await q('update qg_private.admin_memberships set permissions=$1 where user_id=$2',[permissions,id(2)]);await actor(102)};
+ await rights(['documents.view']);eq((await q('select name from storage.objects order by name')).rows.map(x=>x.name),['own','rider-document']);eq(await count('users'),1);
+ await rights(['orders.view']);eq((await q('select name from storage.objects order by name')).rows.map(x=>x.name),['delivery-proof','own']);eq(await count('orders'),0);
+ await rights(['documents.approve']);eq(await count('storage.objects'),1);
+ await db.exec('reset role');await rejects(()=>db.exec(fs.readFileSync('ops/admin-access/rollback-raw-fences.sql','utf8')),/limited administrators/);
+ await actor(101);eq(await count('users'),3);eq(await count('orders'),2);eq(await count('storage.objects'),4);
+ await actor(103);eq(await count('orders'),2); // Existing non-member policies are unchanged; this fixture intentionally permits all.
+ await db.exec('reset role');await q("update qg_private.admin_memberships set status='revoked' where user_id=$1",[id(2)]);await actor(102);eq(await count('orders'),0);
+ await db.exec("reset role;set request.jwt.claim.sub=''");await q("update users set role='customer' where id=$1",[id(2)]);await db.exec(fs.readFileSync('ops/admin-access/rollback-raw-fences.sql','utf8'));
+ eq((await q("select count(*)::int n from pg_policies where policyname like 'qg_limited_%'")).rows[0].n,0);
+ eq((await q('select scoped_enforcement_ready v from qg_private.admin_access_state')).rows[0].v,false);
+}finally{await db.close()}
+console.log(JSON.stringify({checks,failures:0,scope:'isolated restrictive RLS fence: raw-table view/write bypass denied to limited actors, own auth row/notifications preserved, registered evidence split by documents/orders rights, unknown objects denied, legacy/non-member policy semantics preserved and serialized safe rollback'}));
+})().catch(e=>{console.error(e);process.exit(1)});

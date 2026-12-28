@@ -1,6 +1,7 @@
 -- Run in a transaction. Refuses destructive rollback after any real enrollment.
 -- Retains the private pre-change backup and all existing audit history.
 do $$begin
+ perform pg_advisory_xact_lock(hashtextextended('queuego-admin-access',0));
  if exists(select 1 from qg_private.admin_memberships) then
   raise exception 'Enrollment exists: restore each original role through reviewed owner recovery before removing access registry';
  end if;

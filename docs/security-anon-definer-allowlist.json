@@ -102,5 +102,20 @@
   "explicitly_not_anonymous": [
     "market_public_catalog()",
     "queuego_nearest_market(double precision,double precision,numeric)"
+  ],
+  "request_hooks": [
+    {
+      "signature": "qg_admin_scoped_pre_request()",
+      "category": "request_authorization_hook",
+      "returns": "void",
+      "reason": "PostgREST must invoke this for anonymous requests too; anonymous branch returns before any account lookup. It returns no data or privilege.",
+      "controls": [
+        "empty search_path",
+        "anonymous early return",
+        "no table mutation in function",
+        "limited role default-deny",
+        "source and delegated-callee SHA256 pinning"
+      ]
+    }
   ]
 }
