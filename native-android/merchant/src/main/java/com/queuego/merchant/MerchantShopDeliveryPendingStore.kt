@@ -20,7 +20,7 @@ private const val MERCHANT_DELIVERY_PENDING_MAX_BYTES = 8 * 1024
 private val merchantDeliveryPendingLocks = ConcurrentHashMap<String, Any>()
 
 internal fun merchantShopDeliveryPendingStorageKey(userId: String, shopId: String): String =
-    "pending.\${userId.length}:$userId.\${shopId.length}:$shopId"
+    "pending.${userId.length}:$userId.${shopId.length}:$shopId"
 
 /** AAD binds ciphertext to the exact authenticated user/shop storage scope. */
 internal fun merchantShopDeliveryPendingAssociatedData(userId: String, shopId: String): ByteArray =
