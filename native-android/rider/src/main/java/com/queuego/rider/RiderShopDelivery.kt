@@ -92,6 +92,8 @@ internal data class RiderShopDeliveryInvite(
 
 internal data class RiderShopDeliveryOrder(
     val orderId: String,
+    /** Canonical shop ID for fail-closed visibility against this Rider's own memberships. */
+    val shopId: String,
     val orderNumber: String,
     val shopName: String,
     val status: String,
@@ -99,6 +101,20 @@ internal data class RiderShopDeliveryOrder(
     val riderPayout: Double,
     val assignedAt: String?
 )
+
+/**
+ * Defense in depth: keep only orders tied to one of this Rider's own shop memberships.
+ * Supabase RLS remains authoritative for accepted_at/revocation epochs and grandfathered
+ * pre-revocation work. Do not filter to accepted memberships here: that would hide valid
+ * work already assigned before a membership was revoked.
+ */
+internal fun riderShopDeliveryOrdersForMembershipShops(
+    orders: List<RiderShopDeliveryOrder>,
+    membershipShopIds: Set<String>
+): List<RiderShopDeliveryOrder> {
+    if (membershipShopIds.isEmpty()) return emptyList()
+    return orders.filter { it.shopId in membershipShopIds }
+}
 
 internal data class RiderShopDeliveryState(
     val invites: List<RiderShopDeliveryInvite> = emptyList(),
