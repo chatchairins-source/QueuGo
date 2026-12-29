@@ -38,8 +38,9 @@ ok(/val compactCheckoutActions = maxWidth < 400\.dp \|\| LocalDensity\.current\.
    /if \(!compactCheckoutActions\) \{\s*billToggleButton\(Modifier\)\s*checkoutButton\(Modifier\)/.test(counter)&&
    /if \(compactCheckoutActions\) \{[\s\S]*?billToggleButton\(Modifier\.weight\(1f\)\)/.test(counter)&&
    /checkoutButton\(Modifier\.weight\(1f\)\)/.test(counter)&&
-   /bottom = if \(compactCheckoutActions\) 154\.dp else 104\.dp/.test(counter),
-   'Narrow phones and large text must wrap real checkout actions and leave scroll padding above the fixed footer');
+   /Column\(Modifier\.fillMaxSize\(\)\) \{\s*catalogContent\(\s*Modifier\.weight\(1f\)\.fillMaxWidth\(\)\.verticalScroll/.test(counter) &&
+   !/bottom = if \(compactCheckoutActions\) 154\.dp else 104\.dp/.test(counter),
+   'Narrow phones and large text must wrap checkout actions while a weighted catalog stays above the bill in normal layout flow');
 ok(/if \(selectedBill != null && canClose\)/.test(counter)&&
    /onClick = onPay,\s*enabled = canSwitchContext &&/.test(counter)&&
    /!kitchenEnabled \|\| selectedBill\.kitchenStatus in setOf\("READY", "SERVED"\)/.test(counter)&&
@@ -48,7 +49,7 @@ ok(/if \(selectedBill != null && canClose\)/.test(counter)&&
 ok(/maxLines = 1, overflow = androidx\.compose\.ui\.text\.style\.TextOverflow\.Ellipsis/.test(counter),
    'Compact checkout title must truncate instead of overlapping its actual controls');
 ok(/import androidx\.compose\.foundation\.layout\.imePadding/.test(native)&&
-   /Modifier\.align\(Alignment\.BottomCenter\)\.fillMaxWidth\(\)\s*\.imePadding\(\)/.test(counter),
+   /modifier = Modifier\.fillMaxWidth\(\)\s*\.imePadding\(\)/.test(counter),
    'Mobile POS bill and checkout must rise above the software keyboard');
 
 ok(/val cartDrawerMaxHeight = maxHeight \* 0\.62f/.test(counter)&&/heightIn\(max = cartDrawerMaxHeight\)/.test(counter)&&/billContent\(Modifier\.fillMaxWidth\(\)\.verticalScroll/.test(counter),'Expanded bill must be a height-bounded independently scrolling bottom drawer');
