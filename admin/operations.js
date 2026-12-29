@@ -55,6 +55,7 @@ async function load(page){
  try{
   if(page==='admin-rider-review'){
    host.innerHTML='<p class="qt-admin-note"><strong>Online readiness จาก server</strong> · หน้านี้อธิบายเฉพาะตัวบล็อกที่ server บังคับจริง: ยืนยันตัวตน, ตรวจสภาพรถ, รถที่เลือก และเอกสารหมดอายุ. Network / Firebase / การแจ้งเตือน / GPS / Google Maps / ปุ่มกลับ QueueGo เป็น device-side และต้องตรวจบนเครื่อง Rider. Ride / Express / Laundry อาจมี gate เฉพาะบริการเพิ่มเติมและห้าม force-enable จากหน้านี้</p><label>งานตรวจ<select id="qg-review-kind">'+Object.entries(reviewQueues).map(([key,q])=>'<option value="'+key+'">'+q.title+'</option>').join('')+'</select></label><div id="qg-review-list"></div>';
+   if(can('documents.view')){const licenseButton=document.createElement('button');licenseButton.type='button';licenseButton.textContent='คิวใบขับขี่สาธารณะ';licenseButton.onclick=()=>{if(alive())qgRenderScopedLicenses();};host.prepend(licenseButton);}
    reviewOffsets.identity=0;
    host.querySelector('select').onchange=()=>{const kind=host.querySelector('select').value;reviewOffsets[kind]=0;loadReview(kind,alive)};await loadReview('identity',alive);
   }else if(page==='admin-ride'){

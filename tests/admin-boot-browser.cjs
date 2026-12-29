@@ -10,7 +10,7 @@ const root=path.resolve(__dirname,'..'),owner='00000000-0000-4000-8000-000000000
   const baselinePath=pathname.split('/').filter(Boolean).join('/');const baselineFile=baselinePath?baselinePath+(pathname.endsWith('/')?'/index.html':''):'index.html';try{const body=baseline?cp.execFileSync('git',['show',`b8b9f9883b50d7da3efbd0d37d1e0080bc4b158e:${baselineFile}`]):fs.readFileSync(file);res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html');res.end(body)}catch(e){res.writeHead(404).end()}
  });await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
  const browser=await webkit.launch();let checks=0;const results=[];
- try{for(const mode of (process.env.ADMIN_BROWSER_MODES||'before,after,limited,limited-accounts,limited-documents,limited-finance').split(',')){
+ try{for(const mode of (process.env.ADMIN_BROWSER_MODES||'before,after,limited,limited-accounts,limited-documents,limited-finance,limited-pricing').split(',')){
  baseline=mode==='before';const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});const page=await context.newPage(),calls=[],errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  await context.route('https://**/*',async route=>{
@@ -20,7 +20,7 @@ const root=path.resolve(__dirname,'..'),owner='00000000-0000-4000-8000-000000000
   let data=[];
   if(u.pathname.endsWith('/users'))data=[{id:owner,auth_user_id:owner,role:'admin',name:'Local QA Admin',status:'active',metadata:{},created_at:'2026-10-01T00:00:00Z'}];
   if(u.pathname.endsWith('/rpc/qg_admin_access_self_user'))data={id:owner,auth_user_id:owner,role:'admin',name:'Local QA Admin',status:'active',metadata:{},created_at:'2026-10-01T00:00:00Z'};
-  if(u.pathname.endsWith('/rpc/qg_admin_access_context'))data={user_id:owner,status:'active',permissions:mode==='limited'?['orders.view']:mode==='limited-accounts'?['accounts.view']:mode==='limited-documents'?['documents.view']:mode==='limited-finance'?['credit.view','dispatch.view','reports.view']:[],role:mode.startsWith('limited')?'limited':'legacy',can_manage:false,owner_configured:false,scoped_enforcement_ready:false,catalog:{accounts:['view']}};
+  if(u.pathname.endsWith('/rpc/qg_admin_access_context'))data={user_id:owner,status:'active',permissions:mode==='limited'?['orders.view']:mode==='limited-accounts'?['accounts.view']:mode==='limited-documents'?['documents.view']:mode==='limited-finance'?['credit.view','dispatch.view','reports.view']:mode==='limited-pricing'?['pricing.view']:[],role:mode.startsWith('limited')?'limited':'legacy',can_manage:false,owner_configured:false,scoped_enforcement_ready:false,catalog:{accounts:['view']}};
   if(u.pathname.endsWith('/rpc/qg_admin_access_list'))data={items:[{id:owner,name:'Local QA Admin',admin_role:'legacy',status:'active',permissions:[],version:0}],more:false};
   if(u.pathname.endsWith('/rpc/qg_admin_orders_page'))data={items:mode==='limited'?[{id:owner,order_number:'QT-SCOPED',status:'pending',created_at:'2026-12-28T00:00:00Z',shop_name:'ร้านในออร์เดอร์',customer_name:'ลูกค้าในออร์เดอร์'}]:[],more:false,can_delete:false};
   if(u.pathname.endsWith('/rpc/qg_admin_accounts_page'))data={items:[{id:'00000000-0000-4000-8000-000000000777',name:'Rider ในรายชื่อ',role:'rider',status:'pending',rider_status:'pending',updated_at:'2026-12-28T00:00:00Z'}],more:false};
@@ -29,6 +29,8 @@ const root=path.resolve(__dirname,'..'),owner='00000000-0000-4000-8000-000000000
   if(u.pathname.endsWith('/system_settings'))data=[{value:{}}];
   if(u.pathname.endsWith('/rpc/queuego_feature_enabled'))data=true;
   if(u.pathname.endsWith('/rpc/qg_admin_live_counts'))data={shops_open:1,riders_online:1,orders:{pending:1}};
+  if(u.pathname.endsWith('/rpc/qg_admin_pricing_state'))data={ride:{enabled:false,configured:true,base_fare:40,included_km:2,per_km:7,minimum_fare:40,long_distance_threshold_km:10,long_distance_per_km:10,platform_fee_percent:10},express:{enabled:true,configured:true,base_fare:25,included_km:2,per_km:5,minimum_fare:25,long_distance_threshold_km:10,long_distance_per_km:10,platform_fee_percent:10}};
+  if(u.pathname.endsWith('/rpc/queuego_admin_public_licenses'))data=[{rider_id:'00000000-0000-4000-8000-000000000777',name:'Public license fixture',approved:false,expires_on:null,submission_status:'pending'}];
   if(u.pathname.endsWith('/rpc/qg_admin_dispatch_state'))data={enabled:true};
   if(u.pathname.endsWith('/rpc/qg_admin_dispatch_overview'))data={as_of:new Date().toISOString(),offers:[],history:[],bundles:[],limit:100};
   if(u.pathname.endsWith('/rpc/qg_admin_notification_health'))data={as_of:new Date().toISOString(),channels:[{channel:'unified',status:'pending',n:2,due:1,oldest:new Date().toISOString()}]};
@@ -37,6 +39,12 @@ const root=path.resolve(__dirname,'..'),owner='00000000-0000-4000-8000-000000000
  });
  await context.addInitScript(({owner})=>{localStorage.setItem('qg_admin_session_v1',JSON.stringify({userId:owner,authUserId:owner,role:'admin',accessToken:'qa-token',expiresAt:Math.floor(Date.now()/1000)+3600}));},{owner});
  const start=Date.now();await page.goto(origin+'/admin/#admin',{waitUntil:'domcontentloaded'});
+ if(mode==='limited-pricing'){
+  await page.waitForFunction(()=>document.querySelector('.qg-page-title h1')?.textContent==='พื้นที่ทำงานผู้ดูแล');await page.waitForLoadState('networkidle');await page.evaluate(()=>location.hash='#admin-pricing');
+  await page.waitForFunction(()=>document.querySelector('#qg-express-policy input[name=base_fare]')?.value==='25');assert.equal(await page.locator('#qg-express-policy button[type=submit]').isVisible(),false);assert.equal(await page.locator('#qg-passenger-controls input:not(:disabled)').count(),0);assert.equal(await page.locator('#qg-ride-license-panel').isVisible(),false);checks+=3;
+  assert(!calls.some(x=>/\/(users|orders|shop_profiles|rider_profiles|audit_logs|payments|settlements)\?/.test(x.path)));assert.deepEqual(errors,[]);checks+=2;
+  results.push({mode,shellMs:Date.now()-start,readyMs:Date.now()-start,bootRequests:calls.length,boot:calls});await context.close();continue;
+ }
  if(mode==='limited-finance'){
   await page.waitForFunction(()=>document.querySelector('.qg-page-title h1')?.textContent==='พื้นที่ทำงานผู้ดูแล');await page.waitForLoadState('networkidle');
   await page.evaluate(()=>location.hash='#admin-credit');await page.waitForFunction(()=>document.getElementById('qg-credit-admin')?.textContent.includes('ยังไม่มีบัญชีเครดิต'));assert.equal(await page.locator('#qg-credit-admin form').count(),0);checks++;
@@ -50,6 +58,7 @@ const root=path.resolve(__dirname,'..'),owner='00000000-0000-4000-8000-000000000
   await page.waitForFunction(()=>document.getElementById('qg-review-list')?.textContent.includes('Rider เอกสาร fixture'));await page.waitForLoadState('networkidle');
   const buttons=await page.locator('#qg-review-list button').allTextContents();assert(!buttons.includes('อนุมัติ'));assert(!buttons.includes('ส่งกลับแก้ไข'));assert(!buttons.includes('ขอตรวจใหม่'));checks+=3;
   await page.getByRole('button',{name:'ดูเอกสารสมัคร',exact:true}).click();await page.waitForFunction(()=>document.querySelector('dialog.qg-admin-detail')?.textContent.includes('เอกสารสมัครไรเดอร์'));checks++;
+  await page.getByRole('button',{name:'ปิดเอกสาร',exact:true}).click();await page.getByRole('button',{name:'คิวใบขับขี่สาธารณะ',exact:true}).click();await page.waitForFunction(()=>document.querySelector('form.qg-public-license'));assert.equal(await page.locator('form.qg-public-license button[type=submit]').isVisible(),false);checks++;
   assert(!calls.some(x=>/\/(users|orders|shop_profiles|rider_profiles|audit_logs|payments|settlements)\?/.test(x.path)));assert.deepEqual(errors,[]);checks+=2;
   results.push({mode,shellMs:Date.now()-start,readyMs:Date.now()-start,bootRequests:calls.length,boot:calls});await context.close();continue;
  }

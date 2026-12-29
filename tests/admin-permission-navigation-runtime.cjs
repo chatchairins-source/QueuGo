@@ -3,7 +3,7 @@ const fs=require('fs'),assert=require('assert/strict'),{JSDOM}=require('jsdom');
 const tick=async()=>{for(let n=0;n<8;n++)await new Promise(r=>setImmediate(r))};
 w.QT_ADMIN_SESSION_KEY='test-session';w.currentUser=()=>actor;w.escapeHtml=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');w.qtAdminCurrentSection=()=> 'qt-sec-users';w.qtResetCache=()=>purges++;w.QT_DB_CACHE={};w.qgAdminClearReadCache=()=>{};w.qtGetAccessToken=async()=> 'isolated-token';
 w.qtSupabaseTable=async(path)=>{calls.push(path);if(fail)throw Error('offline');if(defer)return new Promise(r=>defer=r);return{user_id:actor.id,status:'active',role,permissions};};
-w.qgRenderScopedAccounts=()=>{calls.push('scoped-accounts');w.document.getElementById('app').textContent='scoped accounts'};w.qtRouteRender=()=>{calls.push('render:'+w.location.hash);w.document.getElementById('app').textContent='rendered'};
+w.qgRenderScopedPricing=()=>{calls.push('scoped-pricing');w.document.getElementById('app').textContent='scoped pricing'};w.qgRenderScopedAccounts=()=>{calls.push('scoped-accounts');w.document.getElementById('app').textContent='scoped accounts'};w.qtRouteRender=()=>{calls.push('render:'+w.location.hash);w.document.getElementById('app').textContent='rendered'};
 w.qgAdminMenuItems=()=>[['h','home','admin',''],['o','orders','admin-orders',''],['a','team','admin-access',''],['u','users','admin-governance','qt-sec-users']];w.qgAdminSection=()=>calls.push('section');
 w.layout=(title,body)=>w.document.getElementById('app').innerHTML=body;w.navigate=p=>w.location.hash='#'+p;w.router=()=>w.qtRouteRender();
 w.eval(fs.readFileSync('admin/permission-navigation.js','utf8'));
@@ -14,6 +14,7 @@ w.location.hash='#admin-governance';await w.qtRouteRender();assert(w.document.ge
 w.qgAdminSection('qt-sec-users');assert(!calls.includes('section'));checks++;
 permissions=['accounts.view'];w.location.hash='#admin-governance';await w.qtRouteRender();assert(calls.includes('scoped-accounts'));assert.equal(w.QG_ADMIN_ROUTE_READY,false);checks+=2;
  for(const [right,page]of [['credit.view','admin-credit'],['dispatch.view','admin-dispatch'],['reports.view','admin-cash']]){permissions=[right];w.location.hash='#'+page;await w.qtRouteRender();assert(calls.includes('render:#'+page));checks++;}
+ permissions=['pricing.view'];w.location.hash='#admin-pricing';await w.qtRouteRender();assert(calls.includes('scoped-pricing'));checks++;
  permissions=[];w.location.hash='#admin-orders';await w.qtRouteRender();assert(w.document.getElementById('app').textContent.includes('ไม่มีสิทธิ์'));checks++;
 fail=true;await w.qtRouteRender();assert(w.document.getElementById('app').textContent.includes('offline'));assert.equal(w.qgAdminMenuItems().length,0);checks+=2;fail=false;
 defer=true;const pending=w.qtRouteRender();await tick();actor={id:'other',type:'admin',status:'approved'};defer({user_id:'staff',status:'active',role:'owner',permissions:[]});await pending;assert.equal(w.qgAdminMenuItems().length,0);checks++;
