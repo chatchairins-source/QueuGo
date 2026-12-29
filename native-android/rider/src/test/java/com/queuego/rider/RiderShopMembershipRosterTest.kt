@@ -53,4 +53,39 @@ class RiderShopMembershipRosterTest {
         assertEquals("ร้านค้า", roster[1].shopName)
         assertNull(roster.getOrNull(2))
     }
+    
+    @Test
+    fun onlyAcceptedMembershipsGrantOrderVisibilityAndRevocationRemovesAccess() {
+        val memberships = riderShopMembershipsFromRows(
+            listOf(
+                RiderShopMembershipRow("shop-accepted", "ร้านที่ตอบรับ", "accepted"),
+                RiderShopMembershipRow("shop-revoked", "ร้านที่ถอนสิทธิ์", "revoked"),
+                RiderShopMembershipRow("shop-pending", "ร้านรอตอบรับ", "pending"),
+                RiderShopMembershipRow("shop-rejected", "ร้านปฏิเสธ", "rejected")
+            )
+        )
+        assertEquals(setOf("shop-accepted"), riderShopDeliveryMembershipShopIds(memberships))
+    }
+
+    @Test
+    fun assignedOrdersFailClosedAcrossRevokedAndUnrelatedShops() {
+        val orders = listOf(
+            RiderShopDeliveryOrder("order-accepted", "shop-accepted", "QG-001", "ร้านรับแล้ว", "rider_assigned", null, 35.0, null),
+            RiderShopDeliveryOrder("order-revoked", "shop-revoked", "QG-002", "ร้านถอนสิทธิ์", "rider_assigned", null, 40.0, null),
+            RiderShopDeliveryOrder("order-other", "shop-other", "QG-003", "ร้านอื่น", "rider_assigned", null, 45.0, null)
+        )
+        assertEquals(
+            listOf("order-accepted"),
+            riderShopDeliveryOrdersForMembershipShops(orders, setOf("shop-accepted")).map { it.orderId }
+        )
+        assertEquals(
+            emptyList<RiderShopDeliveryOrder>(),
+            riderShopDeliveryOrdersForMembershipShops(orders, emptySet())
+        )
+        assertEquals(
+            emptyList<RiderShopDeliveryOrder>(),
+            riderShopDeliveryOrdersForMembershipShops(orders, setOf("shop-revoked"))
+        )
+    }
+
 }
