@@ -92,6 +92,8 @@ internal data class RiderShopDeliveryInvite(
 
 internal data class RiderShopDeliveryOrder(
     val orderId: String,
+    /** Canonical shop ID used for fail-closed membership projection. */
+    val shopId: String,
     val orderNumber: String,
     val shopName: String,
     val status: String,
@@ -99,6 +101,30 @@ internal data class RiderShopDeliveryOrder(
     val riderPayout: Double,
     val assignedAt: String?
 )
+
+/**
+ * Defense in depth only. Supabase RLS remains authoritative for acceptance and
+ * revocation epochs, including any RLS-approved pre-revocation assignments.
+ */
+internal fun riderShopDeliveryOrdersForMembershipShops(
+    orders: List<RiderShopDeliveryOrder>,
+    membershipShopIds: Set<String>
+): List<RiderShopDeliveryOrder> {
+    if (membershipShopIds.isEmpty()) return emptyList()
+    return orders.filter { it.shopId in membershipShopIds }
+}
+
+/**
+ * Pending and rejected invitations do not grant delivery-order visibility.
+ * Revoked memberships are retained only as candidate scope for assignments
+ * that the authoritative backend RLS explicitly permits from before revocation.
+ */
+internal fun riderShopDeliveryMembershipShopIds(
+    memberships: List<RiderShopMembership>
+): Set<String> = memberships.asSequence()
+    .filter { it.status == "accepted" || it.status == "revoked" }
+    .map { it.shopId }
+    .toSet()
 
 internal data class RiderShopDeliveryState(
     val invites: List<RiderShopDeliveryInvite> = emptyList(),
