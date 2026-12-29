@@ -250,6 +250,13 @@ async function testProductionShapeGpMigration(){
     await db.exec(membershipEpochMigration);
     await db.exec(currentProfileMigration);
     await db.exec(currentProfileMigration);
+    const assignmentGrossSubtotalGpMigration=read('supabase/migrations/20261229070000_shop_assignment_gross_subtotal_gp_guard.sql');
+    await db.exec(assignmentGrossSubtotalGpMigration);
+    await db.exec(assignmentGrossSubtotalGpMigration);
+    const assignmentGpDefinition=(await db.query("select pg_get_functiondef('public.qg_shop_assign_orders(uuid,uuid,uuid[],boolean)'::regprocedure) source")).rows[0].source;
+    ok(assignmentGpDefinition.includes('coalesce(v_order.subtotal,0)*10::numeric/100::numeric') &&
+       !assignmentGpDefinition.includes('coalesce(v_order.subtotal,0)*10::numeric/110::numeric'),
+       'shop assignment validates the canonical 10% gross-subtotal snapshot and the additive repair is idempotent');
     const currentProfileRpcSignatures=[
       'public.qg_shop_invite_rider(text)',
       'public.qg_shop_rider_memberships()',
