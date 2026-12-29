@@ -1,7 +1,7 @@
 /* Bounded account workspace for delegated Admin; never hydrates legacy raw tables. */
 (()=>{'use strict';let state;
 const esc=v=>escapeHtml(String(v??'')),roles={customer:'ลูกค้า',shop:'ร้านค้า',rider:'Rider'},statuses={active:'ใช้งาน',pending:'รออนุมัติ',suspended:'ระงับ',rejected:'ปฏิเสธ',deleted:'ถูกลบ'},actions={approve:'อนุมัติ',reject:'ปฏิเสธ',suspend:'ระงับ',restore:'ปลดระงับ'};
-const alive=s=>state===s&&currentUser()?.id===s.actor&&currentUser()?.type==='admin'&&location.hash==='#admin-governance'&&document.getElementById('qg-scoped-accounts-rows')?.isConnected;
+const alive=s=>state===s&&currentUser()?.id===s.actor&&currentUser()?.type==='admin'&&currentUser()?.status==='approved'&&location.hash==='#admin-governance'&&document.getElementById('qg-scoped-accounts-rows')?.isConnected;
 async function rpc(s,name,body){if(!alive(s))throw Error('บัญชีหรือหน้าเปลี่ยนแล้ว');const token=await qtGetAccessToken();if(!token||!alive(s))throw Error('กรุณาเข้าสู่ระบบใหม่');return qtSupabaseTable('rpc/'+name,{method:'POST',accessToken:token,body});}
 window.qgRenderScopedAccounts=function(context,tab){
  const role=tab==='qt-sec-delivery'?'rider':tab==='qt-sec-shops'?'shop':tab==='qt-sec-users'?'customer':'all';

@@ -1,7 +1,7 @@
 /* Reuse authoritative Orders, Rider review RPCs, Ride and Credit flows. No client state/financial bypass. */
 (()=>{
 'use strict';
-const qgAdminOpsReadRpc=(fn,args={})=>typeof qgAdminRpcRead==='function'?qgAdminRpcRead(fn,args):qtSupabaseRpc(fn,args);
+const qgAdminOpsReadRpc=async(fn,args={})=>{const read=(name,body)=>typeof qgAdminRpcRead==='function'?qgAdminRpcRead(name,body):qtSupabaseRpc(name,body);if(typeof qgAdminIsLimited==='function'&&qgAdminIsLimited()&&['qg_admin_live_counts','qg_admin_notification_health'].includes(fn)){const state=await read('qg_admin_system_state',{});return state?.[fn==='qg_admin_live_counts'?'counts':'health'];}return read(fn,args);};
 const can=permission=>typeof qgAdminHasPermission==='function'?qgAdminHasPermission(permission):true;
 const permitted=()=>currentUser()?.type==='admin'&&currentUser()?.status==='approved';
 const reviewQueues={
