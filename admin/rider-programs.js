@@ -19,7 +19,7 @@ const cleanPhone=v=>String(v||'').replace(/[ -]/g,'').trim();
 window.qgRenderAdminRiderPrograms=function(){
  if(!isAdmin())return navigate('login');
  view={owner:currentUser().id,tab:'missions',version:++epoch};
- layout('โปรแกรม Rider','<section class="card" id="qg-rider-programs"><div class="row-btns" id="qg-rider-program-tabs"><button type="button" data-program="missions">Missions</button><button type="button" data-program="benefits">Benefits</button><button type="button" data-program="insurance">Insurance</button></div><p class="qt-admin-note">ใช้ข้อมูลจริงและ RPC เดิมของ QueueGo เท่านั้น · ไม่มีโบนัสหรือกรมธรรม์ตัวอย่าง</p><p id="qg-rider-program-status" role="status"></p><div id="qg-rider-program-body"></div></section>');
+ layout('โปรแกรม Rider','<section class="card" id="qg-rider-programs"><div class="row-btns" id="qg-rider-program-tabs"><button type="button" data-program="missions">Missions</button><button type="button" data-program="benefits">Benefits</button><button type="button" data-program="insurance">Insurance</button><button type="button" data-program="shop-riders">ไรเดอร์ประจำร้าน</button></div><p class="qt-admin-note">ใช้ข้อมูลจริงและ RPC เดิมของ QueueGo เท่านั้น · ไม่มีโบนัสหรือกรมธรรม์ตัวอย่าง</p><p id="qg-rider-program-status" role="status"></p><div id="qg-rider-program-body"></div></section>');
  document.querySelectorAll('#qg-rider-program-tabs [data-program]').forEach(b=>b.onclick=()=>{if(!viewAlive())return;view.tab=b.dataset.program;renderActive()});
  renderActive();
 };
@@ -31,6 +31,7 @@ async function renderActive(){
  try{
   if(tab==='missions')await renderMissions(host,version);
   else if(tab==='benefits')await renderBenefits(host,version);
+  else if(tab==='shop-riders')await renderShopRiders(host,version);
   else await renderInsurance(host,version);
   if(viewAlive()&&view.version===version&&view.tab===tab)note.textContent='ข้อมูลจากระบบล่าสุด';
  }catch(e){
@@ -39,6 +40,26 @@ async function renderActive(){
  }
 }
 const valid=(version,tab)=>viewAlive()&&view.version===version&&view.tab===tab;
+
+async function renderShopRiders(host,version){
+ const rows=await readRpc('qg_admin_shop_rider_memberships',{});if(!valid(version,'shop-riders'))return;
+ host.append(text('h2','ไรเดอร์ประจำร้าน'));
+ host.append(text('p','แสดงความสัมพันธ์ล่าสุดสูงสุด 200 รายการ การยกเลิกสิทธิ์มีผลกับงานใหม่ งานที่มอบหมายแล้วทำต่อได้','qt-admin-note'));
+ const labels={pending:'รอตอบรับ',accepted:'ตอบรับแล้ว',rejected:'ปฏิเสธ',revoked:'ยกเลิกสิทธิ์แล้ว'};
+ for(const row of Array.isArray(rows)?rows:[]){
+  const card=document.createElement('article');card.className='card';
+  card.append(text('h3',row.shop_name||'ร้านค้า'),text('p',(row.rider_name||'ไรเดอร์')+' · '+(labels[row.status]||row.status)));
+  if(row.status!=='revoked')card.append(button('ยกเลิกสิทธิ์',async()=>{
+   const reason=window.prompt('ระบุเหตุผลยกเลิกสิทธิ์ไรเดอร์ประจำร้าน (อย่างน้อย 3 ตัวอักษร)');
+   if(reason===null)return;if(reason.trim().length<3)return toast('กรุณาระบุเหตุผลอย่างน้อย 3 ตัวอักษร');
+   if(!valid(version,'shop-riders'))return;
+   await mutate('qg_admin_revoke_shop_rider',{p_membership_id:row.id,p_reason:reason.trim()});
+   if(!valid(version,'shop-riders'))return;toast('ยกเลิกสิทธิ์แล้ว');await renderActive();
+  },'btn-danger'));
+  host.append(card);
+ }
+ if(!Array.isArray(rows)||!rows.length)host.append(text('p','ยังไม่มีคำเชิญหรือไรเดอร์ประจำร้าน'));
+}
 
 async function renderMissions(host,version){
  host.innerHTML='<form id="qg-mission-form" class="card"><h2>สร้าง Mission</h2><label>ชื่อภารกิจ<input name="title" maxlength="120" required></label><label>รายละเอียด<textarea name="description" maxlength="500"></textarea></label><label>เป้าหมาย (เที่ยว)<input name="target" type="number" min="1" max="500" step="1" value="10" required></label><label>เริ่ม<input name="starts" type="datetime-local" required></label><label>สิ้นสุด<input name="ends" type="datetime-local" required></label><label>ข้อความรางวัล (ไม่บังคับ)<input name="reward" maxlength="160"></label><button type="submit" class="btn-primary">สร้าง Mission</button><p class="qt-admin-note">Mission นี้นับเที่ยวที่สำเร็จจริงเท่านั้น และไม่จ่ายโบนัส/เครดิตอัตโนมัติ</p></form><div id="qg-mission-list"></div>';

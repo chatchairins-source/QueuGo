@@ -24,6 +24,20 @@ class MerchantDashboardSummaryTest {
         assertEquals(MerchantDashboardSummary(5, 2, 2, 1), merchantDashboardSummary(orders, today, zone))
     }
 
+    @Test fun summaryAndTimeRemainBangkokWhenDeviceUsesAnotherTimezone() {
+        val original = java.util.TimeZone.getDefault()
+        try {
+            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("America/Los_Angeles"))
+            val rows = listOf(order("completed", "2026-10-25T17:00:00Z"),
+                order("no_rider_available", "2026-10-26T16:59:59Z"),
+                order("completed", "2026-10-26T17:00:00Z"))
+            assertEquals(MerchantDashboardSummary(2, 1, 0, 1), merchantDashboardSummary(rows, today))
+            assertEquals("00:00 น.", merchantOrderTimeLabel("2026-10-25T17:00:00Z"))
+        } finally {
+            java.util.TimeZone.setDefault(original)
+        }
+    }
+
     @Test fun ordersWithoutUsableTimestampAreNotCountedAsToday() {
         assertEquals(
             MerchantDashboardSummary(0, 0, 0, 0),

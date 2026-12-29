@@ -60,6 +60,8 @@ import androidx.compose.foundation.clickable
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -239,12 +241,12 @@ fun QueueGoRiderApp(pushTarget: NativePushLaunchTarget? = null) {
     QueueGoTheme {
         Scaffold(containerColor = QgBg) { insets ->
             when {
-                restoring -> LoadingScreen(Modifier.padding(insets))
-                restorationError -> RiderConnectionRecoveryScreen(Modifier.padding(insets)) {
+                restoring -> LoadingScreen(Modifier.padding(insets).consumeWindowInsets(insets).imePadding())
+                restorationError -> RiderConnectionRecoveryScreen(Modifier.padding(insets).consumeWindowInsets(insets).imePadding()) {
                     restorationAttempt += 1
                 }
                 registrationOpen -> RiderRegistrationScreen(
-                    modifier = Modifier.padding(insets), store = store, busy = busy, error = error,
+                    modifier = Modifier.padding(insets).consumeWindowInsets(insets).imePadding(), store = store, busy = busy, error = error,
                     resuming = auth != null,
                     onBack = { if (!busy) { registrationOpen = false; error = null } },
                     onSubmit = { form, password, documents ->
@@ -270,7 +272,7 @@ fun QueueGoRiderApp(pushTarget: NativePushLaunchTarget? = null) {
                     }
                 )
                 auth == null -> LoginScreen(
-                    modifier = Modifier.padding(insets),
+                    modifier = Modifier.padding(insets).consumeWindowInsets(insets).imePadding(),
                     busy = busy,
                     error = error,
                     onRegister = { registrationOpen = true; error = null },
@@ -302,7 +304,7 @@ fun QueueGoRiderApp(pushTarget: NativePushLaunchTarget? = null) {
                     }
                 )
                 auth?.user?.status != "active" -> RiderPendingAccountScreen(
-                    modifier = Modifier.padding(insets),
+                    modifier = Modifier.padding(insets).consumeWindowInsets(insets).imePadding(),
                     name = auth!!.user.name,
                     status = auth!!.user.status,
                     onLogout = {
@@ -318,7 +320,7 @@ fun QueueGoRiderApp(pushTarget: NativePushLaunchTarget? = null) {
                     }
                 )
                 else -> RiderHome(
-                    modifier = Modifier.padding(insets),
+                    modifier = Modifier.padding(insets).consumeWindowInsets(insets).imePadding(),
                     auth = auth!!,
                     api = api,
                     pushTarget = pushTarget,

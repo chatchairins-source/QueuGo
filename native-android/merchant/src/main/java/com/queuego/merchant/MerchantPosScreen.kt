@@ -337,7 +337,7 @@ fun MerchantPosScreen(
     var merchantCreditReload by remember { mutableStateOf(0) }
 
 
-    var historyDate by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
+    var historyDate by rememberSaveable { mutableStateOf(LocalDate.now(ZoneId.of("Asia/Bangkok")).toString()) }
     var historyType by rememberSaveable { mutableStateOf("ALL") }
     var historyTypeMenu by remember { mutableStateOf(false) }
     var history by remember { mutableStateOf<List<PosHistoryRow>>(emptyList()) }
@@ -3208,16 +3208,15 @@ private fun PosCounterView(
                 }
             }
         } else {
-            Box(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize()) {
                 catalogContent(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                        .padding(start = 10.dp, end = 10.dp, top = 8.dp,
-                            bottom = if (compactCheckoutActions) 154.dp else 104.dp)
+                    Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
+                        .padding(horizontal = 10.dp, vertical = 8.dp)
                 )
                 Column(
                     // Keep the persistent bill toggle and expanded checkout above
                     // the soft keyboard while searching or entering a barcode on phones.
-                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth()
                         .imePadding()
                         .padding(horizontal = 8.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)

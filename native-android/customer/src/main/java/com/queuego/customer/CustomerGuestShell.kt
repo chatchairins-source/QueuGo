@@ -10,6 +10,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -315,7 +317,7 @@ internal fun GuestCustomerShell(
         Column(
             Modifier
                 .fillMaxSize()
-                .padding(insets)
+                .padding(insets).consumeWindowInsets(insets).imePadding()
                 .background(QgBg)
         ) {
             GuestCustomerTopBar(

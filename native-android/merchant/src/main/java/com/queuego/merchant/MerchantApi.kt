@@ -1417,6 +1417,14 @@ class MerchantApi(private val http: QueueGoNativeApi = QueueGoNativeApi()) {
         }
     }
 
+    suspend fun unreadNotificationCount(auth: NativeAuth): Int =
+        http.notificationUnreadCount(auth.session.accessToken)
+
+    suspend fun markNotificationRead(auth: NativeAuth, id: String) {
+        http.patch("notifications?id=eq." + http.enc(id) + "&user_id=eq." + http.enc(auth.user.id),
+            auth.session.accessToken, JSONObject().put("is_read", true))
+    }
+
     suspend fun markNotificationsRead(auth: NativeAuth) {
         http.patch(
             "notifications?user_id=eq." + http.enc(auth.user.id) + "&is_read=eq.false",

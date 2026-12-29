@@ -13,10 +13,12 @@ internal data class MerchantDashboardSummary(
     val all: Int,
     val completed: Int,
     val preparing: Int,
-    val cancelled: Int
+    val cancelled: Int,
+    val pending: Int = 0,
+    val delivering: Int = 0
 )
 
-internal fun merchantDashboardDateLabel(today: LocalDate = LocalDate.now()): String =
+internal fun merchantDashboardDateLabel(today: LocalDate = LocalDate.now(ZoneId.of("Asia/Bangkok"))): String =
     ThaiBuddhistDate.from(today).format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.forLanguageTag("th-TH")))
 
 internal fun merchantOrderFilterBucket(status: String, riderArrivedCustomerAt: String? = null): String {
@@ -59,16 +61,16 @@ internal fun merchantOrderTimeLabel(createdAt: String?): String {
     if (createdAt.isNullOrBlank()) return ""
     val instant = runCatching { Instant.parse(createdAt) }.getOrNull()
         ?: runCatching { OffsetDateTime.parse(createdAt).toInstant() }.getOrNull()
-        ?: runCatching { LocalDateTime.parse(createdAt).atZone(ZoneId.systemDefault()).toInstant() }.getOrNull()
+        ?: runCatching { LocalDateTime.parse(createdAt).atZone(ZoneId.of("Asia/Bangkok")).toInstant() }.getOrNull()
         ?: return ""
     return DateTimeFormatter.ofPattern("HH:mm", Locale.forLanguageTag("th-TH"))
-        .format(instant.atZone(ZoneId.systemDefault())) + " น."
+        .format(instant.atZone(ZoneId.of("Asia/Bangkok"))) + " น."
 }
 
 internal fun merchantDashboardSummary(
     orders: List<MerchantOrder>,
-    today: LocalDate = LocalDate.now(),
-    zone: ZoneId = ZoneId.systemDefault()
+    today: LocalDate = LocalDate.now(ZoneId.of("Asia/Bangkok")),
+    zone: ZoneId = ZoneId.of("Asia/Bangkok")
 ): MerchantDashboardSummary {
     val todaysOrders = orders.filter { order ->
         val createdAt = order.createdAt ?: return@filter false
@@ -81,7 +83,9 @@ internal fun merchantDashboardSummary(
     return MerchantDashboardSummary(
         all = todaysOrders.size,
         completed = todaysOrders.count { it.status in setOf("completed", "delivered") },
-        preparing = todaysOrders.count { it.status in setOf("shop_accepted", "preparing") },
-        cancelled = todaysOrders.count { it.status == "cancelled" }
+        preparing = todaysOrders.count { merchantOrderFilterBucket(it.status) == "preparing" },
+        cancelled = todaysOrders.count { merchantOrderFilterBucket(it.status) == "cancel" },
+        pending = todaysOrders.count { merchantOrderFilterBucket(it.status) == "pending" },
+        delivering = todaysOrders.count { merchantOrderFilterBucket(it.status) == "delivering" }
     )
 }

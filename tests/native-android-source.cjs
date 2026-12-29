@@ -984,7 +984,7 @@ ok(merchantDashboardSource.includes('merchantDashboardSummary(orders)')&&
    ['"ออเดอร์ทั้งหมด"','"เสร็จแล้ว"','"กำลังเตรียม"','"ยกเลิก"','"เมนูหลัก"'].every(label=>merchantDashboardSource.includes(label))&&
    !merchantDashboardSource.includes('"ออเดอร์ที่ต้องจัดการ"')&&
    merchantDashboardSummarySource.includes('status in setOf("completed", "delivered")')&&
-   merchantDashboardSummarySource.includes('status in setOf("shop_accepted", "preparing")'),
+   merchantDashboardSummarySource.includes('merchantOrderFilterBucket(it.status) == "preparing"'),
    'Merchant home must show Web status counts and main menu from the authoritative native order list');
 const merchantOrdersStart=source.indexOf('private fun MerchantOrdersScreen(');
 const merchantOrdersEnd=source.indexOf('@Composable\nprivate fun MerchantOrderCard',merchantOrdersStart);
@@ -1556,7 +1556,7 @@ ok(
 const merchantNotifications=read('merchant/src/main/java/com/queuego/merchant/MerchantNotificationsScreen.kt');
 ok(source.includes('notifications?select=id,title,message,type,reference_id,is_read,created_at')&&source.includes('markNotificationsRead('),'Merchant native notification center must use owned Production notifications table');
 ok(merchantNotifications.includes('ทั้งหมด')&&merchantNotifications.includes('ออเดอร์')&&merchantNotifications.includes('ระบบ')&&merchantNotifications.includes('โปรโมชัน'),'Merchant native notification center must preserve web filter groups');
-ok(source.includes('unreadCount = notifications.count { !it.isRead }')&&source.includes('QgIconButton(')&&source.includes('"notifications" -> MerchantNotificationsScreen'),'Merchant native header must expose unread notification badge and route');
+ok(source.includes('unreadCount = unreadNotificationCount')&&source.includes('QgIconButton(')&&source.includes('"notifications" -> MerchantNotificationsScreen'),'Merchant native header must expose unread notification badge and route');
 const merchantProductModel=read('merchant/src/main/java/com/queuego/merchant/MerchantProductModel.kt');
 const merchantProductsScreen=read('merchant/src/main/java/com/queuego/merchant/MerchantProductsScreen.kt');
 ok(merchantProductsScreen.includes('specialPrice.toDoubleOrNull()') &&

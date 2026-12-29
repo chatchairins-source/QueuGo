@@ -9,6 +9,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -187,7 +190,7 @@ fun QgIconButton(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    if (badge > 99) "99" else badge.toString(),
+                    if (badge > 99) "99+" else badge.toString(),
                     color = Color.White,
                     fontWeight = FontWeight.Black,
                     style = MaterialTheme.typography.labelSmall
@@ -203,7 +206,7 @@ data class QgNavItem(val key: String, val label: String, val glyph: String)
 fun QgBottomNav(selected: String, items: List<QgNavItem>, onSelect: (String) -> Unit) {
     // The only caller is Merchant. Match Production .qgm-bottom, including the
     // centered tablet width; Customer/Rider retain their own navigation renderers.
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxWidth().background(Color.White).windowInsetsPadding(WindowInsets.navigationBars), contentAlignment = Alignment.Center) {
         Row(
             Modifier.widthIn(max = 620.dp).fillMaxWidth().height(72.dp)
                 .background(Color.White)

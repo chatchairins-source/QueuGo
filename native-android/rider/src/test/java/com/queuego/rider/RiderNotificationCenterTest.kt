@@ -58,10 +58,10 @@ class RiderNotificationCenterTest {
         assertFalse(riderNotificationCanOpenOrder(row))
     }
 
-    @Test fun unreadBadgeIsBoundedForBottomNavigation() {
+    @Test fun unreadCountPreservesValuesAboveNinetyNine() {
         assertEquals(0, riderNotificationBadgeCount(0))
         assertEquals(12, riderNotificationBadgeCount(12))
-        assertEquals(99, riderNotificationBadgeCount(100))
-        assertEquals(99, riderNotificationBadgeCount(999))
+        assertEquals(100, riderNotificationBadgeCount(100))
+        assertEquals(999, riderNotificationBadgeCount(999))
     }
 }

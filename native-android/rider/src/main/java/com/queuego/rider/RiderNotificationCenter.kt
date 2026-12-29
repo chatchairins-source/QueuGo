@@ -81,7 +81,7 @@ internal fun riderNotificationTimeLabel(raw: String?): String? {
 }
 
 internal fun riderNotificationBadgeCount(unreadRows: Int): Int =
-    unreadRows.coerceAtLeast(0).coerceAtMost(99)
+    unreadRows.coerceAtLeast(0)
 
 internal class RiderNotificationCenterApi(
     private val http: QueueGoNativeApi = QueueGoNativeApi()
@@ -97,15 +97,8 @@ internal class RiderNotificationCenterApi(
         return riderNotificationsFromRows(raw)
     }
 
-    suspend fun unreadCount(auth: QueueGoAuth): Int {
-        val rows = http.array(
-            http.get(
-                "notifications?select=id&is_read=eq.false&order=created_at.desc&limit=100",
-                auth.session.accessToken
-            )
-        )
-        return riderNotificationBadgeCount(rows.length())
-    }
+    suspend fun unreadCount(auth: QueueGoAuth): Int =
+        http.notificationUnreadCount(auth.session.accessToken)
 
     suspend fun markRead(auth: QueueGoAuth, notificationId: String) {
         http.patch(

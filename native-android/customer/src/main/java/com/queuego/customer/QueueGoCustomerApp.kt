@@ -14,6 +14,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -326,6 +328,7 @@ private fun CustomerShell(
     var banners by remember { mutableStateOf<List<HomeBanner>>(emptyList()) }
     var serviceBanners by remember { mutableStateOf<Map<String, ServiceBanner>>(emptyMap()) }
     var notifications by remember { mutableStateOf<List<CustomerNotification>>(emptyList()) }
+    var unreadNotificationCount by remember(auth.user.id) { mutableStateOf(0) }
     var pendingNotification by remember(auth.user.id) { mutableStateOf<NativePushLaunchTarget?>(null) }
     var selectedShop by remember { mutableStateOf<CustomerShop?>(null) }
     var selectedOrder by remember { mutableStateOf<CustomerOrder?>(null) }
@@ -495,7 +498,7 @@ private fun CustomerShell(
                         val bannersDeferred = if (reuseStaticHome) null else async { api.loadHomeBanners(auth) }
                         val serviceBannersDeferred = if (reuseStaticHome) null else async { api.loadServiceBanners(auth) }
                         val notificationsDeferred = async {
-                            runCatching { extrasApi.notifications(auth) }.getOrDefault(emptyList())
+                            runCatching { extrasApi.notifications(auth) to extrasApi.unreadCount(auth) }.getOrDefault(emptyList<CustomerNotification>() to unreadNotificationCount)
                         }
 
                         val freshOrders = ordersDeferred.await()
@@ -512,7 +515,8 @@ private fun CustomerShell(
                             location = selected
                             address = selected.address
                         }
-                        notifications = freshNotifications
+                        notifications = freshNotifications.first
+                        unreadNotificationCount = freshNotifications.second
 
                         if (!reuseStaticHome) {
                             val freshShops = requireNotNull(shopsDeferred).await()
@@ -717,9 +721,9 @@ private fun CustomerShell(
     }
 
     suspend fun refreshNotifications() = liveMutex.withLock {
-        runCatching { extrasApi.notifications(auth) }
+        runCatching { extrasApi.notifications(auth) to extrasApi.unreadCount(auth) }
             .onFailure { if (it is CancellationException) throw it }
-            .onSuccess { notifications = it }
+            .onSuccess { (rows, count) -> notifications = rows; unreadNotificationCount = count }
     }
 
     suspend fun refreshOrders() = liveMutex.withLock {
@@ -893,13 +897,13 @@ private fun CustomerShell(
     ) { insets ->
         Column(
             Modifier.fillMaxSize()
-                .padding(insets)
+                .padding(insets).consumeWindowInsets(insets).imePadding()
                 .background(QgBg)
         ) {
             CustomerTopBar(
                 home = screen == "home",
                 cartCount = cart.sumOf { it.quantity },
-                unreadCount = notifications.count { !it.read },
+                unreadCount = unreadNotificationCount,
                 onHome = { screen = "home" },
                 onCart = {
                     if (screen != "cart") cartReturnScreen = screen
@@ -947,6 +951,7 @@ private fun CustomerShell(
                                 runCatching { extrasApi.markAllRead(auth) }
                                     .onSuccess {
                                         notifications = notifications.map { it.copy(read = true) }
+                                        unreadNotificationCount = 0
                                         // Keep successful acknowledgement local; do not show a sticky global banner.
                                         message = null
                                     }
@@ -963,6 +968,7 @@ private fun CustomerShell(
                         scope.launch {
                             try {
                                 extrasApi.markRead(auth, notification.id)
+                                unreadNotificationCount = extrasApi.unreadCount(auth)
                                 notifications = notifications.map {
                                     if (it.id == notification.id) it.copy(read = true) else it
                                 }

@@ -139,6 +139,12 @@ class QueueGoNativeApi {
     suspend fun rpc(name: String, token: String? = null, body: JSONObject = JSONObject()): Any =
         withContext(Dispatchers.IO) { request("POST", "/rest/v1/rpc/" + name, token, body) }
 
+    suspend fun notificationUnreadCount(token: String): Int {
+        val raw = rpc("qg_notification_unread_count", token)
+        return raw.toString().trim().toLongOrNull()?.coerceIn(0L, Int.MAX_VALUE.toLong())?.toInt()
+            ?: error("รูปแบบจำนวนการแจ้งเตือนไม่ถูกต้อง")
+    }
+
     suspend fun functionPost(name: String, token: String, body: JSONObject): Any =
         withContext(Dispatchers.IO) { request("POST", "/functions/v1/" + name, token, body) }
 

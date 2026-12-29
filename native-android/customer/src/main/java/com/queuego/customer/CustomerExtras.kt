@@ -68,6 +68,8 @@ data class CustomerSupportTicket(
 )
 
 class CustomerExtrasApi(private val http: QueueGoNativeApi = QueueGoNativeApi()) {
+    suspend fun unreadCount(auth: NativeAuth): Int = http.notificationUnreadCount(auth.session.accessToken)
+
     suspend fun notifications(auth: NativeAuth): List<CustomerNotification> {
         val rows = http.array(
             http.get(

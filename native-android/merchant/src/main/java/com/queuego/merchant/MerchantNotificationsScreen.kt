@@ -46,6 +46,7 @@ internal fun MerchantNotificationsScreen(
     onBack: () -> Unit,
     onMarkAllRead: () -> Unit,
     onTestSound: () -> Unit,
+    onMarkRead: (MerchantNotification) -> Unit,
     onOpenOrder: (String) -> Unit
 ) {
     var filter by remember { mutableStateOf("all") }
@@ -185,6 +186,7 @@ internal fun MerchantNotificationsScreen(
                         MerchantNotificationRow(
                             notification = notification,
                             onClick = {
+                                onMarkRead(notification)
                                 val ref = notification.referenceId
                                 if (ref != null && notification.type.equals("order", true)) onOpenOrder(ref)
                             }
@@ -259,7 +261,7 @@ private fun MerchantNotificationRow(
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable(enabled = canOpen, onClick = onClick)
+            .clickable(onClick = onClick)
             .padding(horizontal = 11.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

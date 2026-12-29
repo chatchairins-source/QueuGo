@@ -15,6 +15,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -133,6 +135,7 @@ private fun MerchantShell(
     var shop by remember { mutableStateOf<MerchantShop?>(null) }
     var orders by remember { mutableStateOf<List<MerchantOrder>>(emptyList()) }
     var notifications by remember { mutableStateOf<List<MerchantNotification>>(emptyList()) }
+    var unreadNotificationCount by remember(auth.user.id) { mutableStateOf(0) }
     var products by remember { mutableStateOf<List<MerchantProduct>>(emptyList()) }
     var readiness by remember { mutableStateOf<ShopReadiness?>(null) }
     var shopOpen by remember { mutableStateOf(true) }
@@ -359,11 +362,11 @@ private fun MerchantShell(
             coroutineScope {
                 val ordersDeferred = async { api.loadOrders(auth) }
                 val notificationsDeferred = async {
-                    runCatching { api.loadNotifications(auth) }.getOrDefault(emptyList())
+                    runCatching { api.loadNotifications(auth) to api.unreadNotificationCount(auth) }.getOrDefault(emptyList<MerchantNotification>() to 0)
                 }
                 if (s == null) {
                     orders = ordersDeferred.await()
-                    notifications = notificationsDeferred.await()
+                    notificationsDeferred.await().let { (rows, count) -> notifications = rows; unreadNotificationCount = count }
                 } else {
                     val productsDeferred = async { api.loadProducts(auth, s.id) }
                     val readinessDeferred = async { api.readiness(auth, s.id) }
@@ -382,7 +385,7 @@ private fun MerchantShell(
                     val freshOrders = ordersDeferred.await()
                     val freshProducts = productsDeferred.await()
                     orders = freshOrders
-                    notifications = notificationsDeferred.await()
+                    notificationsDeferred.await().let { (rows, count) -> notifications = rows; unreadNotificationCount = count }
                     products = freshProducts
                     readiness = readinessDeferred.await()
                     shopOpen = openDeferred.await()
@@ -510,9 +513,9 @@ private fun MerchantShell(
     }
 
     suspend fun refreshNotifications() = notificationsMutex.withLock {
-        runCatching { api.loadNotifications(auth) }
+        runCatching { api.loadNotifications(auth) to api.unreadNotificationCount(auth) }
             .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
-            .onSuccess { notifications = it }
+            .onSuccess { (rows, count) -> notifications = rows; unreadNotificationCount = count }
     }
 
     LaunchedEffect(auth.session.accessToken, shop?.id, lifecycle) {
@@ -703,18 +706,18 @@ private fun MerchantShell(
             }
         }
     ) { insets ->
-        Column(Modifier.fillMaxSize().padding(insets).background(QgBg)) {
+        Column(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets).imePadding().background(QgBg)) {
             // Production POS owns its full-page header; do not stack the Merchant
             // dashboard brand/bell bar above the existing POS back/reload header.
             if (screen != "pos") {
                 MerchantTopBar(
                     screen = screen,
-                    unreadCount = notifications.count { !it.isRead },
+                    unreadCount = unreadNotificationCount,
                     onHome = { screen = "home" },
                     onNotifications = { screen = "notifications" }
                 )
             }
-            if (!message.isNullOrBlank()) {
+            if (!message.isNullOrBlank() && (message != "เปิดการแจ้งเตือนเบื้องหลังแล้ว" || screen == "profile")) {
                 Text(
                     message!!,
                     color = if (message!!.contains("แล้ว")) QgGreen else MaterialTheme.colorScheme.error,
@@ -1122,9 +1125,17 @@ private fun MerchantShell(
                 }
                 "notifications" -> MerchantNotificationsScreen(
                     notifications = notifications,
+                    onMarkRead = { row ->
+                        if (!row.isRead) scope.launch {
+                            runCatching { api.markNotificationRead(auth, row.id) }
+                                .onSuccess { refreshNotifications() }
+                                .onFailure { message = "บันทึกการอ่านไม่สำเร็จ กรุณาลองอีกครั้ง" }
+                        }
+                    },
                     onBack = { screen = "home" },
                     onMarkAllRead = {
-                        if (notifications.any { !it.isRead }) {
+                        if (unreadNotificationCount > 0) {
+                            unreadNotificationCount = 0
                             notifications = notifications.map { it.copy(isRead = true) }
                             scope.launch {
                                 runCatching { api.markNotificationsRead(auth) }
@@ -1495,6 +1506,12 @@ private fun DashboardScreen(
             MerchantMetricCard("ยกเลิก", if (orderCountsReady) todayOrders.cancelled.toString() else "—", "close", Modifier.weight(1f))
         }
 
+        Spacer(Modifier.height(8.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            MerchantMetricCard("รอรับ", if (orderCountsReady) todayOrders.pending.toString() else "—", "clock", Modifier.weight(1f))
+            MerchantMetricCard("กำลังจัดส่ง", if (orderCountsReady) todayOrders.delivering.toString() else "—", "orders", Modifier.weight(1f))
+        }
+
         Text(
             "เมนูหลัก",
             modifier = Modifier.padding(horizontal = 2.dp, vertical = 14.dp),
@@ -1627,12 +1644,14 @@ private fun MerchantOrdersScreen(orders: List<MerchantOrder>, loading: Boolean, 
     var query by rememberSaveable { mutableStateOf("") }
     val filters = listOf(
         "all" to "ทั้งหมด", "pending" to "รอรับ", "preparing" to "กำลังเตรียม",
-        "searching" to "กำลังหาไรเดอร์", "delivering" to "กำลังส่ง", "done" to "สำเร็จ"
+        "searching" to "กำลังหาไรเดอร์", "ready" to "พร้อมส่ง", "delivering" to "กำลังส่ง", "done" to "สำเร็จ", "cancel" to "ยกเลิก"
     )
     val visibleOrders = orders.filter { order ->
         (selectedFilter == "all" || merchantOrderFilterBucket(order.status, order.riderArrivedCustomerAt) == selectedFilter) &&
             merchantOrderSearchMatches(order, query)
-    }
+    }.sortedWith(compareBy<MerchantOrder> {
+        merchantOrderFilterBucket(it.status) in setOf("done", "cancel")
+    }.thenByDescending { it.createdAt.orEmpty() })
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp)) {
         QgSectionTitle("คำสั่งซื้อ", "ดูสถานะและจัดการออเดอร์ของร้าน")
         Spacer(Modifier.height(10.dp))
@@ -1641,7 +1660,9 @@ private fun MerchantOrdersScreen(orders: List<MerchantOrder>, loading: Boolean, 
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                filters.forEach { (filter, label) ->
+                filters.forEach { (filter, baseLabel) ->
+                    val count = orders.count { filter == "all" || merchantOrderFilterBucket(it.status, it.riderArrivedCustomerAt) == filter }
+                    val label = "$baseLabel ($count)"
                     if (selectedFilter == filter) Button(onClick = { selectedFilter = filter }) {
                         Text(label, fontSize = 11.sp)
                     } else OutlinedButton(onClick = { selectedFilter = filter }) {
@@ -1678,7 +1699,7 @@ private fun MerchantOrderCard(order: MerchantOrder, onOpen: (MerchantOrder) -> U
                 QgStatusPill(merchantStatus(order.status, order.riderArrivedCustomerAt), order.status !in setOf("cancelled", "no_rider_available"))
             }
             Spacer(Modifier.height(6.dp))
-            Text("ลูกค้า: " + (order.customerName ?: "ลูกค้า"), color = QgMuted, style = MaterialTheme.typography.bodySmall)
+            Text(order.customerName?.takeIf { it.isNotBlank() && it != "ลูกค้า" }?.let { "ลูกค้า: $it" } ?: "ไม่ระบุชื่อลูกค้า", color = QgMuted, style = MaterialTheme.typography.bodySmall)
             Text("${order.itemCount} รายการ • ฿" + "%.0f".format(order.subtotal), fontWeight = FontWeight.Bold)
             merchantOrderTimeLabel(order.createdAt).takeIf { it.isNotBlank() }?.let {
                 Text(it, color = QgMuted, style = MaterialTheme.typography.labelSmall)
