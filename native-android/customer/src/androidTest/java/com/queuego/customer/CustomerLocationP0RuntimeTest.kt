@@ -132,27 +132,19 @@ class CustomerLocationP0RuntimeTest {
         val startX = bounds.left + bounds.width() * 0.75f
         val endX = bounds.left + bounds.width() * 0.25f
         val y = bounds.top + bounds.height() * 0.5f
+        // Use Android's shell input service to deliver a real touchscreen swipe to
+        // the visible MapView. UiAutomation.injectInputEvent returned false on all
+        // four hosted emulator API levels before the gesture reached the view.
+        // This still exercises the platform input pipeline; it does not call the
+        // MapLibre callback or synthesize a Compose semantics gesture.
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-        val downTime = android.os.SystemClock.uptimeMillis()
-        fun inject(action: Int, x: Float) {
-            val event = android.view.MotionEvent.obtain(
-                downTime, android.os.SystemClock.uptimeMillis(), action, x, y, 0
-            )
-            try {
-                event.source = android.view.InputDevice.SOURCE_TOUCHSCREEN
-                assertTrue("Failed to inject native MapView touch action $action",
-                    automation.injectInputEvent(event, true))
-            } finally {
-                event.recycle()
-            }
-        }
-        inject(android.view.MotionEvent.ACTION_DOWN, startX)
-        for (step in 1..15) {
-            android.os.SystemClock.sleep(20)
-            inject(android.view.MotionEvent.ACTION_MOVE,
-                startX + (endX - startX) * step / 15f)
-        }
-        inject(android.view.MotionEvent.ACTION_UP, endX)
+        val command = "input touchscreen swipe ${startX.toInt()} ${y.toInt()} ${endX.toInt()} ${y.toInt()} 600; echo __QG_TOUCH_EXIT:\\$?"
+        val descriptor = automation.executeShellCommand(command)
+        val output = android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor)
+            .bufferedReader().use { it.readText() }
+        assertTrue("Android shell touchscreen swipe failed: $output",
+            output.contains("__QG_TOUCH_EXIT:0"))
+
     }
 
     @Test fun thirtyOpenGpsSaveCloseCyclesAndEarlyBackground() {
