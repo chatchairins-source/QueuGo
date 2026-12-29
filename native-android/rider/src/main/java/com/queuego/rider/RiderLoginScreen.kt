@@ -2,6 +2,7 @@ package com.queuego.rider
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -21,6 +22,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.queuego.shared.QgBannerPage
+import com.queuego.shared.QgRemoteImage
+import com.queuego.shared.qgManagedLoginBackground
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.text.PlatformTextStyle
@@ -51,6 +57,8 @@ internal fun RiderLoginScreen(
     onLogin: (String, String) -> Unit,
     onRegister: () -> Unit
 ) {
+    QgBannerPage("login")
+    val managedBackground = qgManagedLoginBackground("rider")
     var identifier by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var validation by remember { mutableStateOf<String?>(null) }
@@ -76,23 +84,16 @@ internal fun RiderLoginScreen(
         )
         onDrawBehind { drawRect(brush) }
     }) {
+        Image(painterResource(R.drawable.rider_login_background), null,
+            Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        if (managedBackground != null) QgRemoteImage(managedBackground, Modifier.fillMaxSize(),
+            fallback = "", cornerRadius = 0.dp, showFallback = false, maxDecodeSide = 2048)
+        Box(Modifier.fillMaxSize().background(Color(0x660C1118)))
         val wide = maxWidth > 800.dp
         val card: @Composable () -> Unit = {
             Surface(
-                modifier = Modifier.widthIn(max = if (wide) 480.dp else 430.dp).fillMaxWidth()
-                    .drawWithCache {
-                        // CSS box-shadow: 0 18px 46px rgba(58,19,30,.12).
-                        // Android elevation additionally attenuates the supplied colour;
-                        // draw the actual Gaussian shadow instead of guessing elevation.
-                        val sigma = 46.dp.toPx() / 2f
-                        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                            color = android.graphics.Color.WHITE
-                            setShadowLayer((sigma - .5f) / .57735f, 0f, 18.dp.toPx(), android.graphics.Color.argb(31, 58, 19, 30))
-                        }
-                        val radius = 30.dp.toPx()
-                        onDrawBehind { drawIntoCanvas { it.nativeCanvas.drawRoundRect(0f, 0f, size.width, size.height, radius, radius, paint) } }
-                    },
-                shape = RoundedCornerShape(30.dp), color = Color.White
+                modifier = Modifier.widthIn(max = if (wide) 480.dp else 430.dp).fillMaxWidth(),
+                color = Color.Transparent
             ) {
                 Column(Modifier.padding(28.dp)) {
                     Row(
@@ -100,12 +101,14 @@ internal fun RiderLoginScreen(
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Queue Rider", style = authText(28, 36, FontWeight.Bold))
+                        Image(painterResource(R.mipmap.ic_queuego_launcher), null, Modifier.size(64.dp))
                     }
-                    Spacer(Modifier.height(24.dp))
-                    Text("เข้าสู่ระบบ", style = authText(29, 44, FontWeight.Bold))
+                    Spacer(Modifier.height(14.dp))
+                    Text("เข้าสู่ระบบ", style = authText(29, 44, FontWeight.Bold), color = Color.White,
+                        modifier = Modifier.align(Alignment.CenterHorizontally))
                     Spacer(Modifier.height(6.dp))
-                    Text("ใช้เบอร์โทรศัพท์หรืออีเมลที่สมัครไว้", style = authText(12, 18), color = AuthMuted)
+                    Text("ใช้เบอร์โทรศัพท์หรืออีเมลที่สมัครไว้", style = authText(12, 18), color = Color.White,
+                        modifier = Modifier.align(Alignment.CenterHorizontally))
                     Spacer(Modifier.height(20.dp))
                     LoginField("เบอร์โทรศัพท์ / อีเมล", "0812345678", identifier,
                         { identifier = it; validation = null }, false, busy, submit)
@@ -134,7 +137,7 @@ internal fun RiderLoginScreen(
                         colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White, contentColor = AuthRed)
                     ) { Text("สมัครเป็นไรเดอร์", style = authText(15, 23, FontWeight.Black), color = AuthRed) }
                     Spacer(Modifier.height(16.dp))
-                    Text("Queue Rider", style = authText(12, 18), color = AuthMuted, modifier = Modifier.align(Alignment.CenterHorizontally))
+                    Text("Queue Rider", style = authText(12, 18), color = Color.White, modifier = Modifier.align(Alignment.CenterHorizontally))
                 }
             }
         }
@@ -159,17 +162,18 @@ private fun LoginField(label: String, placeholder: String, value: String, change
     var focused by remember { mutableStateOf(false) }
     val focus = LocalFocusManager.current
     Column {
-        Text(label, style = authText(11, 17, FontWeight(850)))
+        Text(label, style = authText(11, 17, FontWeight(850)), color = Color.White)
         Spacer(Modifier.height(7.dp))
         BasicTextField(value, change, enabled = !busy, singleLine = true,
-            textStyle = authText(16, 24), cursorBrush = androidx.compose.ui.graphics.SolidColor(AuthRed),
+            textStyle = authText(16, 24).copy(color = Color.White), cursorBrush = androidx.compose.ui.graphics.SolidColor(AuthRed),
             visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
             keyboardOptions = KeyboardOptions(keyboardType = if (secret) KeyboardType.Password else KeyboardType.Email, imeAction = if (secret) ImeAction.Done else ImeAction.Next),
             keyboardActions = KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Down) }, onDone = { submit() }),
             modifier = Modifier.fillMaxWidth().height(50.dp).onFocusChanged { focused = it.isFocused }
-                .border(1.dp, if (focused) Color(0x88E6002D) else Color(0xFFE6DFE2), RoundedCornerShape(15.dp)),
+                .background(Color(0x55242B35), RoundedCornerShape(15.dp))
+                .border(1.dp, if (focused) Color(0xFFE6002D) else Color(0xFFB9BEC5), RoundedCornerShape(15.dp)),
             decorationBox = { inner -> Box(Modifier.fillMaxSize().padding(horizontal = 14.dp), contentAlignment = Alignment.CenterStart) {
-                if (value.isEmpty()) Text(placeholder, style = authText(16, 24), color = Color(0xFF757575))
+                if (value.isEmpty()) Text(placeholder, style = authText(16, 24), color = Color(0xFFE2E4E8))
                 inner()
             } }
         )

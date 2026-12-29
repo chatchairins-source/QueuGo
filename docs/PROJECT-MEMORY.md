@@ -1117,3 +1117,9 @@ Total output lines: 1362
 
 - Restored the existing inventory trigger functions and guards in Testing only. The nine-source stock catalog check passes. Composed the existing reviewed stock-return helpers with the current private cash timeout function using exact source and anchor guards. No order or payment rows were manually changed.
 - The executable Testing-only composition is in `tools/qa/pilot-timeout-stock-composition.testing.sql`. Production remains read-only. Catalog and ACL readback passed. A real 600-second order, stock restoration, cash closure and customer notification still require observed end-to-end evidence. The existing pilot enrollment is limited to dedicated shops.
+
+## 2026-12-29 Rider login background draft
+
+- Rider Android and web login now use a clean 9:16 photo-style background plate derived from the approved mockup, with real interactive inputs and buttons overlaid. The mockup's baked text was not shipped as interactive UI.
+- Existing Admin service_banners manager's android_rider_login image controls the background for both clients. Android foreground host refreshes every 30 seconds; web reads the public setting on login render. Bundled image is a fallback only. No Production setting or database record was changed.
+- Web inline JavaScript parses. Native compile/device layout, Admin upload-to-both-clients, and deployment are pending verification. Do not claim published or signed release from this source edit.
