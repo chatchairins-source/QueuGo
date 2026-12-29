@@ -92,6 +92,8 @@ internal data class RiderShopDeliveryInvite(
 
 internal data class RiderShopDeliveryOrder(
     val orderId: String,
+    /** Canonical shop ID used for fail-closed membership projection. */
+    val shopId: String,
     val orderNumber: String,
     val shopName: String,
     val status: String,
@@ -99,6 +101,23 @@ internal data class RiderShopDeliveryOrder(
     val riderPayout: Double,
     val assignedAt: String?
 )
+
+/** Defense in depth: only currently accepted memberships grant shop-order visibility. */
+internal fun riderShopDeliveryMembershipShopIds(
+    memberships: List<RiderShopMembership>
+): Set<String> = memberships.asSequence()
+    .filter { it.status == "accepted" }
+    .map { it.shopId }
+    .toSet()
+
+/** Client-side projection only; Supabase RLS remains the authoritative boundary. */
+internal fun riderShopDeliveryOrdersForMembershipShops(
+    orders: List<RiderShopDeliveryOrder>,
+    acceptedShopIds: Set<String>
+): List<RiderShopDeliveryOrder> {
+    if (acceptedShopIds.isEmpty()) return emptyList()
+    return orders.filter { it.shopId in acceptedShopIds }
+}
 
 internal data class RiderShopDeliveryState(
     val invites: List<RiderShopDeliveryInvite> = emptyList(),
