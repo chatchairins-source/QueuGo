@@ -39,7 +39,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text"
 .qg-auth-copy{position:relative;z-index:1;max-width:630px}.qg-eyebrow{display:inline-block;padding:8px 12px;border-radius:999px;background:#fff;color:var(--qg-red);font-size:12px;font-weight:900;box-shadow:0 8px 22px #66112810}.qg-auth-copy h1{font-size:clamp(42px,6vw,78px);line-height:1.03;letter-spacing:-.045em;margin:18px 0}.qg-auth-copy p{font-size:15px;line-height:1.7;color:#5f5960;max-width:520px}
 .qg-auth-card{align-self:center;width:min(430px,calc(100% - 34px));margin:auto;padding:28px;border-radius:30px;background:#fff;box-shadow:var(--qg-shadow)}.qg-auth-card-head h2{font-size:29px;margin:0}.qg-auth-card-head p{font-size:12px;color:var(--qg-muted);margin:6px 0 20px}.qg-field{display:block;margin:13px 0}.qg-field span{display:block;margin:0 0 7px;font-size:11px;font-weight:850}.qg-field input,.rider-panel input,.rider-panel select,.qg-support-dialog input,.qg-support-dialog select,.qg-support-dialog textarea{width:100%;height:50px;border:1px solid #e6dfe2;border-radius:15px;background:#fff;padding:0 14px;outline:none;color:var(--qg-ink)}.qg-field input:focus,.rider-panel input:focus,.rider-panel select:focus,.qg-support-dialog input:focus,.qg-support-dialog select:focus,.qg-support-dialog textarea:focus{border-color:#e6002d88;box-shadow:0 0 0 4px #e6002d0c}.qg-auth-card .qg-btn{width:100%;margin-top:10px}.qg-form-error{display:none;color:#b4233d;background:#fff0f3;padding:10px 12px;border-radius:12px;font-size:11px}.qg-form-error.show{display:block}.qg-version{display:block;text-align:center;margin-top:16px;color:#a29ba0;font-size:9px}
 
-.qg-auth{display:flex;align-items:center;justify-content:center;min-height:100dvh;background:linear-gradient(#11182755,#111827a8),url('./login-background.jpg') center/cover no-repeat;color:#fff}
+.qg-auth{display:flex;align-items:center;justify-content:center;min-height:100dvh;background:linear-gradient(#11182755,#111827a8),url('./login-background.jpg') center top/cover no-repeat;color:#fff}
 .qg-auth-brand{display:none}
 .qg-auth-card{width:min(430px,calc(100% - 34px));margin:calc(20px + var(--safeT)) auto calc(20px + var(--safeB));background:transparent;color:#fff;box-shadow:none}
 .qg-auth-card-head{text-align:center}.qg-auth-card-head h2{color:#fff}.qg-auth-card-head p,.qg-auth-card .qg-version{color:#e5e5e5}
@@ -499,7 +499,6 @@ function renderLogin(err){
           <button class="qg-btn qg-btn-primary" id="li-btn" type="submit">เข้าสู่ระบบ</button>
           <button class="qg-btn qg-btn-secondary" id="li-signup" type="button">สมัครเป็นไรเดอร์</button>
         </form>
-        <small class="qg-version">QueueGo Rider • Beta</small>
       </section>
     </main>`;
   document.getElementById('qg-login-form').onsubmit=e=>{e.preventDefault();doLogin()};
