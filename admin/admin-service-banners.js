@@ -81,7 +81,7 @@
     const anchor=home?.closest('.qg-banner-admin-card')||document.querySelector('#qt-sec-settings .card:last-of-type');
     if(!anchor)return null;
     const card=document.createElement('div');card.className='card qg-banner-admin-card';
-    card.innerHTML='<div class="qg-banner-admin-head"><div><h3>แบนเนอร์หน้าหมวด</h3><p>เปลี่ยนแบนเนอร์เดิมหรือทุกหน้า Android ทั้งสามแอป เลือกค่ารวมทุกหน้าหรือแยกรายหน้า แอปที่รองรับอัปเดตภายใน 30 วินาทีขณะเปิดใช้งาน</p></div></div><div id="qg-service-banner-manager" class="qg-service-banner-manager">กำลังโหลดแบนเนอร์…</div>';
+    card.innerHTML='<div class="qg-banner-admin-head"><div><h3>แบนเนอร์หน้าหมวด</h3><p>เปลี่ยนแบนเนอร์เดิมหรือทุกหน้า Android ทั้งสามแอป เลือกค่ารวมหรือแยกรายหน้า รูปหน้า Queue Rider · เข้าสู่ระบบใช้ร่วมกับเว็บ Rider ด้วย แอปที่รองรับอัปเดตภายใน 30 วินาทีขณะเปิดใช้งาน</p></div></div><div id="qg-service-banner-manager" class="qg-service-banner-manager">กำลังโหลดแบนเนอร์…</div>';
     anchor.after(card);root=card.querySelector('#qg-service-banner-manager');return root;
   }
   function render(cfg){
@@ -148,7 +148,9 @@
     if(!confirm('กลับไปใช้ภาพเริ่มต้นของ '+DEFAULTS[key][0]+'?'))return;
     try{
       const cfg=normalize(window.QG_ADMIN_SERVICE_BANNER_CONFIG||await readConfig()),item=cfg[key],oldPath=String(item.storage_path||'');
-      delete item.image_url;delete item.image_data;delete item.storage_path;item.active=!androidKey(key);if(androidKey(key))item.inherit=!defaultKey(key);cfg[key]=item;
+      delete item.image_url;delete item.image_data;delete item.storage_path;item.active=!androidKey(key);
+      if(androidKey(key))item.inherit=key==='android_rider_login'?false:!defaultKey(key);
+      cfg[key]=item;
       const saved=await writeConfig(cfg,key);if(oldPath)removeObject(oldPath);render(saved);toast('คืนค่าเริ่มต้นแล้ว');
     }catch(e){toast('อัปเดตไม่สำเร็จ: '+String(e.message||e).slice(0,90))}
   };

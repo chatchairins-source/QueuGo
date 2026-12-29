@@ -45,6 +45,8 @@ private class BannerRoutes { val pages = mutableStateMapOf<Any, Pair<Int, String
 private val LocalBannerRoutes = staticCompositionLocalOf<BannerRoutes?> { null }
 private data class BannerSnapshot(val role: String, val config: JSONObject)
 private val LocalBannerSnapshot = staticCompositionLocalOf<BannerSnapshot?> { null }
+@Composable fun qgManagedLoginBackground(role: String): String? =
+    LocalBannerSnapshot.current?.let { managedPageBanner(it.config, role, "login")?.image }
 private val LocalManagedBannerVisible = staticCompositionLocalOf { false }
 /** Lower priority auth routes cannot overwrite active shell/subpage routes. */
 @Composable fun QgBannerPage(page: String, priority: Int = 1) {
@@ -78,7 +80,7 @@ private val LocalManagedBannerVisible = staticCompositionLocalOf { false }
         }
     }
     val page = routes.pages.values.maxByOrNull { it.first }?.second ?: "entry"
-    val banner = managedPageBanner(config, role, page)
+    val banner = if (page == "login") null else managedPageBanner(config, role, page)
     CompositionLocalProvider(LocalBannerRoutes provides routes, LocalBannerSnapshot provides BannerSnapshot(role, config)) {
         QgPageBannerFrame(banner, content)
     }

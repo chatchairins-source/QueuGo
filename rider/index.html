@@ -39,6 +39,16 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text"
 .qg-auth-copy{position:relative;z-index:1;max-width:630px}.qg-eyebrow{display:inline-block;padding:8px 12px;border-radius:999px;background:#fff;color:var(--qg-red);font-size:12px;font-weight:900;box-shadow:0 8px 22px #66112810}.qg-auth-copy h1{font-size:clamp(42px,6vw,78px);line-height:1.03;letter-spacing:-.045em;margin:18px 0}.qg-auth-copy p{font-size:15px;line-height:1.7;color:#5f5960;max-width:520px}
 .qg-auth-card{align-self:center;width:min(430px,calc(100% - 34px));margin:auto;padding:28px;border-radius:30px;background:#fff;box-shadow:var(--qg-shadow)}.qg-auth-card-head h2{font-size:29px;margin:0}.qg-auth-card-head p{font-size:12px;color:var(--qg-muted);margin:6px 0 20px}.qg-field{display:block;margin:13px 0}.qg-field span{display:block;margin:0 0 7px;font-size:11px;font-weight:850}.qg-field input,.rider-panel input,.rider-panel select,.qg-support-dialog input,.qg-support-dialog select,.qg-support-dialog textarea{width:100%;height:50px;border:1px solid #e6dfe2;border-radius:15px;background:#fff;padding:0 14px;outline:none;color:var(--qg-ink)}.qg-field input:focus,.rider-panel input:focus,.rider-panel select:focus,.qg-support-dialog input:focus,.qg-support-dialog select:focus,.qg-support-dialog textarea:focus{border-color:#e6002d88;box-shadow:0 0 0 4px #e6002d0c}.qg-auth-card .qg-btn{width:100%;margin-top:10px}.qg-form-error{display:none;color:#b4233d;background:#fff0f3;padding:10px 12px;border-radius:12px;font-size:11px}.qg-form-error.show{display:block}.qg-version{display:block;text-align:center;margin-top:16px;color:#a29ba0;font-size:9px}
 
+.qg-auth{display:flex;align-items:center;justify-content:center;min-height:100dvh;background:linear-gradient(#11182755,#111827a8),url('./login-background.jpg') center/cover no-repeat;color:#fff}
+.qg-auth-brand{display:none}
+.qg-auth-card{width:min(430px,calc(100% - 34px));margin:calc(20px + var(--safeT)) auto calc(20px + var(--safeB));background:transparent;color:#fff;box-shadow:none}
+.qg-auth-card-head{text-align:center}.qg-auth-card-head h2{color:#fff}.qg-auth-card-head p,.qg-auth-card .qg-version{color:#e5e5e5}
+.qg-auth-card .qg-field{color:#fff}.qg-auth-card .qg-field input{background:#ffffff19;color:#fff;border-color:#ffffff8a}.qg-auth-card .qg-field input::placeholder{color:#ddd}
+.qg-auth-card .qg-btn-secondary{background:transparent;color:#fff;border-color:#ffffff9c}
+.qg-login-icon{display:block;width:64px;height:64px;border-radius:15px;margin:0 auto 12px;object-fit:cover}
+@media(max-width:800px){.qg-auth .qg-auth-card{margin:calc(16px + var(--safeT)) auto calc(16px + var(--safeB))}}
+@media(max-height:650px){.qg-auth .qg-auth-card{padding:16px}.qg-auth-card-head p{margin-bottom:8px}.qg-auth-card .qg-field{margin:8px 0}}
+
 /* REGISTRATION + PENDING */
 .qg-register{min-height:100dvh;background:#fffafa;padding:calc(14px + var(--safeT)) 14px calc(24px + var(--safeB));overflow:auto}.qg-page-head{max-width:820px;margin:0 auto 16px;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:10px}.qg-page-head h1{margin:0;font-size:24px}.qg-page-head p{margin:3px 0 0;color:var(--qg-muted);font-size:11px}.qg-page-wordmark{justify-self:end;font-size:11px;font-weight:950;letter-spacing:-.2px;white-space:nowrap}
 .qg-register-card{max-width:820px;margin:auto;background:#fff;border:1px solid var(--qg-line);border-radius:28px;padding:18px;box-shadow:0 10px 34px #4c16220b}.rider-steps{display:grid;grid-template-columns:auto 1fr auto 1fr auto 1fr auto;align-items:start;margin:4px 0 22px}.rider-step{text-align:center;color:#aaa0a5;font-size:9px}.rider-step b{width:28px;height:28px;margin:auto auto 5px;border-radius:50%;background:#f3edef;display:grid;place-items:center}.rider-step.active{color:var(--qg-red);font-weight:900}.rider-step.active b,.rider-step.done b{background:var(--qg-red);color:#fff}.rider-steps>i{height:2px;background:#eee7e9;margin-top:13px}
@@ -469,7 +479,7 @@ function renderLogin(err){
   app.innerHTML=`
     <main class="qg-auth">
       <section class="qg-auth-brand">
-        <div class="qg-auth-logo" aria-label="QueueGo Rider"><span class="qg-qmark">Q</span><div><b>Queue<span>Go</span></b><small>Rider</small></div></div>
+        <div class="qg-auth-logo" aria-label="Queue Rider"><img src="../native-android/branding/approved-2026-12-12/rider.png" alt="Queue Rider"></div>
         <div class="qg-auth-copy">
           <span class="qg-eyebrow">สำหรับไรเดอร์ QueueGo</span>
           <h1>รับงานง่าย<br>เห็นข้อมูลชัด<br>ทำงานได้เร็ว</h1>
@@ -477,6 +487,7 @@ function renderLogin(err){
         </div>
       </section>
       <section class="qg-auth-card">
+        <img class="qg-login-icon" src="../native-android/branding/approved-2026-12-12/rider.png" alt="Queue Rider">
         <div class="qg-auth-card-head">
           <h2>เข้าสู่ระบบ</h2>
           <p>ใช้เบอร์โทรศัพท์หรืออีเมลที่สมัครไว้</p>
@@ -493,6 +504,21 @@ function renderLogin(err){
     </main>`;
   document.getElementById('qg-login-form').onsubmit=e=>{e.preventDefault();doLogin()};
   document.getElementById('li-signup').onclick=renderRiderRegistration;
+  qgRiderLoginBackground();
+}
+async function qgRiderLoginBackground(){
+  try {
+    const response=await fetch(SB.URL+'/rest/v1/system_settings?select=value&key=eq.service_banners&limit=1',
+      {headers:{apikey:SB.KEY}});
+    if(!response.ok)return;
+    const data=await response.json();
+    const cfg=data?.[0]?.value||{};
+    const own=cfg.android_rider_login;
+    const item=own?.inherit===false?own:cfg.android_rider_default;
+    const url=item?.active!==false?item?.image_url:null;
+    if(url&&/^https:\/\//i.test(url)&&document.querySelector('#qg-login-form'))
+      document.querySelector('.qg-auth').style.backgroundImage='linear-gradient(#11182755,#111827a8),url('+JSON.stringify(url)+')';
+  }catch(e){console.warn('Rider login background unavailable',e)}
 }
 function renderSignup(){
   renderRiderRegistration();
