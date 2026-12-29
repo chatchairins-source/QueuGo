@@ -138,13 +138,12 @@ class CustomerLocationP0RuntimeTest {
         // This still exercises the platform input pipeline; it does not call the
         // MapLibre callback or synthesize a Compose semantics gesture.
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-        val command = "input touchscreen swipe ${startX.toInt()} ${y.toInt()} ${endX.toInt()} ${y.toInt()} 600; echo __QG_TOUCH_EXIT:\\$?"
+        val command = "input touchscreen swipe ${startX.toInt()} ${y.toInt()} ${endX.toInt()} ${y.toInt()} 600 && echo __QG_TOUCH_OK || echo __QG_TOUCH_FAILED"
         val descriptor = automation.executeShellCommand(command)
         val output = android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor)
             .bufferedReader().use { it.readText() }
         assertTrue("Android shell touchscreen swipe failed: $output",
-            output.contains("__QG_TOUCH_EXIT:0"))
-
+            output.contains("__QG_TOUCH_OK") && !output.contains("__QG_TOUCH_FAILED"))
     }
 
     @Test fun thirtyOpenGpsSaveCloseCyclesAndEarlyBackground() {
