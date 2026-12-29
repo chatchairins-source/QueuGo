@@ -7,19 +7,24 @@
   if(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=\r\n]+$/i.test(value))return value;
   try{const url=new URL(value);return url.protocol==='https:'&&!url.username&&!url.password?url.href:''}catch{return ''}
  }
+ window.qgAdminOpenRiderApplicationDocuments=function(riderId){
+  if(!qtUuidLike(riderId))return;const dialog=document.createElement('dialog');dialog.className='qg-admin-detail';
+  const close=document.createElement('button');close.type='button';close.textContent='ปิดเอกสาร';close.onclick=()=>dialog.close();const body=document.createElement('section');dialog.append(close,body);dialog.addEventListener('close',()=>dialog.remove(),{once:true});document.body.append(dialog);dialog.showModal();qgAdminLoadRiderDocuments(body,{type:'rider',riderProfileId:riderId});
+ };
  window.qgAdminLoadRiderDocuments=async function(container,user){
   const session=qtSessionRead(),owner=session?.authUserId;
   const alive=()=>container.isConnected&&qtSessionRead()?.role==='admin'&&qtSessionRead()?.authUserId===owner;
-  if(session?.role!=='admin'||user?.type!=='rider'||!qtUuidLike(user.id))return;
+  if(session?.role!=='admin'||user?.type!=='rider'||(!qtUuidLike(user.id)&&!qtUuidLike(user.riderProfileId)))return;
   container.setAttribute('aria-live','polite');container.textContent='กำลังโหลดเอกสารผู้สมัคร…';
   try{
    const token=await qtGetAccessToken();if(!alive())return;if(!token)throw Error('missing session');
-   const rows=await qtSupabaseTable('rider_profiles?select=metadata&user_id=eq.'+encodeURIComponent(user.id)+'&order=created_at.desc,id.desc&limit=1',{accessToken:token});
+   const result=await qtSupabaseTable('rpc/qg_admin_rider_application_documents',{method:'POST',accessToken:token,body:{p_user_id:qtUuidLike(user.id)?user.id:null,p_rider_id:qtUuidLike(user.id)?null:user.riderProfileId}});
+   if(!result?.metadata||Array.isArray(result.metadata))throw Error('ข้อมูลเอกสารไม่ครบ');
    if(!alive())return;
    container.replaceChildren();
    const heading=document.createElement('h3');heading.textContent='เอกสารสมัครไรเดอร์';container.append(heading);
    const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px';container.append(grid);
-   const metadata=rows?.[0]?.metadata||{};
+   const metadata=result.metadata;
    for(const [key,label]of fields){
     const card=document.createElement('figure');card.style.margin='0';
     const caption=document.createElement('figcaption');caption.textContent=label;card.append(caption);

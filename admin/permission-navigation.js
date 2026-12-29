@@ -11,14 +11,15 @@ window.qgAdminCanRoute=function(page,tab=''){
  if(context.role==='legacy'||context.role==='owner')return true;
  if(context.role==='administrator')return page!=='admin-access'&&tab!=='qt-sec-permissions';
  // Only migrated data adapters are enabled. Keep limited enrollment gated until all are ready.
- return page==='admin'||(page==='admin-orders'&&context.permissions.includes('orders.view'))||(page==='admin-governance'&&context.permissions.includes('accounts.view')&&['','qt-sec-overview','qt-sec-users','qt-sec-shops','qt-sec-delivery','qt-sec-approval','qt-sec-security'].includes(tab));
+ return (page==='admin-rider-review'&&context.permissions.includes('documents.view'))||page==='admin'||(page==='admin-orders'&&context.permissions.includes('orders.view'))||(page==='admin-governance'&&context.permissions.includes('accounts.view')&&['','qt-sec-overview','qt-sec-users','qt-sec-shops','qt-sec-delivery','qt-sec-approval','qt-sec-security'].includes(tab));
 };
+window.qgAdminHasPermission=function(permission){if(!context||actor!==user()?.id)return false;if(context.role==='limited')return context.permissions.includes(permission);return !permission.startsWith('administrators.')||context.role==='owner';};
 window.qgAdminMenuItems=()=>baseMenu().filter(([, ,page,tab])=>qgAdminCanRoute(page,tab));
 window.qgAdminSection=function(tab){if(context?.role==='limited'){sessionStorage.setItem('qt_admin_active_tab',tab);if(scope()==='admin-governance')router();else navigate('admin-governance');return;}if(!qgAdminCanRoute('admin-governance',tab)){navigate('admin-governance');return;}return baseSection(tab);};
 function purge(){
  window.qgAdminClearPendingAccountCommands?.();
  if(window.qgAdminResetAuthorization)window.qgAdminResetAuthorization();else window.qgAdminClearReadCache?.();
- document.querySelectorAll('.qg-v22-admin-modal').forEach(node=>node.remove());
+ document.querySelectorAll('.qg-v22-admin-modal,.qg-admin-detail').forEach(node=>node.remove());
  const own=user();if(typeof qtResetCache==='function'){qtResetCache();if(own)QT_DB_CACHE.qt_users=[own];}
 }
 function denied(message){layout('สิทธิ์ผู้ดูแล','<section class="card"><h2>ยังเปิดหน้านี้ไม่ได้</h2><p role="alert">'+escape(message)+'</p><button type="button" id="qg-permission-retry">ตรวจสิทธิ์อีกครั้ง</button><button type="button" onclick="qgAdminSwitchAccount()">เปลี่ยนบัญชี</button></section>');document.getElementById('qg-permission-retry').onclick=()=>router();}

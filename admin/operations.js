@@ -2,6 +2,7 @@
 (()=>{
 'use strict';
 const qgAdminOpsReadRpc=(fn,args={})=>typeof qgAdminRpcRead==='function'?qgAdminRpcRead(fn,args):qtSupabaseRpc(fn,args);
+const can=permission=>typeof qgAdminHasPermission==='function'?qgAdminHasPermission(permission):true;
 const permitted=()=>currentUser()?.type==='admin'&&currentUser()?.status==='approved';
 const reviewQueues={
  identity:{title:'ยืนยันตัวตน',rpc:'qg_admin_rider_reverification_queue',review:'qg_admin_review_rider_reverification',request:'qg_admin_request_rider_reverification',photo:'selfie_path'},
@@ -44,7 +45,7 @@ function qgRiderOnlineReadiness(kind,row){
 window.qgRenderAdminOperations=function(page){
  if(!permitted())return navigate('login');
  const title=labels[page];if(!title)return;
- layout(title,'<section class="card" id="qg-operations"><div class="row-btns"><button type="button" id="qg-ops-refresh">รีเฟรช</button><button type="button" onclick="qgAdminSection(\'qt-sec-settings\')">บริการและราคา</button></div><p role="status" id="qg-ops-status">กำลังโหลดเฉพาะหมวดนี้…</p><div id="qg-ops-body"></div></section>');
+ layout(title,'<section class="card" id="qg-operations"><div class="row-btns"><button type="button" id="qg-ops-refresh">รีเฟรช</button>'+(can('pricing.view')?'<button type="button" onclick="qgAdminSection(\'qt-sec-settings\')">บริการและราคา</button>':'')+'</div><p role="status" id="qg-ops-status">กำลังโหลดเฉพาะหมวดนี้…</p><div id="qg-ops-body"></div></section>');
  document.getElementById('qg-ops-refresh').onclick=()=>load(page);
  load(page);
 };
@@ -165,12 +166,13 @@ async function loadReview(kind,alive,requestedOffset){
   for(const row of rows){
    const card=document.createElement('article');card.className='card';const title=document.createElement('b');title.textContent=row.rider_name||row.rider_id;const detail=document.createElement('p');detail.textContent=[row.status||'',row.vehicle_plate||'',row.selected_vehicle_plate||'',row.reason||''].filter(Boolean).join(' · ');card.append(title,detail);const readiness=qgRiderOnlineReadiness(kind,row),readinessNode=document.createElement('p');readinessNode.className='qt-admin-note';readinessNode.dataset.onlineReadiness=readiness.blocked?'blocked':'clear';readinessNode.textContent=(readiness.blocked?'บล็อกการออนไลน์ · ':'ไม่บล็อกการออนไลน์จากหมวดนี้ · ')+readiness.detail;card.append(readinessNode);
    const action=(text,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=async()=>{if(!alive()||b.disabled)return;b.disabled=true;try{await fn();if(alive())await loadReview(kind,alive,reviewOffsets[kind])}catch(e){if(alive())toast(e.message)}finally{if(b.isConnected)b.disabled=false}};card.append(b)};
+   if(row.rider_id&&can('documents.view'))action('ดูเอกสารสมัคร',()=>qgAdminOpenRiderApplicationDocuments(row.rider_id));
    if(row[q.photo])action('ดูหลักฐาน',()=>qgAdminOpenEvidence(row[q.photo]));
-   if(kind==='documents')for(const [key,label]of [['national_id','บัตรประชาชน'],['driver_license','ใบขับขี่'],['vehicle_prb','พ.ร.บ.']]){
+   if(kind==='documents'&&can('documents.edit'))for(const [key,label]of [['national_id','บัตรประชาชน'],['driver_license','ใบขับขี่'],['vehicle_prb','พ.ร.บ.']]){
     const form=document.createElement('form'),labelNode=document.createElement('label'),input=document.createElement('input'),button=document.createElement('button');labelNode.textContent=label;input.type='date';input.value=row[key+'_expires_on']||'';labelNode.append(input);button.type='submit';button.textContent='บันทึกวันหมดอายุ';form.append(labelNode,button);form.onsubmit=async e=>{e.preventDefault();if(!alive()||button.disabled)return;button.disabled=true;try{await qtSupabaseRpc('qg_admin_set_rider_document_expiry',{p_rider_id:row.rider_id,p_document_key:key,p_expires_on:input.value||null,p_vehicle_id:key==='vehicle_prb'?row.selected_vehicle_id:null});if(alive()){toast('บันทึกวันหมดอายุแล้ว');await loadReview(kind,alive,reviewOffsets[kind])}}catch(err){if(alive())toast(err.message)}finally{if(button.isConnected)button.disabled=false}};card.append(form)
-   }else{
-    if(q.request)action('ขอตรวจใหม่',async()=>{const reason=await qgAdminInput({title:'ขอ'+q.title,label:'เหตุผล'});if(reason===null||!alive())return;if(reason.trim().length<3)throw Error('กรุณาระบุเหตุผลอย่างน้อย 3 ตัวอักษร');await qtSupabaseRpc(q.request,{p_rider_id:row.rider_id,p_reason:reason.trim()})});
-    if(kind==='vehicle'||row.request_id)for(const [decision,text]of [['approved','อนุมัติ'],['rejected','ส่งกลับแก้ไข']])action(text,async()=>{const note=await qgAdminInput({title:text+' · '+q.title,label:'บันทึกผลตรวจ / เหตุผล'});if(note===null||!alive())return;if(note.trim().length<3)throw Error('กรุณาระบุผลตรวจอย่างน้อย 3 ตัวอักษร');await qtSupabaseRpc(q.review,{[kind==='vehicle'?'p_vehicle_id':'p_request_id']:kind==='vehicle'?row.vehicle_id:row.request_id,p_decision:decision,p_note:note.trim()})});
+   }else if(kind!=='documents'){
+    if(q.request&&can('documents.edit'))action('ขอตรวจใหม่',async()=>{const reason=await qgAdminInput({title:'ขอ'+q.title,label:'เหตุผล'});if(reason===null||!alive())return;if(reason.trim().length<3)throw Error('กรุณาระบุเหตุผลอย่างน้อย 3 ตัวอักษร');await qtSupabaseRpc(q.request,{p_rider_id:row.rider_id,p_reason:reason.trim()})});
+    if(kind==='vehicle'||row.request_id)for(const [decision,text]of [['approved','อนุมัติ'],['rejected','ส่งกลับแก้ไข']].filter(([decision])=>can('documents.'+(decision==='approved'?'approve':'reject'))))action(text,async()=>{const note=await qgAdminInput({title:text+' · '+q.title,label:'บันทึกผลตรวจ / เหตุผล'});if(note===null||!alive())return;if(note.trim().length<3)throw Error('กรุณาระบุผลตรวจอย่างน้อย 3 ตัวอักษร');await qtSupabaseRpc(q.review,{[kind==='vehicle'?'p_vehicle_id':'p_request_id']:kind==='vehicle'?row.vehicle_id:row.request_id,p_decision:decision,p_note:note.trim()})});
    }host.append(card);
   }
   const nav=document.createElement('div');nav.className='row-btns';

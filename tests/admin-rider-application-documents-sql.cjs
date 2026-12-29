@@ -1,0 +1,24 @@
+const fs=require('fs'),assert=require('assert/strict'),{PGlite}=require('@electric-sql/pglite');
+(async()=>{const db=new PGlite();let checks=0;const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');try{
+await db.exec(`create role anon;create role authenticated;create role service_role;create schema auth;create schema qg_private;
+create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+create function qg_private.assert_live_session() returns void language plpgsql as $$begin if auth.uid() is null then raise exception 'live session required';end if;end$$;
+create table public.users(id uuid primary key,auth_user_id uuid,role text,status text,name text,phone text);
+create table public.audit_logs(id uuid default gen_random_uuid(),user_id uuid,action text,entity_type text,entity_id uuid,description text,metadata jsonb,created_at timestamptz default now());
+create table public.rider_profiles(id uuid primary key,user_id uuid,metadata jsonb,created_at timestamptz);
+insert into users values('${id(1)}','${id(101)}','admin','active','Delegated fixture',null),('${id(2)}','${id(102)}','rider','active','Rider fixture',null),('${id(3)}','${id(103)}','customer','active','Customer fixture',null);
+insert into rider_profiles values('${id(12)}','${id(2)}','{"profileImage":"data:image/png;base64,QQ==","driverLicenseImage":"https://private.invalid/license.png","vehiclePhoto":{"unexpected":"private blob"},"bankAccount":"never return","authToken":"never return"}','2026-12-29');
+create table qg_private.admin_rpc_ingress_allowlist(function_oid oid,rpc_name text,signature text,source_sha256 text);`);
+await db.exec(fs.readFileSync('supabase/migrations/20261228102332_admin_access_foundation.sql','utf8'));
+const guard=fs.readFileSync('supabase/migrations/20261228120236_admin_scoped_finance_guards.sql','utf8').match(/create function qg_private\.admin_require_permission\(p_permission text\)[\s\S]*?end\$\$;/)[0];await db.exec(guard);
+await db.exec(`insert into qg_private.admin_memberships(user_id,admin_role,status,permissions,original_role) values('${id(1)}','limited','active',array['documents.view'],'customer');grant usage on schema public to authenticated;`);
+await db.exec(fs.readFileSync('supabase/migrations/20261229121058_admin_rider_application_documents.sql','utf8'));
+const get=async(user=id(2),rider=null)=>(await db.query('select qg_admin_rider_application_documents($1,$2) v',[user,rider])).rows[0].v;
+await db.exec(`set role authenticated;set request.jwt.claim.sub='${id(101)}'`);let x=await get();assert.equal(x.rider_id,id(12));assert.equal(x.metadata.profileImage,'data:image/png;base64,QQ==');assert.equal(x.metadata.driverLicenseImage,'https://private.invalid/license.png');assert.equal(Object.keys(x.metadata).length,6);assert.equal(x.metadata.vehiclePhoto,null);assert(!JSON.stringify(x).includes('never return'));checks+=6;
+assert.deepEqual(await get(null,id(12)),x);checks++;await assert.rejects(()=>get(null,null),/exactly one/);await assert.rejects(()=>get(id(2),id(12)),/exactly one/);checks+=2;
+await assert.rejects(()=>db.query('select * from rider_profiles'),/permission denied/);checks++;
+await db.exec(`set request.jwt.claim.sub='${id(102)}'`);await assert.rejects(()=>get(),/admin permission required/);checks++;
+await db.exec(`reset role;update qg_private.admin_memberships set permissions=array['accounts.view'];set role authenticated;set request.jwt.claim.sub='${id(101)}'`);await assert.rejects(()=>get(),/admin permission required/);checks++;
+await db.exec(`reset role;update qg_private.admin_memberships set permissions=array['documents.view'];update users set status='deleted' where id='${id(2)}';set role authenticated`);await assert.rejects(()=>get(),/application unavailable/);checks++;
+assert.equal((await db.query("select has_function_privilege('anon','qg_admin_rider_application_documents(uuid,uuid)','execute') ok")).rows[0].ok,false);checks++;
+}finally{await db.close()}console.log(JSON.stringify({checks,failures:0,scope:'isolated actual foundation capability + document projection: six string-only fields, exact target, no metadata/token/bank/raw access, permission withdrawal and ordinary/anon denial; no real document read/approval'}));})().catch(e=>{console.error(e);process.exit(1)});
