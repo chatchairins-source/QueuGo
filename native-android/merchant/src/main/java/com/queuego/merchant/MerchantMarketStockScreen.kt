@@ -1,5 +1,9 @@
 package com.queuego.merchant
 
+import com.queuego.shared.queueGoUserMessage
+
+import com.queuego.shared.QgSwitch
+
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -16,7 +20,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -59,7 +62,7 @@ internal fun MerchantMarketStockScreen(
         loading = true
         runCatching { api.loadMarketStock(auth, shop.id) }
             .onSuccess { state = it; message = null }
-            .onFailure { message = it.message ?: "โหลดข้อมูลสินค้าไม่สำเร็จ" }
+            .onFailure { message = queueGoUserMessage(it, "โหลดข้อมูลสินค้าไม่สำเร็จ") }
         loading = false
     }
 
@@ -107,7 +110,7 @@ internal fun MerchantMarketStockScreen(
                             adding = false
                             editing = null
                         }.onFailure {
-                            message = it.message ?: "บันทึกสินค้าไม่สำเร็จ"
+                            message = queueGoUserMessage(it, "บันทึกสินค้าไม่สำเร็จ")
                         }
                         busy = false
                     }
@@ -135,7 +138,7 @@ internal fun MerchantMarketStockScreen(
                             message = "ปรับสต๊อกแล้ว"
                             adjusting = null
                         }.onFailure {
-                            message = it.message ?: "ปรับสต๊อกไม่สำเร็จ"
+                            message = queueGoUserMessage(it, "ปรับสต๊อกไม่สำเร็จ")
                         }
                         busy = false
                     }
@@ -391,7 +394,7 @@ private fun MerchantMarketProductEditor(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text("เปิดขาย Delivery", Modifier.weight(1f), fontWeight = FontWeight.Bold)
-            Switch(available, { available = it })
+            QgSwitch(available, { available = it })
         }
 
         if (!localError.isNullOrBlank()) {

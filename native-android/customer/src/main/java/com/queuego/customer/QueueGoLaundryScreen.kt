@@ -1,5 +1,7 @@
 package com.queuego.customer
 
+import com.queuego.shared.queueGoUserMessage
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -125,7 +127,7 @@ fun LaundryNativeScreen(
                 if (it is CancellationException) throw it
                 if (catalog == null) {
                     catalogFailed = true
-                    message = it.message ?: "โหลดบริการฝากซักไม่สำเร็จ"
+                    message = queueGoUserMessage(it, "โหลดบริการฝากซักไม่สำเร็จ")
                 }
             }
         loading = false

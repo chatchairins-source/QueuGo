@@ -67,6 +67,13 @@ internal fun merchantOrderTimeLabel(createdAt: String?): String {
         .format(instant.atZone(ZoneId.of("Asia/Bangkok"))) + " น."
 }
 
+internal fun merchantOrderDateLabel(createdAt: String?): String {
+    val instant = createdAt?.let { runCatching { Instant.parse(it) }.getOrNull() } ?: return ""
+    return DateTimeFormatter.ofPattern("d MMM yyyy", Locale.forLanguageTag("th-TH"))
+        .withChronology(java.time.chrono.ThaiBuddhistChronology.INSTANCE)
+        .withZone(ZoneId.of("Asia/Bangkok")).format(instant)
+}
+
 internal fun merchantDashboardSummary(
     orders: List<MerchantOrder>,
     today: LocalDate = LocalDate.now(ZoneId.of("Asia/Bangkok")),

@@ -1,5 +1,9 @@
 package com.queuego.merchant
 
+import com.queuego.shared.queueGoUserMessage
+
+import com.queuego.shared.QgSwitch
+
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -45,7 +49,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.key
 import androidx.compose.runtime.Composable
@@ -140,6 +143,7 @@ private fun MerchantShell(
     var readiness by remember { mutableStateOf<ShopReadiness?>(null) }
     var shopOpen by remember { mutableStateOf(true) }
     var todayRevenue by remember { mutableStateOf(MerchantTodayRevenue(0, 0.0, 0.0, 0.0)) }
+    var dailyChannelSummary by remember(auth.user.id) { mutableStateOf<MerchantChannelSummary?>(null) }
     var knownPendingIds by remember { mutableStateOf<Set<String>?>(null) }
     var selectedOrder by remember { mutableStateOf<MerchantOrder?>(null) }
     var selectedRiderContext by remember { mutableStateOf<MerchantRiderContext?>(null) }
@@ -207,7 +211,7 @@ private fun MerchantShell(
                 } catch (failure: kotlinx.coroutines.CancellationException) {
                     throw failure
                 } catch (failure: Exception) {
-                    message = failure.message ?: "เปิดการแจ้งเตือนไม่สำเร็จ"
+                    message = queueGoUserMessage(failure, "เปิดการแจ้งเตือนไม่สำเร็จ")
                 } finally {
                     pushActionBusy = false
                 }
@@ -390,6 +394,7 @@ private fun MerchantShell(
                     readiness = readinessDeferred.await()
                     shopOpen = openDeferred.await()
                     todayRevenue = revenueDeferred.await()
+                    dailyChannelSummary = runCatching { api.dailyChannelSummary(auth) }.getOrNull()
                     gpRate = gpDeferred.await()
                     withContext(Dispatchers.IO) {
                         contentCache.write(auth.user.id, s, freshProducts)
@@ -400,8 +405,8 @@ private fun MerchantShell(
             initialLoadError = null
         }.onFailure {
             if (it is kotlinx.coroutines.CancellationException) throw it
-            if (shop == null) initialLoadError = it.message ?: "เชื่อมต่อไม่ได้"
-            else message = it.message ?: "โหลดข้อมูลร้านไม่สำเร็จ"
+            if (shop == null) initialLoadError = queueGoUserMessage(it, "เชื่อมต่อไม่ได้")
+            else message = queueGoUserMessage(it, "โหลดข้อมูลร้านไม่สำเร็จ")
         }
         loading = false
     }
@@ -484,6 +489,7 @@ private fun MerchantShell(
                 }
                 knownPendingIds = pendingNow
                 orders = fresh
+                dailyChannelSummary = runCatching { api.dailyChannelSummary(auth) }.getOrNull()
                 selectedOrder = selectedOrder?.let { old -> fresh.find { it.id == old.id } ?: old }
             }
         if (screen == "order" && selectedOrder != null) {
@@ -648,7 +654,7 @@ private fun MerchantShell(
                         )
                     }
                 }
-                .onFailure { message = it.message ?: "เปลี่ยนสถานะไม่สำเร็จ" }
+                .onFailure { message = queueGoUserMessage(it, "เปลี่ยนสถานะไม่สำเร็จ") }
             busy = false
         }
     }
@@ -677,7 +683,7 @@ private fun MerchantShell(
                 selectedOrder = fresh.find { it.id == order.id } ?: selectedOrder
                 message = "อัปเดตเวลาที่คาดว่าจะพร้อมแล้ว"
             }.onFailure {
-                message = it.message ?: "อัปเดตเวลาพร้อมไม่สำเร็จ"
+                message = queueGoUserMessage(it, "อัปเดตเวลาพร้อมไม่สำเร็จ")
             }
             busy = false
         }
@@ -739,6 +745,7 @@ private fun MerchantShell(
                 "home" -> DashboardScreen(
                     shop = shop,
                     orders = orders,
+                    dailySummary = dailyChannelSummary,
                     loading = loading,
                     shopOpen = shopOpen,
                     busy = busy,
@@ -752,7 +759,7 @@ private fun MerchantShell(
                                         shopOpen = next
                                         message = if (next) "เปิดร้านแล้ว" else "ปิดร้านชั่วคราวแล้ว"
                                     }
-                                    .onFailure { message = it.message ?: "เปลี่ยนสถานะร้านไม่สำเร็จ" }
+                                    .onFailure { message = queueGoUserMessage(it, "เปลี่ยนสถานะร้านไม่สำเร็จ") }
                                 busy = false
                             }
                         }
@@ -767,7 +774,7 @@ private fun MerchantShell(
                                         shopOpen = false
                                         message = "พักรับออเดอร์แล้ว"
                                     }
-                                    .onFailure { message = it.message ?: "พักร้านไม่สำเร็จ" }
+                                    .onFailure { message = queueGoUserMessage(it, "พักร้านไม่สำเร็จ") }
                                 busy = false
                             }
                         }
@@ -826,7 +833,7 @@ private fun MerchantShell(
                                 }.onSuccess {
                                     message = "อัปเดตรายการสินค้าแล้ว"
                                 }.onFailure {
-                                    message = it.message ?: "แก้ไขออเดอร์ไม่สำเร็จ"
+                                    message = queueGoUserMessage(it, "แก้ไขออเดอร์ไม่สำเร็จ")
                                 }
                                 busy = false
                             }
@@ -848,7 +855,7 @@ private fun MerchantShell(
                                         }
                                         message = if (next) "เปิดขายสินค้าแล้ว" else "ปิดขายสินค้าแล้ว"
                                     }
-                                    .onFailure { message = it.message ?: "เปลี่ยนสถานะสินค้าไม่สำเร็จ" }
+                                    .onFailure { message = queueGoUserMessage(it, "เปลี่ยนสถานะสินค้าไม่สำเร็จ") }
                                 busy = false
                             }
                         }
@@ -1034,7 +1041,7 @@ private fun MerchantShell(
                                             message = "บันทึกสินค้าแล้ว"
                                             screen = productReturnScreen
                                         }.onFailure {
-                                            message = it.message ?: "บันทึกสินค้าไม่สำเร็จ"
+                                            message = queueGoUserMessage(it, "บันทึกสินค้าไม่สำเร็จ")
                                         }
                                         busy = false
                                     }
@@ -1068,7 +1075,7 @@ private fun MerchantShell(
                                             message = "นำสินค้าออกจากร้านแล้ว"
                                             screen = productReturnScreen
                                         }.onFailure {
-                                            message = it.message ?: "นำสินค้าออกจากร้านไม่สำเร็จ"
+                                            message = queueGoUserMessage(it, "นำสินค้าออกจากร้านไม่สำเร็จ")
                                         }
                                         busy = false
                                     }
@@ -1314,7 +1321,7 @@ private fun MerchantShell(
                                             message = "บันทึกข้อมูลร้านแล้ว"
                                             screen = "profile"
                                         }.onFailure {
-                                            message = it.message ?: "บันทึกข้อมูลร้านไม่สำเร็จ"
+                                            message = queueGoUserMessage(it, "บันทึกข้อมูลร้านไม่สำเร็จ")
                                         }
                                         busy = false
                                     }
@@ -1412,6 +1419,7 @@ private fun MerchantTopBar(
 private fun DashboardScreen(
     shop: MerchantShop?,
     orders: List<MerchantOrder>,
+    dailySummary: MerchantChannelSummary?,
     loading: Boolean,
     shopOpen: Boolean,
     busy: Boolean,
@@ -1460,7 +1468,7 @@ private fun DashboardScreen(
                             style = MaterialTheme.typography.labelSmall
                         )
                     }
-                    Switch(
+                    QgSwitch(
                         checked = shopOpen,
                         onCheckedChange = onToggleOpen,
                         enabled = !busy
@@ -1510,6 +1518,20 @@ private fun DashboardScreen(
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MerchantMetricCard("รอรับ", if (orderCountsReady) todayOrders.pending.toString() else "—", "clock", Modifier.weight(1f))
             MerchantMetricCard("กำลังจัดส่ง", if (orderCountsReady) todayOrders.delivering.toString() else "—", "orders", Modifier.weight(1f))
+        }
+
+        Spacer(Modifier.height(10.dp))
+        QgCard(Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("ยอดขายสำเร็จวันนี้ · แยกช่องทาง", fontWeight = FontWeight.Bold)
+                if (dailySummary == null) Text("ยังโหลดสรุปยอดไม่ได้ กรุณารีเฟรช", color = QgMuted)
+                else listOf("Delivery" to dailySummary.delivery, "POS หน้าร้าน" to dailySummary.pos).forEach { (name, totals) ->
+                    Text("$name · ${totals.completedCount} ออเดอร์", fontWeight = FontWeight.SemiBold)
+                    Text("ยอดสินค้า ฿%.2f".format(totals.grossSales), color = QgMuted)
+                    Text("GP " + (totals.gp?.let { "฿%.2f".format(it) } ?: "ยังไม่มียอดที่บันทึก") + " · ยอดรับสุทธิ " +
+                        (totals.net?.let { "฿%.2f".format(it) } ?: "ยังสรุปไม่ได้"), fontSize = 12.sp)
+                }
+            }
         }
 
         Text(
@@ -1694,18 +1716,18 @@ private fun MerchantOrderCard(order: MerchantOrder, onOpen: (MerchantOrder) -> U
     QgCard(Modifier.fillMaxWidth().padding(bottom = 8.dp).clickable { onOpen(order) }) {
         Column {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(order.number, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.weight(1f))
+                Text(order.number, Modifier.weight(1f), fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Spacer(Modifier.width(6.dp))
                 QgStatusPill(merchantStatus(order.status, order.riderArrivedCustomerAt), order.status !in setOf("cancelled", "no_rider_available"))
             }
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(4.dp))
             Text(order.customerName?.takeIf { it.isNotBlank() && it != "ลูกค้า" }?.let { "ลูกค้า: $it" } ?: "ไม่ระบุชื่อลูกค้า", color = QgMuted, style = MaterialTheme.typography.bodySmall)
             Text("${order.itemCount} รายการ • ฿" + "%.0f".format(order.subtotal), fontWeight = FontWeight.Bold)
             merchantOrderTimeLabel(order.createdAt).takeIf { it.isNotBlank() }?.let {
-                Text(it, color = QgMuted, style = MaterialTheme.typography.labelSmall)
+                Text(merchantOrderDateLabel(order.createdAt) + " · " + it, color = QgMuted, fontSize = 11.sp)
             }
             com.queuego.shared.cleanOrderDisplayNote(order.note)?.let { note ->
-                Text(note, color = QgMuted, style = MaterialTheme.typography.bodySmall)
+                Text(note, color = QgMuted, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
         }
     }
@@ -1837,7 +1859,18 @@ private fun MerchantOrderDetail(
             }
         }
         Spacer(Modifier.height(10.dp))
-        if (order.status !in setOf("pending", "pending_shop", "cancelled")) {
+        QgCard(Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("ยอดที่บันทึกในออเดอร์", fontWeight = FontWeight.Bold)
+                Text("ค่าสินค้า ฿%.2f · ค่าจัดส่ง ฿%.2f".format(order.subtotal, order.deliveryFee))
+                Text("ส่วนลด " + (order.savedDiscountAmount?.let { "฿%.2f".format(it) } ?: "ไม่ระบุ"))
+                Text("GP " + (order.savedGpAmount?.let { "฿%.2f".format(it) } ?: "ยังไม่มียอดที่บันทึก"))
+                Text("ยอดรับสุทธิหลัง GP " + (merchantOrderSavedNet(order)?.let { "฿%.2f".format(it) } ?: "ยังสรุปไม่ได้"), fontWeight = FontWeight.Bold)
+                Text("ยอดอ้างอิงจากออเดอร์ ไม่ใช่การยืนยันรับชำระเงิน", color = QgMuted, fontSize = 11.sp)
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        if (order.status !in setOf("pending", "pending_shop", "cancelled", "no_rider_available")) {
             QgCard(Modifier.fillMaxWidth()) {
                 Column {
                     Text("ยอดที่ร้านได้รับจาก Rider", color = QgMuted)
@@ -1866,7 +1899,7 @@ private fun MerchantOrderDetail(
                         val vehicle = listOfNotNull(
                             assignedRider.vehicleType?.takeIf { it.isNotBlank() },
                             assignedRider.vehiclePlate?.takeIf { it.isNotBlank() }
-                        ).joinToString(" · ").ifBlank { "QueueGo Rider" }
+                        ).joinToString(" · ").ifBlank { "Queue Rider" }
                         Text(vehicle, color = QgMuted, fontSize = 10.sp, modifier = Modifier.padding(top = 2.dp))
                         if (assignedRider.vehicleVerified) {
                             Text(

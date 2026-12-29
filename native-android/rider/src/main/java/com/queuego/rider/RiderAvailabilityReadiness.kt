@@ -185,7 +185,7 @@ internal fun riderAvailabilityReadiness(
             RiderAvailabilityCheck(
                 "firebase",
                 "ระบบแจ้งเตือนงาน",
-                "Firebase ของ QueueGo Rider ยังไม่พร้อมบนเครื่องนี้",
+                "Firebase ของ Queue Rider ยังไม่พร้อมบนเครื่องนี้",
                 state(firebaseConfigured)
             ),
             RiderAvailabilityCheck(
@@ -197,7 +197,7 @@ internal fun riderAvailabilityReadiness(
             RiderAvailabilityCheck(
                 "location_permission",
                 "สิทธิ์ตำแหน่ง",
-                "ต้องอนุญาตตำแหน่งให้ QueueGo Rider",
+                "ต้องอนุญาตตำแหน่งให้ Queue Rider",
                 state(diagnostics.locationPermission)
             ),
             RiderAvailabilityCheck(

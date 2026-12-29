@@ -1,5 +1,7 @@
 package com.queuego.merchant
 
+import com.queuego.shared.queueGoUserMessage
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -93,7 +95,7 @@ internal fun MerchantHoursScreen(
                 message = null
             }
             .onFailure {
-                if (cached == null) message = it.message ?: "โหลดเวลาทำการไม่สำเร็จ"
+                if (cached == null) message = queueGoUserMessage(it, "โหลดเวลาทำการไม่สำเร็จ")
             }
         loading = false
     }
@@ -239,7 +241,7 @@ internal fun MerchantHoursScreen(
                                 message = "บันทึกเวลาทำการแล้ว"
                                 onSaved()
                             }
-                            .onFailure { message = it.message ?: "บันทึกเวลาทำการไม่สำเร็จ" }
+                            .onFailure { message = queueGoUserMessage(it, "บันทึกเวลาทำการไม่สำเร็จ") }
                         saving = false
                     }
                 }

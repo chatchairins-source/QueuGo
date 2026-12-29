@@ -1,5 +1,7 @@
 package com.queuego.merchant
 
+import com.queuego.shared.queueGoUserMessage
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -66,7 +68,7 @@ internal fun MerchantModulesScreen(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
-            if (modules.isEmpty()) message = failure.message ?: "โหลดการตั้งค่าไม่สำเร็จ"
+            if (modules.isEmpty()) message = queueGoUserMessage(failure, "โหลดการตั้งค่าไม่สำเร็จ")
         } finally {
             loading = false
         }

@@ -428,7 +428,7 @@ class RiderNavigationLocationService : Service() {
     private fun navigationNotification() =
         NotificationCompat.Builder(this, NAVIGATION_LOCATION_CHANNEL_ID)
             .setSmallIcon(R.drawable.qg_notification)
-            .setContentTitle("QueueGo Rider")
+            .setContentTitle("Queue Rider")
             .setContentText("กำลังนำทางและอัปเดตตำแหน่ง")
             .setOngoing(true)
             .setOnlyAlertOnce(true)

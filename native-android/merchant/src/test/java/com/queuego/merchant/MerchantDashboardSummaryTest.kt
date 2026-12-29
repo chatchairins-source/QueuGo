@@ -33,9 +33,27 @@ class MerchantDashboardSummaryTest {
                 order("completed", "2026-10-26T17:00:00Z"))
             assertEquals(MerchantDashboardSummary(2, 1, 0, 1), merchantDashboardSummary(rows, today))
             assertEquals("00:00 น.", merchantOrderTimeLabel("2026-10-25T17:00:00Z"))
+            assertEquals("26 ต.ค. 2569", merchantOrderDateLabel("2026-10-25T17:00:00Z"))
         } finally {
             java.util.TimeZone.setDefault(original)
         }
+    }
+
+    @Test fun financialDetailsUseSavedFeeAndDiscountedTotal() {
+        val saved = order("completed", "2026-10-26T10:00:00Z").copy(total = 120.0, deliveryFee = 30.0,
+            savedGpAmount = 10.0, savedDiscountAmount = 10.0)
+        assertEquals(80.0, merchantOrderSavedNet(saved)!!, 0.001)
+        assertEquals(null, merchantOrderSavedNet(saved.copy(savedGpAmount = null)))
+        assertEquals(null, merchantOrderSavedNet(saved.copy(total = Double.NaN)))
+    }
+
+    @Test fun productToggleRequiresExactBackendAcknowledgement() {
+        val row = org.json.JSONObject().put("id", "product-1").put("available", false)
+        assertTrue(merchantProductAvailabilityAcknowledged(org.json.JSONArray().put(row), "product-1", false))
+        assertFalse(merchantProductAvailabilityAcknowledged(org.json.JSONArray(), "product-1", false))
+        assertFalse(merchantProductAvailabilityAcknowledged(org.json.JSONArray().put(row), "product-1", true))
+        assertFalse(merchantProductAvailabilityAcknowledged(org.json.JSONArray().put(row), "other-product", false))
+        assertFalse(merchantProductAvailabilityAcknowledged(org.json.JSONObject(), "product-1", false))
     }
 
     @Test fun ordersWithoutUsableTimestampAreNotCountedAsToday() {

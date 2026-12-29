@@ -22,11 +22,11 @@ jobs:
     timeout-minutes: 120
     env:
       QG_PRODUCTION_FILES_ONLY: '1'
-      QG_NATIVE_VERSION_NAME: '1.0.1'
-      QG_CUSTOMER_VERSION_CODE: '20261229'
-      QG_MERCHANT_VERSION_CODE: '20261229'
+      QG_NATIVE_VERSION_NAME: '1.0.2'
+      QG_CUSTOMER_VERSION_CODE: '20261230'
+      QG_MERCHANT_VERSION_CODE: '20261230'
       QG_RELEASE_ROLES: ${{ inputs.app == 'merchant' && 'merchant' || 'all' }}
-      QG_RIDER_VERSION_CODE: '20261229'
+      QG_RIDER_VERSION_CODE: '20261230'
       QG_MAP_SERVICE_BASE_URL: https://queuego-map-buriram.onrender.com
       QG_ANDROID_STORE_PASSWORD: ${{ secrets.QG_ANDROID_STORE_PASSWORD }}
       QG_ANDROID_KEY_ALIAS: ${{ secrets.QG_ANDROID_KEY_ALIAS }}
@@ -117,7 +117,7 @@ jobs:
           if [ "$QG_RELEASE_ROLES" = merchant ]; then
             gradle -p native-android :merchant:testDebugUnitTest --tests com.queuego.merchant.MerchantDeliveryTicketTest :merchant:assembleRelease --no-daemon --stacktrace
           else
-            gradle -p native-android :merchant:testDebugUnitTest --tests com.queuego.merchant.MerchantDashboardSummaryTest --tests com.queuego.merchant.MerchantDeliveryTicketTest :rider:testDebugUnitTest --tests com.queuego.rider.RiderNotificationCenterTest :customer:assembleRelease :merchant:assembleRelease :rider:assembleRelease --no-daemon --stacktrace
+            gradle -p native-android :merchant:testDebugUnitTest --tests com.queuego.merchant.MerchantDashboardSummaryTest :shared:testDebugUnitTest --tests com.queuego.shared.QgUiMessageTest :rider-navigation-map:testDebugUnitTest --tests com.queuego.ridernavigationmap.RiderPuckDimensionsTest :customer:assembleRelease :merchant:assembleRelease :rider:assembleRelease --no-daemon --stacktrace
           fi
       - name: Retain signed APKs before AAB creation
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

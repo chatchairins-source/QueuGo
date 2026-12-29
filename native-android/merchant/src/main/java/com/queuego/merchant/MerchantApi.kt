@@ -86,7 +86,9 @@ data class MerchantOrder(
     val readyEstimateAt: String? = null,
     val readyRevision: Long = 0,
     val customerName: String? = null,
-    val deliveryAddress: String? = null
+    val deliveryAddress: String? = null,
+    val savedGpAmount: Double? = null,
+    val savedDiscountAmount: Double? = null
 )
 
 data class MerchantRiderContext(
@@ -597,6 +599,18 @@ class MerchantApi(private val http: QueueGoNativeApi = QueueGoNativeApi()) {
         }
     }
 
+    internal suspend fun dailyChannelSummary(auth: NativeAuth): MerchantChannelSummary {
+        val raw = http.obj(http.rpc("qg_merchant_daily_summary", auth.session.accessToken))
+        val channels = raw.getJSONObject("channels")
+        fun channel(key: String): MerchantChannelTotals {
+            val row = channels.getJSONObject(key)
+            return MerchantChannelTotals(row.getInt("completed_count"), row.getDouble("gross_sales"),
+                row.optDouble("gp_amount", Double.NaN).takeIf { it.isFinite() },
+                row.optDouble("net_receivable", Double.NaN).takeIf { it.isFinite() })
+        }
+        return MerchantChannelSummary(raw.getString("day"), channel("delivery"), channel("pos"))
+    }
+
     suspend fun todayRevenue(auth: NativeAuth, date: String): MerchantTodayRevenue {
         val raw = http.rpc(
             "merchant_revenue_days",
@@ -635,7 +649,9 @@ class MerchantApi(private val http: QueueGoNativeApi = QueueGoNativeApi()) {
                         r.optNullable("ready_at"),
                         itemCount = r.optJSONArray("items")?.length() ?: 0,
                         riderId = r.optNullable("rider_id"),
-                        customerName = r.optNullable("customer_name")
+                        customerName = r.optNullable("customer_name"),
+                        savedGpAmount = r.optDouble("gp_amount", Double.NaN).takeIf { it.isFinite() },
+                        savedDiscountAmount = r.optDouble("discount_amount", Double.NaN).takeIf { it.isFinite() }
                     )
                 )
             }
@@ -1018,7 +1034,7 @@ class MerchantApi(private val http: QueueGoNativeApi = QueueGoNativeApi()) {
             auth.session.accessToken,
             JSONObject().put("available", available)
         )
-        if (rows is JSONArray && rows.length() == 0) error("ฐานข้อมูลยังไม่ยืนยันสินค้า")
+        if (!merchantProductAvailabilityAcknowledged(rows, productId, available)) error("ยังยืนยันสถานะสินค้าไม่ได้ กรุณาลองอีกครั้ง")
     }
 
     suspend fun saveProduct(

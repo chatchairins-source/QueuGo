@@ -1,5 +1,9 @@
 package com.queuego.rider
 
+import com.queuego.shared.queueGoUserMessage
+
+import com.queuego.shared.QgSwitch
+
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.animation.core.animateDpAsState
@@ -265,7 +269,7 @@ fun QueueGoRiderApp(pushTarget: NativePushLaunchTarget? = null) {
                                     registrationOpen = false
                                 } catch (e: Exception) {
                                     if (e is CancellationException) throw e
-                                    error = e.message ?: "สมัครสมาชิกไม่สำเร็จ"
+                                    error = queueGoUserMessage(e, "สมัครสมาชิกไม่สำเร็จ")
                                 } finally { busy = false }
                             }
                         }
@@ -298,7 +302,7 @@ fun QueueGoRiderApp(pushTarget: NativePushLaunchTarget? = null) {
                                 }
                             } catch (e: Exception) {
                                 if (e is CancellationException) throw e
-                                error = e.message ?: "เข้าสู่ระบบไม่สำเร็จ"
+                                error = queueGoUserMessage(e, "เข้าสู่ระบบไม่สำเร็จ")
                             } finally { busy = false }
                         }
                     }
@@ -4510,17 +4514,12 @@ private fun RiderReadyCard(
                     modifier = Modifier.padding(top = 1.dp)
                 )
             }
-            androidx.compose.material3.Switch(
+            QgSwitch(
                 checked = online,
                 onCheckedChange = onCheckedChange,
                 enabled = enabled,
                 modifier = Modifier.semantics { contentDescription = "พร้อมรับงาน" },
-                colors = androidx.compose.material3.SwitchDefaults.colors(
-                    // Keep the availability control aligned with Rider Web's green
-                    // online pill; the red accent remains reserved for brand/actions.
-                    checkedTrackColor = Color(0xFF1FBE70),
-                    checkedThumbColor = Color.White
-                )
+
             )
         }
     }

@@ -69,7 +69,7 @@ import java.security.MessageDigest
 val QgRed = Color(0xFFEF3340)
 val QgRedDark = Color(0xFFD91F2D)
 val QgInk = Color(0xFF17191D)
-val QgMuted = Color(0xFF73777F)
+val QgMuted = Color(0xFF616771)
 val QgBg = Color(0xFFF7F7F8)
 val QgLine = Color(0xFFECEEF1)
 val QgGreen = Color(0xFF18B77A)
@@ -136,9 +136,9 @@ fun QgSectionTitle(title: String, subtitle: String? = null) {
 fun QgCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Card(
         modifier = modifier,
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         border = androidx.compose.foundation.BorderStroke(1.dp, QgLine)
     ) {
         Box(Modifier.padding(10.dp)) { content() }
@@ -148,7 +148,7 @@ fun QgCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
 @Composable
 fun QgStatusPill(text: String, active: Boolean = true) {
     Box(
-        Modifier
+        Modifier.widthIn(max = 170.dp)
             .clip(CircleShape)
             .background(if (active) Color(0xFFEAF9F3) else Color(0xFFF1F1F2))
             .padding(horizontal = 7.dp, vertical = 4.dp)
@@ -248,6 +248,13 @@ fun QgIcon(name: String, modifier: Modifier = Modifier, color: Color = QgRed) {
             drawLine(color, Offset(w * x1, h * y1), Offset(w * x2, h * y2), sw, StrokeCap.Round)
 
         when (name) {
+            "printer" -> {
+                drawRoundRect(color, Offset(w*.15f,h*.34f), Size(w*.70f,h*.43f), CornerRadius(w*.08f), style=stroke)
+                drawRect(color, Offset(w*.28f,h*.12f), Size(w*.44f,h*.26f), style=stroke)
+                drawRect(Color.White, Offset(w*.28f,h*.60f), Size(w*.44f,h*.30f))
+                drawRect(color, Offset(w*.28f,h*.60f), Size(w*.44f,h*.30f), style=stroke)
+                line(.37f,.73f,.63f,.73f)
+            }
             "brand_q" -> {
                 drawCircle(color, w * .30f, Offset(w * .47f, h * .46f), style = stroke)
                 line(.57f,.58f,.84f,.85f)

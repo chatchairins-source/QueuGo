@@ -70,7 +70,7 @@ class RiderReturnService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.qg_notification)
-            .setContentTitle("QueueGo Rider")
+            .setContentTitle("Queue Rider")
             .setContentText("แตะเพื่อกลับไปยังงานที่กำลังทำ")
             .setOngoing(true)
             .setOnlyAlertOnce(true)

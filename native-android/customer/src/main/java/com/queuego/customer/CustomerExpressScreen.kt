@@ -1,5 +1,7 @@
 package com.queuego.customer
 
+import com.queuego.shared.queueGoUserMessage
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -233,7 +235,7 @@ internal fun CustomerExpressScreen(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    error = e.message ?: "รอเชื่อมต่อเพื่ออ่านสถานะ Express"
+                    error = queueGoUserMessage(e, "รอเชื่อมต่อเพื่ออ่านสถานะ Express")
                 }
                 delay(5_000)
             }
@@ -315,7 +317,7 @@ internal fun CustomerExpressScreen(
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (e: Exception) {
-                                error = e.message ?: "ยกเลิกไม่ได้ กรุณาตรวจสถานะ"
+                                error = queueGoUserMessage(e, "ยกเลิกไม่ได้ กรุณาตรวจสถานะ")
                             } finally {
                                 busy = false
                             }
@@ -371,7 +373,7 @@ internal fun CustomerExpressScreen(
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (e: Exception) {
-                                error = e.message ?: "ยังประเมินเส้นทาง Express ไม่ได้"
+                                error = queueGoUserMessage(e, "ยังประเมินเส้นทาง Express ไม่ได้")
                             } finally {
                                 busy = false
                             }
@@ -407,7 +409,7 @@ internal fun CustomerExpressScreen(
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {
-                            error = e.message ?: "ยังยืนยันผลไม่ได้ กรุณาตรวจอีกครั้ง"
+                            error = queueGoUserMessage(e, "ยังยืนยันผลไม่ได้ กรุณาตรวจอีกครั้ง")
                         } finally {
                             busy = false
                             pending = withContext(Dispatchers.IO) { journal.read() }

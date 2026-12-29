@@ -1,5 +1,7 @@
 package com.queuego.customer
 
+import com.queuego.shared.queueGoUserMessage
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -96,7 +98,7 @@ internal fun CustomerPromotionScreen(
         } catch (failure: CancellationException) {
             throw failure
         } catch (failure: Exception) {
-            if (rows.isEmpty()) error = failure.message ?: "โหลดโปรโมชั่นไม่สำเร็จ"
+            if (rows.isEmpty()) error = queueGoUserMessage(failure, "โหลดโปรโมชั่นไม่สำเร็จ")
         } finally {
             loading = false
         }

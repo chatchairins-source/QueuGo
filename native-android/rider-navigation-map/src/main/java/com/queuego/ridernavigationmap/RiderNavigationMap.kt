@@ -715,14 +715,23 @@ private class RiderNavigationMapHolder {
             """{"type":"FeatureCollection","features":[]}"""
         )
         style.addSource(source)
-        style.addImage(RIDER_ARROW_IMAGE_ID, arrow)
+        // Rasterize once in device pixels, then let MapLibre consume bitmap density.
+        // CircleLayer dimensions below are already logical pixels; never multiply them by density.
+        val arrowPixels = riderPuckArrowPixels(context.resources.displayMetrics.density)
+        val arrowBitmap = android.graphics.Bitmap.createBitmap(arrowPixels, arrowPixels, android.graphics.Bitmap.Config.ARGB_8888)
+        arrowBitmap.density = context.resources.displayMetrics.densityDpi
+        arrow.setBounds(0, 0, arrowPixels, arrowPixels)
+        arrow.draw(android.graphics.Canvas(arrowBitmap))
+        style.addImage(RIDER_ARROW_IMAGE_ID, arrowBitmap)
         style.addLayer(
             CircleLayer(RIDER_BODY_LAYER_ID, RIDER_SOURCE_ID).apply {
                 setProperties(
-                    PropertyFactory.circleRadius(24f),
+                    PropertyFactory.circleRadius(RIDER_PUCK_RADIUS_DP),
+                    PropertyFactory.circlePitchScale(Property.CIRCLE_PITCH_SCALE_VIEWPORT),
+                    PropertyFactory.circlePitchAlignment(Property.CIRCLE_PITCH_ALIGNMENT_VIEWPORT),
                     PropertyFactory.circleColor(android.graphics.Color.rgb(230, 0, 45)),
                     PropertyFactory.circleStrokeColor(android.graphics.Color.WHITE),
-                    PropertyFactory.circleStrokeWidth(4f)
+                    PropertyFactory.circleStrokeWidth(RIDER_PUCK_STROKE_DP)
                 )
             }
         )
@@ -730,6 +739,7 @@ private class RiderNavigationMapHolder {
             SymbolLayer(RIDER_ARROW_LAYER_ID, RIDER_SOURCE_ID).apply {
                 setProperties(
                     PropertyFactory.iconImage(RIDER_ARROW_IMAGE_ID),
+                    PropertyFactory.iconAnchor(Property.ICON_ANCHOR_CENTER),
                     PropertyFactory.iconSize(1f),
                     PropertyFactory.iconRotate(Expression.get("bearing")),
                     PropertyFactory.iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP),

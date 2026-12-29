@@ -1,5 +1,7 @@
 package com.queuego.merchant
 
+import com.queuego.shared.QgSwitch
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,7 +18,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -229,11 +230,11 @@ private fun LaundrySettingsCard(
             Text("ค่าบริการรับ-ส่ง", fontWeight = FontWeight.Black)
             Row(Modifier.fillMaxWidth()) {
                 Text("เปิดรับคำขอฝากซัก", Modifier.weight(1f))
-                Switch(enabled, { enabled = it })
+                QgSwitch(enabled, { enabled = it })
             }
             Row(Modifier.fillMaxWidth()) {
                 Text("คิดค่ารับ-ส่งรวม", Modifier.weight(1f))
-                Switch(roundMode, { roundMode = it })
+                QgSwitch(roundMode, { roundMode = it })
             }
             OutlinedTextField(minimum, { minimum = numeric(it) }, label = { Text("ยอดบริการขั้นต่ำ") }, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(6.dp))
@@ -319,7 +320,7 @@ private fun LaundryServicesCard(
                 OutlinedTextField(minutes, { minutes = it.filter(Char::isDigit) }, label = { Text("เวลาประมาณ (นาที)") }, modifier = Modifier.fillMaxWidth())
                 Row(Modifier.fillMaxWidth()) {
                     Text("เปิดขาย", Modifier.weight(1f))
-                    Switch(active, { active = it })
+                    QgSwitch(active, { active = it })
                 }
                 Button(
                     onClick = {

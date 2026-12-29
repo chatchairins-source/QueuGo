@@ -779,7 +779,7 @@ ok(
   silentCustomerPromotion.includes('cache.read()') &&
   silentCustomerPromotion.includes('if (cached.fresh)') &&
   silentCustomerPromotion.includes('cache.write(fresh)') &&
-  silentCustomerPromotion.includes('if (rows.isEmpty()) error = failure.message'),
+  silentCustomerPromotion.includes('if (rows.isEmpty()) error = queueGoUserMessage(failure,'),
   'Customer Promotions must render durable cached rows first and avoid repeated fresh downloads'
 );
 ok(
@@ -859,7 +859,7 @@ ok(
   silentMerchantPromotion.includes('if (cached.fresh)') &&
   silentMerchantPromotion.includes('refresh(force = true)') &&
   silentMerchantPromotion.includes('cache.write(auth.user.id, shop.id, fresh)') &&
-  silentMerchantPromotion.includes('if (rows.isEmpty()) message = failure.message'),
+  silentMerchantPromotion.includes('if (rows.isEmpty()) message = queueGoUserMessage(failure,'),
   'Merchant Promotions must reuse fresh cached metadata and force server refresh after create'
 );
 const merchantContentCacheSource=read('merchant/src/main/java/com/queuego/merchant/MerchantContentCache.kt');
@@ -888,7 +888,7 @@ ok(
   silentMerchantHours.includes('cache.read(shop.id, today)') &&
   silentMerchantHours.includes('cache.write(shop.id, state)') &&
   silentMerchantHours.includes('cache.write(shop.id, MerchantHoursState(days, special))') &&
-  silentMerchantHours.includes('if (cached == null) message = it.message'),
+  silentMerchantHours.includes('if (cached == null) message = queueGoUserMessage(it,'),
   'Merchant business hours must reuse fresh durable settings and refresh stale data silently'
 );
 const merchantMediaCacheSource=read('merchant/src/main/java/com/queuego/merchant/MerchantMediaCache.kt');
@@ -896,7 +896,7 @@ ok(
   merchantMediaCacheSource.includes('context.noBackupFilesDir, "merchant_media_cache_v1"') &&
   merchantMediaForMemory.includes('cache.read(auth.session.authUserId)') &&
   merchantMediaForMemory.includes('cache.write(auth.session.authUserId, fresh)') &&
-  merchantMediaForMemory.includes('if (rows.isEmpty()) message = it.message'),
+  merchantMediaForMemory.includes('if (rows.isEmpty()) message = queueGoUserMessage(it,'),
   'Merchant media rows must render durable cached content before silent Storage refresh'
 );
 ok(
@@ -1008,7 +1008,7 @@ ok(merchantOrderDetailApiSource.includes('select=id,delivery_address,rider_arriv
    merchantOrderDetailSource.includes('merchantOrderProgressStage(order.status)')&&
    ['"ออเดอร์เข้า"','"ร้านรับ"','"เตรียมสินค้า"','"กำลังจัดส่ง"','"สำเร็จ"'].every(label=>merchantOrderDetailSource.includes(label))&&
    merchantOrderDetailSource.includes('items.sumOf { it.quantity.coerceAtLeast(0) }')&&
-   merchantOrderDetailSource.includes('order.status !in setOf("pending", "pending_shop", "cancelled")')&&
+   merchantOrderDetailSource.includes('order.status !in setOf("pending", "pending_shop", "cancelled", "no_rider_available")')&&
    merchantOrderDetailSource.includes('"เงินสดที่ Rider จ่ายร้านเมื่อรับสินค้า"'),
    'Merchant order detail must show the Web customer/address/progress/item-count and only show Rider cash when Web does');
 ok(merchantAppSource.includes('voiceController.startOutgoing(auth, orderId, "customer")')&&
@@ -1123,9 +1123,9 @@ ok(
 );
 ok(
   riderApp.includes('modifier = Modifier.semantics { contentDescription = "พร้อมรับงาน" }') &&
-  riderApp.includes('checkedTrackColor = Color(0xFF1FBE70)') &&
-  riderApp.includes('online pill; the red accent remains reserved for brand/actions.'),
-  'Rider Android availability switch must use the same green checked state as Rider Web'
+  riderApp.includes('QgSwitch(') &&
+  read('shared/src/main/java/com/queuego/shared/QgSwitch.kt').includes('if (checked) QgRed'),
+  'Rider availability uses the owner-requested shared red Android switch while preserving its accessibility label'
 );
 ok(riderApp.includes('snapshot?.laundry?.activeJob?.jobId')&&!riderApp.includes('snapshot?.laundry?.activeJob?.id,'),'Rider Auto Accept lifecycle key must use Laundry jobId, never a nonexistent id field');
 ok(riderApp.includes('onExpired =')&&riderApp.includes('ข้อเสนอนี้หมดเวลา ระบบกำลังส่งงานให้ Rider คนถัดไป'),'Rider expired offers must immediately leave the card and continue sequential dispatch');

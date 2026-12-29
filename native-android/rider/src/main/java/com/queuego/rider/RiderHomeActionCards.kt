@@ -145,7 +145,7 @@ internal fun riderHomeActionCards(
             diagnostics.backgroundRestricted ->
                 "Android กำลังจำกัดการทำงานเบื้องหลัง"
             else ->
-                "แนะนำให้ยกเว้น QueueGo Rider จาก Battery Optimization"
+                "แนะนำให้ยกเว้น Queue Rider จาก Battery Optimization"
         }
         cards += RiderHomeActionCardModel(
             key = "background-health",

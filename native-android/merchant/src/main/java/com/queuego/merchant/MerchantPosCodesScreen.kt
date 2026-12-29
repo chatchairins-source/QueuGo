@@ -1,5 +1,7 @@
 package com.queuego.merchant
 
+import com.queuego.shared.queueGoUserMessage
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -70,7 +72,7 @@ internal fun MerchantPosCodesScreen(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
-            error = failure.message ?: "อ่านรหัสสินค้าไม่สำเร็จ"
+            error = queueGoUserMessage(failure, "อ่านรหัสสินค้าไม่สำเร็จ")
         } finally {
             loading = false
         }
@@ -162,7 +164,7 @@ internal fun MerchantPosCodesScreen(
                             } catch (cancelled: CancellationException) {
                                 throw cancelled
                             } catch (failure: Exception) {
-                                error = failure.message ?: "บันทึกรหัสสินค้าไม่สำเร็จ"
+                                error = queueGoUserMessage(failure, "บันทึกรหัสสินค้าไม่สำเร็จ")
                             } finally {
                                 writing = false
                             }
@@ -224,7 +226,7 @@ internal fun MerchantPosCodesScreen(
                             } catch (cancelled: CancellationException) {
                                 throw cancelled
                             } catch (failure: Exception) {
-                                error = failure.message ?: "ลบรหัสไม่สำเร็จ"
+                                error = queueGoUserMessage(failure, "ลบรหัสไม่สำเร็จ")
                             } finally {
                                 writing = false
                             }

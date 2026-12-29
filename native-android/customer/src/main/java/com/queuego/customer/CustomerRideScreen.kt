@@ -1,5 +1,7 @@
 package com.queuego.customer
 
+import com.queuego.shared.queueGoUserMessage
+
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -398,7 +400,7 @@ internal fun CustomerRideScreen(auth: NativeAuth, initialPickup: CustomerLocatio
                                     } catch (e: CancellationException) {
                                         throw e
                                     } catch (e: Exception) {
-                                        error = e.message ?: "ยกเลิกไม่ได้ กรุณาตรวจสถานะ"
+                                        error = queueGoUserMessage(e, "ยกเลิกไม่ได้ กรุณาตรวจสถานะ")
                                     } finally {
                                         busy = false
                                     }
@@ -487,7 +489,7 @@ internal fun CustomerRideScreen(auth: NativeAuth, initialPickup: CustomerLocatio
                                     } catch (e: CancellationException) {
                                         throw e
                                     } catch (e: Exception) {
-                                        error = e.message ?: "ยังประเมินเส้นทางไม่ได้"
+                                        error = queueGoUserMessage(e, "ยังประเมินเส้นทางไม่ได้")
                                     } finally {
                                         busy = false
                                     }
@@ -562,7 +564,7 @@ internal fun CustomerRideScreen(auth: NativeAuth, initialPickup: CustomerLocatio
                                 } catch (e: CancellationException) {
                                     throw e
                                 } catch (e: Exception) {
-                                    error = e.message ?: "ยังยืนยันผลไม่ได้ กรุณาตรวจอีกครั้ง"
+                                    error = queueGoUserMessage(e, "ยังยืนยันผลไม่ได้ กรุณาตรวจอีกครั้ง")
                                 } finally {
                                     busy = false
                                     pending = withContext(Dispatchers.IO) { journal.read() }

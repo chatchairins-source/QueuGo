@@ -1,5 +1,7 @@
 package com.queuego.merchant
 
+import com.queuego.shared.queueGoUserMessage
+
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -173,7 +175,7 @@ internal fun MerchantSupportTicketsScreen(
                             } catch (cancelled: CancellationException) {
                                 throw cancelled
                             } catch (failure: Exception) {
-                                message = failure.message ?: "ส่งเรื่องไม่สำเร็จ"
+                                message = queueGoUserMessage(failure, "ส่งเรื่องไม่สำเร็จ")
                             } finally {
                                 busy = false
                             }
@@ -217,7 +219,7 @@ internal fun MerchantSupportTicketsScreen(
                                         val url = api.signedEvidenceUrl(auth.session.accessToken, evidencePath)
                                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                                     } catch (failure: Exception) {
-                                        message = failure.message ?: "เปิดหลักฐานไม่สำเร็จ"
+                                        message = queueGoUserMessage(failure, "เปิดหลักฐานไม่สำเร็จ")
                                     } finally { openingEvidence = false }
                                 }
                             },

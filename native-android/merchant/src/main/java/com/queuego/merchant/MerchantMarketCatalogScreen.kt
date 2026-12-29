@@ -1,5 +1,7 @@
 package com.queuego.merchant
 
+import com.queuego.shared.queueGoUserMessage
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -104,7 +106,7 @@ internal fun MerchantMarketCatalogScreen(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
-                error = failure.message ?: "โหลดแคตตาล็อกตลาดไม่ได้"
+                error = queueGoUserMessage(failure, "โหลดแคตตาล็อกตลาดไม่ได้")
             } finally { loading = false }
             awaitCancellation()
         }

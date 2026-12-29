@@ -1,5 +1,7 @@
 package com.queuego.customer
 
+import com.queuego.shared.queueGoUserMessage
+
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -94,7 +96,7 @@ fun CustomerSupportScreen(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
-            if (tickets.isEmpty()) message = failure.message ?: "โหลดรายการช่วยเหลือไม่สำเร็จ"
+            if (tickets.isEmpty()) message = queueGoUserMessage(failure, "โหลดรายการช่วยเหลือไม่สำเร็จ")
         }
     }
 
@@ -205,7 +207,7 @@ fun CustomerSupportScreen(
                                 refresh(force = true)
                                 message = "ส่งเรื่องให้ทีม QueueGo แล้ว"
                             }.onFailure {
-                                message = it.message ?: "ส่งเรื่องไม่สำเร็จ"
+                                message = queueGoUserMessage(it, "ส่งเรื่องไม่สำเร็จ")
                             }
                             busy = false
                         }
@@ -274,7 +276,7 @@ fun CustomerSupportScreen(
                                         } catch (cancelled: CancellationException) {
                                             throw cancelled
                                         } catch (failure: Exception) {
-                                            message = failure.message ?: "เปิดหลักฐานไม่สำเร็จ"
+                                            message = queueGoUserMessage(failure, "เปิดหลักฐานไม่สำเร็จ")
                                         } finally {
                                             openingEvidenceId = null
                                         }

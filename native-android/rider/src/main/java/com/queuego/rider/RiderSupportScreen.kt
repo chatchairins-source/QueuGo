@@ -1,5 +1,7 @@
 package com.queuego.rider
 
+import com.queuego.shared.queueGoUserMessage
+
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -363,7 +365,7 @@ fun RiderSupportScreen(
                                 category = riderSupportCategories.first().first
                                 message = "ส่งเรื่องให้ฝ่ายดูแลแล้ว"
                             }.onFailure {
-                                message = it.message ?: "ส่งเรื่องไม่สำเร็จ"
+                                message = queueGoUserMessage(it, "ส่งเรื่องไม่สำเร็จ")
                             }
                             busy = false
                         }
@@ -422,7 +424,7 @@ fun RiderSupportScreen(
                                                 message = "ไม่สามารถเปิดรูปหลักฐานได้"
                                             }
                                         }.onFailure {
-                                            message = it.message ?: "เปิดหลักฐานไม่สำเร็จ"
+                                            message = queueGoUserMessage(it, "เปิดหลักฐานไม่สำเร็จ")
                                         }
                                         openingEvidenceId = null
                                     }

@@ -1,5 +1,7 @@
 package com.queuego.merchant
 
+import com.queuego.shared.queueGoUserMessage
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -271,7 +273,7 @@ fun MerchantPosScreen(
                 offlineDraftStore.loadForActor(auth.session.authUserId, device)
             }
         } catch (failure: Exception) {
-            message = failure.message ?: "อ่านร่าง POS ไม่สำเร็จ"
+            message = queueGoUserMessage(failure, "อ่านร่าง POS ไม่สำเร็จ")
         }
     }
 
@@ -659,7 +661,7 @@ fun MerchantPosScreen(
                             (failure.message ?: "ข้อผิดพลาด")
                     }
                 } else {
-                    message = failure.message ?: "บันทึกโต๊ะไม่สำเร็จ"
+                    message = queueGoUserMessage(failure, "บันทึกโต๊ะไม่สำเร็จ")
                 }
             } finally {
                 busy = false
@@ -730,7 +732,7 @@ fun MerchantPosScreen(
                     }
                     message = "เก็บสินค้าไว้ในร่างออฟไลน์แล้ว · ยังไม่ได้สร้างบิลหรือรับชำระเงิน"
                 } catch (failure: Exception) {
-                    message = failure.message ?: "บันทึกร่างออฟไลน์ไม่สำเร็จ"
+                    message = queueGoUserMessage(failure, "บันทึกร่างออฟไลน์ไม่สำเร็จ")
                 }
             }
             return
@@ -846,7 +848,7 @@ fun MerchantPosScreen(
         try {
             draft.items.forEachIndexed { index, item -> posOfflineDraftItem(products[index]!!, item.optionsJson) }
         } catch (failure: Exception) {
-            message = failure.message ?: "มีตัวเลือกสินค้าที่ไม่มีหรือไม่ครบ กรุณาตรวจร่างอีกครั้ง"
+            message = queueGoUserMessage(failure, "มีตัวเลือกสินค้าที่ไม่มีหรือไม่ครบ กรุณาตรวจร่างอีกครั้ง")
             return
         }
         if (draft.type == "DINE_IN" && draft.tableId != null && snap.tables.none { it.id == draft.tableId && it.active }) {
@@ -911,7 +913,7 @@ fun MerchantPosScreen(
                 offlineDraft = null
                 message = "ลบร่างบนอุปกรณ์แล้ว · ไม่มีบิลหรือการชำระเงินถูกสร้าง"
             } catch (failure: Exception) {
-                message = failure.message ?: "ลบร่างไม่สำเร็จ"
+                message = queueGoUserMessage(failure, "ลบร่างไม่สำเร็จ")
             }
         }
     }
@@ -1035,10 +1037,10 @@ fun MerchantPosScreen(
             report = null
             itemSalesReport = null
             report = runCatching { api.ownerDashboard(auth, reportDays) }
-                .onFailure { message = it.message ?: "โหลดรายงานไม่สำเร็จ" }
+                .onFailure { message = queueGoUserMessage(it, "โหลดรายงานไม่สำเร็จ") }
                 .getOrNull()
             itemSalesReport = runCatching { api.ownerItemSales(auth, reportDays) }
-                .onFailure { message = it.message ?: "โหลดยอดขายรายสินค้าไม่สำเร็จ" }
+                .onFailure { message = queueGoUserMessage(it, "โหลดยอดขายรายสินค้าไม่สำเร็จ") }
                 .getOrNull()
         }
     }
@@ -1053,7 +1055,7 @@ fun MerchantPosScreen(
                 val to = day.plusDays(1).atStartOfDay(zone).toInstant().toString()
                 history = runCatching {
                     api.history(auth, snap.shopId, from, to, historyType)
-                }.onFailure { message = it.message ?: "โหลดประวัติไม่สำเร็จ" }
+                }.onFailure { message = queueGoUserMessage(it, "โหลดประวัติไม่สำเร็จ") }
                     .getOrDefault(emptyList())
             }
         }
@@ -1210,7 +1212,7 @@ fun MerchantPosScreen(
             deliveryLoading = true
             runCatching { merchantApi.loadShop(auth) }
                 .onSuccess { deliveryShop = it }
-                .onFailure { message = it.message ?: "โหลดสถานะ Delivery ไม่สำเร็จ" }
+                .onFailure { message = queueGoUserMessage(it, "โหลดสถานะ Delivery ไม่สำเร็จ") }
             deliveryLoading = false
         }
     }
@@ -1271,7 +1273,7 @@ fun MerchantPosScreen(
                 colors = ButtonDefaults.textButtonColors(
                     containerColor = Color.White.copy(alpha = 0.14f), contentColor = Color.White
                 )
-            ) { Text("🖨️", fontSize = 21.sp) }
+            ) { QgIcon("printer", Modifier.size(21.dp), QgRed) }
         }
 
         if (!message.isNullOrBlank()) {
@@ -1323,7 +1325,7 @@ fun MerchantPosScreen(
                             } catch (cancelled: CancellationException) {
                                 throw cancelled
                             } catch (failure: Exception) {
-                                message = failure.message ?: "ยังตรวจรายการ POS เดิมไม่สำเร็จ"
+                                message = queueGoUserMessage(failure, "ยังตรวจรายการ POS เดิมไม่สำเร็จ")
                             } finally { busy = false }
                         }
                     }
@@ -1886,7 +1888,7 @@ fun MerchantPosScreen(
                                     deliveryShop = fresh
                                     message = "เปิด Delivery แล้ว"
                                 }.onFailure {
-                                    message = it.message ?: "เปิด Delivery ไม่สำเร็จ"
+                                    message = queueGoUserMessage(it, "เปิด Delivery ไม่สำเร็จ")
                                 }
                                 busy = false
                             }
@@ -1949,7 +1951,7 @@ fun MerchantPosScreen(
                             } catch (cancelled: CancellationException) {
                                 throw cancelled
                             } catch (failure: Exception) {
-                                message = failure.message ?: "บันทึกเครื่องพิมพ์ไม่สำเร็จ"
+                                message = queueGoUserMessage(failure, "บันทึกเครื่องพิมพ์ไม่สำเร็จ")
                             }
                         }
                     },
@@ -2007,7 +2009,7 @@ fun MerchantPosScreen(
                                         inviteSecret = it
                                         message = "สร้างรหัสเชิญแล้ว · ใช้ครั้งเดียวภายใน 24 ชม."
                                     }
-                                    .onFailure { message = it.message ?: "สร้างรหัสเชิญไม่สำเร็จ" }
+                                    .onFailure { message = queueGoUserMessage(it, "สร้างรหัสเชิญไม่สำเร็จ") }
                                 busy = false
                             }
                         }
@@ -2602,11 +2604,11 @@ private fun PosTabs(
         val labelSize = if (mobile) 14.sp else 14.sp
         val labelLine = if (mobile) 18.sp else 18.sp
         val padding = PaddingValues(horizontal = if (mobile) 10.dp else if (narrow) 11.dp else 13.dp,
-            vertical = if (mobile) 7.dp else if (narrow) 8.dp else 9.dp)
+            vertical = 6.dp)
         Row(
             Modifier.fillMaxWidth().background(if (mobile) Color(0xFFF7F8FA) else Color(0xFFF6F7F9))
                 .horizontalScroll(rememberScrollState()).padding(start = 10.dp, end = 10.dp,
-                    top = if (mobile) 5.dp else 7.dp, bottom = 7.dp),
+                    top = 3.dp, bottom = 3.dp),
             horizontalArrangement = Arrangement.spacedBy(if (mobile) 2.dp else 4.dp)
         ) {
             if (shortcuts.isNotEmpty()) {
@@ -2615,7 +2617,7 @@ private fun PosTabs(
                         onClick = { shopMenuExpanded = true },
                         modifier = Modifier.heightIn(min = 48.dp),
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 7.dp)
-                    ) { Text("☰ เมนูร้าน", fontSize = 14.sp, maxLines = 1) }
+                    ) { QgIcon("store", Modifier.size(18.dp), QgRed); Spacer(Modifier.width(6.dp)); Text("เมนูร้าน", fontSize = 14.sp, maxLines = 1) }
                     DropdownMenu(
                         expanded = shopMenuExpanded,
                         onDismissRequest = { shopMenuExpanded = false }
@@ -2767,12 +2769,14 @@ private fun PosCounterView(
                     modifier = Modifier.weight(1f),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    PosChoiceButton("🍽 ทานที่ร้าน",
+                    PosChoiceButton("ทานที่ร้าน",
+                        icon = "utensils",
                         selected = mode == "DINE_IN",
                         modifier = Modifier.weight(1f),
                         enabled = canSwitchContext
                     ) { onMode("DINE_IN") }
-                    PosChoiceButton("🛍 รับกลับ",
+                    PosChoiceButton("รับกลับ",
+                        icon = "bag",
                         selected = mode == "TAKEAWAY",
                         modifier = Modifier.weight(1f),
                         enabled = canSwitchContext
@@ -2784,7 +2788,7 @@ private fun PosCounterView(
                     shape = RoundedCornerShape(11.dp)
                 ) {
                     Text(
-                        "🛒 ขายสินค้า",
+                        "ขายสินค้า",
                         modifier = Modifier.padding(horizontal = 17.dp, vertical = 12.dp),
                         color = Color.White,
                         fontSize = 14.sp,
@@ -2793,7 +2797,7 @@ private fun PosCounterView(
                 }
             }
             if (canOpenDelivery) {
-                PosChoiceButton("🛵 เดลิเวอรี", false, enabled = canSwitchContext) { onOpenDelivery() }
+                PosChoiceButton("เดลิเวอรี", false, enabled = canSwitchContext, icon = "orders") { onOpenDelivery() }
             }
         }
         if (kitchenEnabled && mode == "DINE_IN") {
@@ -3226,7 +3230,7 @@ private fun PosCounterView(
                             modifier = Modifier.fillMaxWidth().heightIn(max = cartDrawerMaxHeight),
                             color = Color.White, shape = RoundedCornerShape(14.dp),
                             border = BorderStroke(1.dp, Color(0xFFE9DFE2)),
-                            shadowElevation = 8.dp
+                            shadowElevation = 2.dp
                         ) {
                             billContent(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(12.dp))
                         }
@@ -3235,10 +3239,10 @@ private fun PosCounterView(
                         modifier = Modifier.fillMaxWidth(),
                         color = Color.White, shape = RoundedCornerShape(12.dp),
                         border = BorderStroke(1.dp, Color(0xFFE9DFE2)),
-                        shadowElevation = 4.dp
+                        shadowElevation = 1.dp
                     ) {
                         Column(
-                            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                            Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Row(
@@ -3254,7 +3258,7 @@ private fun PosCounterView(
                                     )
                                     Text(
                                         if (selectedBill == null) "เลือกสินค้าเพื่อเริ่มบิล"
-                                        else "ยอดรวม ฿${money(selectedBill.total)}",
+                                        else "${lines.sumOf { it.quantity }} ชิ้น · ฿${money(selectedBill.total)}",
                                         fontSize = 13.sp, color = QgRed, maxLines = 1,
                                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                     )
@@ -3615,7 +3619,7 @@ private fun PosBillsView(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        QgSectionTitle("คิดเงินและปิดบิล", "รับชำระตามบิลจริง · บันทึกกับ QueueGo POS")
+        QgSectionTitle("คิดเงินและปิดบิล", "รับชำระตามบิลจริง · บันทึกกับ QueueMarket POS")
         if (canClose) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
@@ -4486,15 +4490,24 @@ private fun PosChoiceButton(
     selected: Boolean,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    icon: String? = null,
     onClick: () -> Unit
 ) {
     // Menu categories and table chips are real actions, even on small phones.
     // Match the minimum POS touch target and keep labels readable at larger font scales.
     val target = modifier.heightIn(min = 48.dp)
     if (selected) {
-        Button(onClick = onClick, enabled = enabled, modifier = target) { Text(label, fontSize = 14.sp, maxLines = 2) }
+        Button(onClick = onClick, enabled = enabled, modifier = target) { PosChoiceContent(label, icon) }
     } else {
-        OutlinedButton(onClick = onClick, enabled = enabled, modifier = target) { Text(label, fontSize = 14.sp, maxLines = 2) }
+        OutlinedButton(onClick = onClick, enabled = enabled, modifier = target) { PosChoiceContent(label, icon) }
+    }
+}
+
+@Composable
+private fun PosChoiceContent(label: String, icon: String?) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (icon != null) QgIcon(icon, Modifier.size(18.dp), androidx.compose.material3.LocalContentColor.current)
+        Text(label, modifier = Modifier.weight(1f, fill = false), fontSize = 14.sp, maxLines = 2)
     }
 }
 

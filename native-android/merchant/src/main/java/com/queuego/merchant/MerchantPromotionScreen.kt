@@ -1,5 +1,7 @@
 package com.queuego.merchant
 
+import com.queuego.shared.queueGoUserMessage
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -72,7 +74,7 @@ internal fun MerchantPromotionScreen(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
-            if (rows.isEmpty()) message = failure.message ?: "โหลดโปรโมชั่นไม่สำเร็จ"
+            if (rows.isEmpty()) message = queueGoUserMessage(failure, "โหลดโปรโมชั่นไม่สำเร็จ")
         } finally {
             loading = false
         }
@@ -159,7 +161,7 @@ internal fun MerchantPromotionScreen(
                                     message = "ส่งคำขอโปรโมชั่นแล้ว"
                                     refresh(force = true)
                                 }.onFailure {
-                                    message = it.message ?: "บันทึกโปรโมชั่นไม่สำเร็จ"
+                                    message = queueGoUserMessage(it, "บันทึกโปรโมชั่นไม่สำเร็จ")
                                 }
                                 loading = false
                             }

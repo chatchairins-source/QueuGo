@@ -212,7 +212,7 @@ internal fun RiderDiagnosticsScreen(
         }
         RiderDiagnosticRow(
             "Battery Optimization",
-            "แนะนำให้ยกเว้น QueueGo Rider เพื่อลดโอกาสที่ Android ปิด location / offer service ตอนจอดหน้าจอ",
+            "แนะนำให้ยกเว้น Queue Rider เพื่อลดโอกาสที่ Android ปิด location / offer service ตอนจอดหน้าจอ",
             diagnostics.batteryOptimizationExempt,
             required = false
         ) {
@@ -220,7 +220,7 @@ internal fun RiderDiagnosticsScreen(
         }
         RiderDiagnosticRow(
             "การทำงานเบื้องหลัง",
-            "Android ไม่ควรจำกัด QueueGo Rider ขณะสลับแอปหรือปิดหน้าจอ",
+            "Android ไม่ควรจำกัด Queue Rider ขณะสลับแอปหรือปิดหน้าจอ",
             !diagnostics.backgroundRestricted,
             required = false
         ) {

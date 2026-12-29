@@ -23,7 +23,7 @@ import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.suspendCancellableCoroutine
 
 private const val RIDER_ORDER_CHANNEL = "queuego_orders_v2"
-private const val RIDER_ORDER_CHANNEL_NAME = "งาน QueueGo Rider"
+private const val RIDER_ORDER_CHANNEL_NAME = "งาน Queue Rider"
 
 internal fun ensureRiderOrderChannel(context: Context) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -37,7 +37,7 @@ internal fun ensureRiderOrderChannel(context: Context) {
         RIDER_ORDER_CHANNEL_NAME,
         NotificationManager.IMPORTANCE_HIGH
     ).apply {
-        description = "แจ้งเตือนงานใหม่และสถานะงานของ QueueGo Rider"
+        description = "แจ้งเตือนงานใหม่และสถานะงานของ Queue Rider"
         enableVibration(true)
         setSound(sound, attributes)
     }
@@ -147,10 +147,10 @@ class QueueGoRiderMessagingService : FirebaseMessagingService() {
         // This local path is for foreground/data-only delivery so Rider receives the same alert.
         val title = message.notification?.title
             ?: message.data["title"]
-            ?: "QueueGo Rider"
+            ?: "Queue Rider"
         val body = message.notification?.body
             ?: message.data["message"]
-            ?: "มีงานหรือสถานะใหม่ กรุณาเปิด QueueGo Rider"
+            ?: "มีงานหรือสถานะใหม่ กรุณาเปิด Queue Rider"
         val referenceId = message.data["referenceId"]
             ?: message.data["reference_id"]
             ?: ""

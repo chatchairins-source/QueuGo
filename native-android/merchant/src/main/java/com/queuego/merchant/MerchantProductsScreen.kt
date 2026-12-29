@@ -1,5 +1,7 @@
 package com.queuego.merchant
 
+import com.queuego.shared.QgSwitch
+
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -10,6 +12,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -76,12 +79,12 @@ internal fun MerchantProductsScreen(
         }
     }
 
-    Box(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize()) {
     LazyColumn(
         Modifier
-            .fillMaxSize()
+            .weight(1f).fillMaxWidth()
             .padding(horizontal = 12.dp),
-        contentPadding = PaddingValues(bottom = if (hasMasterCatalog) 142.dp else 86.dp)
+        contentPadding = PaddingValues(bottom = 8.dp)
     ) {
         item(key = "products-header") {
             Spacer(Modifier.height(8.dp))
@@ -103,7 +106,9 @@ internal fun MerchantProductsScreen(
                 onValueChange = { query = it },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                label = { Text("ค้นหาสินค้า...") }
+                placeholder = { Text("ค้นหาสินค้า", fontSize = 14.sp) },
+                leadingIcon = { QgIcon("search", Modifier.size(18.dp), QgMuted) },
+                shape = RoundedCornerShape(12.dp)
             )
             if (shopCategory == "grocery") {
                 Box {
@@ -133,7 +138,7 @@ internal fun MerchantProductsScreen(
             }
 
             Spacer(Modifier.height(2.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 MerchantProductFilter("ทั้งหมด", "all", mode) { mode = it }
                 MerchantProductFilter("เปิดขาย", "on", mode) { mode = it }
                 MerchantProductFilter("ปิดขาย", "off", mode) { mode = it }
@@ -162,16 +167,16 @@ internal fun MerchantProductsScreen(
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 8.dp)
+                        .padding(bottom = 6.dp)
                         .background(Color.White, RoundedCornerShape(16.dp))
                         .border(1.dp, QgLine, RoundedCornerShape(16.dp))
                         .clickable { onOpen(product) }
-                        .padding(9.dp),
+                        .padding(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     QgRemoteImage(
                         source = product.image ?: product.catalogPreviewImage,
-                        modifier = Modifier.size(66.dp),
+                        modifier = Modifier.size(52.dp),
                         fallback = product.name,
                         cornerRadius = 12.dp,
                         maxDecodeSide = 256
@@ -180,9 +185,9 @@ internal fun MerchantProductsScreen(
                     Column(Modifier.weight(1f)) {
                         Text(
                             product.name,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            maxLines = 1,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                         Spacer(Modifier.height(3.dp))
@@ -193,16 +198,16 @@ internal fun MerchantProductsScreen(
                             fontWeight = FontWeight.ExtraBold
                         )
                         if (product.category.isNotBlank()) {
-                            Text(product.category, color = QgMuted, fontSize = 9.sp, maxLines = 1)
+                            Text(product.category, color = QgMuted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         Text(
                             if (product.available) "เปิดขาย" else "ปิดขาย",
                             color = if (product.available) Color(0xFF0A9660) else QgMuted,
-                            fontSize = 9.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold
                         )
                     }
-                    Switch(
+                    QgSwitch(
                         checked = product.available,
                         onCheckedChange = { onToggle(product, it) },
                         enabled = !busy
@@ -214,7 +219,6 @@ internal fun MerchantProductsScreen(
     }
     Column(
         Modifier
-            .align(Alignment.BottomCenter)
             .fillMaxWidth()
             .padding(horizontal = 10.dp, vertical = 8.dp)
             .background(Color.White, RoundedCornerShape(18.dp))
@@ -228,7 +232,7 @@ internal fun MerchantProductsScreen(
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = QgRed),
                 border = BorderStroke(1.dp, Color(0xFFEDC7CF)),
                 shape = RoundedCornerShape(13.dp),
-                modifier = Modifier.fillMaxWidth().height(46.dp)
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
             ) { Text("เพิ่มสินค้าเอง", fontWeight = FontWeight.ExtraBold) }
             Spacer(Modifier.height(6.dp))
             Button(
@@ -236,7 +240,7 @@ internal fun MerchantProductsScreen(
                 enabled = !busy,
                 colors = ButtonDefaults.buttonColors(containerColor = QgRed),
                 shape = RoundedCornerShape(13.dp),
-                modifier = Modifier.fillMaxWidth().height(46.dp)
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
             ) { Text("เพิ่มสินค้าจากแคตตาล็อก", fontWeight = FontWeight.ExtraBold) }
         } else {
             OutlinedButton(
@@ -245,7 +249,7 @@ internal fun MerchantProductsScreen(
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = QgRed),
                 border = BorderStroke(1.dp, Color(0xFFEDC7CF)),
                 shape = RoundedCornerShape(13.dp),
-                modifier = Modifier.fillMaxWidth().height(46.dp)
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
             ) {
                 Text(
                     merchantProductAddLabel(shopCategory),
@@ -267,18 +271,14 @@ private fun MerchantProductFilter(
 ) {
     val active = selected == key
     Box(
-        Modifier
-            .background(if (active) Color(0xFFFFF0F3) else Color.White, RoundedCornerShape(18.dp))
-            .border(1.dp, if (active) QgRed else Color(0xFFE4E6E9), RoundedCornerShape(18.dp))
-            .clickable { onSelect(key) }
-            .padding(horizontal = 11.dp, vertical = 8.dp)
+        Modifier.heightIn(min = 48.dp).clickable { onSelect(key) },
+        contentAlignment = Alignment.Center
     ) {
-        Text(
-            label,
-            color = if (active) Color(0xFFD90D2D) else Color(0xFF747A82),
-            fontSize = 10.sp,
-            fontWeight = FontWeight.Bold
-        )
+        Box(Modifier.background(if (active) Color(0xFFFFF0F3) else Color.White, RoundedCornerShape(14.dp))
+            .border(1.dp, if (active) QgRed else QgLine, RoundedCornerShape(14.dp))
+            .padding(horizontal = 11.dp, vertical = 6.dp)) {
+            Text(label, color = if (active) QgRed else QgMuted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        }
     }
 }
 
@@ -437,7 +437,7 @@ internal fun MerchantProductEditorScreen(
             Box(Modifier.fillMaxWidth()) {
                 OutlinedButton(
                     onClick = { categoryOpen = true },
-                    modifier = Modifier.fillMaxWidth().height(46.dp)
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 ) {
                     Text(category.ifBlank { "เลือกหมวดหมู่สินค้า" })
                 }
@@ -591,7 +591,7 @@ internal fun MerchantProductEditorScreen(
             Spacer(Modifier.height(8.dp))
             OutlinedButton(
                 onClick = { imagePicker.launch("image/*") },
-                modifier = Modifier.fillMaxWidth().height(46.dp)
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
             ) {
                 QgIcon("camera", Modifier.size(18.dp), QgRed)
                 Spacer(Modifier.width(7.dp))
@@ -921,7 +921,7 @@ private fun ProductSwitchRow(
             Text(title, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
             Text(subtitle, color = QgMuted, fontSize = 8.5.sp, lineHeight = 12.sp)
         }
-        Switch(checked = checked, onCheckedChange = onChange, enabled = enabled)
+        QgSwitch(checked = checked, onCheckedChange = onChange, enabled = enabled)
     }
 }
 

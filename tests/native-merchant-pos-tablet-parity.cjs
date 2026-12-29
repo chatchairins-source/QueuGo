@@ -21,7 +21,7 @@ ok(/add\("credit" to "เครดิตร้านค้า"\)/.test(native)&&
 
 const choice = native.split('private fun PosChoiceButton(')[1]?.split('private fun PosReportLine(')[0] || '';
 ok(/val target = modifier\.heightIn\(min = 48\.dp\)/.test(choice)&&
-   /fontSize = 14\.sp, maxLines = 2/.test(choice)&&
+   /fontSize = 14\.sp, maxLines = 2/.test(choice) && /PosChoiceContent\(label, icon\)/.test(choice)&&
    /Button\(onClick = onClick, enabled = enabled, modifier = target\)/.test(choice)&&
    /OutlinedButton\(onClick = onClick, enabled = enabled, modifier = target\)/.test(choice),
    'Product category and table chips need readable 14sp labels and accessible 48dp hit targets');
@@ -88,8 +88,8 @@ ok(/onMode = \{ next ->[\s\S]*?if \(busy \|\| pendingPosRequestId != null \|\| p
    /onTable = \{ id ->[\s\S]*?if \(busy \|\| pendingPosRequestId != null \|\| pendingEdit != null \|\| pendingEditError != null\)/.test(native)&&
    /onNoTable = \{[\s\S]*?if \(busy \|\| pendingPosRequestId != null \|\| pendingEdit != null \|\| pendingEditError != null\)/.test(native),
    'Host callbacks must reject mode and table changes while a bill mutation or uncertain creation is pending');
-ok(/PosChoiceButton\("🍽 ทานที่ร้าน",[\s\S]*?enabled = canSwitchContext/.test(counter)&&
-   /PosChoiceButton\("🛍 รับกลับ",[\s\S]*?enabled = canSwitchContext/.test(counter)&&
+ok(/PosChoiceButton\("ทานที่ร้าน",[\s\S]*?enabled = canSwitchContext/.test(counter)&&
+   /PosChoiceButton\("รับกลับ",[\s\S]*?enabled = canSwitchContext/.test(counter)&&
    /PosTableChoiceButton\([\s\S]*?selected = noTable,[\s\S]*?enabled = canSwitchContext/.test(counter)&&
    /PosTableChoiceButton\(\s*label,\s*status,\s*tableId == table.id,\s*enabled = canSwitchContext/.test(counter)&&
    /private fun PosTableChoiceButton\([\s\S]*?Button\([\s\S]*?enabled = enabled/.test(native)&&
@@ -138,8 +138,8 @@ ok(/Text\(\s*snap\.shopName,/.test(native)&&/screenWidthDp >= 700/.test(native)&
    'Tablet header must display the authenticated shop name without inventing multi-branch switching');
 ok(/vertical = false/.test(native),'Phones and portrait tablets must retain horizontal navigation');
 ok(/canOpenDelivery = snap\.owner/.test(native)&&/onOpenDelivery = \{[\s\S]*?pendingEdit == null && pendingEditError == null[\s\S]*?view = "delivery"/.test(native),'Delivery shortcut must navigate into the existing authorized module');
-ok(/PosChoiceButton\("🍽 ทานที่ร้าน",[\s\S]*?selected = mode == "DINE_IN"[\s\S]*?enabled = canSwitchContext[\s\S]*?onMode\("DINE_IN"\)/.test(counter)&&
-   /PosChoiceButton\("🛍 รับกลับ",[\s\S]*?selected = mode == "TAKEAWAY"[\s\S]*?enabled = canSwitchContext[\s\S]*?onMode\("TAKEAWAY"\)/.test(counter),
+ok(/PosChoiceButton\("ทานที่ร้าน",[\s\S]*?selected = mode == "DINE_IN"[\s\S]*?enabled = canSwitchContext[\s\S]*?onMode\("DINE_IN"\)/.test(counter)&&
+   /PosChoiceButton\("รับกลับ",[\s\S]*?selected = mode == "TAKEAWAY"[\s\S]*?enabled = canSwitchContext[\s\S]*?onMode\("TAKEAWAY"\)/.test(counter),
    'Dine-in and takeaway buttons must preserve mode mapping and block switching during unresolved bills');
 ok(/val tabHeight = if \(mobile\) 48\.dp/.test(native),'Tabs need accessible 48dp targets');
 ok(/val labelSize = if \(mobile\) 14\.sp/.test(native),'Tablet/phone tab labels must remain readable');

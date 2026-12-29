@@ -1,5 +1,7 @@
 package com.queuego.merchant
 
+import com.queuego.shared.queueGoUserMessage
+
 import android.app.DatePickerDialog
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -72,7 +74,7 @@ internal fun MerchantRevenueScreen(
             rangeDays = days
             rangeMode = mode
         }.onFailure {
-            message = it.message ?: "โหลดรายได้ไม่สำเร็จ"
+            message = queueGoUserMessage(it, "โหลดรายได้ไม่สำเร็จ")
         }
         loading = false
     }

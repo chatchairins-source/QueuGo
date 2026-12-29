@@ -1,5 +1,9 @@
 package com.queuego.customer
 
+import com.queuego.shared.queueGoUserMessage
+
+import com.queuego.shared.QgSwitch
+
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -43,7 +47,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.key
@@ -535,7 +538,7 @@ private fun CustomerShell(
                 }.onFailure {
                     if (it is CancellationException) throw it
                     if (shops.isEmpty() && banners.isEmpty()) {
-                        homeLoadError = it.message ?: "เชื่อมต่อไม่ได้"
+                        homeLoadError = queueGoUserMessage(it, "เชื่อมต่อไม่ได้")
                     }
                 }
             }
@@ -955,7 +958,7 @@ private fun CustomerShell(
                                         // Keep successful acknowledgement local; do not show a sticky global banner.
                                         message = null
                                     }
-                                    .onFailure { message = it.message ?: "บันทึกแจ้งเตือนไม่สำเร็จ" }
+                                    .onFailure { message = queueGoUserMessage(it, "บันทึกแจ้งเตือนไม่สำเร็จ") }
                                 busy = false
                             }
                         }
@@ -1054,7 +1057,7 @@ private fun CustomerShell(
                                         else "บันทึกที่อยู่ในบัญชีแล้ว แต่บันทึกในเครื่องไม่สำเร็จ"
                                     screen = "home"
                                 } catch (failure: CancellationException) { throw failure }
-                                catch (failure: Exception) { message = failure.message ?: "บันทึกที่อยู่ไม่สำเร็จ" }
+                                catch (failure: Exception) { message = queueGoUserMessage(failure, "บันทึกที่อยู่ไม่สำเร็จ") }
                                 finally { busy = false }
                             }
                         }
@@ -1224,7 +1227,7 @@ private fun CustomerShell(
                                     }
                                     screen = "checkout"
                                 }.onFailure {
-                                    message = it.message ?: "ตรวจสอบตะกร้าไม่สำเร็จ"
+                                    message = queueGoUserMessage(it, "ตรวจสอบตะกร้าไม่สำเร็จ")
                                 }
                                 busy = false
                             }
@@ -1373,7 +1376,7 @@ private fun CustomerShell(
                                         trackingContext = null
                                         screen = "order"
                                     } catch (cancelled: CancellationException) { throw cancelled }
-                                    catch (e: Exception) { message = e.message ?: "โหลดการติดตามไม่สำเร็จ" }
+                                    catch (e: Exception) { message = queueGoUserMessage(e, "โหลดการติดตามไม่สำเร็จ") }
                                     finally { busy = false }
                                 }
                             }
@@ -1422,7 +1425,7 @@ private fun CustomerShell(
                                         selectedOrder = orders.find { it.id == current.id }
                                             ?: current.copy(status = "cancelled")
                                     }
-                                    .onFailure { message = it.message ?: "ยกเลิกออเดอร์ไม่สำเร็จ" }
+                                    .onFailure { message = queueGoUserMessage(it, "ยกเลิกออเดอร์ไม่สำเร็จ") }
                                 busy = false
                             }
                         }
@@ -2286,7 +2289,7 @@ private fun ProfileSwitch(
                 modifier = Modifier.padding(top = 2.dp)
             )
         }
-        Switch(
+        QgSwitch(
             checked = checked,
             onCheckedChange = onCheckedChange,
             enabled = enabled

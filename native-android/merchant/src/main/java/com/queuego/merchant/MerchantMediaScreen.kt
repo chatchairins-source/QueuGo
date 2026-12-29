@@ -1,5 +1,7 @@
 package com.queuego.merchant
 
+import com.queuego.shared.queueGoUserMessage
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -171,7 +173,7 @@ internal fun MerchantMediaScreen(
                 message = null
             }
             .onFailure {
-                if (rows.isEmpty()) message = it.message ?: "โหลดคลังรูปไม่สำเร็จ"
+                if (rows.isEmpty()) message = queueGoUserMessage(it, "โหลดคลังรูปไม่สำเร็จ")
             }
         loading = false
     }

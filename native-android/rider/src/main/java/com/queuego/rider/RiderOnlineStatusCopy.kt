@@ -44,7 +44,7 @@ internal fun riderOnlineStatusCopy(
  */
 internal fun riderOnlineActivationBlocker(diagnostics: RiderDiagnosticsSnapshot): String? = when {
     !diagnostics.networkReady -> "ต้องเชื่อมต่ออินเทอร์เน็ตก่อนเปิดรับงาน"
-    !diagnostics.locationPermission -> "ต้องอนุญาตตำแหน่งให้ QueueGo Rider ก่อนเปิดรับงาน"
+    !diagnostics.locationPermission -> "ต้องอนุญาตตำแหน่งให้ Queue Rider ก่อนเปิดรับงาน"
     !diagnostics.locationServices -> "ต้องเปิด GPS / Location ก่อนเปิดรับงาน"
     !diagnostics.notifications -> "ต้องเปิดการแจ้งเตือนงาน QueueGo ก่อนเปิดรับงาน"
     else -> null

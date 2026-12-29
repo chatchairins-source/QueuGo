@@ -1,5 +1,7 @@
 package com.queuego.merchant
 
+import com.queuego.shared.queueGoUserMessage
+
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -479,7 +481,7 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
         } catch (e: Exception) {
             // Never leave stale shop data or mutation controls usable after a scope failure.
             state = null
-            error = e.message ?: "โหลดข้อมูลไรเดอร์ของร้านไม่สำเร็จ"
+            error = queueGoUserMessage(e, "โหลดข้อมูลไรเดอร์ของร้านไม่สำเร็จ")
         } finally {
             loading = false
         }
@@ -510,7 +512,7 @@ internal fun MerchantShopDeliveryScreen(auth: NativeAuth, shop: MerchantShop) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                error = e.message ?: "ดำเนินการไม่สำเร็จ"
+                error = queueGoUserMessage(e, "ดำเนินการไม่สำเร็จ")
             } finally {
                 busy = false
             }

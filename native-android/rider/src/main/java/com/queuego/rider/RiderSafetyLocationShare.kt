@@ -36,7 +36,7 @@ internal fun riderSafetyLocationUrl(location: RiderSafetyLocation): String =
     )
 
 internal fun riderSafetyLocationShareText(location: RiderSafetyLocation): String =
-    "QueueGo Rider — ตำแหน่งปัจจุบันของฉัน\n" +
+    "Queue Rider — ตำแหน่งปัจจุบันของฉัน\n" +
         riderSafetyLocationUrl(location) +
         "\nตำแหน่งนี้เป็นจุดที่แชร์ในขณะนี้ ไม่ใช่การติดตามแบบเรียลไทม์"
 

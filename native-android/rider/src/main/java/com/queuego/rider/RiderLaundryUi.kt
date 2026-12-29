@@ -1,5 +1,7 @@
 package com.queuego.rider
 
+import com.queuego.shared.QgSwitch
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
@@ -48,16 +50,12 @@ internal fun RiderLaundryModeControl(
             fontSize = 9.sp,
             fontWeight = FontWeight.Bold
         )
-        Switch(
+        QgSwitch(
             checked = modeEnabled,
             onCheckedChange = onCheckedChange,
             enabled = (featureEnabled || modeEnabled) && !busy,
-            modifier = Modifier.padding(start = 5.dp).size(width = 48.dp, height = 32.dp),
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = Color.White,
-                checkedTrackColor = QgRed,
-                checkedBorderColor = QgRed
-            )
+            modifier = Modifier.padding(start = 5.dp),
+
         )
     }
 }

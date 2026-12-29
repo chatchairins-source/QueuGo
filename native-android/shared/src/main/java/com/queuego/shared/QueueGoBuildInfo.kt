@@ -10,15 +10,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 
-/** Test identity lives in Account, so ordinary operational screens stay focused. */
+/** Build identity lives in Account, outside ordinary operational screens. */
 @Composable
 fun QgTestBuildInfo(role: String, version: String, versionCode: Int,
     gitSha: String, builtUtc: String, buildType: String) {
     var open by remember { mutableStateOf(false) }
-    TextButton(onClick = { open = true }) { Text("ข้อมูลเวอร์ชันทดสอบ") }
+    TextButton(onClick = { open = true }) { Text("ข้อมูลเวอร์ชัน") }
     if (open) AlertDialog(
         onDismissRequest = { open = false },
-        title = { Text("QueueGo $role TEST") },
+        title = { Text(when (role.lowercase()) { "merchant" -> "QueueMarket"; "rider" -> "Queue Rider"; else -> "QueueGo" } + if (buildType.equals("release", true)) "" else " · ทดสอบ") },
         text = {
             SelectionContainer {
                 Text("App role: $role\nVersion: $version\nversionCode: $versionCode\nGit SHA: $gitSha\nBuilt UTC: $builtUtc\nBuild type: $buildType")

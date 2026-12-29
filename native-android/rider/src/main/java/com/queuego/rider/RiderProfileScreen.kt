@@ -1,5 +1,9 @@
 package com.queuego.rider
 
+import com.queuego.shared.queueGoUserMessage
+
+import com.queuego.shared.QgSwitch
+
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -100,7 +104,7 @@ fun RiderProfileScreen(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    message = e.message ?: "อัปเดตรูปโปรไฟล์ไม่สำเร็จ"
+                    message = queueGoUserMessage(e, "อัปเดตรูปโปรไฟล์ไม่สำเร็จ")
                 } finally {
                     busy = false
                 }
@@ -181,7 +185,7 @@ fun RiderProfileScreen(
                         val vehicle = riderVehicleLabel(profile?.vehicleType)
                         val plate = profile?.vehiclePlate?.takeIf { it.isNotBlank() }
                         Text(
-                            vehicle + (plate?.let { " · $it" } ?: " · QueueGo Rider"),
+                            vehicle + (plate?.let { " · $it" } ?: " · Queue Rider"),
                             color = Color(0xFF746A6E),
                             fontSize = 8.5.sp,
                             maxLines = 1,
@@ -212,7 +216,7 @@ fun RiderProfileScreen(
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (e: Exception) {
-                                message = e.message ?: "ตอบคำเชิญจากร้านค้าไม่สำเร็จ"
+                                message = queueGoUserMessage(e, "ตอบคำเชิญจากร้านค้าไม่สำเร็จ")
                                 runCatching { api.shopDeliveryState(auth) }
                                     .onSuccess { shopDeliveryState = it }
                             } finally {
@@ -302,7 +306,7 @@ fun RiderProfileScreen(
                                             null
                                         }
                                     if (reconciled != null) onSnapshot(reconciled)
-                                    message = e.message ?: "ตอบคำเชิญร้านซักไม่สำเร็จ"
+                                    message = queueGoUserMessage(e, "ตอบคำเชิญร้านซักไม่สำเร็จ")
                                 } finally {
                                     laundryBusy = false
                                 }
@@ -362,7 +366,7 @@ fun RiderProfileScreen(
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {
-                            message = e.message ?: "ทดสอบการแจ้งเตือนไม่สำเร็จ"
+                            message = queueGoUserMessage(e, "ทดสอบการแจ้งเตือนไม่สำเร็จ")
                         } finally {
                             busy = false
                         }
@@ -437,7 +441,7 @@ fun RiderProfileScreen(
                         "อ่านงานใหม่และสถานะสำคัญเป็นเสียงไทย · ไม่ใช้ไมโครโฟน",
                         R.drawable.qg_rider_nav_chat,
                         trailing = {
-                            Switch(
+                            QgSwitch(
                                 checked = voiceAssistantEnabled,
                                 onCheckedChange = { enabled ->
                                     scope.launch {
@@ -614,7 +618,7 @@ fun RiderProfileScreen(
                             onSnapshot(api.riderSnapshot(auth))
                             editing = false
                             message = "บันทึกการตั้งค่าแล้ว"
-                        } catch (e: CancellationException) { throw e } catch (e: Exception) { message = e.message ?: "บันทึกการตั้งค่าไม่สำเร็จ" } finally { busy = false }
+                        } catch (e: CancellationException) { throw e } catch (e: Exception) { message = queueGoUserMessage(e, "บันทึกการตั้งค่าไม่สำเร็จ") } finally { busy = false }
                     }
                 }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp), shape = RoundedCornerShape(18.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF04455))) {

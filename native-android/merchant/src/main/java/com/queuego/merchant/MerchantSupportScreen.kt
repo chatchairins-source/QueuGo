@@ -1,5 +1,7 @@
 package com.queuego.merchant
 
+import com.queuego.shared.queueGoUserMessage
+
 import androidx.compose.ui.platform.LocalContext
 import com.queuego.shared.NativeChatOutbox
 import androidx.activity.compose.BackHandler
@@ -78,7 +80,7 @@ private fun MerchantSupportRoom(auth: NativeAuth, onBack: () -> Unit) {
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: Exception) {
             currentCoroutineContext().ensureActive()
-            error = failure.message ?: "โหลดข้อความไม่สำเร็จ"
+            error = queueGoUserMessage(failure, "โหลดข้อความไม่สำเร็จ")
             loading = false
         }
     }
@@ -167,7 +169,7 @@ private fun MerchantSupportRoom(auth: NativeAuth, onBack: () -> Unit) {
                             if (input.trim() == body.trim()) input = ""
                             refresh()
                         }
-                        .onFailure { if (it is CancellationException) throw it; error = it.message ?: "ส่งข้อความไม่สำเร็จ" }
+                        .onFailure { if (it is CancellationException) throw it; error = queueGoUserMessage(it, "ส่งข้อความไม่สำเร็จ") }
                     busy = false
                 }
             },

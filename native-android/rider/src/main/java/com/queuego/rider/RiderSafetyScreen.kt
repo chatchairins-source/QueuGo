@@ -170,7 +170,7 @@ internal fun RiderSafetyScreen(
         ) {
             Column(Modifier.weight(1f)) {
                 Text("ศูนย์ความปลอดภัย", fontSize = 20.sp, fontWeight = FontWeight.Black)
-                Text("QueueGo Rider", color = QgMuted, fontSize = 10.sp)
+                Text("Queue Rider", color = QgMuted, fontSize = 10.sp)
             }
             TextButton(onClick = onClose) {
                 Text("ปิด", color = QgRed, fontWeight = FontWeight.Bold)

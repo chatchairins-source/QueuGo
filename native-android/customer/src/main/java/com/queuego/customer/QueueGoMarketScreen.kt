@@ -1,5 +1,7 @@
 package com.queuego.customer
 
+import com.queuego.shared.queueGoUserMessage
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -213,7 +215,7 @@ fun MarketNativeScreen(
                 selectedMarket = activeTrip?.marketId ?: cart.firstOrNull()?.product?.marketId ?: api.nearest(m, location)?.id
             }
             pricing = api.loadPricing(auth)
-        }.onFailure { if (it is CancellationException) throw it; loadFailed = true; message = it.message ?: "โหลดตลาดสดไม่สำเร็จ" }
+        }.onFailure { if (it is CancellationException) throw it; loadFailed = true; message = queueGoUserMessage(it, "โหลดตลาดสดไม่สำเร็จ") }
         loading = false
     }
 
@@ -518,7 +520,7 @@ fun MarketNativeScreen(
                             } catch (cancelled: CancellationException) {
                                 throw cancelled
                             } catch (e: Exception) {
-                                message = e.message ?: "ยืนยันตลาดสดไม่สำเร็จ"
+                                message = queueGoUserMessage(e, "ยืนยันตลาดสดไม่สำเร็จ")
                             } finally {
                                 checkoutPending = withContext(Dispatchers.IO) {
                                     cartStore.hasPendingCheckout()

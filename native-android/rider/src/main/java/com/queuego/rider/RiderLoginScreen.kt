@@ -42,7 +42,7 @@ private fun authText(size: Int, height: Int, weight: FontWeight = FontWeight.Nor
     color = AuthInk, platformStyle = PlatformTextStyle(includeFontPadding = false)
 )
 
-/** QueueGo Rider auth: one centered branded login group on every supported Android viewport. */
+/** Queue Rider auth: one centered branded login group on every supported Android viewport. */
 @Composable
 internal fun RiderLoginScreen(
     modifier: Modifier,

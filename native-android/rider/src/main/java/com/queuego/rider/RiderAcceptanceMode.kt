@@ -1,12 +1,12 @@
 package com.queuego.rider
 
+import com.queuego.shared.QgSwitch
+
 import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -202,11 +202,11 @@ private fun RiderWorkToggleRow(
                 modifier = Modifier.padding(top = 2.dp)
             )
         }
-        Switch(
+        QgSwitch(
             checked = checked,
             onCheckedChange = onCheckedChange,
             enabled = enabled,
-            colors = SwitchDefaults.colors(checkedTrackColor = QgRed)
+
         )
     }
 }
