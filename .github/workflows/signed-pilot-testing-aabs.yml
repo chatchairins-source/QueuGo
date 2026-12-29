@@ -57,7 +57,7 @@ jobs:
     environment: queuego-testing
     # Retired by owner: all distributed apps must use Production.
     # Historical steps remain for provenance; this job cannot publish Testing builds.
-    if: ${{ false }}
+    # Owner-authorized isolated testing only; manual dispatch remains gated by queuego-testing and fail-fast credential/version checks.
     strategy:
       fail-fast: false
       matrix:
