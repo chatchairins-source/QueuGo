@@ -1986,6 +1986,7 @@ class QueueGoApi {
             }
         )
         val activeShopIds = membershipEntries.filter { it.status == "accepted" }.map { it.shopId }.distinct()
+        val acceptedShopIds = riderShopDeliveryMembershipShopIds(membershipEntries)
         val shopNames = membershipEntries.associate { it.shopId to it.shopName }
         val orderRows = JSONArray()
         val orderPath = "/rest/v1/orders?select=id,order_number,status,delivery_address,rider_delivery_payout,shop_id,rider_assigned_at" +
@@ -2006,6 +2007,7 @@ class QueueGoApi {
                 val shopId = row.optString("shop_id")
                 add(RiderShopDeliveryOrder(
                     orderId = id,
+                    shopId = shopId,
                     orderNumber = nativeOrderNumber(row.optString("order_number")),
                     shopName = shopNames[shopId] ?: "ร้านค้า",
                     status = row.optString("status"),
@@ -2018,7 +2020,7 @@ class QueueGoApi {
         RiderShopDeliveryState(
             invites = invites,
             shops = activeShopIds.mapNotNull { shopNames[it] }.distinct(),
-            orders = orders
+            orders = riderShopDeliveryOrdersForMembershipShops(orders, acceptedShopIds)
         )
     }
 
