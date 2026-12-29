@@ -2103,3 +2103,7 @@ ok(qaCapture.includes('    concurrency:\n      group: queuego-authenticated-revi
 ok(qaPlay.includes('group: queuego-play-pack-${{ github.ref }}'),'Only obsolete packaging for the same ref may cancel newer packaging work');
 ok(!/secrets\.QG_(RIDER|MERCHANT|CUSTOMER)_REVIEW_/.test(qaPlay),'Play packaging must not consume Production review account credentials');
 console.log(JSON.stringify({checks,failures:0,scope:'QueueGo Customer Merchant Rider native Android source'}));
+
+// Merchant Delivery printing must stay fully native.
+const merchantDeliveryPrintDialog = read('merchant/src/main/java/com/queuego/merchant/MerchantDeliveryPrintDialog.kt');
+ok(!/android\.webkit\.WebView|WebViewClient|AndroidView|evaluateJavascript|loadUrl\(/.test(merchantDeliveryPrintDialog) && merchantDeliveryPrintDialog.includes('PrintedPdfDocument') && merchantDeliveryPrintDialog.includes('PrintManager'), 'Merchant Delivery print dialog must render and print natively without WebView or JavaScript');
