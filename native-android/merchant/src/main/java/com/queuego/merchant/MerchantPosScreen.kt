@@ -174,6 +174,7 @@ fun MerchantPosScreen(
     // Only an authenticated, refreshed PAID + CLOSED bill may be previewed or printed.
     var receiptDialogBillId by rememberSaveable { mutableStateOf<String?>(null) }
     var view by rememberSaveable { mutableStateOf("counter") }
+    com.queuego.shared.QgBannerPage("pos_" + view, priority = 2)
     var mode by rememberSaveable { mutableStateOf("TAKEAWAY") }
     var tableId by rememberSaveable { mutableStateOf<String?>(null) }
     var noTable by rememberSaveable { mutableStateOf(false) }

@@ -11,6 +11,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import com.queuego.shared.QgPageBannerHost
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -109,7 +110,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         NativeExitDiagnostics.recordPreviousProcessExit(this, "merchant")
         acceptPushIntent(intent)
-        setContent { MerchantNativeEntryGate(pushTarget) }
+        setContent { QgPageBannerHost("merchant") { MerchantNativeEntryGate(pushTarget) } }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -270,6 +271,7 @@ private fun MerchantNativeAuthentication(
 
     var register by rememberSaveable { mutableStateOf(false) }
     var staffJoin by rememberSaveable { mutableStateOf(false) }
+    com.queuego.shared.QgBannerPage(if (register) "register" else if (staffJoin) "staff_join" else "login")
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }

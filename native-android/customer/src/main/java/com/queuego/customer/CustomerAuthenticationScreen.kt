@@ -63,6 +63,7 @@ fun CustomerAuthenticationScreen(
     onGuestNavigate: ((String) -> Unit)? = null
 ) {
     var registering by rememberSaveable { mutableStateOf(false) }
+    com.queuego.shared.QgBannerPage(if (registering) "register" else "login", priority = 1)
     var identifier by rememberSaveable { mutableStateOf("") }
     var name by rememberSaveable { mutableStateOf("") }
     var phone by rememberSaveable { mutableStateOf("") }

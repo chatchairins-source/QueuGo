@@ -324,6 +324,7 @@ private fun CustomerShell(
     var promotionReturnScreen by rememberSaveable(auth.user.id, stateSaver = routeSaver) { mutableStateOf("home") }
     var category by rememberSaveable(auth.user.id) { mutableStateOf("all") }
     var shoppingMode by rememberSaveable(auth.user.id) { mutableStateOf("all") }
+    com.queuego.shared.QgBannerPage(when (screen) { "category" -> "category_" + category; "shopping" -> "shopping_" + shoppingMode; else -> screen })
     var shops by remember { mutableStateOf<List<CustomerShop>>(emptyList()) }
     var orders by remember { mutableStateOf<List<CustomerOrder>>(emptyList()) }
     var marketTrips by remember { mutableStateOf<List<MarketTripSummary>>(emptyList()) }

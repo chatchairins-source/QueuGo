@@ -95,6 +95,7 @@ internal fun GuestCustomerShell(
     var returnScreen by remember { mutableStateOf("home") }
     var category by remember { mutableStateOf("all") }
     var shoppingMode by remember { mutableStateOf("all") }
+    com.queuego.shared.QgBannerPage(when (screen) { "category" -> "category_" + category; "shopping" -> "shopping_" + shoppingMode; else -> screen })
     var shops by remember { mutableStateOf<List<CustomerShop>>(emptyList()) }
     var banners by remember { mutableStateOf<List<HomeBanner>>(emptyList()) }
     var serviceBanners by remember { mutableStateOf<Map<String, ServiceBanner>>(emptyMap()) }

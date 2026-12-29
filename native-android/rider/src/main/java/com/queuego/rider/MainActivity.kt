@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import com.queuego.shared.QgPageBannerHost
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -27,7 +28,7 @@ class MainActivity : ComponentActivity() {
             pushTarget = NativePushLaunchTarget(reference, savedInstanceState.getString("rider_push_type").orEmpty(), pushEventId)
         }
         acceptPushIntent(intent)
-        setContent { QueueGoRiderApp(pushTarget = pushTarget) }
+        setContent { QgPageBannerHost("rider") { QueueGoRiderApp(pushTarget = pushTarget) } }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

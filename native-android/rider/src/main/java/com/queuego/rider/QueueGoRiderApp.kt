@@ -170,6 +170,7 @@ fun QueueGoRiderApp(pushTarget: NativePushLaunchTarget? = null) {
     var restorationError by remember { mutableStateOf(false) }
     var restorationAttempt by remember { mutableStateOf(0) }
     var registrationOpen by remember { mutableStateOf(false) }
+    com.queuego.shared.QgBannerPage(if (restoring) "loading" else if (registrationOpen) "register" else if (auth == null) "login" else "approval", priority = 0)
 
     LaunchedEffect(restorationAttempt) {
         restoring = auth == null
@@ -986,6 +987,7 @@ private fun RiderHome(
     var lastOfferAlertKey by remember { mutableStateOf<String?>(null) }
     var handledPushEventId by remember(auth.user.id) { mutableStateOf<Long?>(null) }
     var activeTab by rememberSaveable(auth.user.id) { mutableStateOf("home") }
+    com.queuego.shared.QgBannerPage(activeTab)
     var activeTabHydrated by remember(auth.user.id) { mutableStateOf(false) }
     LaunchedEffect(auth.user.id) {
         val savedTab = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {

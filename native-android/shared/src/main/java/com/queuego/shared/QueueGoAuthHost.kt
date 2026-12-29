@@ -75,6 +75,7 @@ fun QueueGoAuthHost(
     var error by remember { mutableStateOf<String?>(null) }
     var restoreAttempt by remember { mutableStateOf(0) }
     var recoveryRequired by remember { mutableStateOf(false) }
+    QgBannerPage(if (restoring) "loading" else if (auth == null) "login" else "approval", priority = 0)
     var customerAccountCreated by rememberSaveable { mutableStateOf(false) }
     var customerSignupCheckpoint by rememberSaveable { mutableStateOf("") }
     var merchantAccountCreated by rememberSaveable { mutableStateOf(false) }

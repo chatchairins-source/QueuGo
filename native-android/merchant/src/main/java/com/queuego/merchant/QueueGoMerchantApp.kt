@@ -135,6 +135,7 @@ private fun MerchantShell(
         save = { merchantRestorableRoute(it) }, restore = { merchantRestorableRoute(it) }
     )
     var screen by rememberSaveable(auth.user.id, stateSaver = routeSaver) { mutableStateOf("home") }
+    com.queuego.shared.QgBannerPage(screen)
     var shop by remember { mutableStateOf<MerchantShop?>(null) }
     var orders by remember { mutableStateOf<List<MerchantOrder>>(emptyList()) }
     var notifications by remember { mutableStateOf<List<MerchantNotification>>(emptyList()) }

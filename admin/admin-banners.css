@@ -12,3 +12,5 @@
 .qg-banner-actions{display:flex;gap:7px;margin-top:9px}.qg-banner-actions button{flex:1;min-height:39px;padding:7px;font-size:11px}
 .qg-banner-error{color:#c32134;font-size:12px}.qg-service-banner-slots{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:720px){.qg-banner-slots,.qg-service-banner-slots{grid-template-columns:1fr}.qg-banner-slot,.qg-service-banner-slot{padding:11px}}
+
+.qg-service-banner-manager>label{display:block;margin:10px 0;font-size:13px}.qg-service-banner-manager select{display:block;width:100%;min-height:44px;margin-top:4px;border:1px solid #dfe3e8;border-radius:10px;background:#fff;padding:8px;color:#222}

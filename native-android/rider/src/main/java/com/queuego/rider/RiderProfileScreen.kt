@@ -541,6 +541,7 @@ fun RiderProfileScreen(
         }
     }
     if (showLearning) Dialog(onDismissRequest = { showLearning = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        com.queuego.shared.QgPageBannerSurface("learning") {
         Surface(
             Modifier.padding(14.dp).widthIn(max = 620.dp).fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
@@ -551,9 +552,11 @@ fun RiderProfileScreen(
                 modifier = Modifier.fillMaxWidth()
             )
         }
+        }
     }
 
     if (showSafety) Dialog(onDismissRequest = { showSafety = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        com.queuego.shared.QgPageBannerSurface("safety") {
         Surface(
             Modifier.padding(14.dp).widthIn(max = 620.dp).fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
@@ -571,15 +574,19 @@ fun RiderProfileScreen(
                 modifier = Modifier.fillMaxWidth()
             )
         }
+        }
     }
 
     if (showSupport) Dialog(onDismissRequest = { showSupport = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        com.queuego.shared.QgPageBannerSurface("support") {
         Surface(Modifier.padding(14.dp).widthIn(max = 620.dp).fillMaxWidth().imePadding(), shape = RoundedCornerShape(24.dp), color = Color.White) {
             RiderSupportScreen(auth = auth, activeJob = snapshot?.activeJob, history = history,
                 onBack = { showSupport = false }, modifier = Modifier.fillMaxWidth())
         }
+        }
     }
     if (showDiagnostics) Dialog(onDismissRequest = { showDiagnostics = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        com.queuego.shared.QgPageBannerSurface("diagnostics") {
         Surface(
             Modifier.padding(14.dp).widthIn(max = 620.dp).fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
@@ -590,8 +597,10 @@ fun RiderProfileScreen(
                 modifier = Modifier.fillMaxWidth()
             )
         }
+        }
     }
     if (editing) Dialog(onDismissRequest = { if (!busy) editing = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        com.queuego.shared.QgPageBannerSurface("profile_edit") {
         Surface(Modifier.padding(14.dp).widthIn(max = 520.dp).fillMaxWidth().imePadding(), shape = RoundedCornerShape(24.dp), color = Color.White) {
             Column(Modifier.heightIn(max = (LocalConfiguration.current.screenHeightDp * .9f).dp).verticalScroll(rememberScrollState()).padding(16.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -626,6 +635,7 @@ fun RiderProfileScreen(
                 }
                 message?.let { Text(it, color = QgRed, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp)) }
             }
+        }
         }
     }
     if (deleting) Dialog(onDismissRequest = { if (!deletionBusy) deleting = false }) {

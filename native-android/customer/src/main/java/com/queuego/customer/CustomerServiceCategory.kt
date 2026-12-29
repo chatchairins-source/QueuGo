@@ -132,6 +132,7 @@ internal fun CustomerServiceBanner(
     onLink: (String) -> Unit = {},
     darkScrim: Boolean = true
 ) {
+    if (com.queuego.shared.qgManagedPageBannerVisible()) return
     if (banner?.active == false) return
     val remoteImage = webBannerImage(banner)
     val heading = banner?.title?.takeIf { it.isNotBlank() } ?: fallbackTitle

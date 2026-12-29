@@ -24,6 +24,7 @@ internal fun CustomerHomeBanner(
     onSelect: (Int) -> Unit,
     onOpen: (HomeBanner) -> Unit
 ) {
+    if (com.queuego.shared.qgManagedPageBannerVisible()) return
     val banner = banners.getOrNull(selected)
     val openModifier = if (banner?.link.isNullOrBlank()) Modifier else Modifier.clickable { banner?.let(onOpen) }
     Box(
