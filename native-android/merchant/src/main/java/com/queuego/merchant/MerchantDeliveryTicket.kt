@@ -32,3 +32,29 @@ internal fun merchantDeliveryPrintPayload(
             .put("customerName", order.customerName?.takeIf(String::isNotBlank) ?: "ลูกค้า"))
         .toString()
 }
+
+
+/** Native receipt text from the immutable order and item snapshots. */
+internal fun merchantDeliveryTicketLines(order: MerchantOrder, items: List<MerchantOrderItem>, shopName: String, widthMm: Int): List<String> {
+    merchantDeliveryPrintPayload(order, items, shopName, widthMm)
+    fun amount(value: Double) = String.format(java.util.Locale.US, "%.2f", value)
+    val note = order.note.orEmpty().lineSequence().filterNot { it.startsWith("__QT_ORDER_STATUS__=") }.joinToString(" ").trim()
+    return buildList {
+        add(shopName.ifBlank { "ร้านค้า" })
+        add("ใบออเดอร์ Delivery")
+        add("ออเดอร์: " + order.number)
+        add("ลูกค้า: " + (order.customerName?.takeIf(String::isNotBlank) ?: "ลูกค้า"))
+        add("สถานะ: " + order.status)
+        order.createdAt?.takeIf(String::isNotBlank)?.let { add("วันที่: " + it) }
+        order.readyEstimateAt?.takeIf(String::isNotBlank)?.let { add("เวลาพร้อมรับโดยประมาณ: " + it) }
+        add("--------------------------------")
+        items.forEach { item ->
+            add(item.name + "  x" + item.quantity + "  ฿" + amount(item.totalPrice))
+            item.description?.takeIf(String::isNotBlank)?.let { add("  " + it) }
+        }
+        add("--------------------------------")
+        add("ยอดค่าสินค้า: ฿" + amount(order.subtotal))
+        if (note.isNotBlank()) { add("หมายเหตุ:"); note.split(Regex("\\s+")).chunked(if (widthMm == 58) 5 else 8).forEach { add(it.joinToString(" ")) } }
+        add("ขอบคุณที่ใช้บริการ")
+    }
+}
