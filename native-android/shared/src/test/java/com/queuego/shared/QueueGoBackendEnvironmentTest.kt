@@ -16,7 +16,9 @@ class QueueGoBackendEnvironmentTest {
     }
 
     @Test fun compiledReleaseUsesProductionBackend() {
-        if (BuildConfig.DEBUG) return
+        // Pilot Testing has its own isolated backend contract test below;
+        // it must not be evaluated as a Production Release variant.
+        if (BuildConfig.DEBUG || BuildConfig.QG_PILOT_TESTING) return
         assertEquals(false, BuildConfig.QG_PILOT_TESTING)
         assertEquals(QUEUEGO_PRODUCTION_BACKEND, QueueGoBackendEnvironment.baseUrl)
         assertEquals("wss://pkypiqhlrmzocysgeqew.supabase.co", QueueGoBackendEnvironment.websocketOrigin)

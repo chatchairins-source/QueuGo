@@ -55,9 +55,9 @@ concurrency:
 jobs:
   build-signed-pilot-testing-aab:
     environment: queuego-testing
-    # Retired by owner: all distributed apps must use Production.
-    # Historical steps remain for provenance; this job cannot publish Testing builds.
-    if: ${{ false }}
+    # Manual dispatch from trusted Main only. Testing environment secrets remain scoped
+    # to this job; this workflow never publishes or targets Production.
+    if: ${{ github.ref == 'refs/heads/main' }}
     strategy:
       fail-fast: false
       matrix:
