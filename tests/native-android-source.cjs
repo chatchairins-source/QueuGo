@@ -208,18 +208,20 @@ ok(
   'All three native apps must record coarse Android exit reasons without collecting exit traces'
 );
 
-// Android PrintManager renders the shared receipt locally; application screens stay native.
+// Native Compose previews the immutable receipt snapshot; Android PrintManager creates the PDF.
 const deliveryPrintSource=read('merchant/src/main/java/com/queuego/merchant/MerchantDeliveryPrintDialog.kt');
 const nativeUiSource=source.replace(deliveryPrintSource,'');
-ok(!/android\.webkit\.WebView|<WebView\b|loadUrl\(/.test(nativeUiSource),'native application screens must not use WebView UI');
-for(const guard of ['settings.allowFileAccess = false','settings.allowContentAccess = false',
- 'settings.domStorageEnabled = false','settings.blockNetworkLoads = true',
- 'override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?) = true',
- 'JSONObject.quote(payload.getOrThrow())','createPrintDocumentAdapter','view.stopLoading(); view.destroy()']){
- ok(deliveryPrintSource.includes(guard),'local Delivery print preview requires '+guard);
+ok(!/android\\.webkit\\.WebView|android\\.webkit\\.WebViewClient|<WebView\\b|loadUrl\\(|addJavascriptInterface/.test(source),
+   'all native application and Delivery print surfaces must be free of WebView and JavaScript bridges');
+for(const guard of ['PrintedPdfDocument','PrintManager','PrintDocumentAdapter',
+ 'merchantDeliveryPrintAdapter','merchantDeliveryPrintAttributes',
+ 'merchantDeliveryTicketLines','58, 80']){
+ ok(deliveryPrintSource.includes(guard),'Native Delivery printing requires '+guard);
 }
-ok(!/addJavascriptInterface|https?:\/\//.test(deliveryPrintSource),'print preview must not expose a JavaScript bridge or remote page');
-ok((deliveryPrintSource.match(/loadUrl\(/g)||[]).length===1&&deliveryPrintSource.includes('loadUrl("file:///android_asset/delivery-print.html")'),'print preview may load only the bundled Delivery template');
+ok(!/android\\.webkit\\.WebView|WebViewClient|loadUrl\\(|addJavascriptInterface|delivery-print\\.html|javascript:/i.test(deliveryPrintSource),
+   'Delivery print dialog must not contain WebView, bundled HTML or JavaScript');
+ok(!/android\\.webkit\\.WebView|<WebView\\b|loadUrl\\(/.test(nativeUiSource),
+   'native application screens must not use WebView UI');
 ok(source.includes('expectedRole = "customer"')&&source.includes('expectedRole = "shop"'),'Customer/Merchant must validate real QueueGo roles');
 const customerMain=read('customer/src/main/java/com/queuego/customer/MainActivity.kt');
 const merchantMain=read('merchant/src/main/java/com/queuego/merchant/MainActivity.kt');
