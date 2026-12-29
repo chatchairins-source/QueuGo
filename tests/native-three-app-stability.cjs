@@ -649,8 +649,11 @@ ok(
   riderNavigationMapRuntime.includes('holder.retainAcrossVisibilityLoss()') &&
   riderNavigationMapRuntime.includes('current?.dispose()') &&
   !riderNavigationMapRuntime.includes('PixelCopy') &&
-  !riderNavigationMapRuntime.includes('Bitmap.createBitmap('),
-  'Rider MapLibre continuity must retain one lifecycle holder without PixelCopy snapshot bitmap allocation'
+  (riderNavigationMapRuntime.match(/Bitmap\.createBitmap\(/g) || []).length === 1 &&
+  riderNavigationMapRuntime.includes('if (riderStyleInitialized) riderSource?.let { return it }') &&
+  riderNavigationMapRuntime.includes('Bitmap.createBitmap(arrowPixels, arrowPixels,') &&
+  riderNavigationMapRuntime.includes('val arrowPixels = riderPuckArrowPixels(context.resources.displayMetrics.density)'),
+  'Rider MapLibre continuity must retain one lifecycle holder without PixelCopy snapshots; only one density-sized puck artwork bitmap per style'
 );
 
 ok(
@@ -669,7 +672,10 @@ ok(
   riderNavigationMapRuntime.includes('view?.onDestroy()') &&
   riderNavigationMapRuntime.includes('view = null') &&
   !riderNavigationMapRuntime.includes('markerBitmaps') &&
-  !riderNavigationMapRuntime.includes('Bitmap.createBitmap('),
+  (riderNavigationMapRuntime.match(/Bitmap\.createBitmap\(/g) || []).length === 1 &&
+  riderNavigationMapRuntime.includes('if (riderStyleInitialized) riderSource?.let { return it }') &&
+  riderNavigationMapRuntime.includes('Bitmap.createBitmap(arrowPixels, arrowPixels,') &&
+  riderNavigationMapRuntime.includes('val arrowPixels = riderPuckArrowPixels(context.resources.displayMetrics.density)'),
   'Rider MapLibre dispose must drop renderer, marker and view refs without legacy bitmap caches'
 );
 

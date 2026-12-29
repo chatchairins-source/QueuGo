@@ -108,6 +108,7 @@ import com.queuego.shared.QueueGoHttpException
 import com.queuego.shared.NativeRealtimeSubscription
 import com.queuego.shared.QgCard
 import com.queuego.shared.QgGreen
+import com.queuego.shared.QgIcon
 import com.queuego.shared.QgIconButton
 import com.queuego.shared.QgInk
 import com.queuego.shared.QgMuted
