@@ -69,6 +69,9 @@ const tick=async()=>{for(let n=0;n<12;n++)await new Promise(r=>setImmediate(r))}
  Object.defineProperty(w.document,'hidden',{configurable:true,value:false});
  const beforeTimer=historyQueries.length;timers.forEach(fn=>fn());await tick();assert.equal(historyQueries.length,beforeTimer);checks++;
  w.qtSupabaseTable=originalRead;
+ const baseRpc=w.qtSupabaseRpc;w.qtSupabaseRpc=async(name,args)=>name==='queuego_admin_credit_accounts'?[{name:'เครดิต fixture',kind:'rider',cash_minor:100,entries:[{id:'entry',event_type:'capture',cash_delta:-10,promo_delta:0,created_at:'2026-12-29'}]}]:baseRpc(name,args);
+ w.qgAdminHasPermission=permission=>permission==='credit.view';calls=[];w.renderAdminCreditCenter();await tick();assert.equal(w.document.querySelectorAll('#qg-credit-admin form').length,0);assert(!w.document.querySelector('#qg-credit-admin').textContent.includes('คืนค่าบริการ'));assert(!calls.some(x=>x.name?.includes('credit_targets')));checks+=3;
+ w.qgAdminHasPermission=permission=>permission==='dispatch.view';calls=[];w.qgRenderAdminOperations('admin-dispatch');await tick();assert.equal(calls.length,1);assert.equal(calls[0].name,'qg_admin_dispatch_overview');checks+=2;delete w.qgAdminHasPermission;w.qtSupabaseRpc=baseRpc;
  w.renderAdminCreditCenter();await tick();const forms=w.document.querySelectorAll('#qg-credit-admin form'),form=forms[1];assert(form);checks++;
  const controls=form.querySelectorAll('select,input,textarea');controls[0].value='00000000-0000-4000-8000-000000000002';controls[1].value='1000';controls[2].value='เครดิตร้านใหม่';
  await form.onsubmit({preventDefault(){}});const first=calls.find(x=>x.name==='queuego_admin_grant_merchant_credit');assert(first);assert(w.localStorage.getItem('qg-admin-merchant-promo-v1:'+user.id));checks+=2;

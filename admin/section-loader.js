@@ -22,9 +22,10 @@ window.qgAdminRead=async function(path,options,read){
  if(reads.size>=100)reads.delete(reads.keys().next().value);reads.set(key,item);
  const value=await item.promise;if(version!==readEpoch&&reads.get(key)===item)reads.delete(key);return value;
 };
-window.qgAdminRpcRead=function(fn,args={}){
- const payload=args||{},key='rpc/'+String(fn)+':'+JSON.stringify(payload);
- return window.qgAdminRead(key,{method:'POST',readOnly:true},signal=>qtSupabaseRpc(fn,payload,{signal}));
+window.qgAdminRpcRead=async function(fn,args={}){
+ const owner=identity(),payload=args||{},token=await qtGetAccessToken();if(!owner||owner!==identity()||!token)throw abortError();
+ const key='rpc/'+owner+':'+String(fn)+':'+JSON.stringify(payload);
+ return window.qgAdminRead(key,{method:'POST',readOnly:true,accessToken:token},async signal=>{const value=await qtSupabaseRpc(fn,payload,{signal});if(owner!==identity())throw abortError();return value;});
 };
 const cache=new Map(),ttl=30000;
 window.QG_ADMIN_AUDIT_PAGE=window.QG_ADMIN_AUDIT_PAGE||0;window.QG_ADMIN_NOTIFICATION_PAGE=window.QG_ADMIN_NOTIFICATION_PAGE||0;

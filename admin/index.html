@@ -1295,12 +1295,12 @@ function qgAdminSection(section){
 }
 function qgAdminFilterUsers(value){const q=String(value||'').trim().toLocaleLowerCase('th');document.querySelectorAll('.qg-user-card').forEach(card=>card.hidden=!card.textContent.toLocaleLowerCase('th').includes(q));}
 function qgAdminMenuItems(){return [
- ['home','ภาพรวม','admin',''],['shield','ศูนย์อนุมัติ','admin-governance','qt-sec-approval'],['users','ผู้ใช้','admin-governance','qt-sec-users'],['shop','ร้านค้า','admin-governance','qt-sec-shops'],['rider','ไรเดอร์','admin-governance','qt-sec-delivery'],['shield','ตรวจเอกสาร Rider','admin-rider-review',''],['rider','โปรแกรมไรเดอร์','admin-rider-programs',''],['orders','ออเดอร์','admin-orders',''],['rider','จัดสรรงาน','admin-dispatch',''],['rider','Ride','admin-ride',''],['orders','Express','admin-express',''],['shop','ฝากซัก','admin-laundry',''],['shop','แคตตาล็อก','admin-catalog',''],['money','เติมเครดิตฟรีร้านค้า','admin-credit',''],['chart','ราคา / ค่าบริการ','admin-pricing',''],['bell','แบนเนอร์ / ประกาศ','admin-content',''],['users','ช่วยเหลือ','admin-support',''],['settings','ระบบ','admin-system',''],['shield','ผู้ดูแลและสิทธิ์','admin-access',''],['shield','ประวัติการทำงาน','admin-governance','qt-sec-audit']
+ ['home','ภาพรวม','admin',''],['shield','ศูนย์อนุมัติ','admin-governance','qt-sec-approval'],['users','ผู้ใช้','admin-governance','qt-sec-users'],['shop','ร้านค้า','admin-governance','qt-sec-shops'],['rider','ไรเดอร์','admin-governance','qt-sec-delivery'],['shield','ตรวจเอกสาร Rider','admin-rider-review',''],['rider','โปรแกรมไรเดอร์','admin-rider-programs',''],['orders','ออเดอร์','admin-orders',''],['rider','จัดสรรงาน','admin-dispatch',''],['rider','Ride','admin-ride',''],['orders','Express','admin-express',''],['shop','ฝากซัก','admin-laundry',''],['shop','แคตตาล็อก','admin-catalog',''],['money','เติมเครดิตฟรีร้านค้า','admin-credit',''],['chart','รายงานเงินสด Delivery','admin-cash',''],['chart','ราคา / ค่าบริการ','admin-pricing',''],['bell','แบนเนอร์ / ประกาศ','admin-content',''],['users','ช่วยเหลือ','admin-support',''],['settings','ระบบ','admin-system',''],['shield','ผู้ดูแลและสิทธิ์','admin-access',''],['shield','ประวัติการทำงาน','admin-governance','qt-sec-audit']
 ];}
 
 function qgAdminNavigation(){
  const hash=location.hash.slice(1),section=sessionStorage.getItem('qt_admin_active_tab');
- const groups=[['ภาพรวมและผู้ให้บริการ',['admin','qt-sec-approval','qt-sec-users','qt-sec-shops','qt-sec-delivery','admin-rider-review','admin-rider-programs']],['งานและบริการ',['admin-orders','admin-dispatch','admin-ride','admin-express','admin-laundry','admin-catalog']],['การเงินและการดูแลระบบ',['admin-credit','admin-pricing','admin-content','admin-support','admin-system','admin-access','qt-sec-audit']]];
+ const groups=[['ภาพรวมและผู้ให้บริการ',['admin','qt-sec-approval','qt-sec-users','qt-sec-shops','qt-sec-delivery','admin-rider-review','admin-rider-programs']],['งานและบริการ',['admin-orders','admin-dispatch','admin-ride','admin-express','admin-laundry','admin-catalog']],['การเงินและการดูแลระบบ',['admin-credit','admin-cash','admin-pricing','admin-content','admin-support','admin-system','admin-access','qt-sec-audit']]];
  return groups.map(([label,keys])=>`<div class="qg-nav-group"><p class="qg-nav-group-title">${label}</p>${qgAdminMenuItems().filter(([, ,page,tab])=>keys.includes(tab||page)).map(([icon,label,page,tab])=>`<a href="#${page}" data-page="${page}" data-section="${tab}" class="${hash===page&&(!tab||section===tab)?'active':''}" ${tab?`onclick="event.preventDefault();qgAdminSection('${tab}')"`:''}>${qgAdminIcon(icon)}<span>${label}</span></a>`).join('')}</div>`).join('');
 }
 function qgAdminSyncNavigation(){const hash=location.hash.slice(1),section=sessionStorage.getItem('qt_admin_active_tab');document.querySelectorAll('[data-page]').forEach(a=>{const active=hash===a.dataset.page&&(!a.dataset.section||section===a.dataset.section);a.classList.toggle('active',active);if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
@@ -2417,17 +2417,17 @@ async function qgLoadAdminCash(day=window.qgAdminCashDay||qgAdminToday()){
 <script src="grocery-catalog.js?v=20261012"></script>
 <script src="android-banner-pages.js?v=20261229-pages1"></script>
 <script src="admin-service-banners.js?v=20261229-pages1"></script>
-<script src="credit.js?v=20261020-1"></script>
+<script src="credit.js?v=20261229-credit-permissions"></script>
 <script src="passenger-ride.js?v=20261228-admin-completion"></script>
-<script src="operations.js?v=20261229-document-permissions"></script>
+<script src="operations.js?v=20261229-scoped-finance-dispatch"></script>
 <script src="rider-programs.js?v=20261229-1"></script>
 <script src="access.js?v=20261228-lifecycle2"></script>
 <script src="workspace.js?v=20261020-official-preview"></script>
 <script src="rider-documents.js?v=20261229-documents-rpc"></script>
-<script src="section-loader.js?v=20261228-permission-route"></script>
+<script src="section-loader.js?v=20261229-rpc-identity"></script>
 <script src="shop-products.js?v=20261020-1"></script>
 <script src="scoped-accounts.js?v=20261228-1"></script>
-<script src="permission-navigation.js?v=20261229-documents"></script>
+<script src="permission-navigation.js?v=20261229-credit-dispatch"></script>
 
 </body>
 </html>

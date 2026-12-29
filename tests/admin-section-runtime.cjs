@@ -46,6 +46,8 @@ const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');
  route='#admin';const path='market_requests?select=id&status=eq.pending';
  const counts=await Promise.all([ctx.qgAdminCountRead(path),ctx.qgAdminCountRead(path)]);assert.equal(counts[0],1501);assert.equal(counts[1],1501);assert.equal(countFetches,1);checks+=3;
  actor=null;await assert.rejects(ctx.qgAdminCountRead(path),/Admin/);assert.equal(countFetches,1);checks+=2;
+ actor='rpc-a';let rpcCalls=0;ctx.qtSupabaseRpc=async()=>({owner:actor,n:++rpcCalls});let rpcA=await ctx.qgAdminRpcRead('credit-cache-binding',{});actor='rpc-b';let rpcB=await ctx.qgAdminRpcRead('credit-cache-binding',{});assert.equal(rpcA.owner,'rpc-a');assert.equal(rpcB.owner,'rpc-b');assert.equal(rpcCalls,2);checks+=3;
+ let finishScoped;ctx.qtSupabaseRpc=()=>new Promise(r=>finishScoped=r);const scoped=ctx.qgAdminRpcRead('delayed-owner-binding',{}),scopedDenied=assert.rejects(scoped,e=>e.name==='AbortError');await new Promise(r=>setImmediate(r));actor='rpc-c';finishScoped({owner:'rpc-b'});await scopedDenied;checks++;
  const pagingSql=fs.readFileSync('supabase/migrations/20261020022520_admin_audit_notification_paging_indexes.sql','utf8');assert(pagingSql.includes('audit_logs_created_id_idx'));assert(pagingSql.includes('notifications_user_created_id_idx'));checks+=2;
  console.log(JSON.stringify({checks,failures:0,scope:'executed Admin section loader: request coalescing, TTL, auth fencing, forced refresh, 100/101 keyset audit+notification paging, lightweight routes, GET/HEAD/read-only RPC cancellation, pending coalescing and mutation completion'}));
 })().catch(e=>{console.error(e);process.exit(1)});

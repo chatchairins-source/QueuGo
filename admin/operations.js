@@ -62,7 +62,7 @@ async function load(page){
    await Promise.all([qgRenderPassengerControls(),jobs('ride',host.querySelector('#qg-service-jobs'),alive)]);
   }else if(page==='admin-dispatch'){
    host.innerHTML='<section class="card" id="qg-dispatch-overview">กำลังอ่าน targeted offers…</section><div id="qg-dispatch-orders"></div>';
-   await Promise.all([dispatchOverview(host.querySelector('#qg-dispatch-overview'),alive),jobs(null,host.querySelector('#qg-dispatch-orders'),alive)]);
+   await Promise.all([dispatchOverview(host.querySelector('#qg-dispatch-overview'),alive),can('orders.view')?jobs(null,host.querySelector('#qg-dispatch-orders'),alive):Promise.resolve()]);
   }else if(page==='admin-system'){
    const summary=await qgAdminOpsReadRpc('qg_admin_live_counts',{});if(!alive())return;host.replaceChildren();
    const p=document.createElement('p');p.textContent='ร้านเปิด '+Number(summary.shops_open||0)+' · Rider ออนไลน์ '+Number(summary.riders_online||0);host.append(p);
@@ -94,7 +94,7 @@ async function dispatchOverview(host,alive){
   host.replaceChildren();const label=document.createElement('label'),select=document.createElement('select'),list=document.createElement('div'),stamp=document.createElement('p');label.textContent='สถานะการจัดสรรงาน ';label.append(select);stamp.textContent='อ่านล่าสุด '+new Date(report.as_of).toLocaleString('th-TH')+' · สูงสุด 100 รายการต่อหมวด';
   for(const [key,title]of [['offers','Targeted offers'],['history','ผลตอบรับ / timeout'],['bundles','งานพ่วง']]){const option=document.createElement('option');option.value=key;option.textContent=title+' ('+report[key].length+')';select.append(option)}
   const paint=()=>{list.replaceChildren();for(const row of report[select.value]){const card=document.createElement('article');card.className='card';const text=document.createElement('p');text.textContent=[row.order_id||row.primary_order_id||row.id,row.rider_id,row.outcome||row.status||(row.expired?'หมดเวลาแล้ว':'รอตอบรับ'),row.attempt?'ครั้งที่ '+row.attempt:'',row.expires_at?'หมดเวลา '+new Date(row.expires_at).toLocaleString('th-TH'):''].filter(Boolean).join(' · ');card.append(text);
-   const order=row.order_id||row.primary_order_id;if(order){const button=document.createElement('button');button.type='button';button.textContent='รายละเอียดออเดอร์';button.onclick=()=>{if(alive())qgAdminTrace(order)};card.append(button)}list.append(card)}if(!report[select.value].length)list.textContent='ไม่มีรายการในหมวดนี้';};
+   const order=row.order_id||row.primary_order_id;if(order&&can('orders.view')){const button=document.createElement('button');button.type='button';button.textContent='รายละเอียดออเดอร์';button.onclick=()=>{if(alive())qgAdminTrace(order)};card.append(button)}list.append(card)}if(!report[select.value].length)list.textContent='ไม่มีรายการในหมวดนี้';};
   select.value=dispatchView;select.onchange=()=>{dispatchView=select.value;paint()};host.append(label,stamp,list);paint();
  }catch(e){if(alive()&&host.isConnected)host.textContent='ตัวอ่าน Dispatch ยังไม่พร้อม: '+e.message;}
 }

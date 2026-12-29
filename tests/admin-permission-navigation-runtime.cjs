@@ -13,6 +13,7 @@ role='limited';permissions=['orders.view'];w.location.hash='#admin-orders';await
 w.location.hash='#admin-governance';await w.qtRouteRender();assert(w.document.getElementById('app').textContent.includes('ยังไม่มีส่วนอ่านข้อมูล'));assert(!calls.includes('render:#admin-governance'));checks+=2;
 w.qgAdminSection('qt-sec-users');assert(!calls.includes('section'));checks++;
 permissions=['accounts.view'];w.location.hash='#admin-governance';await w.qtRouteRender();assert(calls.includes('scoped-accounts'));assert.equal(w.QG_ADMIN_ROUTE_READY,false);checks+=2;
+ for(const [right,page]of [['credit.view','admin-credit'],['dispatch.view','admin-dispatch'],['reports.view','admin-cash']]){permissions=[right];w.location.hash='#'+page;await w.qtRouteRender();assert(calls.includes('render:#'+page));checks++;}
  permissions=[];w.location.hash='#admin-orders';await w.qtRouteRender();assert(w.document.getElementById('app').textContent.includes('ไม่มีสิทธิ์'));checks++;
 fail=true;await w.qtRouteRender();assert(w.document.getElementById('app').textContent.includes('offline'));assert.equal(w.qgAdminMenuItems().length,0);checks+=2;fail=false;
 defer=true;const pending=w.qtRouteRender();await tick();actor={id:'other',type:'admin',status:'approved'};defer({user_id:'staff',status:'active',role:'owner',permissions:[]});await pending;assert.equal(w.qgAdminMenuItems().length,0);checks++;
