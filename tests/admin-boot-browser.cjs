@@ -29,6 +29,7 @@ const root=path.resolve(__dirname,'..'),owner='00000000-0000-4000-8000-000000000
   if(u.pathname.endsWith('/system_settings'))data=[{value:{}}];
   if(u.pathname.endsWith('/rpc/queuego_feature_enabled'))data=true;
   if(u.pathname.endsWith('/rpc/qg_admin_live_counts'))data={shops_open:1,riders_online:1,orders:{pending:1}};
+  if(u.pathname.endsWith('/rpc/qg_admin_dispatch_state'))data={enabled:true};
   if(u.pathname.endsWith('/rpc/qg_admin_dispatch_overview'))data={as_of:new Date().toISOString(),offers:[],history:[],bundles:[],limit:100};
   if(u.pathname.endsWith('/rpc/qg_admin_notification_health'))data={as_of:new Date().toISOString(),channels:[{channel:'unified',status:'pending',n:2,due:1,oldest:new Date().toISOString()}]};
   await new Promise(r=>setTimeout(r,50));
@@ -39,7 +40,7 @@ const root=path.resolve(__dirname,'..'),owner='00000000-0000-4000-8000-000000000
  if(mode==='limited-finance'){
   await page.waitForFunction(()=>document.querySelector('.qg-page-title h1')?.textContent==='พื้นที่ทำงานผู้ดูแล');await page.waitForLoadState('networkidle');
   await page.evaluate(()=>location.hash='#admin-credit');await page.waitForFunction(()=>document.getElementById('qg-credit-admin')?.textContent.includes('ยังไม่มีบัญชีเครดิต'));assert.equal(await page.locator('#qg-credit-admin form').count(),0);checks++;
-  await page.evaluate(()=>location.hash='#admin-dispatch');await page.waitForFunction(()=>document.querySelector('#qg-dispatch-overview select'));assert.equal(await page.locator('#qg-dispatch-orders article').count(),0);checks++;
+  await page.evaluate(()=>location.hash='#admin-dispatch');await page.waitForFunction(()=>document.querySelector('#qg-dispatch-overview select'));assert.equal(await page.locator('#qg-dispatch-orders article').count(),0);assert.equal(await page.locator('#qg-dispatch-state form').count(),0);assert((await page.locator('#qg-dispatch-state').innerText()).includes('สถานะ Backend: เปิด'));checks+=3;
   await page.evaluate(()=>location.hash='#admin-cash');await page.waitForFunction(()=>document.getElementById('qg-admin-cash-results')?.textContent.includes('ออเดอร์ 0'));checks++;
   assert(!calls.some(x=>/\/(users|orders|shop_profiles|rider_profiles|audit_logs|payments|settlements)\?/.test(x.path)));assert.deepEqual(errors,[]);checks+=2;
   results.push({mode,shellMs:Date.now()-start,readyMs:Date.now()-start,bootRequests:calls.length,boot:calls});await context.close();continue;

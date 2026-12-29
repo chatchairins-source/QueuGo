@@ -61,8 +61,8 @@ async function load(page){
    host.innerHTML='<div id="qg-passenger-controls"></div><div id="qg-service-jobs"></div>';
    await Promise.all([qgRenderPassengerControls(),jobs('ride',host.querySelector('#qg-service-jobs'),alive)]);
   }else if(page==='admin-dispatch'){
-   host.innerHTML='<section class="card" id="qg-dispatch-overview">กำลังอ่าน targeted offers…</section><div id="qg-dispatch-orders"></div>';
-   await Promise.all([dispatchOverview(host.querySelector('#qg-dispatch-overview'),alive),can('orders.view')?jobs(null,host.querySelector('#qg-dispatch-orders'),alive):Promise.resolve()]);
+   host.innerHTML='<section class="card" id="qg-dispatch-state">กำลังอ่านสวิตช์งานพ่วง…</section><section class="card" id="qg-dispatch-overview">กำลังอ่าน targeted offers…</section><div id="qg-dispatch-orders"></div>';
+   await Promise.all([dispatchControls(host.querySelector('#qg-dispatch-state'),alive),dispatchOverview(host.querySelector('#qg-dispatch-overview'),alive),can('orders.view')?jobs(null,host.querySelector('#qg-dispatch-orders'),alive):Promise.resolve()]);
   }else if(page==='admin-system'){
    const summary=await qgAdminOpsReadRpc('qg_admin_live_counts',{});if(!alive())return;host.replaceChildren();
    const p=document.createElement('p');p.textContent='ร้านเปิด '+Number(summary.shops_open||0)+' · Rider ออนไลน์ '+Number(summary.riders_online||0);host.append(p);
@@ -87,6 +87,21 @@ async function serviceAvailability(kind,host,alive){
   host.textContent=enabled?'เปิดบริการในระบบแล้ว · การรับงานยังขึ้นกับร้านหรือผู้ให้บริการที่พร้อม':'ปิดบริการในระบบ · ตรวจการเปิดบริการและช่วงเวลาที่ตั้งไว้ในบริการและราคา';
   host.dataset.state=enabled?'enabled':'disabled';
  }catch(e){if(alive()&&host.isConnected){host.dataset.state='unknown';host.textContent='ตรวจสถานะเปิดบริการไม่ได้: '+e.message+' · กดรีเฟรชเพื่อลองใหม่';}}
+}
+async function dispatchControls(host,alive){
+ host.dataset.switchDirty='false';host.textContent='กำลังอ่านสวิตช์งานพ่วงจาก Backend…';
+ let report;try{report=await qgAdminOpsReadRpc('qg_admin_dispatch_state',{});}catch(error){if(alive()&&host.isConnected)host.textContent='อ่านสถานะงานพ่วงไม่สำเร็จ: '+error.message;throw error;}if(!alive()||!host.isConnected)return;
+ if(typeof report?.enabled!=='boolean'){host.textContent='ข้อมูลสวิตช์งานพ่วงไม่ครบ';throw Error('ข้อมูลสวิตช์งานพ่วงไม่ครบ');}host.replaceChildren();
+ const title=document.createElement('h3'),state=document.createElement('p');title.textContent='งานพ่วง / ส่งประหยัด';state.id='qg-dispatch-switch-status';state.textContent=report.enabled?'สถานะ Backend: เปิด':'สถานะ Backend: ปิด';host.append(title,state);
+ if(!can('dispatch.edit'))return report.enabled;
+ const form=document.createElement('form'),label=document.createElement('label'),input=document.createElement('input'),save=document.createElement('button'),note=document.createElement('p'),confirmation=document.createElement('div');input.type='checkbox';input.id='qg-feature-bundle';input.setAttribute('role','switch');input.setAttribute('aria-describedby','qg-dispatch-switch-status');input.checked=report.enabled;label.className='qt-settings-toggle qg-bundle-switch-label';label.append('เปิดงานพ่วง ',input);save.type='submit';save.textContent='ตรวจรายการก่อนบันทึก';note.setAttribute('role','status');form.append(label,save);host.append(form,confirmation,note);
+ input.onchange=()=>{host.dataset.switchDirty='true';confirmation.replaceChildren();};form.onsubmit=event=>{event.preventDefault();host.dataset.switchDirty='true';if(!alive()||save.disabled)return;const desired=input.checked;confirmation.replaceChildren();const text=document.createElement('p');text.textContent='ยืนยัน'+(desired?'เปิด':'ปิด')+'งานพ่วงทันที · ยกเลิกเวลาที่ตั้งล่วงหน้าของงานพ่วง · งานที่รับแล้วทำต่อด้วยราคาเดิม';const confirm=document.createElement('button');confirm.type='button';confirm.textContent='ยืนยันบันทึกสวิตช์';confirmation.append(text,confirm);
+ confirm.onclick=async()=>{if(!alive()||confirm.disabled)return;confirm.disabled=save.disabled=input.disabled=true;const refresh=document.getElementById('qg-ops-refresh');if(refresh)refresh.disabled=true;let committed=false,errorText='';
+ try{const result=await qtSupabaseRpc('queuego_admin_set_saver_enabled',{p_enabled:desired});if(typeof result?.changed!=='boolean'||result.enabled!==desired)throw Error('Backend ยังไม่ยืนยันสถานะ');committed=true;}catch(error){errorText=error.message||'ไม่ทราบผลบันทึก';}
+ if(!alive()||!host.isConnected)return;window.qgAdminClearReadCache?.();
+ try{const current=await dispatchControls(host,alive);if(!alive()||!host.isConnected)return;const outcome=document.createElement('p');outcome.setAttribute('role','status');outcome.textContent=(committed?'Backend ยืนยันบันทึกแล้ว':'ยังไม่ได้รับคำยืนยันการบันทึก: '+errorText)+' · สถานะล่าสุด: '+(current?'เปิด':'ปิด');host.append(outcome);}catch(error){if(alive()&&host.isConnected)host.textContent=(committed?'บันทึกแล้ว แต่โหลดสถานะล่าสุดไม่ได้: ':'ยังไม่ยืนยันการบันทึกและตรวจสถานะล่าสุดไม่ได้: ')+error.message;}
+ if(refresh?.isConnected)refresh.disabled=false;
+ };};return report.enabled;
 }
 async function dispatchOverview(host,alive){
  try{const report=await qgAdminOpsReadRpc('qg_admin_dispatch_overview',{p_limit:100});if(!alive()||!host.isConnected)return;
@@ -183,5 +198,5 @@ async function loadReview(kind,alive,requestedOffset){
  }catch(e){if(alive()&&host.isConnected)host.textContent='โหลดงานตรวจไม่ได้: '+e.message}
 }
 // Private offer/outbox projections have no client-readable changefeed. Refresh only these visible snapshots.
-setInterval(()=>{const page=location.hash.slice(1);if(!document.hidden&&navigator.onLine&&permitted()&&['admin-system','admin-dispatch'].includes(page)&&!document.querySelector('[data-job-history-page]:not([data-job-history-page="1"])'))load(page)},60000);
+setInterval(()=>{const page=location.hash.slice(1);if(!document.hidden&&navigator.onLine&&permitted()&&['admin-system','admin-dispatch'].includes(page)&&!document.querySelector('[data-job-history-page]:not([data-job-history-page="1"])')&&document.querySelector('#qg-dispatch-state')?.dataset.switchDirty!=='true')load(page)},60000);
 })();
