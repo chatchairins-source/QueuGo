@@ -1,4 +1,5 @@
-import {validPoint,fetchRoadLeg} from '../queuego-route-bundle-matrix/road-matrix.mjs';
+import {validPoint} from '../queuego-route-bundle-matrix/road-matrix.mjs';
+import {fetchQueueGoRoadLeg} from './queuego-road.mjs';
 
 const cleanText=(value,min,max)=>typeof value==='string'&&value.trim().length>=min&&value.trim().length<=max?value.trim():null;
 
@@ -25,8 +26,7 @@ export function createExpressQuoteHandler(env,fetcher=fetch){
 
   const base=env.get('SUPABASE_URL');
   const service=env.get('SUPABASE_SERVICE_ROLE_KEY');
-  const key=env.get('QUEUEGO_LONGDO_KEY');
-  if(!base||!service||!key)return reply({error:'QueueGo Express ยังไม่พร้อม'},503);
+  if(!base||!service)return reply({error:'QueueGo Express ยังไม่พร้อม'},503);
 
   const authorization=req.headers.get('authorization')||'';
   if(!/^Bearer \S+$/.test(authorization)||authorization==='Bearer '+service)
@@ -79,7 +79,7 @@ export function createExpressQuoteHandler(env,fetcher=fetch){
    });
    if(!context.ok)return reply({error:'ยังส่ง Express ไม่ได้ ตรวจพื้นที่บริการหรืองานที่กำลังดำเนินการ'},409);
 
-   const leg=await fetchRoadLeg(from,to,key,{fetcher,signal:AbortSignal.timeout(15000)});
+   const leg=await fetchQueueGoRoadLeg(from,to,{fetcher,signal:AbortSignal.timeout(15000)});
    const cached=await fetcher(base+'/rest/v1/rpc/queuego_cache_express_quote',{
     method:'POST',headers,
     body:JSON.stringify({
