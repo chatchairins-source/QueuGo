@@ -108,11 +108,30 @@
   layout(html,'orders');bindForm();document.querySelectorAll('[data-action]').forEach(button=>button.onclick=()=>action(button.dataset.action));if(current)mountTracking(current);else mountRoute();
  }
  function saveExpressPoint(which,next){if(which==='pickup')pickup=next;else destination=next;clearExpressQuote()}
+ function fallbackPicker(host,lat,lng,onChange){
+  let disposed=false,zoom=lat==null?6:15,center={lat:lat??15,lng:lng??101},marker=null,drag=null;
+  host.innerHTML='';host.style.cssText+=';position:relative;overflow:hidden;touch-action:none;background:#e8eee9';
+  const layer=document.createElement('div');layer.style.cssText='position:absolute;inset:0;overflow:hidden';host.appendChild(layer);
+  const pin=document.createElement('div');pin.style.cssText='position:absolute;width:16px;height:16px;border:3px solid white;border-radius:50%;background:#e6002d;box-shadow:0 1px 5px #555;display:none;pointer-events:none;transform:translate(-50%,-50%)';host.appendChild(pin);
+  const controls=document.createElement('div');controls.style.cssText='position:absolute;right:8px;top:8px;display:grid;gap:3px';
+  const button=(label,delta)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-label',delta>0?'ขยายแผนที่':'ย่อแผนที่');b.style.cssText='width:40px;height:40px;background:white;border:1px solid #ccc;font-size:24px';b.onclick=e=>{e.stopPropagation();zoom=Math.max(5,Math.min(19,zoom+delta));draw()};controls.appendChild(b)};button('+',1);button('−',-1);host.appendChild(controls);
+  const credit=document.createElement('a');credit.href='https://www.openstreetmap.org/copyright';credit.target='_blank';credit.rel='noopener';credit.textContent='© OpenStreetMap contributors';credit.style.cssText='position:absolute;bottom:0;right:0;background:#fffd;font-size:10px;padding:2px';host.appendChild(credit);
+  const project=(p,z)=>{const n=256*2**z,s=Math.sin(Math.max(-85,Math.min(85,p.lat))*Math.PI/180);return {x:(p.lng+180)/360*n,y:(.5-Math.log((1+s)/(1-s))/(4*Math.PI))*n}};
+  const unproject=(x,y,z)=>{const n=256*2**z;return {lng:x/n*360-180,lat:Math.atan(Math.sinh(Math.PI*(1-2*y/n)))*180/Math.PI}};
+  function draw(){if(disposed)return;layer.replaceChildren();const w=host.clientWidth||320,h=host.clientHeight||320,c=project(center,zoom),left=c.x-w/2,top=c.y-h/2,n=2**zoom;for(let x=Math.floor(left/256);x<=Math.floor((left+w)/256);x++)for(let y=Math.floor(top/256);y<=Math.floor((top+h)/256);y++){if(y<0||y>=n)continue;const img=document.createElement('img');img.alt='';img.draggable=false;img.src='https://tile.openstreetmap.org/'+zoom+'/'+((x%n+n)%n)+'/'+y+'.png';img.style.cssText='position:absolute;width:256px;height:256px;max-width:none;left:'+(x*256-left)+'px;top:'+(y*256-top)+'px';layer.appendChild(img)}if(marker){const p=project(marker,zoom);pin.style.display='block';pin.style.left=(p.x-left)+'px';pin.style.top=(p.y-top)+'px'}}
+  function select(p){if(disposed)return;marker=p;draw();onChange(p.lat,p.lng)}
+  function down(e){if(e.target.closest('button,a'))return;drag={x:e.clientX,y:e.clientY,c:project(center,zoom),moved:false};host.setPointerCapture?.(e.pointerId)}
+  function move(e){if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>5)drag.moved=true;if(drag.moved){center=unproject(drag.c.x-dx,drag.c.y-dy,zoom);draw()}}
+  function up(e){if(!drag)return;const d=drag;drag=null;if(!d.moved){const r=host.getBoundingClientRect(),c=project(center,zoom);select(unproject(c.x+e.clientX-r.left-r.width/2,c.y+e.clientY-r.top-r.height/2,zoom))}}
+  host.addEventListener('pointerdown',down);host.addEventListener('pointermove',move);host.addEventListener('pointerup',up);draw();
+  return {destroy(){disposed=true;host.removeEventListener('pointerdown',down);host.removeEventListener('pointermove',move);host.removeEventListener('pointerup',up);host.replaceChildren()},locate(){if(!navigator.geolocation)return toast('เบราว์เซอร์ไม่รองรับ GPS');navigator.geolocation.getCurrentPosition(p=>{if(disposed)return;center={lat:p.coords.latitude,lng:p.coords.longitude};zoom=16;select(center)},()=>toast('ไม่สามารถรับตำแหน่ง GPS ได้'),{enableHighAccuracy:true,timeout:12000,maximumAge:30000})}};
+ }
  async function pick(which){
   stop();
   const old=which==='pickup'?pickup:destination;let point=old?{lat:old.lat,lng:old.lng}:null,revision=0;
   layout('<div class="express-page"><div class="pt"><h1>'+(which==='pickup'?'เลือกจุดรับพัสดุ':'เลือกจุดส่งพัสดุ')+'</h1></div><section class="card"><div id="express-location-map" class="mapbox" style="height:320px"></div><button class="lk" id="express-gps">ใช้ตำแหน่ง GPS ปัจจุบัน</button><textarea id="express-address" class="in" maxlength="500" placeholder="ที่อยู่หรือจุดสังเกต">'+esc(old?.address||'')+'</textarea><button id="express-save-location" class="prim">ใช้จุดนี้</button><button id="express-back" class="lk">กลับ</button><p id="express-location-error" role="status"></p></section></div>','orders');
-  const u=actor();picker=initLocationPicker('express-location-map',old?.lat,old?.lng,async(lat,lng)=>{point={lat,lng};const version=++revision,field=$('express-address');if(!field||field.value.trim())return;const address=await qtReverseGeocodeCustomer(lat,lng);if(same(u)&&version===revision&&field.isConnected&&!field.value.trim())field.value=address});
+  const u=actor(),onPoint=async(lat,lng)=>{point={lat,lng};const version=++revision,field=$('express-address');if(!field||field.value.trim())return;const address=await qtReverseGeocodeCustomer(lat,lng);if(same(u)&&version===revision&&field.isConnected&&!field.value.trim())field.value=address};
+  try{picker=initLocationPicker('express-location-map',old?.lat,old?.lng,onPoint);if(!picker?.map)throw Error('map unavailable')}catch{picker=fallbackPicker($('express-location-map'),old?.lat,old?.lng,onPoint)}
   $('express-gps').onclick=()=>picker?.locate();$('express-back').onclick=()=>{picker?.destroy();picker=null;render()};
   $('express-save-location').onclick=()=>{const address=$('express-address').value.trim();if(!point||address.length<3){$('express-location-error').textContent='เลือกหมุดและระบุที่อยู่ให้ครบ';return}const next={...point,address};saveExpressPoint(which,next);picker?.destroy();picker=null;render()};
  }

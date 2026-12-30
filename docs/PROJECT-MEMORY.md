@@ -1185,3 +1185,8 @@ Total output lines: 1362
 
 - 2026-12-30 Render dashboard verified the existing Production map is Live on the free tier; logs show QueueGo/Valhalla 3.9.1 listening with Buriram dataset, and Render warns cold start may exceed 50 seconds. Candidate routing timeout is 90 seconds and Web/Native Express quote read timeout 110 seconds only; no tier upgrade. Public health response was 429 then a Cloudflare verification page, so real route and Edge-to-map connectivity remain unverified. Existing installed Android builds retain the old timeout until rebuilt.
 - Render authentication restored; Production service is free and Live. Browser GET real route using Express profile returned 5,799 metres and 370.329 seconds, with road LineString and QueueGo/Valhalla metadata. This verifies that selected road example only, not Supabase Edge-to-Render POST, full quote or dispatch. Browser health also confirmed engine. Native timeout source remains candidate pending build; existing Android builds still timeout after 15s.
+
+## 2026-12-30 Express map fallback
+
+- Production quote v5 returned HTTP 200 for a real customer request and cached road distance 5.329 km, fare 41.65 THB, without conversion to an order. Dispatch still not verified.
+- Express point picker now provides an OSM raster fallback when MapLibre cannot initialize (including unavailable WebGL). The fallback supports touch/mouse drag, tap-to-select, zoom, GPS and attribution, without a new map provider. Its mock-DOM selection, GPS and cleanup checks pass; live browser validation and real phone interaction remain necessary.
