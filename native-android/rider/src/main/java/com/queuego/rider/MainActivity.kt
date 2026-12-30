@@ -1,7 +1,12 @@
 package com.queuego.rider
 
+import android.Manifest
+import android.app.AlertDialog
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import com.queuego.shared.QgPageBannerHost
@@ -19,6 +24,15 @@ data class NativePushLaunchTarget(
 class MainActivity : ComponentActivity() {
     private var pushTarget by mutableStateOf<NativePushLaunchTarget?>(null)
     private var pushEventId = 0L
+    private val notificationPermission = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { }
+
+    private val locationPermission = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        requestNotificationOnFirstOpen()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -29,6 +43,50 @@ class MainActivity : ComponentActivity() {
         }
         acceptPushIntent(intent)
         setContent { QgPageBannerHost("rider") { QueueGoRiderApp(pushTarget = pushTarget) } }
+        showFirstOpenPermissions()
+    }
+
+    private fun showFirstOpenPermissions() {
+        val settings = getSharedPreferences("rider_permission_onboarding", MODE_PRIVATE)
+        if (settings.getBoolean("shown", false)) return
+        val locationGranted =
+            checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+                checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val notificationNeeded = Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        if (locationGranted && !notificationNeeded) return
+
+        AlertDialog.Builder(this)
+            .setTitle("เตรียมพร้อมรับงาน Queue Rider")
+            .setMessage(
+                "แอปต้องใช้ตำแหน่งเพื่อค้นหางานใกล้ตัวและนำทาง และใช้การแจ้งเตือนเพื่อบอกเมื่อมีงานใหม่ " +
+                    "คุณสามารถเปลี่ยนสิทธิ์ได้ในตั้งค่าโทรศัพท์"
+            )
+            .setPositiveButton("อนุญาตสิทธิ์") { _, _ ->
+                settings.edit().putBoolean("shown", true).apply()
+                if (locationGranted) {
+                    requestNotificationOnFirstOpen()
+                } else {
+                    locationPermission.launch(
+                        arrayOf(
+                            Manifest.permission.ACCESS_FINE_LOCATION,
+                            Manifest.permission.ACCESS_COARSE_LOCATION
+                        )
+                    )
+                }
+            }
+            .setNegativeButton("ภายหลัง") { _, _ ->
+                settings.edit().putBoolean("shown", true).apply()
+            }
+            .show()
+    }
+
+    private fun requestNotificationOnFirstOpen() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
