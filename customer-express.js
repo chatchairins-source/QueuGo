@@ -129,9 +129,10 @@
  }
  async function pick(which){
   stop();
-  const old=which==='pickup'?pickup:destination;let point=old?{lat:old.lat,lng:old.lng}:null,revision=0;
+  const old=which==='pickup'?pickup:destination;let point=old?{lat:old.lat,lng:old.lng}:null,revision=0,addressEdited=false;
   layout('<div class="express-page"><div class="pt"><h1>'+(which==='pickup'?'เลือกจุดรับพัสดุ':'เลือกจุดส่งพัสดุ')+'</h1></div><section class="card"><div id="express-location-map" class="mapbox" style="height:320px"></div><button class="lk" id="express-gps">ใช้ตำแหน่ง GPS ปัจจุบัน</button><textarea id="express-address" class="in" maxlength="500" placeholder="ที่อยู่หรือจุดสังเกต">'+esc(old?.address||'')+'</textarea><button id="express-save-location" class="prim">ใช้จุดนี้</button><button id="express-back" class="lk">กลับ</button><p id="express-location-error" role="status"></p></section></div>','orders');
-  const u=actor(),onPoint=async(lat,lng)=>{point={lat,lng};const version=++revision,field=$('express-address');if(!field||field.value.trim())return;const address=await qtReverseGeocodeCustomer(lat,lng);if(same(u)&&version===revision&&field.isConnected&&!field.value.trim())field.value=address};
+  const u=actor(),onPoint=async(lat,lng)=>{const previous=point;point={lat,lng};const version=++revision,field=$('express-address');if(!field||addressEdited)return;const moved=!previous||previous.lat!==lat||previous.lng!==lng;if(!moved&&field.value.trim())return;field.value='';const address=await qtReverseGeocodeCustomer(lat,lng);if(same(u)&&version===revision&&field.isConnected&&!addressEdited&&!field.value.trim())field.value=address};
+  $('express-address').oninput=()=>{addressEdited=true;revision++};
   try{picker=initLocationPicker('express-location-map',old?.lat,old?.lng,onPoint,{selectCenterOnDrag:true});if(!picker?.map)throw Error('map unavailable')}catch{picker=fallbackPicker($('express-location-map'),old?.lat,old?.lng,onPoint)}
   $('express-gps').onclick=()=>picker?.locate();$('express-back').onclick=()=>{picker?.destroy();picker=null;render();schedule()};
   $('express-save-location').onclick=()=>{const address=$('express-address').value.trim();if(!point){$('express-location-error').textContent='แตะแผนที่หรือเลื่อนแผนที่เพื่อเลือกจุด';return}if(address.length<3){$('express-location-error').textContent='กรุณาระบุที่อยู่หรือจุดสังเกตอย่างน้อย 3 ตัวอักษร';return}const next={...point,address};saveExpressPoint(which,next);picker?.destroy();picker=null;render();schedule()};
