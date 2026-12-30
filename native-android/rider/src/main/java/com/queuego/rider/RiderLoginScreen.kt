@@ -101,7 +101,7 @@ internal fun RiderLoginScreen(
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Image(painterResource(R.mipmap.ic_queuego_launcher), null, Modifier.size(64.dp))
+                        Image(painterResource(R.drawable.qg_rider_brand_q), null, Modifier.size(64.dp))
                     }
                     Spacer(Modifier.height(14.dp))
                     Text("เข้าสู่ระบบ", style = authText(29, 44, FontWeight.Bold), color = Color.White,
