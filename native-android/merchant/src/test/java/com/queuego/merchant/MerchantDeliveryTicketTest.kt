@@ -19,6 +19,17 @@ class MerchantDeliveryTicketTest {
             assertEquals(width, p.getJSONObject("options").getInt("width"))
         }
     }
+    @Test fun nativeTicketTextUsesOnlySavedOrderAndItemSnapshots() {
+        val lines = merchantDeliveryTicketLines(order, items, "ร้าน", 58)
+        assertTrue(lines.contains("ออเดอร์: QT-0001"))
+        assertTrue(lines.contains("ลูกค้า: ลูกค้า"))
+        assertTrue(lines.contains("ยอดค่าสินค้า: ฿280.00"))
+        assertTrue(lines.any { it.contains("ตำแตง") && it.contains("100.00") })
+        assertTrue(lines.any { it.contains("ไม่ใส่ปลาร้า") })
+        assertFalse(lines.any { it.contains("__QT_ORDER_STATUS__") })
+        assertFalse(lines.any { it.contains("310.00") })
+        assertTrue(merchantDeliveryTicketLines(order, items, "ร้าน", 80).isNotEmpty())
+    }
     @Test fun invalidSnapshotDoesNotBecomeAZeroAmountReceipt() {
         assertThrows(IllegalArgumentException::class.java) { merchantDeliveryPrintPayload(order.copy(subtotal=Double.NaN), items, "ร้าน", 80) }
         assertThrows(IllegalArgumentException::class.java) { merchantDeliveryPrintPayload(order, emptyList(), "ร้าน", 80) }
