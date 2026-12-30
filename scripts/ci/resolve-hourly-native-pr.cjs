@@ -93,7 +93,7 @@ function attachMainRootedNativeFiles(pages, repository) {
         '/repos/' + repository + '/pulls/' + pr.number + '/files?per_page=100',
         '--jq', '.[].filename'
       ], {encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe']});
-      pr.files = output.split(/\\r?\\n/).map(x => x.trim()).filter(Boolean);
+      pr.files = output.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
     } catch (_) {
       // Missing file evidence is never treated as a trusted Native successor.
       pr.files = [];
