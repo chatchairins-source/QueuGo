@@ -74,6 +74,33 @@ jobs:
           else
             echo "Private backup helper not present on this branch"
           fi
+  admin-postgres-concurrency:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    services:
+      postgres:
+        image: postgres:17.6@sha256:00bc86618629af00d2937fdc5a5d63db3ff8450acf52f0636ec813c7f4902929
+        env:
+          POSTGRES_USER: qg_fixture
+          POSTGRES_PASSWORD: isolated-ci-fixture-only
+          POSTGRES_DB: queuego_admin_rbac_fixture
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U qg_fixture -d queuego_admin_rbac_fixture"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Verify Admin commands across real concurrent PostgreSQL connections
+        env:
+          QUEUEGO_ISOLATED_POSTGRES: '1'
+          ADMIN_ISOLATED_PG_URL: postgresql://qg_fixture:isolated-ci-fixture-only@127.0.0.1:${{ job.services.postgres.ports[5432] }}/queuego_admin_rbac_fixture
+        run: node tests/admin-access-postgres-concurrency.cjs
   test:
     # Playwright 1.58 WebKit does not support the ubuntu-26.04 image selected by ubuntu-latest.
     # Pin the supported LTS image; keep all browser tests enabled.
