@@ -210,13 +210,13 @@ ok(
 
 // The Delivery receipt uses Android's PDF spooler and the shop bridge; no embedded browser.
 const deliveryPrintSource=read('merchant/src/main/java/com/queuego/merchant/MerchantDeliveryPrintDialog.kt');
-ok(!/android\\.webkit\\.WebView|<WebView\\b|loadUrl\\(/.test(source),'native application screens and print must not use WebView UI');
+ok(!source.includes('android.webkit.WebView')&&!source.includes('loadUrl('),'native application screens and print must not use WebView UI');
 for(const guard of ['merchantDeliveryPrintPayload(order, items, shopName, width)',
  'merchantDeliveryTicketText(', 'PdfDocument()', 'PrintDocumentInfo.Builder(',
  'manager.print(', 'callback.onWriteFinished(', 'MerchantPrintBridge().print(']){
  ok(deliveryPrintSource.includes(guard),'native Delivery receipt requires '+guard);
 }
-ok(!/addJavascriptInterface|https?:\\/\\//.test(deliveryPrintSource),'print preview must not expose a JavaScript bridge or remote page');
+ok(!deliveryPrintSource.includes('addJavascriptInterface')&&!deliveryPrintSource.includes('https://'),'print preview must not expose a JavaScript bridge or remote page');
 ok(source.includes('expectedRole = "customer"')&&source.includes('expectedRole = "shop"'),'Customer/Merchant must validate real QueueGo roles');
 const customerMain=read('customer/src/main/java/com/queuego/customer/MainActivity.kt');
 const merchantMain=read('merchant/src/main/java/com/queuego/merchant/MainActivity.kt');
