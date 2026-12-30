@@ -1158,3 +1158,10 @@ Total output lines: 1362
 - Rider Android and web login now use a clean 9:16 photo-style background plate derived from the approved mockup, with real interactive inputs and buttons overlaid. The mockup's baked text was not shipped as interactive UI.
 - Existing Admin service_banners manager's android_rider_login image controls the background for both clients. Android foreground host refreshes every 30 seconds; web reads the public setting on login render. Bundled image is a fallback only. No Production setting or database record was changed.
 - Web inline JavaScript parses. Native compile/device layout, Admin upload-to-both-clients, and deployment are pending verification. Do not claim published or signed release from this source edit.
+
+
+## 2026-12-30 Admin Audit/system Production rollout
+
+- Source 901c1d3ba53155137669c37ca599dad9f636eb20 passed existing RC run 52528268575. Applied Production-only migrations admin_audit_system_readers (20261230013839) and admin_audit_actor_and_secrets (20261230013841); migration filenames now match the actual ledger.
+- Preserved original INSERT policies in the private prechange backup, existing immutable history, and all accounts. No real memberships, owner bootstrap, grants, test logs, documents, money or business flags were written. Scoped enrollment remains disabled pending remaining capability review and explicit owner identity confirmation.
+- This rollout adds checked Audit summaries/system aggregates and future-insert actor/known-secret protection. It does not certify all Admin commands or real scoped-role concurrency acceptance. Content/support adapters and remaining command/field review remain outstanding. Pages deployment and actual source verification pending this commit.

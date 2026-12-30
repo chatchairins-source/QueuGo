@@ -9,7 +9,7 @@ await db.exec("create table qg_private.admin_access_prechange_backup(snapshot js
 await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id(102)]);
 // Reproduce the old policy defect only in this disposable database.
 await db.query("insert into audit_logs(id,user_id,action,metadata) values($1,null,'admin_access_change','{\"password\":\"historical fixture\"}')",[id(20)]);checks++;
-await db.exec('reset role');await db.exec(fs.readFileSync('supabase/migrations/20261229233500_admin_audit_actor_and_secrets.sql','utf8'));
+await db.exec('reset role');await db.exec(fs.readFileSync('supabase/migrations/20261230013841_admin_audit_actor_and_secrets.sql','utf8'));
 assert.equal((await db.query("select metadata->>'password' v from audit_logs where id=$1",[id(20)])).rows[0].v,'historical fixture');checks++;
 const insert=(actor,action,metadata={},description='Client note')=>db.query('insert into audit_logs(user_id,action,metadata,description) values($1,$2,$3,$4)',[actor,action,metadata,description]);
 await db.exec('set role authenticated');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id(102)]);
