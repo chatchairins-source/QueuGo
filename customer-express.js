@@ -22,13 +22,31 @@
  }
  function stop(){clearTimeout(timer);timer=null;picker?.destroy();picker=null;try{trackingMap?.remove()}catch{}trackingMap=null}
  async function read(id){return (await rpc('queuego_express_state',{p_order_id:id||null})).express_orders||[]}
- async function refresh(){
-  const u=actor(),recent=await read();if(!same(u))return;
-  if(selected&&!recent.some(r=>r.id===selected)){const old=await read(selected);if(!same(u))return;rows=[...old,...recent]}else rows=recent;
-  const active=rows.find(o=>!terminal(o));if(active)selected=active.id;
-  const p=pending();if(p){const committed=rows.find(o=>o.id===p.p_request_id)||(await read(p.p_request_id))[0];if(!same(u))return;if(committed){selected=committed.id;rows=[committed,...rows.filter(o=>o.id!==committed.id)];sessionStorage.removeItem(key());}}
+ async function reconcilePending(p,u){
+  if(!p||!same(u))return false;
+  let committed=rows.find(o=>o.id===p.p_request_id)||(await read(p.p_request_id))[0];
+  if(!same(u))return false;
+  if(!committed){
+   const result=await rpc('queuego_express_recover_request',p);if(!same(u))return false;
+   const current=pending();if(!current||current.p_request_id!==p.p_request_id||current.p_quote_id!==p.p_quote_id)return false;
+   if(result?.state==='expired'){
+    sessionStorage.removeItem(key());if(pending())return false;
+    clearExpressQuote();error='ใบราคาเดิมหมดอายุแล้ว กรุณากดดูค่าส่งใหม่';return true;
+   }
+   if(result?.state==='committed')committed=(await read(p.p_request_id))[0];
+  }
+  if(!same(u)||!committed)return false;
+  const current=pending();if(!current||current.p_request_id!==p.p_request_id||current.p_quote_id!==p.p_quote_id)return false;
+  selected=committed.id;rows=[committed,...rows.filter(o=>o.id!==committed.id)];sessionStorage.removeItem(key());error='';clearExpressQuote();return true;
  }
- function schedule(){clearTimeout(timer);if(!backendReady||document.hidden||!onExpress())return;timer=setTimeout(async()=>{if(!busy&&!picker){try{await refresh();if(onExpress()&&!picker&&(pending()||rows.some(o=>!terminal(o))))render()}catch(e){backendReady=false;error=friendlyError(e);if(onExpress()&&!picker)render()}}schedule()},5000)}
+ async function refresh(){
+  const u=actor(),recent=await read();if(!same(u))return false;
+  if(selected&&!recent.some(r=>r.id===selected)){const old=await read(selected);if(!same(u))return false;rows=[...old,...recent]}else rows=recent;
+  const active=rows.find(o=>!terminal(o));if(active)selected=active.id;
+  const p=pending();if(!p)return false;
+  try{return await reconcilePending(p,u)}catch{return false}
+ }
+ function schedule(){clearTimeout(timer);if(!backendReady||document.hidden||!onExpress())return;timer=setTimeout(async()=>{if(!busy&&!picker){try{const recovered=await refresh();if(onExpress()&&!picker&&(recovered||pending()||rows.some(o=>!terminal(o))))render()}catch(e){backendReady=false;error=friendlyError(e);if(onExpress()&&!picker)render()}}schedule()},5000)}
  function clearExpressQuote(){
   const invalidated=Boolean(quote||quoteSource);
   quote=null;quoteSource='';
@@ -172,7 +190,7 @@
     const o=rows.find(r=>r.id===selected);if(!o||o.rider_id||o.status!=='searching_rider')throw Error('งานนี้ยกเลิกไม่ได้');await rpc('qg_customer_cancel_order',{p_order_id:o.id});if(same(u))await refresh();
    }
   }catch(e){
-   if(generation===actionGeneration&&same(u)){error=friendlyError(e);if(kind==='request'){try{const p=pending(),committed=p&&(await read(p.p_request_id))[0];if(!same(u))return;if(committed){selected=committed.id;rows=[committed,...rows.filter(o=>o.id!==committed.id)];sessionStorage.removeItem(key());error='';clearExpressQuote()}}catch{}}}
+   if(generation===actionGeneration&&same(u)){error=friendlyError(e);if(kind==='request'){try{await reconcilePending(pending(),u)}catch{}}}
   }finally{if(generation===actionGeneration){busy=false;quoteAbort=null;if(same(u))render()}}
  }
  V.express=async(id,ticket=routeVersion)=>{
