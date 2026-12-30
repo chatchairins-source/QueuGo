@@ -34,7 +34,7 @@ jobs:
       - name: Verify Native successor selection fails closed
         run: node --test tests/ci-hourly-native-resolver.test.cjs tests/ci-hourly-rider-navigation-gate.test.cjs
       - id: target
-        name: Pin deepest trusted open Native successor by actual PR base lineage
+        name: Pin trusted Native successor by PR lineage or current-Main app-role paths
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
