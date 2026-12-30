@@ -1,3 +1,4 @@
+-- If retiring ingress was applied, run rollback-support-ingress-retirement.sql first.
 -- Remove this scoped adapter only, after withdrawing all limited base Admins.
 do $$begin
  perform pg_advisory_xact_lock(hashtextextended('queuego-admin-access',0));

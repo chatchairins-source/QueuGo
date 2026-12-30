@@ -39,6 +39,20 @@ try{
  await db.exec('reset role');await db.exec(`create function test_guarded(p_extra integer) returns void language plpgsql as $$begin end$$;`);await actor(102);await rejects(()=>request('/rpc/test_guarded'),/coverage requires review/);
  await db.exec('reset role');await db.exec('drop function test_guarded(integer)');
  await db.exec(`create or replace function qg_private.test_guarded_private(p_id uuid) returns jsonb language sql as $$select '{}'::jsonb$$`);await actor(102);await rejects(()=>request('/rpc/test_delegate'),/coverage requires review/);
+ await db.exec('reset role');
+ for(const name of ['qg_admin_ticket_action','qg_admin_ugc_report_action','qg_admin_ugc_reports_page']){
+  await db.exec(`create function public.${name}() returns void language plpgsql as $$begin end$$;`);
+  await q("insert into qg_private.admin_rpc_ingress_allowlist(function_oid,rpc_name,signature,source_sha256) select oid,proname,oid::regprocedure::text,encode(sha256(convert_to(prosrc,'UTF8')),'hex') from pg_proc where proname=$1",[name]);
+ }
+ await actor(102);await request('/rpc/qg_admin_ticket_action');checks++;
+ await db.exec('reset role');await db.exec(fs.readFileSync(process.env.SUPPORT_RETIREMENT_MIGRATION||'supabase/migrations/20261230042750_admin_support_ingress_retirement.sql','utf8'));await actor(102);
+ for(const name of ['qg_admin_ticket_action','qg_admin_ugc_report_action','qg_admin_ugc_reports_page'])await rejects(()=>request('/rpc/'+name),/coverage requires review/);
+ await request('/rpc/test_guarded');checks++;
+ await actor(101);await request('/rpc/qg_admin_ticket_action');checks++;
+ await db.exec('reset role');await rejects(()=>db.exec(fs.readFileSync('ops/admin-access/rollback-support-ingress-retirement.sql','utf8')),/withdraw limited/);
+ await db.exec("set request.jwt.claim.sub=''");await q("update users set role='customer' where id=$1",[id(2)]);await db.exec(fs.readFileSync('ops/admin-access/rollback-support-ingress-retirement.sql','utf8'));
+ eq((await q("select count(*)::int n from qg_private.admin_rpc_ingress_allowlist where rpc_name in ('qg_admin_ticket_action','qg_admin_ugc_report_action','qg_admin_ugc_reports_page') and not is_retired")).rows[0].n,3);
+ await q("update users set role='admin' where id=$1",[id(2)]);await actor(102);
  await db.exec("set qa.live_session='false'");await rejects(()=>request('/rpc/test_guarded'),/live session/);
  await db.exec('reset role');await q("update qg_private.admin_memberships set status='revoked' where user_id=$1",[id(2)]);await actor(102);await rejects(()=>request('/rpc/qg_admin_access_context'),/access revoked/);
  await db.exec('reset role');await rejects(()=>db.exec(fs.readFileSync('ops/admin-access/rollback-ingress.sql','utf8')),/limited administrators retain Admin role/);
