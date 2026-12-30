@@ -11,7 +11,7 @@ window.qgAdminCanRoute=function(page,tab=''){
  if(context.role==='legacy'||context.role==='owner')return true;
  if(context.role==='administrator')return page!=='admin-access'&&tab!=='qt-sec-permissions';
  // Only migrated data adapters are enabled. Keep limited enrollment gated until all are ready.
- return (page==='admin-pricing'&&context.permissions.includes('pricing.view'))||(page==='admin-credit'&&context.permissions.includes('credit.view'))||(page==='admin-dispatch'&&context.permissions.includes('dispatch.view'))||(page==='admin-system'&&context.permissions.includes('settings.view'))||(page==='admin-governance'&&tab==='qt-sec-audit'&&context.permissions.includes('audit.view'))||(page==='admin-cash'&&context.permissions.includes('reports.view'))||(page==='admin-rider-review'&&context.permissions.includes('documents.view'))||page==='admin'||(page==='admin-orders'&&context.permissions.includes('orders.view'))||(page==='admin-governance'&&context.permissions.includes('accounts.view')&&['','qt-sec-overview','qt-sec-users','qt-sec-shops','qt-sec-delivery','qt-sec-approval','qt-sec-security'].includes(tab));
+ return (page==='admin-support'&&context.permissions.includes('support.view'))||(page==='admin-pricing'&&context.permissions.includes('pricing.view'))||(page==='admin-credit'&&context.permissions.includes('credit.view'))||(page==='admin-dispatch'&&context.permissions.includes('dispatch.view'))||(page==='admin-system'&&context.permissions.includes('settings.view'))||(page==='admin-governance'&&tab==='qt-sec-audit'&&context.permissions.includes('audit.view'))||(page==='admin-cash'&&context.permissions.includes('reports.view'))||(page==='admin-rider-review'&&context.permissions.includes('documents.view'))||page==='admin'||(page==='admin-orders'&&context.permissions.includes('orders.view'))||(page==='admin-governance'&&context.permissions.includes('accounts.view')&&['','qt-sec-overview','qt-sec-users','qt-sec-shops','qt-sec-delivery','qt-sec-approval','qt-sec-security'].includes(tab));
 };
 window.qgAdminIsLimited=()=>context?.role==='limited'&&actor===user()?.id;
 window.qgAdminHasPermission=function(permission){if(!context||actor!==user()?.id)return false;if(context.role==='limited')return context.permissions.includes(permission);return !permission.startsWith('administrators.')||context.role==='owner';};
@@ -39,8 +39,9 @@ window.qtRouteRender=async function(){
   context=fresh;actor=id;lastSignature=signature;
   if(!qgAdminCanRoute(page,page==='admin-governance'?qtAdminCurrentSection():'')){purge();denied(fresh.role==='limited'?'หน้านี้ยังไม่มีส่วนอ่านข้อมูลที่รองรับสิทธิ์จำกัด หรือบัญชีไม่มีสิทธิ์ที่จำเป็น':'บัญชีนี้ไม่มีสิทธิ์จัดการผู้ดูแล');return;}
   if(fresh.role==='limited'&&page==='admin'){
-   layout('พื้นที่ทำงานผู้ดูแล','<section class="card"><p>แสดงเมนูตามสิทธิ์ที่ Backend ยืนยันแล้ว</p><p>หมวดอื่นยังไม่เปิดให้ผู้ดูแลจำกัดสิทธิ์ จนกว่าส่วนอ่านและคำสั่งของหมวดนั้นจะตรวจครบ</p>'+(fresh.permissions.includes('settings.view')?'<p><a href="#admin-system">สถานะระบบ</a></p>':'')+(fresh.permissions.includes('audit.view')?'<p><button type="button" onclick="qgAdminSection(\'qt-sec-audit\')">ประวัติการทำงาน</button></p>':'')+(fresh.permissions.includes('pricing.view')?'<p><a href="#admin-pricing">ราคา / Express และ Ride</a></p>':'')+(fresh.permissions.includes('credit.view')?'<p><a href="#admin-credit">เครดิตร้านค้า / Rider</a></p>':'')+(fresh.permissions.includes('dispatch.view')?'<p><a href="#admin-dispatch">Dispatch</a></p>':'')+(fresh.permissions.includes('reports.view')?'<p><a href="#admin-cash">รายงานเงินสด Delivery</a></p>':'')+(fresh.permissions.includes('accounts.view')?'<p><a href="#admin-governance">สมาชิกและการอนุมัติ</a></p>':'')+(fresh.permissions.includes('orders.view')?'<a href="#admin-orders">ดูออร์เดอร์</a>':'<p>ยังไม่มีหมวดที่เปิดใช้งานได้สำหรับสิทธิ์นี้</p>')+'</section>');return;
+   layout('พื้นที่ทำงานผู้ดูแล','<section class="card"><p>แสดงเมนูตามสิทธิ์ที่ Backend ยืนยันแล้ว</p><p>หมวดอื่นยังไม่เปิดให้ผู้ดูแลจำกัดสิทธิ์ จนกว่าส่วนอ่านและคำสั่งของหมวดนั้นจะตรวจครบ</p>'+(fresh.permissions.includes('support.view')?'<p><a href="#admin-support">ช่วยเหลือและรายงานแชต</a></p>':'')+(fresh.permissions.includes('settings.view')?'<p><a href="#admin-system">สถานะระบบ</a></p>':'')+(fresh.permissions.includes('audit.view')?'<p><button type="button" onclick="qgAdminSection(\'qt-sec-audit\')">ประวัติการทำงาน</button></p>':'')+(fresh.permissions.includes('pricing.view')?'<p><a href="#admin-pricing">ราคา / Express และ Ride</a></p>':'')+(fresh.permissions.includes('credit.view')?'<p><a href="#admin-credit">เครดิตร้านค้า / Rider</a></p>':'')+(fresh.permissions.includes('dispatch.view')?'<p><a href="#admin-dispatch">Dispatch</a></p>':'')+(fresh.permissions.includes('reports.view')?'<p><a href="#admin-cash">รายงานเงินสด Delivery</a></p>':'')+(fresh.permissions.includes('accounts.view')?'<p><a href="#admin-governance">สมาชิกและการอนุมัติ</a></p>':'')+(fresh.permissions.includes('orders.view')?'<a href="#admin-orders">ดูออร์เดอร์</a>':'<p>ยังไม่มีหมวดที่เปิดใช้งานได้สำหรับสิทธิ์นี้</p>')+'</section>');return;
   }
+  if(fresh.role==='limited'&&page==='admin-support')return qgRenderScopedSupport();
   if(fresh.role==='limited'&&page==='admin-pricing')return qgRenderScopedPricing();
   if(fresh.role==='limited'&&page==='admin-governance'&&qtAdminCurrentSection()==='qt-sec-audit')return qgRenderScopedAudit();
   if(fresh.role==='limited'&&page==='admin-governance')return qgRenderScopedAccounts(fresh,qtAdminCurrentSection());
@@ -48,12 +49,19 @@ window.qtRouteRender=async function(){
   return await baseRoute();
  }catch(error){if(!same(id,seq,page))return;context=null;actor=null;lastSignature=null;purge();denied('ตรวจสิทธิ์ไม่สำเร็จ: '+error.message);}
 };
-window.addEventListener('focus',async()=>{
- const id=user()?.id;if(user()?.type!=='admin'||document.visibilityState==='hidden')return;
- try{const token=await qtGetAccessToken(),fresh=await qtSupabaseTable('rpc/qg_admin_access_context',{method:'POST',accessToken:token,body:{}});if(user()?.id!==id)return;
+let checkingContext=false;
+async function recheckContext(){
+ const id=user()?.id,seq=sequence;if(checkingContext||user()?.type!=='admin'||document.visibilityState==='hidden')return;
+ checkingContext=true;
+ try{const token=await qtGetAccessToken();if(!token)throw Error('กรุณาเข้าสู่ระบบใหม่');const fresh=await qtSupabaseTable('rpc/qg_admin_access_context',{method:'POST',accessToken:token,body:{}});if(user()?.id!==id||seq!==sequence)return;
  const signature=JSON.stringify([fresh?.user_id,fresh?.role,fresh?.status,[...(fresh?.permissions||[])].sort()]);
  if(signature!==lastSignature){context=null;actor=null;purge();router();}
- }catch(error){if(user()?.id===id){context=null;actor=null;lastSignature=null;purge();router();}}
-});
+ }catch(error){if(user()?.id===id&&seq===sequence){context=null;actor=null;lastSignature=null;purge();router();}}
+ finally{checkingContext=false;}
+}
+window.addEventListener('focus',recheckContext);
+document.addEventListener('visibilitychange',recheckContext);
+// Preserve unchanged drafts; a changed/revoked context purges cached data and open modals.
+window.setInterval(recheckContext,45000);
 window.addEventListener('storage',event=>{if(event.key!==QT_ADMIN_SESSION_KEY)return;context=null;actor=null;lastSignature=null;sequence++;window.QG_ADMIN_ROUTE_READY=false;purge();router();});
 })();
