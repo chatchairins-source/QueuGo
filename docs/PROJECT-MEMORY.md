@@ -1165,3 +1165,10 @@ Total output lines: 1362
 - Source 901c1d3ba53155137669c37ca599dad9f636eb20 passed existing RC run 52528268575. Applied Production-only migrations admin_audit_system_readers (20261230013839) and admin_audit_actor_and_secrets (20261230013841); migration filenames now match the actual ledger.
 - Preserved original INSERT policies in the private prechange backup, existing immutable history, and all accounts. No real memberships, owner bootstrap, grants, test logs, documents, money or business flags were written. Scoped enrollment remains disabled pending remaining capability review and explicit owner identity confirmation.
 - This rollout adds checked Audit summaries/system aggregates and future-insert actor/known-secret protection. It does not certify all Admin commands or real scoped-role concurrency acceptance. Content/support adapters and remaining command/field review remain outstanding. Pages deployment and actual source verification pending this commit.
+
+
+## 2026-12-30 Scoped shop coordinates
+
+- Added coordinate display and accounts.edit-only review/save controls to the bounded scoped account workspace. Uses the unchanged qg_admin_update_location RPC with exact shop id, expected old coordinates and reason. Backend remains authoritative; no raw writes or new migration. Current Production ingress source pin matches.
+- Local isolated account UI 27 checks, existing location SQL 20 checks, and navigation 28 checks passed. Covers view-only, invalid zero point, review before save, duplicate click, stale coordinates rejection, mismatched acknowledgement and successful refresh. No real coordinates were changed; real delegated-role acceptance remains pending.
+- Audit/system Pages deployment 52656341976 succeeded for ea1f1d2. Existing RC 52656344619 was still running when this change was prepared. Do not equate deployment with complete role readiness.
