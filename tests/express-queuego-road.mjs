@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {fetchQueueGoRoadLeg} from '../supabase/functions/queuego-express-quote/queuego-road.mjs';
+const a={lat:15,lng:103},b={lat:15.01,lng:103.01};
+const valid={code:'Ok',data:{engine:'QueueGo/Valhalla'},routes:[{geometry:{type:'LineString',coordinates:[[103,15],[103.01,15.01]]},distance:3000,duration:480}]};
+let sent;
+const leg=await fetchQueueGoRoadLeg(a,b,{fetcher:async(url,opts)=>{sent=JSON.parse(opts.body);return Response.json(valid)}});
+assert.deepEqual(leg,{km:3,minutes:8});assert.deepEqual(sent.points,[{lat:15,lon:103},{lat:15.01,lon:103.01}]);assert.equal(sent.profile,'express');
+for(const body of [{...valid,data:{}},{...valid,routes:[]},{...valid,routes:[{...valid.routes[0],distance:0}]},{...valid,routes:[{...valid.routes[0],geometry:{type:'Point',coordinates:[103,15]}}]}])await assert.rejects(()=>fetchQueueGoRoadLeg(a,b,{fetcher:async()=>Response.json(body)}));
+await assert.rejects(()=>fetchQueueGoRoadLeg(a,b,{fetcher:async()=>new Response('Too Many Requests',{status:429})}));
+console.log('QueueGo road adapter: 8 focused checks pass');

@@ -16,7 +16,7 @@ const assert=require('node:assert/strict');
   calls.push([String(url),options]);
   if(String(url).endsWith('/auth/v1/user'))return Response.json({id:'00000000-0000-4000-8000-000000000160'});
   if(String(url).endsWith('/queuego_express_quote_context'))return Response.json({available:true});
-  if(String(url).startsWith('https://api.longdo.com/'))return Response.json({features:[{geometry:{type:'LineString',coordinates:[[103,15],[103,15.01]]},properties:{distance:3000,interval:480}}]});
+  if(String(url)==='https://queuego-map-buriram.onrender.com/map-api/route')return Response.json({code:'Ok',data:{engine:'QueueGo/Valhalla'},routes:[{geometry:{type:'LineString',coordinates:[[103,15],[103,15.01]]},distance:3000,duration:480}]});
   if(String(url).endsWith('/queuego_cache_express_quote'))return Response.json({quote_id:'00000000-0000-4000-8000-000000000001',fare:50,duration_minutes:8,distance_km:3,vehicle_type:'motorcycle',expires_at:'2030-01-01T00:00:00Z'});
   throw Error('unexpected request '+url);
  };
@@ -52,10 +52,10 @@ const assert=require('node:assert/strict');
  eq((await handler(req({...payload,item:{...payload.item,vehicleType:'truck'}}))).status,400);
 
  calls=[];const denied=createExpressQuoteHandler(env,async(url,opts)=>String(url).endsWith('/queuego_express_quote_context')?new Response('',{status:403}):good(url,opts));
- eq((await denied(req())).status,409);eq(calls.some(([url])=>url.startsWith('https://api.longdo.com/')),false);
- const missing=createExpressQuoteHandler({get:k=>k==='QUEUEGO_LONGDO_KEY'?undefined:values[k]},good);eq((await missing(req())).status,503);
+ eq((await denied(req())).status,409);eq(calls.some(([url])=>url.startsWith('https://queuego-map-buriram.onrender.com/')),false);
+ const missing=createExpressQuoteHandler({get:k=>k==='SUPABASE_URL'?undefined:values[k]},good);eq((await missing(req())).status,503);
  const badAuth=createExpressQuoteHandler(env,async()=>new Response('',{status:401}));eq((await badAuth(req())).status,401);
- const badRoad=createExpressQuoteHandler(env,async(url,opts)=>String(url).startsWith('https://api.longdo.com/')?Response.json({features:[]}):good(url,opts));
+ const badRoad=createExpressQuoteHandler(env,async(url,opts)=>String(url).startsWith('https://queuego-map-buriram.onrender.com/')?Response.json({routes:[]}):good(url,opts));
  res=await badRoad(req());eq(res.status,503);assert(!(await res.text()).includes('isolated-routing'));checks++;
 
  calls=[];const forged=await handler(req({...payload,fare:1,distance_km:0.01,auth_user_id:'forged',item:{...payload.item,weightKg:2}}));eq(forged.status,200);
