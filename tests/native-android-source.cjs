@@ -208,18 +208,15 @@ ok(
   'All three native apps must record coarse Android exit reasons without collecting exit traces'
 );
 
-// Android PrintManager renders the shared receipt locally; application screens stay native.
+// The Delivery receipt uses Android's PDF spooler and the shop bridge; no embedded browser.
 const deliveryPrintSource=read('merchant/src/main/java/com/queuego/merchant/MerchantDeliveryPrintDialog.kt');
-const nativeUiSource=source.replace(deliveryPrintSource,'');
-ok(!/android\.webkit\.WebView|<WebView\b|loadUrl\(/.test(nativeUiSource),'native application screens must not use WebView UI');
-for(const guard of ['settings.allowFileAccess = false','settings.allowContentAccess = false',
- 'settings.domStorageEnabled = false','settings.blockNetworkLoads = true',
- 'override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?) = true',
- 'JSONObject.quote(payload.getOrThrow())','createPrintDocumentAdapter','view.stopLoading(); view.destroy()']){
- ok(deliveryPrintSource.includes(guard),'local Delivery print preview requires '+guard);
+ok(!/android\\.webkit\\.WebView|<WebView\\b|loadUrl\\(/.test(source),'native application screens and print must not use WebView UI');
+for(const guard of ['merchantDeliveryPrintPayload(order, items, shopName, width)',
+ 'merchantDeliveryTicketText(', 'PdfDocument()', 'PrintDocumentInfo.Builder(',
+ 'manager.print(', 'callback.onWriteFinished(', 'MerchantPrintBridge().print(']){
+ ok(deliveryPrintSource.includes(guard),'native Delivery receipt requires '+guard);
 }
-ok(!/addJavascriptInterface|https?:\/\//.test(deliveryPrintSource),'print preview must not expose a JavaScript bridge or remote page');
-ok((deliveryPrintSource.match(/loadUrl\(/g)||[]).length===1&&deliveryPrintSource.includes('loadUrl("file:///android_asset/delivery-print.html")'),'print preview may load only the bundled Delivery template');
+ok(!/addJavascriptInterface|https?:\\/\\//.test(deliveryPrintSource),'print preview must not expose a JavaScript bridge or remote page');
 ok(source.includes('expectedRole = "customer"')&&source.includes('expectedRole = "shop"'),'Customer/Merchant must validate real QueueGo roles');
 const customerMain=read('customer/src/main/java/com/queuego/customer/MainActivity.kt');
 const merchantMain=read('merchant/src/main/java/com/queuego/merchant/MainActivity.kt');
