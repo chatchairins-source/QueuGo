@@ -1194,3 +1194,7 @@ Total output lines: 1362
 ## 2026-12-30 Express drag to choose a location
 
 - Customer reported map visible but selection/save failing. Express picker previously only selected coordinates on map taps; moving the map did not update the selection. For Express only, MapLibre drag-end now selects the map center; the existing OSM raster fallback does the same on drag, retaining tap, zoom, GPS and explicit save. Missing MapLibre now also activates overview fallback. Save messages identify missing pin versus missing address. Mock MapLibre drag selection and fallback drag/tap/GPS/cleanup pass; live touch and customer-device confirmation remain pending.
+
+## 2026-12-30 Express stop controls and pending recovery
+
+- Customer reports both pickup and dropoff stop controls became unusable. Production code disabled both while a pending request was stored or any quote was in flight. Stop controls now remain usable while a previous request awaits reconciliation and while a quote is in flight; changing a stop cancels only the quote and ignores its late response. An explicit notice explains that retrying the pending request uses its original data. Exact request id and quote id remain stored; new quote/request is not created during recovery. Request-in-flight still blocks edits until its outcome is known. Resume state polling after returning from the picker. Focused concurrency, late response and pending id preservation checks pass. Phone UI verification remains required.

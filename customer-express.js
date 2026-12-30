@@ -1,7 +1,7 @@
 /* QueueGo Express Web: one pickup, one dropoff, trusted road quote, cash and durable request recovery. */
 (()=>{
  let owner='',pickup=null,destination=null,quote=null,rows=[],selected=null,busy=false,error='',picker=null,timer=null,trackingMap=null,config={};
- let quoteSource='',backendReady=false;
+ let quoteSource='',backendReady=false,quoteAbort=null,actionGeneration=0;
  let form={senderName:'',senderPhone:'',receiverName:'',receiverPhone:'',itemType:'พัสดุทั่วไป',weight:'1',size:'medium',vehicleType:'motorcycle',instructions:''};
  const terminal=o=>!o||['completed','cancelled','no_rider_available'].includes(o.status);
  const key=()=> 'qg_customer_express_pending_v1:'+S.get()?.userId;
@@ -84,10 +84,11 @@
    if(terminal(current)&&!p)html+='<button class="prim" data-action="new">ส่งพัสดุรายการใหม่</button>';
    html+='</section>';
   }else{
+   if(p)html+='<div class="express-notice" role="status">มีคำขอเดิมรอตรวจผล คุณเปลี่ยนจุดสำหรับรายการถัดไปได้ แต่ปุ่มตรวจคำขอเดิมจะใช้ข้อมูลเดิม</div>';
    if(!error&&(!config.enabled||!config.configured))html+='<div class="express-notice" role="status">บริการส่งด่วนยังไม่เปิดให้เรียกไรเดอร์ คุณเลือกจุดรับ–จุดส่งไว้ก่อนได้</div>';
    html+='<section class="express-route"><div class="express-section-title"><h2>รับที่ไหน ส่งที่ไหน</h2><span>1 จุดรับ · 1 จุดส่ง</span></div><div id="express-route-map" class="express-map" aria-label="แผนที่จุดรับและจุดส่ง"></div><p id="express-map-status" class="express-map-hint">แตะรายการด้านล่างเพื่อเลือกตำแหน่งบนแผนที่</p>';
-   html+='<button class="express-stop" data-action="pickup" '+(busy||p?'disabled':'')+'><span class="express-dot pickup"></span><span><small>จุดรับพัสดุ</small><b>'+esc(pickup?.address||'เลือกจุดรับบนแผนที่')+'</b></span><span aria-hidden="true">›</span></button>';
-   html+='<button class="express-stop" data-action="destination" '+(busy||p?'disabled':'')+'><span class="express-dot destination"></span><span><small>จุดส่งพัสดุ</small><b>'+esc(destination?.address||'เลือกจุดส่งบนแผนที่')+'</b></span><span aria-hidden="true">›</span></button></section><section class="card express-details"><h2>ข้อมูลผู้ติดต่อ</h2><div class="express-grid">';
+   html+='<button class="express-stop" data-action="pickup" '+(busy&&!quoteAbort?'disabled':'')+'><span class="express-dot pickup"></span><span><small>จุดรับพัสดุ</small><b>'+esc(pickup?.address||'เลือกจุดรับบนแผนที่')+'</b></span><span aria-hidden="true">›</span></button>';
+   html+='<button class="express-stop" data-action="destination" '+(busy&&!quoteAbort?'disabled':'')+'><span class="express-dot destination"></span><span><small>จุดส่งพัสดุ</small><b>'+esc(destination?.address||'เลือกจุดส่งบนแผนที่')+'</b></span><span aria-hidden="true">›</span></button></section><section class="card express-details"><h2>ข้อมูลผู้ติดต่อ</h2><div class="express-grid">';
    html+='<label for="expressSenderName">ชื่อผู้ส่ง<input id="expressSenderName" class="in" maxlength="120" value="'+esc(form.senderName)+'"></label>';
    html+='<label for="expressSenderPhone">เบอร์ผู้ส่ง<input id="expressSenderPhone" type="tel" autocomplete="tel" class="in" maxlength="30" value="'+esc(form.senderPhone)+'"></label>';
    html+='<label for="expressReceiverName">ชื่อผู้รับ<input id="expressReceiverName" class="in" maxlength="120" value="'+esc(form.receiverName)+'"></label>';
@@ -132,8 +133,8 @@
   layout('<div class="express-page"><div class="pt"><h1>'+(which==='pickup'?'เลือกจุดรับพัสดุ':'เลือกจุดส่งพัสดุ')+'</h1></div><section class="card"><div id="express-location-map" class="mapbox" style="height:320px"></div><button class="lk" id="express-gps">ใช้ตำแหน่ง GPS ปัจจุบัน</button><textarea id="express-address" class="in" maxlength="500" placeholder="ที่อยู่หรือจุดสังเกต">'+esc(old?.address||'')+'</textarea><button id="express-save-location" class="prim">ใช้จุดนี้</button><button id="express-back" class="lk">กลับ</button><p id="express-location-error" role="status"></p></section></div>','orders');
   const u=actor(),onPoint=async(lat,lng)=>{point={lat,lng};const version=++revision,field=$('express-address');if(!field||field.value.trim())return;const address=await qtReverseGeocodeCustomer(lat,lng);if(same(u)&&version===revision&&field.isConnected&&!field.value.trim())field.value=address};
   try{picker=initLocationPicker('express-location-map',old?.lat,old?.lng,onPoint,{selectCenterOnDrag:true});if(!picker?.map)throw Error('map unavailable')}catch{picker=fallbackPicker($('express-location-map'),old?.lat,old?.lng,onPoint)}
-  $('express-gps').onclick=()=>picker?.locate();$('express-back').onclick=()=>{picker?.destroy();picker=null;render()};
-  $('express-save-location').onclick=()=>{const address=$('express-address').value.trim();if(!point){$('express-location-error').textContent='แตะแผนที่หรือเลื่อนแผนที่เพื่อเลือกจุด';return}if(address.length<3){$('express-location-error').textContent='กรุณาระบุที่อยู่หรือจุดสังเกตอย่างน้อย 3 ตัวอักษร';return}const next={...point,address};saveExpressPoint(which,next);picker?.destroy();picker=null;render()};
+  $('express-gps').onclick=()=>picker?.locate();$('express-back').onclick=()=>{picker?.destroy();picker=null;render();schedule()};
+  $('express-save-location').onclick=()=>{const address=$('express-address').value.trim();if(!point){$('express-location-error').textContent='แตะแผนที่หรือเลื่อนแผนที่เพื่อเลือกจุด';return}if(address.length<3){$('express-location-error').textContent='กรุณาระบุที่อยู่หรือจุดสังเกตอย่างน้อย 3 ตัวอักษร';return}const next={...point,address};saveExpressPoint(which,next);picker?.destroy();picker=null;render();schedule()};
  }
  function validExpressContactPhone(input){
   const phone=String(input??'').trim();
@@ -152,14 +153,15 @@
  function expressQuoteMatches(source){return !!source&&JSON.stringify(formPayload())===source}
  function acceptExpressQuote(source,data){if(!expressQuoteMatches(source))throw Error('ข้อมูลพัสดุเปลี่ยนแล้ว กรุณาตรวจค่าส่งอีกครั้ง');quote=data;quoteSource=source}
  async function action(kind){
-  if(busy)return;if(kind==='retry')return V.express(selected);if(kind==='pickup'||kind==='destination')return pick(kind);if(kind==='new'){selected=null;clearExpressQuote();error='';return render()}
+  if(busy){if((kind==='pickup'||kind==='destination')&&quoteAbort){quoteAbort.abort();quoteAbort=null;actionGeneration++;busy=false}else return}
+  if(kind==='retry')return V.express(selected);if(kind==='pickup'||kind==='destination')return pick(kind);if(kind==='new'){selected=null;clearExpressQuote();error='';return render()}
   if(['quote','request'].includes(kind)&&(!backendReady||!config.enabled||!config.configured)){error='ระบบส่งด่วนยังไม่พร้อม กรุณาลองใหม่ภายหลัง';return render()}
-  const u=actor();busy=true;error='';render();
+  const u=actor(),generation=++actionGeneration;busy=true;quoteAbort=kind==='quote'?new AbortController():null;error='';render();
   try{
    if(kind==='quote'){
     const payload=formPayload(),source=JSON.stringify(payload);
-    const accessToken=await token();if(!same(u))return;
-    const res=await fetch(CFG.URL+'/functions/v1/queuego-express-quote',{method:'POST',headers:hdr(accessToken),body:source,signal:AbortSignal.timeout(110000)});
+    const accessToken=await token();if(generation!==actionGeneration||!same(u))return;
+    const res=await fetch(CFG.URL+'/functions/v1/queuego-express-quote',{method:'POST',headers:hdr(accessToken),body:source,signal:AbortSignal.any([AbortSignal.timeout(110000),quoteAbort.signal])});
     let data;try{data=await res.json()}catch{data={}};if(!res.ok){if(res.status>=500)throw Error('ระบบคำนวณเส้นทางส่งด่วนยังไม่พร้อม กรุณาลองใหม่ภายหลัง');throw Error(data.error||'ยังประเมินราคา Express ไม่ได้')};if(!same(u))return;acceptExpressQuote(source,data);
    }else if(kind==='request'){
     let p=pending();if(!p){if(!quote||!expressQuoteMatches(quoteSource))throw Error('ข้อมูลพัสดุเปลี่ยนแล้ว กรุณาตรวจค่าส่งอีกครั้ง');p={p_request_id:uuid(),p_quote_id:quote.quote_id};sessionStorage.setItem(key(),JSON.stringify(p))}
@@ -169,8 +171,8 @@
     const o=rows.find(r=>r.id===selected);if(!o||o.rider_id||o.status!=='searching_rider')throw Error('งานนี้ยกเลิกไม่ได้');await rpc('qg_customer_cancel_order',{p_order_id:o.id});if(same(u))await refresh();
    }
   }catch(e){
-   if(same(u)){error=friendlyError(e);if(kind==='request'){try{const p=pending(),committed=p&&(await read(p.p_request_id))[0];if(!same(u))return;if(committed){selected=committed.id;rows=[committed,...rows.filter(o=>o.id!==committed.id)];sessionStorage.removeItem(key());error='';clearExpressQuote()}}catch{}}}
-  }finally{busy=false;if(same(u))render()}
+   if(generation===actionGeneration&&same(u)){error=friendlyError(e);if(kind==='request'){try{const p=pending(),committed=p&&(await read(p.p_request_id))[0];if(!same(u))return;if(committed){selected=committed.id;rows=[committed,...rows.filter(o=>o.id!==committed.id)];sessionStorage.removeItem(key());error='';clearExpressQuote()}}catch{}}}
+  }finally{if(generation===actionGeneration){busy=false;quoteAbort=null;if(same(u))render()}}
  }
  V.express=async(id,ticket=routeVersion)=>{
   const u=actor();if(!u)return go('login');stop();if(owner!==u){owner=u;pickup=currentPos?{lat:currentPos.lat,lng:currentPos.lng,address:currentPos.address}:null;destination=quote=selected=null;clearExpressQuote();rows=[];error='';}

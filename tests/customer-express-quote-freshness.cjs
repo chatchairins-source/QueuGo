@@ -20,7 +20,7 @@ function extractFunction(name) {
 }
 const functionSources = ['clearExpressQuote', 'bindForm', 'expressQuoteMatches', 'acceptExpressQuote', 'saveExpressPoint']
   .map(extractFunction);
-assert.match(source, /body:source,signal:AbortSignal\.timeout/);
+assert.match(source, /body:source,signal:AbortSignal\.any/);
 assert.match(source, /acceptExpressQuote\(source,data\)/);
 assert.match(source, /if\(!quote\|\|!expressQuoteMatches\(quoteSource\)\)/);
 assert.match(source, /saveExpressPoint\(which,next\);picker\?\.destroy\(\);picker=null;render\(\)/);
