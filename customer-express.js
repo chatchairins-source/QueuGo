@@ -64,7 +64,7 @@
    pts.forEach(x=>new maplibregl.Marker({color:x.color}).setLngLat([x.p.lng,x.p.lat]).addTo(map));
    if(pts.length>1){const bounds=new maplibregl.LngLatBounds();pts.forEach(x=>bounds.extend([x.p.lng,x.p.lat]));map.fitBounds(bounds,{padding:48,maxZoom:15,duration:0})}
    map.on('error',()=>{if(hint)hint.textContent='โหลดแผนที่บางส่วนไม่สำเร็จ กรุณาตรวจการเชื่อมต่อ'});
-  }catch{if(hint)hint.textContent='เปิดแผนที่ไม่สำเร็จ กรุณาลองใหม่'}
+  }catch{const p=pickup||destination;try{const fallback=fallbackPicker(host,p?.lat,p?.lng,()=>{},true);trackingMap={remove:()=>fallback.destroy()};if(hint)hint.textContent='แตะรายการด้านล่างเพื่อเลือกตำแหน่งบนแผนที่'}catch{if(hint)hint.textContent='เปิดแผนที่ไม่สำเร็จ กรุณาลองใหม่'}}
  }
  function render(){
   if(!onExpress())return;const current=rows.find(o=>o.id===selected),p=pending();stop();
@@ -108,8 +108,8 @@
   layout(html,'orders');bindForm();document.querySelectorAll('[data-action]').forEach(button=>button.onclick=()=>action(button.dataset.action));if(current)mountTracking(current);else mountRoute();
  }
  function saveExpressPoint(which,next){if(which==='pickup')pickup=next;else destination=next;clearExpressQuote()}
- function fallbackPicker(host,lat,lng,onChange){
-  let disposed=false,zoom=lat==null?6:15,center={lat:lat??15,lng:lng??101},marker=null,drag=null;
+ function fallbackPicker(host,lat,lng,onChange,readOnly=false){
+  let disposed=false,zoom=lat==null?6:15,center={lat:lat??15,lng:lng??101},marker=readOnly&&lat!=null&&lng!=null?{lat,lng}:null,drag=null;
   host.innerHTML='';host.style.cssText+=';position:relative;overflow:hidden;touch-action:none;background:#e8eee9';
   const layer=document.createElement('div');layer.style.cssText='position:absolute;inset:0;overflow:hidden';host.appendChild(layer);
   const pin=document.createElement('div');pin.style.cssText='position:absolute;width:16px;height:16px;border:3px solid white;border-radius:50%;background:#e6002d;box-shadow:0 1px 5px #555;display:none;pointer-events:none;transform:translate(-50%,-50%)';host.appendChild(pin);
@@ -122,7 +122,7 @@
   function select(p){if(disposed)return;marker=p;draw();onChange(p.lat,p.lng)}
   function down(e){if(e.target.closest('button,a'))return;drag={x:e.clientX,y:e.clientY,c:project(center,zoom),moved:false};host.setPointerCapture?.(e.pointerId)}
   function move(e){if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>5)drag.moved=true;if(drag.moved){center=unproject(drag.c.x-dx,drag.c.y-dy,zoom);draw()}}
-  function up(e){if(!drag)return;const d=drag;drag=null;if(!d.moved){const r=host.getBoundingClientRect(),c=project(center,zoom);select(unproject(c.x+e.clientX-r.left-r.width/2,c.y+e.clientY-r.top-r.height/2,zoom))}}
+  function up(e){if(!drag)return;const d=drag;drag=null;if(!d.moved&&!readOnly){const r=host.getBoundingClientRect(),c=project(center,zoom);select(unproject(c.x+e.clientX-r.left-r.width/2,c.y+e.clientY-r.top-r.height/2,zoom))}}
   host.addEventListener('pointerdown',down);host.addEventListener('pointermove',move);host.addEventListener('pointerup',up);draw();
   return {destroy(){disposed=true;host.removeEventListener('pointerdown',down);host.removeEventListener('pointermove',move);host.removeEventListener('pointerup',up);host.replaceChildren()},locate(){if(!navigator.geolocation)return toast('เบราว์เซอร์ไม่รองรับ GPS');navigator.geolocation.getCurrentPosition(p=>{if(disposed)return;center={lat:p.coords.latitude,lng:p.coords.longitude};zoom=16;select(center)},()=>toast('ไม่สามารถรับตำแหน่ง GPS ได้'),{enableHighAccuracy:true,timeout:12000,maximumAge:30000})}};
  }
