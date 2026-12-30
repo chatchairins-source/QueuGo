@@ -132,27 +132,14 @@ class CustomerLocationP0RuntimeTest {
         val startX = bounds.left + bounds.width() * 0.75f
         val endX = bounds.left + bounds.width() * 0.25f
         val y = bounds.top + bounds.height() * 0.5f
+        // Use Android's shell input dispatcher for a real display-coordinate swipe.
+        // UiAutomation.injectInputEvent returned false on API 26/30/33/35 before
+        // the MapView could receive the gesture; keep the native-map invalidation
+        // and no-user-selection assertions below as the actual behavior gate.
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-        val downTime = android.os.SystemClock.uptimeMillis()
-        fun inject(action: Int, x: Float) {
-            val event = android.view.MotionEvent.obtain(
-                downTime, android.os.SystemClock.uptimeMillis(), action, x, y, 0
-            )
-            try {
-                event.source = android.view.InputDevice.SOURCE_TOUCHSCREEN
-                assertTrue("Failed to inject native MapView touch action $action",
-                    automation.injectInputEvent(event, true))
-            } finally {
-                event.recycle()
-            }
-        }
-        inject(android.view.MotionEvent.ACTION_DOWN, startX)
-        for (step in 1..15) {
-            android.os.SystemClock.sleep(20)
-            inject(android.view.MotionEvent.ACTION_MOVE,
-                startX + (endX - startX) * step / 15f)
-        }
-        inject(android.view.MotionEvent.ACTION_UP, endX)
+        val command = "input swipe ${startX.toInt()} ${y.toInt()} ${endX.toInt()} ${y.toInt()} 450"
+        val descriptor = automation.executeShellCommand(command)
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { it.readBytes() }
     }
 
     @Test fun thirtyOpenGpsSaveCloseCyclesAndEarlyBackground() {
