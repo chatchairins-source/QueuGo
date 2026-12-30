@@ -146,7 +146,7 @@ class QueueGoNativeApi {
     }
 
     suspend fun functionPost(name: String, token: String, body: JSONObject): Any =
-        withContext(Dispatchers.IO) { request("POST", "/functions/v1/" + name, token, body) }
+        withContext(Dispatchers.IO) { request("POST", "/functions/v1/" + name, token, body, readTimeout = if (name == "queuego-express-quote") 110_000 else TIMEOUT) }
 
     suspend fun searchPlaces(
         query: String,
@@ -214,13 +214,14 @@ class QueueGoNativeApi {
         path: String,
         token: String?,
         body: Any?,
-        prefer: String? = null
+        prefer: String? = null,
+        readTimeout: Int = TIMEOUT
     ): Any {
         val connection = URL(BASE_URL + path).openConnection() as HttpURLConnection
         try {
             connection.requestMethod = method
             connection.connectTimeout = TIMEOUT
-            connection.readTimeout = TIMEOUT
+            connection.readTimeout = readTimeout
             connection.setRequestProperty("apikey", PUBLISHABLE_KEY)
             connection.setRequestProperty("Accept", "application/json")
             connection.setRequestProperty("Content-Type", "application/json")

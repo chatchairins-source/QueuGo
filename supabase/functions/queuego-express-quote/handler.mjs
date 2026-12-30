@@ -79,7 +79,7 @@ export function createExpressQuoteHandler(env,fetcher=fetch){
    });
    if(!context.ok)return reply({error:'ยังส่ง Express ไม่ได้ ตรวจพื้นที่บริการหรืองานที่กำลังดำเนินการ'},409);
 
-   const leg=await fetchQueueGoRoadLeg(from,to,{fetcher,signal:AbortSignal.timeout(15000)});
+   const leg=await fetchQueueGoRoadLeg(from,to,{fetcher,signal:AbortSignal.timeout(90000)});
    const cached=await fetcher(base+'/rest/v1/rpc/queuego_cache_express_quote',{
     method:'POST',headers,
     body:JSON.stringify({

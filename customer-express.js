@@ -140,7 +140,7 @@
    if(kind==='quote'){
     const payload=formPayload(),source=JSON.stringify(payload);
     const accessToken=await token();if(!same(u))return;
-    const res=await fetch(CFG.URL+'/functions/v1/queuego-express-quote',{method:'POST',headers:hdr(accessToken),body:source,signal:AbortSignal.timeout(30000)});
+    const res=await fetch(CFG.URL+'/functions/v1/queuego-express-quote',{method:'POST',headers:hdr(accessToken),body:source,signal:AbortSignal.timeout(110000)});
     let data;try{data=await res.json()}catch{data={}};if(!res.ok){if(res.status>=500)throw Error('ระบบคำนวณเส้นทางส่งด่วนยังไม่พร้อม กรุณาลองใหม่ภายหลัง');throw Error(data.error||'ยังประเมินราคา Express ไม่ได้')};if(!same(u))return;acceptExpressQuote(source,data);
    }else if(kind==='request'){
     let p=pending();if(!p){if(!quote||!expressQuoteMatches(quoteSource))throw Error('ข้อมูลพัสดุเปลี่ยนแล้ว กรุณาตรวจค่าส่งอีกครั้ง');p={p_request_id:uuid(),p_quote_id:quote.quote_id};sessionStorage.setItem(key(),JSON.stringify(p))}
