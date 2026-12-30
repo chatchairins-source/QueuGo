@@ -937,6 +937,7 @@ function initLocationPicker(containerId,lat,lng,onChange,options={}){
   window.QueueGoMapWeb?.attachPlaces?.(map,{onSelect:selectPlace,searchControl:false});
   map.on("load",()=>{if(disposed)return;if(hasInitial&&selectInitial)setPoint(viewLat,viewLng,true)});
   map.on("click",selectTap);
+  if(options.selectCenterOnDrag)map.on("dragend",syncCenter);
   return {
     map,
     selectCenter:syncCenter,
@@ -948,7 +949,7 @@ function initLocationPicker(containerId,lat,lng,onChange,options={}){
     },
     destroy(){
       if(disposed)return;disposed=true;
-      try{map.off("click",selectTap)}catch{}
+      try{map.off("click",selectTap);if(options.selectCenterOnDrag)map.off("dragend",syncCenter)}catch{}
       try{marker?.remove()}catch{}
       try{map.remove()}catch{}
       if(customerPickerMap===map)customerPickerMap=null;
@@ -1587,7 +1588,7 @@ addEventListener('hashchange',()=>route());
 <script src="customer-features.js?v=20261021-design-language1"></script>
 <script src="customer-laundry.js?v=20261023-sharedstore1"></script>
 <script src="customer-ride.js?v=20261024-ride-map-follow1&address-compact=20261024&camera3d=20261024&layout=20261031-picker-parity1&entry=20261115-retry1"></script>
-<script src="customer-express.js?v=20261230-map-fallback2"></script>
+<script src="customer-express.js?v=20261230-map-drag-select"></script>
 <script>route();</script>
 <script src="catalog/customer-grocery.js?v=20261012"></script>
 </body>

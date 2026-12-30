@@ -1190,3 +1190,7 @@ Total output lines: 1362
 
 - Production quote v5 returned HTTP 200 for a real customer request and cached road distance 5.329 km, fare 41.65 THB, without conversion to an order. Dispatch still not verified.
 - Express point picker now provides an OSM raster fallback when MapLibre cannot initialize (including unavailable WebGL). The fallback supports touch/mouse drag, tap-to-select, zoom, GPS and attribution, without a new map provider. Its mock-DOM selection, GPS and cleanup checks pass; live browser validation and real phone interaction remain necessary.
+
+## 2026-12-30 Express drag to choose a location
+
+- Customer reported map visible but selection/save failing. Express picker previously only selected coordinates on map taps; moving the map did not update the selection. For Express only, MapLibre drag-end now selects the map center; the existing OSM raster fallback does the same on drag, retaining tap, zoom, GPS and explicit save. Missing MapLibre now also activates overview fallback. Save messages identify missing pin versus missing address. Mock MapLibre drag selection and fallback drag/tap/GPS/cleanup pass; live touch and customer-device confirmation remain pending.

@@ -54,8 +54,8 @@
  function mountRoute(){
   const host=$('express-route-map');if(!host)return;
   const hint=$('express-map-status');
-  if(typeof maplibregl==='undefined'){if(hint)hint.textContent='แผนที่โหลดไม่สำเร็จ กรุณาลองโหลดหน้าอีกครั้ง';return}
   try{
+   if(typeof maplibregl==='undefined')throw Error('map unavailable');
    const pts=[{p:pickup,color:'#202735'},{p:destination,color:'#e6002d'}].filter(x=>x.p&&point(x.p.lat,x.p.lng));
    const center=pts.length?[pts[0].p.lng,pts[0].p.lat]:[101,15];
    const map=trackingMap=new maplibregl.Map({container:host,style:qgQueueGoPickerStyle(),center,zoom:pts.length?14:5,minZoom:5,maxZoom:19,attributionControl:true,dragRotate:false,pitchWithRotate:false});
@@ -122,7 +122,7 @@
   function select(p){if(disposed)return;marker=p;draw();onChange(p.lat,p.lng)}
   function down(e){if(e.target.closest('button,a'))return;drag={x:e.clientX,y:e.clientY,c:project(center,zoom),moved:false};host.setPointerCapture?.(e.pointerId)}
   function move(e){if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>5)drag.moved=true;if(drag.moved){center=unproject(drag.c.x-dx,drag.c.y-dy,zoom);draw()}}
-  function up(e){if(!drag)return;const d=drag;drag=null;if(!d.moved&&!readOnly){const r=host.getBoundingClientRect(),c=project(center,zoom);select(unproject(c.x+e.clientX-r.left-r.width/2,c.y+e.clientY-r.top-r.height/2,zoom))}}
+  function up(e){if(!drag)return;const d=drag;drag=null;if(readOnly)return;if(d.moved){select(center);return}const r=host.getBoundingClientRect(),c=project(center,zoom);select(unproject(c.x+e.clientX-r.left-r.width/2,c.y+e.clientY-r.top-r.height/2,zoom))}
   host.addEventListener('pointerdown',down);host.addEventListener('pointermove',move);host.addEventListener('pointerup',up);draw();
   return {destroy(){disposed=true;host.removeEventListener('pointerdown',down);host.removeEventListener('pointermove',move);host.removeEventListener('pointerup',up);host.replaceChildren()},locate(){if(!navigator.geolocation)return toast('เบราว์เซอร์ไม่รองรับ GPS');navigator.geolocation.getCurrentPosition(p=>{if(disposed)return;center={lat:p.coords.latitude,lng:p.coords.longitude};zoom=16;select(center)},()=>toast('ไม่สามารถรับตำแหน่ง GPS ได้'),{enableHighAccuracy:true,timeout:12000,maximumAge:30000})}};
  }
@@ -131,9 +131,9 @@
   const old=which==='pickup'?pickup:destination;let point=old?{lat:old.lat,lng:old.lng}:null,revision=0;
   layout('<div class="express-page"><div class="pt"><h1>'+(which==='pickup'?'เลือกจุดรับพัสดุ':'เลือกจุดส่งพัสดุ')+'</h1></div><section class="card"><div id="express-location-map" class="mapbox" style="height:320px"></div><button class="lk" id="express-gps">ใช้ตำแหน่ง GPS ปัจจุบัน</button><textarea id="express-address" class="in" maxlength="500" placeholder="ที่อยู่หรือจุดสังเกต">'+esc(old?.address||'')+'</textarea><button id="express-save-location" class="prim">ใช้จุดนี้</button><button id="express-back" class="lk">กลับ</button><p id="express-location-error" role="status"></p></section></div>','orders');
   const u=actor(),onPoint=async(lat,lng)=>{point={lat,lng};const version=++revision,field=$('express-address');if(!field||field.value.trim())return;const address=await qtReverseGeocodeCustomer(lat,lng);if(same(u)&&version===revision&&field.isConnected&&!field.value.trim())field.value=address};
-  try{picker=initLocationPicker('express-location-map',old?.lat,old?.lng,onPoint);if(!picker?.map)throw Error('map unavailable')}catch{picker=fallbackPicker($('express-location-map'),old?.lat,old?.lng,onPoint)}
+  try{picker=initLocationPicker('express-location-map',old?.lat,old?.lng,onPoint,{selectCenterOnDrag:true});if(!picker?.map)throw Error('map unavailable')}catch{picker=fallbackPicker($('express-location-map'),old?.lat,old?.lng,onPoint)}
   $('express-gps').onclick=()=>picker?.locate();$('express-back').onclick=()=>{picker?.destroy();picker=null;render()};
-  $('express-save-location').onclick=()=>{const address=$('express-address').value.trim();if(!point||address.length<3){$('express-location-error').textContent='เลือกหมุดและระบุที่อยู่ให้ครบ';return}const next={...point,address};saveExpressPoint(which,next);picker?.destroy();picker=null;render()};
+  $('express-save-location').onclick=()=>{const address=$('express-address').value.trim();if(!point){$('express-location-error').textContent='แตะแผนที่หรือเลื่อนแผนที่เพื่อเลือกจุด';return}if(address.length<3){$('express-location-error').textContent='กรุณาระบุที่อยู่หรือจุดสังเกตอย่างน้อย 3 ตัวอักษร';return}const next={...point,address};saveExpressPoint(which,next);picker?.destroy();picker=null;render()};
  }
  function validExpressContactPhone(input){
   const phone=String(input??'').trim();
