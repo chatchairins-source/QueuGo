@@ -33,11 +33,21 @@ try{
  await rights(['documents.view']);eq((await q('select name from storage.objects order by name')).rows.map(x=>x.name),['own','rider-document']);eq(await count('users'),1);
  await rights(['orders.view']);eq((await q('select name from storage.objects order by name')).rows.map(x=>x.name),['delivery-proof','own']);eq(await count('orders'),0);
  await rights(['documents.approve']);eq(await count('storage.objects'),1);
+ // Reproduce the former own-upload bypass using isolated rows only.
+ eq((await q("insert into storage.objects(bucket_id,name,owner,owner_id) values('queuego-banners','fixture-owned',$1,$2) returning id",[id(102),id(102)])).rows.length,1);
+ eq((await q("delete from storage.objects where name='fixture-owned' returning id")).rows.length,1);
+ await db.exec('reset role');await db.exec(fs.readFileSync(process.env.STORAGE_WRITE_FENCE_MIGRATION||'supabase/migrations/20261230043517_admin_scoped_storage_write_fence.sql','utf8'));await actor(102);
+ for(const bucket of ['queuego-banners','qg-evidence'])await rejects(()=>q("insert into storage.objects(bucket_id,name,owner,owner_id) values($1,'forged-own',$2,$3)",[bucket,id(102),id(102)]),/row-level security/);
+ eq((await q("update storage.objects set name='replaced' where name='own' returning id")).rows.length,0);eq((await q("delete from storage.objects where name='own' returning id")).rows.length,0);eq(await count('storage.objects'),1);
+ await rights(['content.edit']);await rejects(()=>q("insert into storage.objects(bucket_id,name,owner,owner_id) values('queuego-banners','scoped-without-curated-uploader',$1,$2)",[id(102),id(102)]),/row-level security/);
+ await db.exec('reset role');await rejects(()=>db.exec(fs.readFileSync('ops/admin-access/rollback-storage-scoped-write-fence.sql','utf8')),/withdraw limited/);
+ await actor(101);await db.exec('begin');eq((await q("insert into storage.objects(bucket_id,name,owner,owner_id) values('queuego-banners','full-admin-fixture',$1,$2) returning id",[id(101),id(101)])).rows.length,1);await db.exec('rollback');
+ await actor(103);await db.exec('begin');eq((await q("insert into storage.objects(bucket_id,name,owner,owner_id) values('qg-evidence','ordinary-fixture',$1,$2) returning id",[id(103),id(103)])).rows.length,1);await db.exec('rollback');
  await db.exec('reset role');await rejects(()=>db.exec(fs.readFileSync('ops/admin-access/rollback-raw-fences.sql','utf8')),/limited administrators/);
  await actor(101);eq(await count('users'),3);eq(await count('orders'),2);eq(await count('storage.objects'),4);
  await actor(103);eq(await count('orders'),2); // Existing non-member policies are unchanged; this fixture intentionally permits all.
  await db.exec('reset role');await q("update qg_private.admin_memberships set status='revoked' where user_id=$1",[id(2)]);await actor(102);eq(await count('orders'),0);
- await db.exec("reset role;set request.jwt.claim.sub=''");await q("update users set role='customer' where id=$1",[id(2)]);await q('update qg_private.admin_access_state set scoped_enforcement_ready=true');await db.exec(fs.readFileSync('ops/admin-access/rollback-raw-fences.sql','utf8'));
+ await db.exec("reset role;set request.jwt.claim.sub=''");await q("update users set role='customer' where id=$1",[id(2)]);await db.exec(fs.readFileSync('ops/admin-access/rollback-storage-scoped-write-fence.sql','utf8'));await q('update qg_private.admin_access_state set scoped_enforcement_ready=true');await db.exec(fs.readFileSync('ops/admin-access/rollback-raw-fences.sql','utf8'));
  eq((await q("select count(*)::int n from pg_policies where policyname like 'qg_limited_%'")).rows[0].n,0);
  eq((await q('select scoped_enforcement_ready v from qg_private.admin_access_state')).rows[0].v,false);
 }finally{await db.close()}
