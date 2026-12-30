@@ -17,7 +17,7 @@
   const message=String(e?.message||e||'');
   if(/PGRST202|schema cache|Could not find.*function/i.test(message))return 'ระบบส่งด่วนยังเชื่อมต่อไม่ครบ กรุณาลองใหม่ภายหลัง';
   if(/fetch|network|timeout/i.test(message))return 'เชื่อมต่อไม่สำเร็จ กรุณาตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง';
-  if(/^(เลือกจุดรับและจุดส่งให้ครบ|กรอกข้อมูลผู้ส่ง ผู้รับ และพัสดุให้ครบ|ข้อมูลพัสดุเปลี่ยนแล้ว กรุณาตรวจค่าส่งอีกครั้ง|งานนี้ยกเลิกไม่ได้|ยังยืนยันเลขงาน Express ไม่ได้)$/.test(message))return message;
+  if(/^(ระบบคำนวณเส้นทางส่งด่วนยังไม่พร้อม กรุณาลองใหม่ภายหลัง|กรุณาตรวจสอบเบอร์โทรผู้ส่ง|กรุณาตรวจสอบเบอร์โทรผู้รับ|เลือกจุดรับและจุดส่งให้ครบ|กรอกข้อมูลผู้ส่ง ผู้รับ และพัสดุให้ครบ|ข้อมูลพัสดุเปลี่ยนแล้ว กรุณาตรวจค่าส่งอีกครั้ง|งานนี้ยกเลิกไม่ได้|ยังยืนยันเลขงาน Express ไม่ได้)$/.test(message))return message;
   return 'ไม่สามารถดำเนินการได้ กรุณาตรวจข้อมูลแล้วลองอีกครั้ง';
  }
  function stop(){clearTimeout(timer);timer=null;picker?.destroy();picker=null;try{trackingMap?.remove()}catch{}trackingMap=null}
@@ -125,7 +125,9 @@
  function formPayload(){
   const weight=Number(form.weight);
   if(!pickup||!destination)throw Error('เลือกจุดรับและจุดส่งให้ครบ');
-  if(form.senderName.trim().length<1||!validExpressContactPhone(form.senderPhone)||form.receiverName.trim().length<1||!validExpressContactPhone(form.receiverPhone)||form.itemType.trim().length<1||!Number.isFinite(weight)||weight<=0||weight>1000)throw Error('กรอกข้อมูลผู้ส่ง ผู้รับ และพัสดุให้ครบ');
+  if(!validExpressContactPhone(form.senderPhone))throw Error('กรุณาตรวจสอบเบอร์โทรผู้ส่ง');
+  if(!validExpressContactPhone(form.receiverPhone))throw Error('กรุณาตรวจสอบเบอร์โทรผู้รับ');
+  if(form.senderName.trim().length<1||form.receiverName.trim().length<1||form.itemType.trim().length<1||!Number.isFinite(weight)||weight<=0||weight>1000)throw Error('กรอกข้อมูลผู้ส่ง ผู้รับ และพัสดุให้ครบ');
   return {pickup,destination,sender:{name:form.senderName.trim(),phone:form.senderPhone.trim()},receiver:{name:form.receiverName.trim(),phone:form.receiverPhone.trim()},item:{type:form.itemType.trim(),weightKg:weight,size:form.size,vehicleType:form.vehicleType,instructions:form.instructions.trim()}};
  }
  function expressQuoteMatches(source){return !!source&&JSON.stringify(formPayload())===source}
@@ -139,7 +141,7 @@
     const payload=formPayload(),source=JSON.stringify(payload);
     const accessToken=await token();if(!same(u))return;
     const res=await fetch(CFG.URL+'/functions/v1/queuego-express-quote',{method:'POST',headers:hdr(accessToken),body:source,signal:AbortSignal.timeout(30000)});
-    const data=await res.json();if(!res.ok)throw Error(data.error||'ยังประเมินราคา Express ไม่ได้');if(!same(u))return;acceptExpressQuote(source,data);
+    let data;try{data=await res.json()}catch{data={}};if(!res.ok){if(res.status>=500)throw Error('ระบบคำนวณเส้นทางส่งด่วนยังไม่พร้อม กรุณาลองใหม่ภายหลัง');throw Error(data.error||'ยังประเมินราคา Express ไม่ได้')};if(!same(u))return;acceptExpressQuote(source,data);
    }else if(kind==='request'){
     let p=pending();if(!p){if(!quote||!expressQuoteMatches(quoteSource))throw Error('ข้อมูลพัสดุเปลี่ยนแล้ว กรุณาตรวจค่าส่งอีกครั้ง');p={p_request_id:uuid(),p_quote_id:quote.quote_id};sessionStorage.setItem(key(),JSON.stringify(p))}
     const result=await rpc('queuego_request_express',p);if(!same(u))return;if(result?.id!==p.p_request_id)throw Error('ยังยืนยันเลขงาน Express ไม่ได้');selected=result.id;

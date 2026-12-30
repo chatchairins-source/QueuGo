@@ -1172,3 +1172,8 @@ Total output lines: 1362
 - Added coordinate display and accounts.edit-only review/save controls to the bounded scoped account workspace. Uses the unchanged qg_admin_update_location RPC with exact shop id, expected old coordinates and reason. Backend remains authoritative; no raw writes or new migration. Current Production ingress source pin matches.
 - Local isolated account UI 27 checks, existing location SQL 20 checks, and navigation 28 checks passed. Covers view-only, invalid zero point, review before save, duplicate click, stale coordinates rejection, mismatched acknowledgement and successful refresh. No real coordinates were changed; real delegated-role acceptance remains pending.
 - Audit/system Pages deployment 52656341976 succeeded for ea1f1d2. Existing RC 52656344619 was still running when this change was prepared. Do not equate deployment with complete role readiness.
+
+## 2026-12-30 Express quote incident
+
+- Production Express quote function v4 requires QUEUEGO_LONGDO_KEY and fails closed with 503 when missing. Production Vault has no named Longdo/route secret. The existing Ride function contains a hard-coded routing credential; its validity, ownership, terms and quota are unverified. Do not copy it into Express or expose it; arrange secure key management and rotation.
+- Web error handling distinguishes routing service failures and invalid sender/receiver phone numbers; optional parcel notes remain optional. Existing request-id recovery, route-only distance, server-side pricing and financial behavior are unchanged. Local Express Web 38 checks and quote handler 51 checks pass. Live quotes, real rider dispatch and production acceptance remain unverified; no test order or transaction was created.

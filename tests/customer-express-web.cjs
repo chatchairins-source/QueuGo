@@ -23,4 +23,9 @@ ok(express.includes('!validExpressContactPhone(form.senderPhone)')&&express.incl
    'Web sender and receiver must both be validated before quoting');
 ok(express.includes('weight<=0||weight>1000'),'Web parcel weight must match the 1,000 kg Native and backend boundary');
 
+const friendly=vm.runInNewContext(express.slice(express.indexOf(' function friendlyError('),express.indexOf(' function stop()'))+'; friendlyError');
+ok(friendly(new Error('ระบบคำนวณเส้นทางส่งด่วนยังไม่พร้อม กรุณาลองใหม่ภายหลัง')).startsWith('ระบบคำนวณเส้นทาง'),'Routing failure must not blame customer data');
+ok(friendly(new Error('กรุณาตรวจสอบเบอร์โทรผู้ส่ง'))==='กรุณาตรวจสอบเบอร์โทรผู้ส่ง','Sender phone error must be actionable');
+ok(friendly(new Error('กรุณาตรวจสอบเบอร์โทรผู้รับ'))==='กรุณาตรวจสอบเบอร์โทรผู้รับ','Receiver phone error must be actionable');
+ok(express.includes('if(res.status>=500)')&&express.includes('instructions:form.instructions.trim()'),'Server failures and optional notes must be handled');
 console.log(JSON.stringify({checks,failures:0,scope:'Customer Web Express category/form/trusted quote/request/recovery/state/tracking; no Production mutation'}));
