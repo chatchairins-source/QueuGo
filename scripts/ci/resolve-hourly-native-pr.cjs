@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 'use strict';
 
-// GitHub's recent pull list may contain closed intermediate PRs. Follow the
-// actual base-branch lineage from Native #736 rather than a hard-coded PR list
-// or the newest unrelated Android branch. Only same-repository heads qualify.
+// Prefer an open, same-repository PR rooted directly at the current main branch
+// when it changes a real native app-role path. Retain the historical #736 lineage
+// for the legacy chain; never trust a build-only PR, fork, or missing file evidence.
 const fs = require('node:fs');
+const {execFileSync} = require('node:child_process');
 
 function resolveHourlyNativePr(root, pages, repository) {
   if (!repository || !root || root.number !== 736) {
@@ -55,14 +56,50 @@ function resolveHourlyNativePr(root, pages, repository) {
     visited.delete(parent.number);
   }
   walk(native, []);
+  const rolePath = /^native-android\/(customer|merchant|rider|rider-navigation-map)\//;
+  const mainRooted = prs.filter(pr =>
+    pr.state === 'open' &&
+    pr.base?.ref === 'main' &&
+    pr.base?.repo?.full_name === repository &&
+    pr.head?.repo?.full_name === repository &&
+    /^[a-f0-9]{40}$/.test(pr.head?.sha || '') &&
+    Array.isArray(pr.files) &&
+    pr.files.some(file => rolePath.test(file))
+  ).sort((a, b) =>
+    String(b.created_at || '').localeCompare(String(a.created_at || '')) ||
+    b.number - a.number
+  );
+
+  if (mainRooted.length) {
+    const candidate = mainRooted[0];
+    return {pr: candidate.number, sha: candidate.head.sha, chain: ['main', candidate.number], lineage: 'main-rooted'};
+  }
   if (!best || best.chain.length < 2) {
     throw new Error('No trusted open Native successor found; refuse stale hourly CI');
   }
-  return {
-    pr: best.pr.number,
-    sha: best.pr.head.sha,
-    chain: best.chain
-  };
+  return {pr: best.pr.number, sha: best.pr.head.sha, chain: best.chain, lineage: 'legacy-native'};
+}
+
+function attachMainRootedNativeFiles(pages, repository) {
+  const flattened = (Array.isArray(pages) ? pages.flat(2) : []).filter(Boolean);
+  for (const pr of flattened) {
+    if (pr.state !== 'open' || pr.base?.ref !== 'main' ||
+        pr.base?.repo?.full_name !== repository ||
+        pr.head?.repo?.full_name !== repository ||
+        !/^[a-f0-9]{40}$/.test(pr.head?.sha || '')) continue;
+    try {
+      const output = execFileSync('gh', [
+        'api', '--paginate',
+        '/repos/' + repository + '/pulls/' + pr.number + '/files?per_page=100',
+        '--jq', '.[].filename'
+      ], {encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe']});
+      pr.files = output.split(/\\r?\\n/).map(x => x.trim()).filter(Boolean);
+    } catch (_) {
+      // Missing file evidence is never treated as a trusted Native successor.
+      pr.files = [];
+    }
+  }
+  return pages;
 }
 
 if (require.main === module) {
@@ -71,7 +108,8 @@ if (require.main === module) {
     if (!rootFile || !recentFile || !repository) throw new Error('Usage: resolver ROOT RECENT OWNER/REPO');
     const root = JSON.parse(fs.readFileSync(rootFile, 'utf8'));
     const recent = JSON.parse(fs.readFileSync(recentFile, 'utf8'));
-    const selected = resolveHourlyNativePr(root, recent, repository);
+    const prepared = attachMainRootedNativeFiles(recent, repository);
+    const selected = resolveHourlyNativePr(root, prepared, repository);
     process.stdout.write('sha=' + selected.sha + '\n');
     process.stdout.write('pr=' + selected.pr + '\n');
     process.stdout.write('chain=' + selected.chain.join('>') + '\n');
