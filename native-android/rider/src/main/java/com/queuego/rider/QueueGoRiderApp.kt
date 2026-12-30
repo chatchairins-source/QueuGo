@@ -1116,22 +1116,6 @@ private fun RiderHome(
     var routeOverviewActive by remember { mutableStateOf(false) }
     var pendingMapRecenter by remember { mutableStateOf(false) }
 
-    val locationPermission = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { grants ->
-        val granted = grants.values.any { it }
-        actionMessage = if (granted && pendingMapRecenter) {
-            routeOverviewActive = false
-            recenterSignal += 1
-            "กำลังหาตำแหน่ง"
-        } else if (granted) {
-            "อนุญาตตำแหน่งแล้ว กดปุ่มเดิมอีกครั้ง"
-        } else {
-            "ยังไม่ได้รับสิทธิ์ตำแหน่ง"
-        }
-        pendingMapRecenter = false
-    }
-
     val notificationPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -1142,19 +1126,55 @@ private fun RiderHome(
         }
     }
 
+    var startupLocationRequest by remember(auth.user.id) { mutableStateOf(false) }
+    val locationPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { grants ->
+        val granted = grants.values.any { it }
+        actionMessage = if (granted && pendingMapRecenter) {
+            routeOverviewActive = false
+            recenterSignal += 1
+            "กำลังหาตำแหน่ง"
+        } else if (granted) {
+            if (startupLocationRequest) "อนุญาตตำแหน่งแล้ว" else "อนุญาตตำแหน่งแล้ว กดปุ่มเดิมอีกครั้ง"
+        } else {
+            "ยังไม่ได้รับสิทธิ์ตำแหน่ง เปิดรับงานไม่ได้"
+        }
+        pendingMapRecenter = false
+        if (startupLocationRequest) {
+            startupLocationRequest = false
+            if (Build.VERSION.SDK_INT >= 33 &&
+                context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ) {
+                notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    }
+
     LaunchedEffect(auth.user.id) {
         ensureRiderOrderChannel(context)
+        // Ask only after a successful Rider login. Location is needed to find
+        // nearby offers; notification permission follows the location result.
+        if (!hasLocationPermission(context)) {
+            startupLocationRequest = true
+            actionMessage = "อนุญาตตำแหน่งเพื่อค้นหางานใกล้ตัวและนำทาง"
+            locationPermission.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                )
+            )
+        } else if (
+            Build.VERSION.SDK_INT >= 33 &&
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
         runCatching {
             syncRiderNativePush(context, auth, api, pushStore)
         }.onFailure {
             actionMessage = "เชื่อมการแจ้งเตือนเบื้องหลังไม่สำเร็จ: " +
                 (it.message ?: "กรุณาลองใหม่")
-        }
-        if (
-            Build.VERSION.SDK_INT >= 33 &&
-            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
 
