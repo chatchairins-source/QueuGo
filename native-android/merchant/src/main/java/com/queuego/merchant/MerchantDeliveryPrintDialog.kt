@@ -1,44 +1,117 @@
 package com.queuego.merchant
 
-import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Paint
+import android.graphics.pdf.PdfDocument
 import android.os.Bundle
 import android.os.CancellationSignal
 import android.os.ParcelFileDescriptor
 import android.print.PageRange
 import android.print.PrintAttributes
 import android.print.PrintDocumentAdapter
+import android.print.PrintDocumentInfo
 import android.print.PrintManager
-import android.webkit.WebResourceError
-import android.webkit.WebResourceRequest
-import android.webkit.WebView
-import android.webkit.WebViewClient
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import java.io.FileOutputStream
+import java.text.NumberFormat
+import java.util.Locale
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
-@SuppressLint("SetJavaScriptEnabled")
+/** Uses only the saved and validated order snapshot for both print destinations. */
+internal fun merchantDeliveryTicketText(payload: String): String {
+    val root = JSONObject(payload)
+    val order = root.getJSONObject("order")
+    val options = root.getJSONObject("options")
+    val items = root.getJSONArray("items")
+    val money = NumberFormat.getNumberInstance(Locale("th", "TH")).apply {
+        minimumFractionDigits = 2
+        maximumFractionDigits = 2
+    }
+    val lines = mutableListOf(
+        "QueueGo · ใบออเดอร์ Delivery",
+        options.getString("shopName"),
+        "เลขออเดอร์ " + order.getString("order_number"),
+        "วันที่ " + order.optString("created_at").takeUnless { it == "null" }.orEmpty(),
+        "ลูกค้า " + options.getString("customerName"),
+        "--------------------------------"
+    )
+    for (i in 0 until items.length()) {
+        val item = items.getJSONObject(i)
+        lines += item.getInt("quantity").toString() + " × " + item.getString("item_name")
+        item.optString("description").takeIf { it.isNotBlank() && it != "null" }?.let { lines += "  " + it }
+        lines += "  " + money.format(item.getDouble("total_price")) + " บาท"
+    }
+    lines += "--------------------------------"
+    lines += "ค่าสินค้า " + money.format(order.getDouble("subtotal")) + " บาท"
+    order.optString("note").takeIf { it.isNotBlank() && it != "null" }?.let { lines += "หมายเหตุ: " + it }
+    lines += "ข้อมูลจากออเดอร์ที่บันทึกในระบบ"
+    return lines.joinToString("\n")
+}
+
+/** PDF spooler uses Android Canvas, never an embedded browser. */
+private class DeliveryTicketAdapter(private val label: String, receipt: String, widthMm: Int) :
+    PrintDocumentAdapter() {
+    private val pageWidth = if (widthMm == 58) 164 else 227
+    private val pageHeight = 842
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.BLACK
+        textSize = if (widthMm == 58) 9f else 11f
+    }
+    private val lineHeight = paint.textSize + 5f
+    private val lines = receipt.lines().flatMap { line ->
+        if (line.isEmpty()) listOf("") else buildList {
+            var rest = line
+            while (rest.isNotEmpty()) {
+                val count = paint.breakText(rest, true, pageWidth - 20f, null).coerceAtLeast(1)
+                add(rest.take(count))
+                rest = rest.drop(count)
+            }
+        }
+    }
+    private val perPage = ((pageHeight - 20f) / lineHeight).toInt()
+    private val pageCount = (lines.size + perPage - 1) / perPage
+
+    override fun onLayout(oldAttributes: PrintAttributes?, newAttributes: PrintAttributes,
+                          cancellationSignal: CancellationSignal, callback: LayoutResultCallback, extras: Bundle?) {
+        if (cancellationSignal.isCanceled) { callback.onLayoutCancelled(); return }
+        callback.onLayoutFinished(PrintDocumentInfo.Builder(label + ".pdf")
+            .setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT).setPageCount(pageCount).build(), true)
+    }
+    override fun onWrite(pages: Array<out PageRange>, destination: ParcelFileDescriptor,
+                         cancellationSignal: CancellationSignal, callback: WriteResultCallback) {
+        val pdf = PdfDocument()
+        try {
+            val written = mutableListOf<PageRange>()
+            for (index in 0 until pageCount) {
+                if (cancellationSignal.isCanceled) { callback.onWriteCancelled(); return }
+                if (pages.none { index in it.start..it.end }) continue
+                val page = pdf.startPage(PdfDocument.PageInfo.Builder(pageWidth, pageHeight, index + 1).create())
+                lines.drop(index * perPage).take(perPage).forEachIndexed { row, line ->
+                    page.canvas.drawText(line, 10f, 10f + paint.textSize + row * lineHeight, paint)
+                }
+                pdf.finishPage(page)
+                written += PageRange(index, index)
+            }
+            FileOutputStream(destination.fileDescriptor).use { pdf.writeTo(it) }
+            callback.onWriteFinished(written.toTypedArray())
+        } catch (e: Exception) {
+            callback.onWriteFailed(e.message ?: "สร้าง PDF ไม่สำเร็จ")
+        } finally {
+            pdf.close()
+        }
+    }
+}
+
 @Composable
 internal fun MerchantDeliveryPrintDialog(
     order: MerchantOrder, items: List<MerchantOrderItem>, shopId: String, shopName: String,
@@ -48,13 +121,10 @@ internal fun MerchantDeliveryPrintDialog(
     val scope = rememberCoroutineScope()
     val printerSettings = remember { MerchantPrinterStore(context).load() }
     var width by remember { mutableStateOf(printerSettings.widthMm) }
-    var webView by remember { mutableStateOf<WebView?>(null) }
-    var ready by remember(width, order, items) { mutableStateOf(false) }
-    var text by remember(width, order, items) { mutableStateOf("") }
     var printing by remember { mutableStateOf(false) }
     var error by remember(width, order, items) { mutableStateOf<String?>(null) }
-    val payload = remember(width, order, items, shopName) {
-        runCatching { merchantDeliveryPrintPayload(order, items, shopName, width) }
+    val receipt = remember(width, order, items, shopName) {
+        runCatching { merchantDeliveryTicketText(merchantDeliveryPrintPayload(order, items, shopName, width)) }
     }
     Dialog(onDismissRequest = { if (!printing) onDismiss() }, properties = DialogProperties(
         usePlatformDefaultWidth = false, dismissOnBackPress = !printing, dismissOnClickOutside = false
@@ -63,75 +133,41 @@ internal fun MerchantDeliveryPrintDialog(
             Column(Modifier.fillMaxSize().padding(8.dp)) {
                 Text("ใบออเดอร์ Delivery · " + order.number)
                 Row(Modifier.fillMaxWidth()) {
-                    for (size in listOf(58, 80)) TextButton(
-                        onClick = { width = size }, enabled = !printing
-                    ) { Text((if (width == size) "✓ " else "") + "$size มม.") }
+                    for (size in listOf(58, 80)) TextButton(onClick = { width = size }, enabled = !printing) {
+                        Text((if (width == size) "✓ " else "") + size + " มม.")
+                    }
                     TextButton(onClick = onDismiss, enabled = !printing) { Text("ปิด") }
                 }
-                (error ?: payload.exceptionOrNull()?.message)?.let { Text("เตรียมพิมพ์ไม่ได้: $it") }
-                if (payload.isSuccess) key(width, order, items) {
-                    AndroidView(modifier = Modifier.weight(1f).fillMaxWidth(), factory = { ctx ->
-                        WebView(ctx).apply {
-                            webView = this
-                            settings.javaScriptEnabled = true
-                            settings.allowFileAccess = false
-                            settings.allowContentAccess = false
-                            settings.domStorageEnabled = false
-                            settings.blockNetworkLoads = true
-                            var rendered = false
-                            webViewClient = object : WebViewClient() {
-                                override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?) = true
-                                override fun onReceivedError(view: WebView?, request: WebResourceRequest?, failure: WebResourceError?) {
-                                    if (request?.isForMainFrame == true) error = "โหลดแบบใบออเดอร์ไม่สำเร็จ"
-                                }
-                                override fun onPageFinished(view: WebView, url: String?) {
-                                    if (rendered) { ready = error == null; return }
-                                    if (url != "file:///android_asset/delivery-print.html") return
-                                    rendered = true
-                                    val json = JSONObject.quote(payload.getOrThrow())
-                                    view.evaluateJavascript("(function(){try{const p=JSON.parse($json);return QueueGoDeliveryTicket.build(p.order,p.items,p.options)}catch(e){return {error:String(e.message)}}})()") { result ->
-                                        runCatching {
-                                            val slip = JSONObject(result)
-                                            require(!slip.has("error")) { slip.optString("error") }
-                                            text = slip.getString("text")
-                                            val html = slip.getString("html").replace("<div class=\"tools\">", "<div class=\"tools\" style=\"display:none\">")
-                                            view.loadDataWithBaseURL("about:blank", html, "text/html", "UTF-8", null)
-                                        }.onFailure { error = it.message ?: "ข้อมูลใบออเดอร์ไม่ครบ" }
-                                    }
-                                }
-                            }
-                            loadUrl("file:///android_asset/delivery-print.html")
-                        }
-                    }, onRelease = { view ->
-                        ready = false
-                        if (webView === view) webView = null
-                        view.stopLoading(); view.destroy()
-                    }, update = {})
-                }
-                Button(modifier = Modifier.fillMaxWidth(), enabled = ready && !printing, onClick = {
+                (error ?: receipt.exceptionOrNull()?.message)?.let { Text("เตรียมพิมพ์ไม่ได้: " + it) }
+                receipt.getOrNull()?.let { Text(it, Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) }
+                Button(modifier = Modifier.fillMaxWidth(), enabled = receipt.isSuccess && !printing, onClick = {
                     runCatching {
-                        val view = requireNotNull(webView)
                         val manager = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager
                             ?: throw IllegalStateException("อุปกรณ์นี้ไม่มีบริการพิมพ์")
-                        val adapter = view.createPrintDocumentAdapter("QueueGo-" + order.number)
+                        val adapter = DeliveryTicketAdapter("QueueGo-" + order.number, receipt.getOrThrow(), width)
                         printing = true
                         manager.print("QueueGo " + order.number, object : PrintDocumentAdapter() {
                             override fun onStart() = adapter.onStart()
-                            override fun onLayout(old: PrintAttributes?, new: PrintAttributes, signal: CancellationSignal, callback: LayoutResultCallback, extras: Bundle?) = adapter.onLayout(old, new, signal, callback, extras)
-                            override fun onWrite(pages: Array<out PageRange>, destination: ParcelFileDescriptor, signal: CancellationSignal, callback: WriteResultCallback) = adapter.onWrite(pages, destination, signal, callback)
+                            override fun onLayout(old: PrintAttributes?, new: PrintAttributes, signal: CancellationSignal,
+                                                  callback: LayoutResultCallback, extras: Bundle?) =
+                                adapter.onLayout(old, new, signal, callback, extras)
+                            override fun onWrite(pages: Array<out PageRange>, destination: ParcelFileDescriptor,
+                                                 signal: CancellationSignal, callback: WriteResultCallback) =
+                                adapter.onWrite(pages, destination, signal, callback)
                             override fun onFinish() { adapter.onFinish(); printing = false }
                         }, PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize(
-                            "QUEUEGO_$width", "$width mm", if (width == 58) 2283 else 3150, 11693
+                            "QUEUEGO_" + width, width.toString() + " mm", if (width == 58) 2283 else 3150, 11693
                         )).setMinMargins(PrintAttributes.Margins.NO_MARGINS)
                             .setColorMode(PrintAttributes.COLOR_MODE_MONOCHROME).build())
                     }.onFailure { printing = false; error = it.message ?: "เปิดบริการพิมพ์ไม่ได้" }
                 }) { Text("พิมพ์ / บันทึก PDF") }
                 if (printerSettings.bridgeUrl.isNotBlank()) Button(
-                    modifier = Modifier.fillMaxWidth(), enabled = ready && !printing && shopId.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth(), enabled = receipt.isSuccess && !printing && shopId.isNotBlank(),
                     onClick = {
                         printing = true
                         scope.launch {
-                            runCatching { MerchantPrintBridge().print(printerSettings.copy(widthMm = width), "kitchen", text, shopId, shopName) }
+                            runCatching { MerchantPrintBridge().print(printerSettings.copy(widthMm = width),
+                                "kitchen", receipt.getOrThrow(), shopId, shopName) }
                                 .onFailure { error = (it.message ?: "ส่งพิมพ์ไม่ได้") + " · ตรวจเครื่องก่อนพิมพ์ซ้ำ" }
                             printing = false
                         }
