@@ -36,7 +36,7 @@ internal fun RiderArrivalGuard(
     onDismiss: () -> Unit
 ) {
     val shop = state.target == "shop"
-    val place = if (shop) "ร้าน" else "จุดส่งลูกค้า"
+    val place = if (state.job.isExpress) { if (shop) "จุดรับพัสดุ" else "จุดส่งพัสดุ" } else { if (shop) "ร้าน" else "จุดส่งลูกค้า" }
     BackHandler(enabled = !busy, onBack = onDismiss)
 
     Box(
