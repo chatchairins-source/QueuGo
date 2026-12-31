@@ -3,13 +3,6 @@ name: QueueGo Internal App Sharing AAB Candidates
 # Debug AABs for Internal App Sharing only. Never claim certified Play releases.
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - '.github/workflows/internal-app-sharing-aabs.yml'
-      - 'native-android/**'
-      - 'ops/play/**'
 
 permissions:
   contents: read
