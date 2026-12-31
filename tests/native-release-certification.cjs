@@ -9,8 +9,8 @@ const bucketConfig=JSON.parse(read('native-android/qa/release-evidence-storage.j
 ok(/workflow_dispatch:/.test(cert),'release certification must be manual only');
 ok(!/\n\s*push:/.test(cert),'release certification must never run from push');
 ok(cert.includes('refs/heads/main'),'certification must be restricted to reviewed main source');
-ok(read('.github/workflows/build-native-rider-pilot.yml').includes('  push:\n    branches:\n      - main'),
-  'main must trigger the exact-HEAD Native Pilot attestation');
+ok(read('.github/workflows/build-native-rider-pilot.yml').includes('  workflow_dispatch:') && !read('.github/workflows/build-native-rider-pilot.yml').includes('  push:\n    branches:\n      - main'),
+  'Testing-backed Native Pilot must not run automatically on main; exact-HEAD certification requirements remain enforced');
 ok(read('.github/workflows/build-native-rider-pilot.yml').includes('      - work-release-main-source-20261109'),
   'release source review branch must receive exact-head Pilot validation');
 ok(read('.github/workflows/release-secret-readiness.yml').includes('  push:\n    branches:\n      - main'),
