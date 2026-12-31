@@ -1,3 +1,7 @@
+## 2026-12-31 Express vehicle write guard
+
+- After the rider reported that accepting real Express order QT-20261231-2222 still failed with verified vehicle capacity required, identified a separate orders trigger qg_private.guard_express_order_write. Applied Production migration 20261231025047 to remove its Express vehicle type/status/capacity requirement while retaining the active rider, credit, immutable snapshot, work-conflict, and state transition checks. Catalog check found no public or qg_private function still containing both express_weight_kg and vehicle_capacity. User acceptance, pickup and completion remain unverified.
+
 ## 2026-12-31 Express rider vehicle eligibility
 
 - Owner directed that every vehicle may receive Express and capacity must not block dispatch. Production migration 20261231024812 removes Express-only vehicle type, verification/status and capacity gates in both qg_dispatch_rider_offers and rider_claim_order. Other service vehicle rules, active/online rider, work preference, offer lease, deadline and credit rules remain. Vehicle information is not fabricated or altered. Rider credit feature enabled in Production by owner request; this affects existing rider credit behavior globally.
