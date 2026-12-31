@@ -69,7 +69,7 @@
     const screen=document.createElement('section');
     screen.id='qg-express-cash-confirm';
     screen.className='qg-rider-flow-page qg-cash-confirm-page';
-    screen.innerHTML=`<header class="qg-flow-head"><button type="button" aria-label="ย้อนกลับ">‹</button><div><b>เก็บเงินจากลูกค้า</b></div><span></span></header><main class="qg-cash-confirm-main"><p>ค่าส่งเงินสดที่ต้องเก็บ</p><div class="qg-cash-confirm-amount">฿${amount.toLocaleString('th-TH')}</div><p>ตรวจสอบยอดเงินสดก่อนจบงาน</p><div class="qg-slide-action"><div class="qg-slide-action-label">สไลด์เพื่อยืนยันว่าเก็บเงินแล้ว</div><input type="range" min="0" max="100" value="0" aria-label="สไลด์เพื่อยืนยันว่าเก็บเงินแล้ว"></div></main>`;
+    screen.innerHTML=`<header class="qg-flow-head qg-cash-confirm-head"><button type="button" aria-label="ย้อนกลับ">‹</button><div><b>เก็บเงินจากลูกค้า</b></div><span></span></header><main class="qg-cash-confirm-main"><div class="qg-cash-visual"><span>฿</span></div><p class="qg-cash-confirm-kicker">ยอดที่ต้องเก็บ</p><div class="qg-cash-confirm-amount">฿${amount.toLocaleString('th-TH')}</div><p class="qg-cash-confirm-note">ตรวจสอบว่าได้รับเงินสดครบตามยอดแล้ว จากนั้นสไลด์เพื่อยืนยันและจบงาน</p></main><div class="qg-cash-confirm-dock"><div class="qg-cash-confirm-total"><b>เงินสด</b><span><em>ยอดสุทธิ</em><strong>฿${amount.toLocaleString('th-TH')}</strong></span></div><div class="qg-slide-action qg-cash-confirm-slide"><div class="qg-slide-action-label" style="color:#292428;text-shadow:none">สไลด์เพื่อยืนยันรับเงินและจบงาน</div><input type="range" min="0" max="100" value="0" step="1" aria-label="สไลด์เพื่อยืนยันรับเงินและจบงาน"></div><small>ปล่อยก่อนสุดจะยกเลิกการยืนยัน</small></div>`;
     const back=screen.querySelector('header button');
     back.onclick=()=>{screen.remove();onBack()};
     qgBindSlideConfirm(screen.querySelector('.qg-slide-action'),async()=>{
@@ -189,11 +189,19 @@
     const coords=[lat,lng,dlat,dlng],valid=coords.every(v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v)));
     const km=valid?haversineKm(Number(lat),Number(lng),Number(dlat),Number(dlng)):NaN;
     const place=pickup?'จุดรับพัสดุ':'จุดส่งพัสดุ';
-    if(!Number.isFinite(km)||km>QG_ARRIVAL_GUARD_KM){
-      const warning=Number.isFinite(km)?'GPS แสดงว่าคุณอยู่ห่างจาก'+place+' ประมาณ '+Math.round(km*1000).toLocaleString('th-TH')+' เมตร':'ยังตรวจสอบระยะจาก GPS ไม่ได้';
-      if(!window.confirm(warning+'\\nยืนยันว่าถึง'+place+'แล้วหรือไม่?'))return false;
-    }
-    return window.qgExpressAction(o,pickup?'arrive_pickup':'arrive_dropoff',pickup?'ถึงจุดรับพัสดุแล้ว':'ถึงจุดส่งพัสดุแล้ว');
+    const proceed=()=>window.qgExpressAction(o,pickup?'arrive_pickup':'arrive_dropoff',pickup?'ถึงจุดรับพัสดุแล้ว':'ถึงจุดส่งพัสดุแล้ว');
+    if(Number.isFinite(km)&&km<=QG_ARRIVAL_GUARD_KM)return proceed();
+    document.getElementById('qg-arrival-guard')?.remove();
+    const meters=Number.isFinite(km)?Math.max(1,Math.round(km*1000)):null;
+    const overlay=document.createElement('section');overlay.id='qg-arrival-guard';overlay.className='qg-arrival-guard';
+    overlay.innerHTML=`<div class="qg-arrival-backdrop"></div><button type="button" class="qg-arrival-floatback" aria-label="ย้อนกลับ">${QTICON.back}</button><div class="qg-arrival-sheet"><span class="qg-arrival-handle"></span><div class="qg-arrival-alert">!</div><h2>ถึง${place}จริงหรือเปล่า?</h2><p>${meters!==null?'GPS แสดงว่าคุณยังห่างจาก'+place+'เกิน 200 เมตร':'ยังตรวจสอบระยะจาก GPS ไม่ได้'} คำเตือนนี้ไม่ล็อกงาน คุณยังยืนยันต่อได้</p><div class="qg-arrival-distance"><span>${QTICON.loc}</span><small>${meters!==null?'ระยะจากจุดหมายประมาณ':'GPS ยังไม่พร้อม'}</small>${meters!==null?'<b>'+meters.toLocaleString('th-TH')+' ม.</b>':''}</div><div class="qg-dual-actions"><button type="button" class="qg-btn qg-btn-primary" id="qg-arrival-proceed">ยืนยันว่าถึงแล้ว</button><button type="button" class="qg-btn qg-btn-secondary" id="qg-arrival-cancel">ย้อนกลับ</button></div></div>`;
+    document.body.appendChild(overlay);
+    const close=()=>overlay.remove();
+    overlay.querySelector('.qg-arrival-backdrop').onclick=close;
+    overlay.querySelector('.qg-arrival-floatback').onclick=close;
+    overlay.querySelector('#qg-arrival-cancel').onclick=close;
+    overlay.querySelector('#qg-arrival-proceed').onclick=async e=>{const button=e.currentTarget;button.disabled=true;button.textContent='กำลังบันทึก...';try{if(await proceed())close();else{button.disabled=false;button.textContent='ยืนยันว่าถึงแล้ว'}}catch(error){button.disabled=false;button.textContent='ยืนยันว่าถึงแล้ว';toast('บันทึกการมาถึงไม่สำเร็จ: '+(error.message||error))}};
+    return false;
   }
 
   qgPrimaryAction=async function(o){
