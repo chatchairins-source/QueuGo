@@ -175,7 +175,7 @@
       '<div class="qg-active-status"><small>จุดส่งพัสดุ</small><b>'+esc(o.delivery_address||'จุดส่งพัสดุ')+'</b></div>'+
       (o.express_instructions?'<div class="qg-customer-note"><small>หมายเหตุ</small><b>'+esc(o.express_instructions)+'</b></div>':'')+
       '<div class="qg-job-tools"><button class="qg-job-tool" id="chat-'+esc(o.id)+'">'+QTICON.chat+'<span>แชต</span></button><button type="button" class="qg-job-tool" onclick="window.qgExpressNavigate()">'+QTICON.loc+'<span>นำทาง</span></button></div>'+
-      '<button class="qg-btn qg-btn-primary qg-main-action" id="primary-nav-'+esc(o.id)+'" '+(disabled?'disabled':'')+'>'+QTICON.loc+'<span>'+esc(label)+'</span></button></article>';
+      '<button class="qg-btn qg-btn-primary qg-main-action" id="primary-action-'+esc(o.id)+'" '+(disabled?'disabled':'')+'>'+QTICON.loc+'<span>'+esc(label)+'</span></button></article>';
   }
 
   jobCardHTML=function(o,meta){
