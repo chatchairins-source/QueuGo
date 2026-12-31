@@ -16,11 +16,17 @@ class QueueGoBackendEnvironmentTest {
     }
 
     @Test fun compiledReleaseUsesProductionBackend() {
-        if (BuildConfig.DEBUG) return
-        assertEquals(false, BuildConfig.QG_PILOT_TESTING)
+        if (BuildConfig.DEBUG || BuildConfig.QG_PILOT_TESTING) return
         assertEquals(QUEUEGO_PRODUCTION_BACKEND, QueueGoBackendEnvironment.baseUrl)
         assertEquals("wss://pkypiqhlrmzocysgeqew.supabase.co", QueueGoBackendEnvironment.websocketOrigin)
         assertEquals(QUEUEGO_PRODUCTION_PUBLISHABLE_KEY, QueueGoBackendEnvironment.publishableKey)
+    }
+
+    @Test fun compiledPilotVariantUsesTestingBackendWithoutDebugFlag() {
+        if (BuildConfig.DEBUG || !BuildConfig.QG_PILOT_TESTING) return
+        assertEquals(QUEUEGO_PILOT_TESTING_BACKEND, QueueGoBackendEnvironment.baseUrl)
+        assertEquals("wss://ddauuodnxnclabevwmgu.supabase.co", QueueGoBackendEnvironment.websocketOrigin)
+        assertEquals(false, QueueGoBackendEnvironment.publishableKey == QUEUEGO_PRODUCTION_PUBLISHABLE_KEY)
     }
 
     @Test fun releaseWithoutOverridesUsesProduction() {
@@ -28,6 +34,18 @@ class QueueGoBackendEnvironmentTest {
         assertEquals(QUEUEGO_PRODUCTION_BACKEND, result.baseUrl)
         assertEquals(QUEUEGO_PRODUCTION_PUBLISHABLE_KEY, result.publishableKey)
         assertEquals("wss://pkypiqhlrmzocysgeqew.supabase.co", result.websocketOrigin)
+    }
+
+    @Test fun pilotTestingRequiresExactDedicatedOriginAndNonProductionKey() {
+        val result = queueGoBackendConfiguration(false, QUEUEGO_PILOT_TESTING_BACKEND, publicKey, true)
+        assertEquals(QUEUEGO_PILOT_TESTING_BACKEND, result.baseUrl)
+        assertEquals("wss://ddauuodnxnclabevwmgu.supabase.co", result.websocketOrigin)
+        assertThrows(IllegalArgumentException::class.java) {
+            queueGoBackendConfiguration(false, "https://staging.example.invalid", publicKey, true)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            queueGoBackendConfiguration(false, QUEUEGO_PILOT_TESTING_BACKEND, QUEUEGO_PRODUCTION_PUBLISHABLE_KEY, true)
+        }
     }
 
     @Test fun debugWithoutOverridesUsesFailClosedEmulatorEndpoint() {
