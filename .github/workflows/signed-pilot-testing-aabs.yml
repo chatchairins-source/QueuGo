@@ -55,9 +55,8 @@ concurrency:
 jobs:
   build-signed-pilot-testing-aab:
     environment: queuego-testing
-    # Retired by owner: all distributed apps must use Production.
-    # Historical steps remain for provenance; this job cannot publish Testing builds.
-    if: ${{ false }}
+    # Owner override 2026-11-27 authorizes isolated non-Production Testing AABs.
+    # This job only uploads signed artifacts; it never publishes to Play or Production.
     strategy:
       fail-fast: false
       matrix:
