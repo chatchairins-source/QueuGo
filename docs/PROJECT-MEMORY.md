@@ -1,3 +1,8 @@
+## 2026-12-31 Express rider vehicle eligibility
+
+- Owner directed that every vehicle may receive Express and capacity must not block dispatch. Production migration 20261231024812 removes Express-only vehicle type, verification/status and capacity gates in both qg_dispatch_rider_offers and rider_claim_order. Other service vehicle rules, active/online rider, work preference, offer lease, deadline and credit rules remain. Vehicle information is not fabricated or altered. Rider credit feature enabled in Production by owner request; this affects existing rider credit behavior globally.
+- Production readback confirmed the Express gates removed and real order QT-20261231-2222 was offered to ไรเดอร์ทดสอบ at 09:48:15 Bangkok time. This does not establish acceptance, pickup, delivery or completion. No simulated order or credit entry was created.
+
 ## 2026-12-29 Audit/system scoped readers and audit insert protection candidate
 
 - Prepared two additive Admin readers: audit.view has bounded100/101 tuple pagination/search and a safe change/reference projection; other private document/financial payloads are not returned. Account reasons/status details additionally require accounts.view; permission-management changes remain auditable. settings.view receives only whitelisted existing counts/notification-health aggregates. Existing full Admin endpoints remain unchanged. New delegated routes use these RPCs and no raw reads; suspended client actors cannot render late directory/audit results.
