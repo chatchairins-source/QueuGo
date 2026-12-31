@@ -1506,6 +1506,7 @@ private fun RiderHome(
                     persistCommittedSnapshot(it)
                 }
                 actionMessage = successMessage
+                arrivalGuard = null
                 runCatching { api.riderSnapshot(auth) }
                     .onFailure { if (it is CancellationException) throw it }
                     .onSuccess { snapshot = it; persistCommittedSnapshot(it) }
@@ -1580,7 +1581,7 @@ private fun RiderHome(
 
     fun requestArrival(job: RiderJob, target: String) {
         if (!requireServerNetwork()) return
-        if (!ensureLocationPermission()) return
+        if (!job.isExpress && !ensureLocationPermission()) return
         val location = lastKnownLocation(context)
         val destinationLat = if (target == "shop") job.pickupLat else job.deliveryLat
         val destinationLng = if (target == "shop") job.pickupLng else job.deliveryLng
@@ -1594,7 +1595,8 @@ private fun RiderHome(
         } else null
         val meters = km?.let { kotlin.math.round(it * 1000.0).toInt().coerceAtLeast(1) }
         if (km != null && km <= 0.2) {
-            commitArrival(job, target)
+            if (job.isExpress) commitExpressAction(job, if (target == "shop") "arrive_pickup" else "arrive_dropoff", if (target == "shop") "ถึงจุดรับพัสดุแล้ว" else "ถึงจุดส่งพัสดุแล้ว")
+            else commitArrival(job, target)
         } else {
             arrivalGuard = RiderArrivalGuardState(job, target, meters)
         }
@@ -3233,10 +3235,10 @@ private fun RiderHome(
                                 networkAvailable = networkAvailable,
                                 onNavigate = { startQueueGoNavigation("นำทางงาน Express ด้วยแผนที่ QueueGo") },
                                 onChat = { chatJob = activeJob },
-                                onArrivePickup = { commitExpressAction(activeJob, "arrive_pickup", "ถึงจุดรับพัสดุแล้ว") },
+                                onArrivePickup = { requestArrival(activeJob, "shop") },
                                 onPickupProof = { openVerification("pickup", activeJob) },
                                 onStartTransit = { commitExpressAction(activeJob, "start_transit", "เริ่มนำส่งพัสดุแล้ว") },
-                                onArriveDropoff = { commitExpressAction(activeJob, "arrive_dropoff", "ถึงจุดส่งพัสดุแล้ว") },
+                                onArriveDropoff = { requestArrival(activeJob, "customer") },
                                 onDeliveryProof = { openVerification("delivery", activeJob) }
                             )
                         } else ActiveJobCard(
@@ -3566,7 +3568,10 @@ private fun RiderHome(
             RiderArrivalGuard(
                 state = guard,
                 busy = actionBusy,
-                onProceed = { commitArrival(guard.job, guard.target) },
+                onProceed = {
+                    if (guard.job.isExpress) commitExpressAction(guard.job, if (guard.target == "shop") "arrive_pickup" else "arrive_dropoff", if (guard.target == "shop") "ถึงจุดรับพัสดุแล้ว" else "ถึงจุดส่งพัสดุแล้ว")
+                    else commitArrival(guard.job, guard.target)
+                },
                 onDismiss = { if (!actionBusy) arrivalGuard = null }
             )
         }
@@ -5017,10 +5022,12 @@ internal fun RiderSwipeCompleteAction(
         var dragDp by remember(enabled) { mutableStateOf(0f) }
         val scope = rememberCoroutineScope()
         val hapticView = LocalView.current
-        val completeThreshold = (maxTravelDp.value - 0.5f).coerceAtLeast(0f)
+        val completeThreshold = maxTravelDp.value * 0.90f
+        var resetJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
         fun springBack() {
+            resetJob?.cancel()
             val start = dragDp
-            scope.launch {
+            resetJob = scope.launch {
                 animate(
                     initialValue = start,
                     targetValue = 0f,
@@ -5042,6 +5049,7 @@ internal fun RiderSwipeCompleteAction(
                 .pointerInput(enabled, busy, maxTravelDp) {
                     if (!enabled || busy) return@pointerInput
                     detectHorizontalDragGestures(
+                        onDragStart = { resetJob?.cancel() },
                         onHorizontalDrag = { change, amount ->
                             change.consume()
                             dragDp = (dragDp + amount / density).coerceIn(0f, maxTravelDp.value)
