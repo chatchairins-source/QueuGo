@@ -92,6 +92,7 @@ internal data class RiderShopDeliveryInvite(
 
 internal data class RiderShopDeliveryOrder(
     val orderId: String,
+    val shopId: String,
     val orderNumber: String,
     val shopName: String,
     val status: String,
@@ -99,6 +100,18 @@ internal data class RiderShopDeliveryOrder(
     val riderPayout: Double,
     val assignedAt: String?
 )
+
+/**
+ * Merchant-assigned Queue Rider work is visible only while the rider's
+ * current membership for that exact shop is accepted. Revocation fails closed.
+ */
+internal fun riderShopDeliveryVisibleOrders(
+    orders: List<RiderShopDeliveryOrder>,
+    acceptedShopIds: Set<String>
+): List<RiderShopDeliveryOrder> {
+    if (acceptedShopIds.isEmpty()) return emptyList()
+    return orders.filter { it.shopId.isNotBlank() && it.shopId in acceptedShopIds }
+}
 
 internal data class RiderShopDeliveryState(
     val invites: List<RiderShopDeliveryInvite> = emptyList(),
