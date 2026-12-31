@@ -2,7 +2,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
 const html=fs.readFileSync('rider/index.html','utf8'),express=fs.readFileSync('rider/rider-express.js','utf8');
 let checks=0;const ok=(v,m)=>{assert(v,m);checks++;};
 ok(html.includes("or=(order_type.eq.shopping")&&html.includes("fulfillment_vertical.eq.express")&&html.includes("status=in.(rider_assigned,preparing,ready,assigned,picked_up,in_progress)"),'Rider Web snapshot must see service/Express orders without dropping shopping');
-ok(html.includes('rider-express.js?v=20261231-arrival2')&&html.includes('window.qgDeferredBoot=boot')&&html.includes('window.qgDeferredBoot?.()'),'Express parity must load before initial Rider boot');
+ok(html.includes('rider-express.js?v=20261231-arrival3')&&html.includes('window.qgDeferredBoot=boot')&&html.includes('window.qgDeferredBoot?.()'),'Express parity must load before initial Rider boot');
 ok(express.includes("fulfillment_vertical==='express'")&&express.includes("rider_delivery_payout"),'Express Rider income must use server-owned payout');
 ok(express.includes("qgRiderActionOnce('express'")&&express.includes("'arrive_pickup'")&&express.includes("'start_transit'")&&express.includes("'arrive_dropoff'"),'Express Web must use shared action-once state transitions');
 ok(express.includes("'qg_express_pickup_with_photo'")&&express.includes("'qg_express_complete_with_photo'"),'Express Web must use existing proof RPCs');
@@ -34,3 +34,6 @@ console.log(JSON.stringify({checks,failures:0,scope:'Rider Web Express targeted 
 })().catch(error=>{console.error(error);process.exitCode=1});
 
 ok(express.includes('id="primary-action-') && html.includes("primary=by('primary-action-'+o.id)"), 'Express action button must use the shared click binding');
+
+ok(express.includes('qg-cash-confirm-dock') && express.includes('สไลด์เพื่อยืนยันรับเงินและจบงาน'), 'Express cash confirmation shows the completion slider');
+ok(express.includes("overlay.id='qg-arrival-guard'") && express.includes('qg-arrival-distance') && express.includes('qg-arrival-proceed'), 'Express distant or missing GPS offers an advisory arrival confirmation');
