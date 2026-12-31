@@ -20,7 +20,7 @@ on:
       - 'test-rider-**'
   push:
     branches:
-      - main
+      # Main does not automatically build APKs against the Testing backend.
       # Exact-head Worker 4 release infrastructure validation; never publishes Production.
       - 'worker4-qa-ci-release-**'
       - queuego-native-android-v1
