@@ -19,8 +19,16 @@ assert(app.includes('api.markArrival(')&&api.includes('"qg_rider_mark_arrival"')
 assert(app.includes('if (target == "customer")')&&
        app.includes('openVerification("delivery", updated?.activeJob ?: job)'),
   'Customer arrival must continue directly into delivery verification after the RPC commits');
-assert(app.includes('RiderArrivalGuard(')&&app.includes('onProceed = { commitArrival(guard.job, guard.target) }'),
-  'Warning sheet confirmation must reuse the same arrival commit path');
+assert(app.includes('RiderArrivalGuard(') &&
+       app.includes('if (guard.job.isExpress) commitExpressAction(guard.job,') &&
+       app.includes('else commitArrival(guard.job, guard.target)'),
+  'Warning confirmation must use the Express arrival RPC for parcels and the normal arrival RPC for other jobs');
+assert(app.includes('onArrivePickup = { requestArrival(activeJob, "shop") }') &&
+       app.includes('onArriveDropoff = { requestArrival(activeJob, "customer") }') &&
+       app.includes('if (!job.isExpress && !ensureLocationPermission()) return'),
+  'Express pickup and dropoff must use the advisory GPS guard without requiring location permission');
+assert(ui.includes('state.job.isExpress') && ui.includes('"จุดรับพัสดุ"') && ui.includes('"จุดส่งพัสดุ"'),
+  'Express distance warnings must name the parcel pickup and dropoff');
 
 assert(ui.includes('ถึง${place}จริงหรือเปล่า?'),'Arrival sheet must keep Production warning copy');
 assert(ui.includes('เกิน 200 เมตร'),'Arrival sheet must explain the 200 meter threshold');
