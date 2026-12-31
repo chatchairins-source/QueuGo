@@ -7,7 +7,11 @@ const customer=fs.readFileSync('native-android/customer/src/main/java/com/queueg
 const migration=fs.readFileSync('supabase/migrations/20261018031500_express_phase1_shared_dispatch.sql','utf8');
 let checks=0;const ok=(v,m)=>{assert(v,m);checks++;};
 ok((app.match(/takeUnless \{ it\.isPassenger \|\| it\.isExpress \}/g)||[]).length>=2,'Express must not query food shop/item metadata');
-ok(app.includes('RiderExpressCard(')&&app.includes('commitExpressAction(activeJob, "arrive_pickup"')&&app.includes('commitExpressAction(activeJob, "start_transit"')&&app.includes('commitExpressAction(activeJob, "arrive_dropoff"'),'Express active job must use its own state actions');
+ok(app.includes('RiderExpressCard(')&&
+   app.includes('onArrivePickup = { requestArrival(activeJob, "shop") }')&&
+   app.includes('onStartTransit = { commitExpressAction(activeJob, "start_transit", "เริ่มนำส่งพัสดุแล้ว") }')&&
+   app.includes('onArriveDropoff = { requestArrival(activeJob, "customer") }'),
+  'Express active job must wire pickup, transit and dropoff to Express-specific guarded actions');
 ok(app.includes('"expressPickup" -> api.expressPickupWithPhoto')&&app.includes('"expressDelivery" -> api.expressCompleteWithPhoto'),'Express proof must use Express-specific photo RPCs');
 ok(app.includes('job.isExpress && mode == "pickup" -> "expressPickup"')&&app.includes('job.isExpress && mode == "delivery" -> "expressDelivery"'),'Express proof must have durable workflow identities');
 ok(proof.includes('"expressPickup" -> status == "rider_assigned"')&&proof.includes('"expressDelivery" -> status == "in_progress" && customerArrived'),'Express process recovery must follow authoritative stages');

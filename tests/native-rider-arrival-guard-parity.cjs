@@ -19,8 +19,11 @@ assert(app.includes('api.markArrival(')&&api.includes('"qg_rider_mark_arrival"')
 assert(app.includes('if (target == "customer")')&&
        app.includes('openVerification("delivery", updated?.activeJob ?: job)'),
   'Customer arrival must continue directly into delivery verification after the RPC commits');
-assert(app.includes('RiderArrivalGuard(')&&app.includes('onProceed = { commitArrival(guard.job, guard.target) }'),
-  'Warning sheet confirmation must reuse the same arrival commit path');
+assert(app.includes('RiderArrivalGuard(')&&
+       app.includes('onProceed = {')&&
+       app.includes('if (guard.job.isExpress) commitExpressAction(guard.job, if (guard.target == "shop") "arrive_pickup" else "arrive_dropoff"')&&
+       app.includes('else commitArrival(guard.job, guard.target)'),
+  'Warning sheet confirmation must route Express and standard jobs through their authoritative arrival commit paths');
 
 assert(ui.includes('ถึง${place}จริงหรือเปล่า?'),'Arrival sheet must keep Production warning copy');
 assert(ui.includes('เกิน 200 เมตร'),'Arrival sheet must explain the 200 meter threshold');
