@@ -1,3 +1,8 @@
+## 2026-12-31 Express arrival warning and notifications
+
+- Production migration 20261231034055 adds the required transition context to assigned Rider Express actions and emits one Customer notification for first pickup and first dropoff arrival. No real order was advanced to test it.
+- Rider Web Express now presents arrival actions without requiring navigation, warns when GPS is unavailable or more than 200m away and allows explicit confirmation, and retains a separate navigation control. Pickup and delivery photo and cash confirmation remain required. Runtime checks cover warning cancellation and both arrival stages; live Rider action and notification delivery remain unverified.
+
 ## 2026-12-31 Express vehicle write guard
 
 - After the rider reported that accepting real Express order QT-20261231-2222 still failed with verified vehicle capacity required, identified a separate orders trigger qg_private.guard_express_order_write. Applied Production migration 20261231025047 to remove its Express vehicle type/status/capacity requirement while retaining the active rider, credit, immutable snapshot, work-conflict, and state transition checks. Catalog check found no public or qg_private function still containing both express_weight_kg and vehicle_capacity. User acceptance, pickup and completion remain unverified.

@@ -163,9 +163,9 @@
     }
     const arrivedPickup=!!o.rider_arrived_shop_at,arrivedDrop=!!o.rider_arrived_customer_at;
     let title='งาน Express',label='นำทาง',disabled=false;
-    if(st==='rider_assigned'){title=arrivedPickup?'ถึงจุดรับพัสดุแล้ว':'กำลังไปรับพัสดุ';label=arrivedPickup?'ถ่ายรูปและรับพัสดุ':qgNavigationStarted(o,'expressPickup')?'ถึงจุดรับแล้ว':'นำทางไปจุดรับพัสดุ'}
+    if(st==='rider_assigned'){title=arrivedPickup?'ถึงจุดรับพัสดุแล้ว':'กำลังไปรับพัสดุ';label=arrivedPickup?'ถ่ายรูปและรับพัสดุ':'ถึงจุดรับแล้ว'}
     else if(st==='picked_up'){title='รับพัสดุแล้ว';label='เริ่มนำส่ง'}
-    else if(st==='in_progress'){title=arrivedDrop?'ถึงจุดส่งพัสดุแล้ว':'กำลังนำส่งพัสดุ';label=arrivedDrop?'ถ่ายรูปส่งและจบงาน':qgNavigationStarted(o,'expressDropoff')?'ถึงจุดส่งแล้ว':'นำทางไปจุดส่งพัสดุ'}
+    else if(st==='in_progress'){title=arrivedDrop?'ถึงจุดส่งพัสดุแล้ว':'กำลังนำส่งพัสดุ';label=arrivedDrop?'ถ่ายรูปส่งและจบงาน':'ถึงจุดส่งแล้ว'}
     else disabled=true;
     return '<article class="qg-active-card"><div class="qg-active-head"><div><span class="qg-kicker">'+esc(title)+'</span><h2>'+esc(code)+'</h2></div><span class="qg-income-badge">฿'+Number(fee||0).toLocaleString('th-TH')+'</span></div>'+
       '<div class="qg-flow-card"><div class="qg-pickup-row"><span>'+QTICON.jobs+'</span><div><small>พัสดุ</small><b>'+parcelSummary(o)+'</b></div></div>'+
@@ -174,7 +174,7 @@
       '<div class="qg-active-status"><small>จุดรับพัสดุ</small><b>'+esc(o.pickup_address||'จุดรับพัสดุ')+'</b></div>'+
       '<div class="qg-active-status"><small>จุดส่งพัสดุ</small><b>'+esc(o.delivery_address||'จุดส่งพัสดุ')+'</b></div>'+
       (o.express_instructions?'<div class="qg-customer-note"><small>หมายเหตุ</small><b>'+esc(o.express_instructions)+'</b></div>':'')+
-      '<div class="qg-job-tools"><button class="qg-job-tool" id="chat-'+esc(o.id)+'">'+QTICON.chat+'<span>แชต</span></button></div>'+
+      '<div class="qg-job-tools"><button class="qg-job-tool" id="chat-'+esc(o.id)+'">'+QTICON.chat+'<span>แชต</span></button><button type="button" class="qg-job-tool" onclick="window.qgExpressNavigate()">'+QTICON.loc+'<span>นำทาง</span></button></div>'+
       '<button class="qg-btn qg-btn-primary qg-main-action" id="primary-nav-'+esc(o.id)+'" '+(disabled?'disabled':'')+'>'+QTICON.loc+'<span>'+esc(label)+'</span></button></article>';
   }
 
@@ -183,19 +183,30 @@
     return window.qgIsExpress(o)?expressCard(o,meta,active):baseJobCardHTML(o,meta);
   };
 
+  window.qgExpressNavigate=function(){const o=S.activeOrder;if(!window.qgIsExpress(o))return false;const target=qgRouteTarget(o);if(!validRiderCoordinate(target.lat,target.lng)){toast('พิกัดปลายทางยังไม่พร้อม');return false}return qgNavigateInApp(target.lat,target.lng)};
+  async function expressConfirmArrival(o,pickup){
+    const pos=S.pos,lat=pos?.lat,lng=pos?.lng,dlat=pickup?o.pickup_latitude:o.delivery_latitude,dlng=pickup?o.pickup_longitude:o.delivery_longitude;
+    const coords=[lat,lng,dlat,dlng],valid=coords.every(v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v)));
+    const km=valid?haversineKm(Number(lat),Number(lng),Number(dlat),Number(dlng)):NaN;
+    const place=pickup?'จุดรับพัสดุ':'จุดส่งพัสดุ';
+    if(!Number.isFinite(km)||km>QG_ARRIVAL_GUARD_KM){
+      const warning=Number.isFinite(km)?'GPS แสดงว่าคุณอยู่ห่างจาก'+place+' ประมาณ '+Math.round(km*1000).toLocaleString('th-TH')+' เมตร':'ยังตรวจสอบระยะจาก GPS ไม่ได้';
+      if(!window.confirm(warning+'\\nยืนยันว่าถึง'+place+'แล้วหรือไม่?'))return false;
+    }
+    return window.qgExpressAction(o,pickup?'arrive_pickup':'arrive_dropoff',pickup?'ถึงจุดรับพัสดุแล้ว':'ถึงจุดส่งพัสดุแล้ว');
+  }
+
   qgPrimaryAction=async function(o){
     if(!window.qgIsExpress(o))return basePrimaryAction(o);
     const st=statusFromRow(o);
     if(st==='rider_assigned'){
       if(o.rider_arrived_shop_at)return window.qgExpressProofPage(o,'pickup');
-      if(qgNavigationStarted(o,'expressPickup'))return window.qgExpressAction(o,'arrive_pickup','ถึงจุดรับพัสดุแล้ว');
-      return qgPrimaryNavigate(o);
+      return expressConfirmArrival(o,true);
     }
-    if(st==='picked_up')return qgPrimaryNavigate(o);
+    if(st==='picked_up')return window.advanceOrder(o);
     if(st==='in_progress'){
       if(o.rider_arrived_customer_at)return window.qgExpressProofPage(o,'delivery');
-      if(qgNavigationStarted(o,'expressDropoff'))return window.qgExpressAction(o,'arrive_dropoff','ถึงจุดส่งพัสดุแล้ว');
-      return qgPrimaryNavigate(o);
+      return expressConfirmArrival(o,false);
     }
     return false;
   };
