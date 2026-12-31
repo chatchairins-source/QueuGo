@@ -278,7 +278,7 @@ class CustomerLocationP0RuntimeTest {
             com.queuego.shared.QgTestBuildInfo("Customer", BuildConfig.VERSION_NAME,
                 BuildConfig.VERSION_CODE, BuildConfig.GIT_SHA, BuildConfig.BUILT_UTC, BuildConfig.BUILD_TYPE)
         }
-        compose.onNodeWithText("ข้อมูลเวอร์ชันทดสอบ").performClick()
+        compose.onNodeWithText("ข้อมูลเวอร์ชัน").performClick()
         compose.onNodeWithText("Git SHA: " + BuildConfig.GIT_SHA, substring = true).assertExists()
         compose.onNodeWithText("versionCode: " + BuildConfig.VERSION_CODE, substring = true).assertExists()
     }
