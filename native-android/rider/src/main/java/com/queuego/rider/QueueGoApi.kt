@@ -1986,6 +1986,12 @@ class QueueGoApi {
             }
         )
         val activeShopIds = membershipEntries.filter { it.status == "accepted" }.map { it.shopId }.distinct()
+        // Retain only accepted shops and revoked memberships for assignments that RLS
+        // deliberately keeps visible to finish. RLS remains the authorization boundary.
+        val visibleAssignmentShopIds = membershipEntries
+            .filter { it.status == "accepted" || it.status == "revoked" }
+            .map { it.shopId }
+            .toSet()
         val shopNames = membershipEntries.associate { it.shopId to it.shopName }
         val orderRows = JSONArray()
         val orderPath = "/rest/v1/orders?select=id,order_number,status,delivery_address,rider_delivery_payout,shop_id,rider_assigned_at" +
@@ -2019,7 +2025,7 @@ class QueueGoApi {
         RiderShopDeliveryState(
             invites = invites,
             shops = activeShopIds.mapNotNull { shopNames[it] }.distinct(),
-            orders = orders
+            orders = riderShopDeliveryVisibleOrders(orders, visibleAssignmentShopIds)
         )
     }
 
