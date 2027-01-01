@@ -102,15 +102,18 @@ internal data class RiderShopDeliveryOrder(
 )
 
 /**
- * Merchant-assigned Queue Rider work is visible only while the rider's
- * current membership for that exact shop is accepted. Revocation fails closed.
+ * Keep only orders returned by the authenticated Rider RLS query that belong
+ * to a known accepted or revoked shop membership. RLS is authoritative for the
+ * membership epoch and revocation boundary: it retains pre-revocation work for
+ * completion while hiding revoked-gap and cross-shop assignments. The client
+ * must not hide valid in-flight work merely because the membership is revoked.
  */
 internal fun riderShopDeliveryVisibleOrders(
     orders: List<RiderShopDeliveryOrder>,
-    acceptedShopIds: Set<String>
+    visibleMembershipShopIds: Set<String>
 ): List<RiderShopDeliveryOrder> {
-    if (acceptedShopIds.isEmpty()) return emptyList()
-    return orders.filter { it.shopId.isNotBlank() && it.shopId in acceptedShopIds }
+    if (visibleMembershipShopIds.isEmpty()) return emptyList()
+    return orders.filter { it.shopId.isNotBlank() && it.shopId in visibleMembershipShopIds }
 }
 
 internal data class RiderShopDeliveryState(
