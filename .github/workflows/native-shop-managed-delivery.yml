@@ -19,6 +19,7 @@ on:
       - 'tests/fixtures/rider-dispatch-schema.cjs'
       - 'tests/food-delivery-flow-runtime.cjs'
       - 'tests/native-shop-managed-delivery-contract.cjs'
+      - 'tests/native-merchant-pos-tablet-parity.cjs'
       - '.github/workflows/native-shop-managed-delivery.yml'
       - '.github/workflows/rider-android-authenticated-review.yml'
   pull_request:
@@ -40,6 +41,7 @@ on:
       - 'tests/fixtures/rider-dispatch-schema.cjs'
       - 'tests/food-delivery-flow-runtime.cjs'
       - 'tests/native-shop-managed-delivery-contract.cjs'
+      - 'tests/native-merchant-pos-tablet-parity.cjs'
       - '.github/workflows/native-shop-managed-delivery.yml'
       - '.github/workflows/rider-android-authenticated-review.yml'
 permissions:

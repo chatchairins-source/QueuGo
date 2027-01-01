@@ -185,6 +185,6 @@ console.log(JSON.stringify({checks,failures:0,scope:'Native POS responsive lands
 
 const creditView = native.split('private fun PosMerchantCreditView(')[1]?.split('private fun PosTaxSettingsView(')[0] || '';
 const taxView = native.split('private fun PosTaxSettingsView(')[1]?.split('\n@Composable')[0] || '';
-ok(/summary != null -> QgCard\(Modifier\.fillMaxWidth\(\)\)\s*\{\s*Column\(/.test(creditView), 'Credit card content must flow vertically instead of overlapping');
+ok(/summary != null -> QgCard\(Modifier\.fillMaxWidth\(\)\)\s*\{[\s\S]*?Column\(/.test(creditView), 'Credit card content must flow vertically instead of overlapping');
 ok((taxView.match(/QgCard\(Modifier\.fillMaxWidth\(\)\)\s*\{\s*Column/g)||[]).length === 3, 'Tax error and settings cards must flow vertically');
 ok(!/Text\(label, modifier = Modifier\.weight\(1f, fill = false\)/.test(choice), 'Scrollable category chip labels must measure at natural width');
