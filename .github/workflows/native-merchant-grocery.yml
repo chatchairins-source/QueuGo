@@ -1,9 +1,7 @@
 name: Native Merchant Grocery verification
 on:
   push:
-    branches: [work-native-merchant-grocery-approved-web-20261016, fix/merchant-pos-display-20270101]
-    paths:
-      - 'native-android/merchant/**'
+    branches: [work-native-merchant-grocery-approved-web-20261016]
   workflow_dispatch:
 permissions:
   contents: read

@@ -1,7 +1,7 @@
-## 2027-01-01 Merchant Android display repair candidate
+## 2027-01-01 Merchant Android display repair
 
-- Screenshot investigation: QgCard uses Box, so unwrapped credit and tax children overlap. POS category labels use weight inside a horizontally scrolling row and can measure at zero width. Pending candidate wraps these cards in Column, makes category label natural width, compacts dashboard controls and avoids reporting cancelled history requests as failures.
-- Production readback confirmed public.pos_tax_settings and pos_save_tax_settings absent; queuego_credit_summary exists. POS tax migration must not be deployed without current payment/trigger/legacy-bill integration and rollback review. Merchant FCM failure cause still needs device/build and push registration evidence; no background delivery success claimed. Candidate has not been compiled, shipped, or tested on Android.
+- QgCard uses Box, so credit and tax card children previously overlapped. This change stacks those contents, allows POS category labels to measure naturally, compacts dashboard tiles and suppresses cancellation-generated stale history errors. Targeted POS source checks passed; exact source Merchant Kotlin compile and JVM tests passed in run 53134816707. Android device layout and push delivery remain unverified.
+- Production readback confirmed public.pos_tax_settings and pos_save_tax_settings absent; queuego_credit_summary exists. POS tax rollout requires current payment/trigger/legacy-bill integration and rollback review. Merchant push failure cause still needs device/build and registration evidence; no background delivery success claimed. No Production financial mutation.
 
 ## 2026-12-31 Express arrival warning and notifications
 
