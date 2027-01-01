@@ -1603,7 +1603,7 @@ private fun MerchantMetricCard(
         "close" -> Color(0xFFFFF0F2) to Color(0xFFD92C48)
         else -> Color(0xFFFFF0F3) to QgRed
     }
-    QgCard(modifier.heightIn(min = 87.dp)) {
+    QgCard(modifier.heightIn(min = 76.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Box(
                 Modifier.size(30.dp).background(iconBackground, RoundedCornerShape(9.dp)),
@@ -1633,7 +1633,7 @@ private fun MerchantMenuTile(
     }
     QgCard(
         modifier
-            .height(85.dp)
+            .heightIn(min = 76.dp)
             .clickable(onClick = onClick)
     ) {
         Column(
@@ -1643,13 +1643,13 @@ private fun MerchantMenuTile(
         ) {
             Box(
                 Modifier
-                    .size(36.dp)
+                    .size(28.dp)
                     .background(iconBackground, RoundedCornerShape(12.dp)),
                 contentAlignment = Alignment.Center
             ) {
-                QgIcon(icon, Modifier.size(20.dp), iconColor)
+                QgIcon(icon, Modifier.size(17.dp), iconColor)
             }
-            Spacer(Modifier.height(7.dp))
+            Spacer(Modifier.height(4.dp))
             Text(
                 label,
                 fontWeight = FontWeight.Bold,

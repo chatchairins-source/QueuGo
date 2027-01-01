@@ -1,3 +1,8 @@
+## 2027-01-01 Merchant Android display repair
+
+- QgCard uses Box, so credit and tax card children previously overlapped. This change stacks those contents, allows POS category labels to measure naturally, compacts dashboard tiles and suppresses cancellation-generated stale history errors. Targeted POS source checks passed; exact source Merchant Kotlin compile and JVM tests passed in run 53134816707. Android device layout and push delivery remain unverified.
+- Production readback confirmed public.pos_tax_settings and pos_save_tax_settings absent; queuego_credit_summary exists. POS tax rollout requires current payment/trigger/legacy-bill integration and rollback review. Merchant push failure cause still needs device/build and registration evidence; no background delivery success claimed. No Production financial mutation.
+
 ## 2026-12-31 Express arrival warning and notifications
 
 - Production migration 20261231034055 adds the required transition context to assigned Rider Express actions and emits one Customer notification for first pickup and first dropoff arrival. No real order was advanced to test it.

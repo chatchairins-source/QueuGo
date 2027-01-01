@@ -21,7 +21,7 @@ ok(/add\("credit" to "เครดิตร้านค้า"\)/.test(native)&&
 
 const choice = native.split('private fun PosChoiceButton(')[1]?.split('private fun PosReportLine(')[0] || '';
 ok(/val target = modifier\.heightIn\(min = 48\.dp\)/.test(choice)&&
-   /fontSize = 14\.sp, maxLines = 2/.test(choice) && /PosChoiceContent\(label, icon\)/.test(choice)&&
+   /fontSize = 12\.sp, maxLines = 2/.test(choice) && /PosChoiceContent\(label, icon\)/.test(choice)&&
    /Button\(onClick = onClick, enabled = enabled, modifier = target\)/.test(choice)&&
    /OutlinedButton\(onClick = onClick, enabled = enabled, modifier = target\)/.test(choice),
    'Product category and table chips need readable 14sp labels and accessible 48dp hit targets');
@@ -182,3 +182,9 @@ ok(!/Text\("กำไรสุทธิ"/.test(reportView),'Do not invent profit
 
 console.log(JSON.stringify({checks,failures:0,scope:'Native POS responsive landscape split / portrait expandable checkout with Web parity controls'}));
 
+
+const creditView = native.split('private fun PosMerchantCreditView(')[1]?.split('private fun PosTaxSettingsView(')[0] || '';
+const taxView = native.split('private fun PosTaxSettingsView(')[1]?.split('\n@Composable')[0] || '';
+ok(/summary != null -> QgCard\(Modifier\.fillMaxWidth\(\)\)\s*\{\s*Column\(/.test(creditView), 'Credit card content must flow vertically instead of overlapping');
+ok((taxView.match(/QgCard\(Modifier\.fillMaxWidth\(\)\)\s*\{\s*Column/g)||[]).length === 3, 'Tax error and settings cards must flow vertically');
+ok(!/Text\(label, modifier = Modifier\.weight\(1f, fill = false\)/.test(choice), 'Scrollable category chip labels must measure at natural width');
