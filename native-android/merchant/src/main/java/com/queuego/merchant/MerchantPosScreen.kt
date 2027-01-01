@@ -3935,6 +3935,7 @@ private fun PosMerchantCreditView(
             loading -> Text("กำลังอ่านยอดเครดิตจากระบบ…", color = QgMuted)
             error != null -> Text(error, color = QgRed)
             summary != null -> QgCard(Modifier.fillMaxWidth()) {
+                // QgCard uses a Box, so balance details must be arranged explicitly.
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     if (summary.enabled) "ระบบเครดิตร้านค้าเปิดใช้งาน"
