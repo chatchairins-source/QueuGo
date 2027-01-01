@@ -6,7 +6,7 @@ import org.junit.Test
 
 class RiderShopMembershipRosterTest {
     @Test
-    fun merchantDeliveryOrdersRequireCurrentAcceptedMembership() {
+    fun merchantDeliveryOrdersKeepRlsVisibleRevokedAssignmentsAndRejectPendingOrUnknownShops() {
         val roster = riderShopMembershipsFromRows(
             listOf(
                 RiderShopMembershipRow("shop-accepted", "ร้านหนึ่ง", "accepted"),
@@ -23,10 +23,11 @@ class RiderShopMembershipRosterTest {
         )
 
         assertEquals(
-            listOf("order-1"),
+            listOf("order-1", "order-2"),
             riderShopDeliveryVisibleOrders(
                 orders,
-                roster.filter { it.status == "accepted" }.map { it.shopId }.toSet()
+                roster.filter { it.status == "accepted" || it.status == "revoked" }
+                    .map { it.shopId }.toSet()
             ).map { it.orderId }
         )
         assertEquals(emptyList<RiderShopDeliveryOrder>(), riderShopDeliveryVisibleOrders(orders, emptySet()))
