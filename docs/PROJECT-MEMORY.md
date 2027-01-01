@@ -1,3 +1,8 @@
+## 2027-01-01 Merchant Android display repair candidate
+
+- Screenshot investigation: QgCard uses Box, so unwrapped credit and tax children overlap. POS category labels use weight inside a horizontally scrolling row and can measure at zero width. Pending candidate wraps these cards in Column, makes category label natural width, compacts dashboard controls and avoids reporting cancelled history requests as failures.
+- Production readback confirmed public.pos_tax_settings and pos_save_tax_settings absent; queuego_credit_summary exists. POS tax migration must not be deployed without current payment/trigger/legacy-bill integration and rollback review. Merchant FCM failure cause still needs device/build and push registration evidence; no background delivery success claimed. Candidate has not been compiled, shipped, or tested on Android.
+
 ## 2026-12-31 Express arrival warning and notifications
 
 - Production migration 20261231034055 adds the required transition context to assigned Rider Express actions and emits one Customer notification for first pickup and first dropoff arrival. No real order was advanced to test it.

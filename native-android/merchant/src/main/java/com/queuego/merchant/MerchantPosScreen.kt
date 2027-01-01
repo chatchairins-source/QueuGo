@@ -1057,7 +1057,10 @@ fun MerchantPosScreen(
                 val to = day.plusDays(1).atStartOfDay(zone).toInstant().toString()
                 history = runCatching {
                     api.history(auth, snap.shopId, from, to, historyType)
-                }.onFailure { message = queueGoUserMessage(it, "โหลดประวัติไม่สำเร็จ") }
+                }.onFailure { failure ->
+                    if (failure is CancellationException) throw failure
+                    message = queueGoUserMessage(failure, "โหลดประวัติไม่สำเร็จ")
+                }
                     .getOrDefault(emptyList())
             }
         }
@@ -3932,6 +3935,7 @@ private fun PosMerchantCreditView(
             loading -> Text("กำลังอ่านยอดเครดิตจากระบบ…", color = QgMuted)
             error != null -> Text(error, color = QgRed)
             summary != null -> QgCard(Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     if (summary.enabled) "ระบบเครดิตร้านค้าเปิดใช้งาน"
                     else "ระบบเครดิตร้านค้ายังไม่เปิดใช้งาน",
@@ -3947,6 +3951,7 @@ private fun PosMerchantCreditView(
                 Text("เครดิตเงินสด  " + posMerchantCreditMoney(summary.cashMinor), fontSize = 13.sp)
                 Text("เครดิตส่งเสริมการขาย  " + posMerchantCreditMoney(summary.promoMinor), fontSize = 13.sp)
                 Text("ยอดกันไว้  " + posMerchantCreditMoney(summary.heldMinor), fontSize = 13.sp)
+                }
             }
             else -> Text("ยังไม่มีข้อมูลเครดิตจากระบบ", color = QgMuted)
         }
@@ -3977,15 +3982,18 @@ private fun PosTaxSettingsView(
         Spacer(Modifier.height(8.dp))
         if (loadError != null) {
             QgCard(Modifier.fillMaxWidth()) {
+                Column {
                 Text(loadError, color = QgRed, fontSize = 13.sp)
                 Spacer(Modifier.height(8.dp))
                 OutlinedButton(onClick = onRetryLoad, enabled = !busy) {
                     Text("ตรวจสอบระบบภาษีอีกครั้ง")
                 }
+                }
             }
             Spacer(Modifier.height(8.dp))
         }
         QgCard(Modifier.fillMaxWidth()) {
+            Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked = settings.enabled, onCheckedChange = onEnabled, enabled = !busy && ready)
                 Column(Modifier.weight(1f)) {
@@ -4015,9 +4023,11 @@ private fun PosTaxSettingsView(
                     Text("ระบบบวกภาษีเพิ่มจากยอดหลังหักส่วนลด", color = QgMuted, fontSize = 11.sp)
                 }
             }
+            }
         }
         Spacer(Modifier.height(10.dp))
         QgCard(Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("ข้อมูลใบกำกับภาษี", fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(6.dp))
             OutlinedTextField(
@@ -4035,6 +4045,7 @@ private fun PosTaxSettingsView(
                 enabled = !busy && ready, label = { Text("ที่อยู่สำหรับใบกำกับภาษี") },
                 modifier = Modifier.fillMaxWidth(), minLines = 2
             )
+            }
         }
         Spacer(Modifier.height(10.dp))
         Button(onClick = onSave, enabled = !busy && ready, modifier = Modifier.fillMaxWidth()) {
@@ -4509,7 +4520,7 @@ private fun PosChoiceButton(
 private fun PosChoiceContent(label: String, icon: String?) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         if (icon != null) QgIcon(icon, Modifier.size(18.dp), androidx.compose.material3.LocalContentColor.current)
-        Text(label, modifier = Modifier.weight(1f, fill = false), fontSize = 14.sp, maxLines = 2)
+        Text(label, fontSize = 12.sp, maxLines = 2)
     }
 }
 
