@@ -2019,7 +2019,11 @@ class QueueGoApi {
         RiderShopDeliveryState(
             invites = invites,
             shops = activeShopIds.mapNotNull { shopNames[it] }.distinct(),
-            orders = riderShopDeliveryVisibleOrders(orders, activeShopIds.toSet())
+            orders = riderShopDeliveryVisibleOrders(
+                orders,
+                membershipEntries.filter { it.status == "accepted" || it.status == "revoked" }
+                    .map { it.shopId }.toSet()
+            )
         )
     }
 
