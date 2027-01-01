@@ -6,21 +6,31 @@ import org.junit.Test
 
 class RiderShopMembershipRosterTest {
     @Test
-    fun preservesAcceptedAndRevokedShopLabelsForAssignedOrders() {
+    fun merchantDeliveryOrdersKeepRlsVisibleRevokedAssignmentsAndRejectPendingOrUnknownShops() {
         val roster = riderShopMembershipsFromRows(
             listOf(
                 RiderShopMembershipRow("shop-accepted", "ร้านหนึ่ง", "accepted"),
                 RiderShopMembershipRow("shop-revoked", "ร้านสอง", "revoked"),
-                RiderShopMembershipRow("shop-pending", "ร้านสาม", "pending")
+                RiderShopMembershipRow("shop-pending", "ร้านสาม", "pending"),
+                RiderShopMembershipRow("shop-rejected", "ร้านสี่", "rejected")
             )
+        )
+        val orders = listOf(
+            RiderShopDeliveryOrder("order-1", "shop-accepted", "QG-1", "ร้านหนึ่ง", "assigned", null, 10.0, null),
+            RiderShopDeliveryOrder("order-2", "shop-revoked", "QG-2", "ร้านสอง", "assigned", null, 10.0, null),
+            RiderShopDeliveryOrder("order-3", "shop-pending", "QG-3", "ร้านสาม", "assigned", null, 10.0, null),
+            RiderShopDeliveryOrder("order-4", "shop-other", "QG-4", "ร้านอื่น", "assigned", null, 10.0, null)
         )
 
         assertEquals(
-            listOf("shop-accepted", "shop-revoked", "shop-pending"),
-            roster.map { it.shopId }
+            listOf("order-1", "order-2"),
+            riderShopDeliveryVisibleOrders(
+                orders,
+                roster.filter { it.status == "accepted" || it.status == "revoked" }
+                    .map { it.shopId }.toSet()
+            ).map { it.orderId }
         )
-        assertEquals("ร้านสอง", roster[1].shopName)
-        assertEquals("revoked", roster[1].status)
+        assertEquals(emptyList<RiderShopDeliveryOrder>(), riderShopDeliveryVisibleOrders(orders, emptySet()))
     }
 
     @Test
