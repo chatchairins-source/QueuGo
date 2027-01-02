@@ -56,5 +56,11 @@ class MerchantShopDeliveryScopeTest {
         assertNotEquals(ownerA, ownerB)
         assertNotEquals(ownerA, shopB)
         assertEquals(ownerA, merchantShopDeliveryPendingStorageKey("user-a", "shop-a"))
+        assertFalse(merchantShopDeliveryPendingAssociatedData("user-a", "shop-a").contentEquals(
+            merchantShopDeliveryPendingAssociatedData("user-b", "shop-a")
+        ))
+        assertFalse(merchantShopDeliveryPendingAssociatedData("user-a", "shop-a").contentEquals(
+            merchantShopDeliveryPendingAssociatedData("user-a", "shop-b")
+        ))
     }
 }
