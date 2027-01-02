@@ -92,6 +92,7 @@ internal data class RiderShopDeliveryInvite(
 
 internal data class RiderShopDeliveryOrder(
     val orderId: String,
+    val shopId: String,
     val orderNumber: String,
     val shopName: String,
     val status: String,
@@ -99,6 +100,15 @@ internal data class RiderShopDeliveryOrder(
     val riderPayout: Double,
     val assignedAt: String?
 )
+
+/** Keep only RLS-returned orders for accepted shops or retained revoked assignments. */
+internal fun riderShopDeliveryVisibleOrders(
+    orders: List<RiderShopDeliveryOrder>,
+    visibleMembershipShopIds: Set<String>
+): List<RiderShopDeliveryOrder> {
+    if (visibleMembershipShopIds.isEmpty()) return emptyList()
+    return orders.filter { it.shopId.isNotBlank() && it.shopId in visibleMembershipShopIds }
+}
 
 internal data class RiderShopDeliveryState(
     val invites: List<RiderShopDeliveryInvite> = emptyList(),
