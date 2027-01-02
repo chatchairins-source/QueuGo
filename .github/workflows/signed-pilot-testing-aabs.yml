@@ -55,9 +55,9 @@ concurrency:
 jobs:
   build-signed-pilot-testing-aab:
     environment: queuego-testing
-    # Retired by owner: all distributed apps must use Production.
-    # Historical steps remain for provenance; this job cannot publish Testing builds.
-    if: ${{ false }}
+    # Owner override 2026-11-27: allow isolated, manually dispatched QueueGo-Testing artifacts.
+    # Keep main-only execution, the protected queuego-testing environment, and every signing/backend/version/certificate gate.
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
     strategy:
       fail-fast: false
       matrix:
