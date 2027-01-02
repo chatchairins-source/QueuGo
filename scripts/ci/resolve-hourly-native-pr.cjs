@@ -5,6 +5,7 @@
 // actual base-branch lineage from Native #736 rather than a hard-coded PR list
 // or the newest unrelated Android branch. Only same-repository heads qualify.
 const fs = require('node:fs');
+const {execFileSync} = require('node:child_process');
 
 function resolveHourlyNativePr(root, pages, repository) {
   if (!repository || !root || root.number !== 736) {
@@ -63,6 +64,27 @@ function resolveHourlyNativePr(root, pages, repository) {
     sha: best.pr.head.sha,
     chain: best.chain
   };
+}
+
+function attachMainRootedNativeFiles(pages, repository) {
+  const flattened = (Array.isArray(pages) ? pages.flat(2) : []).filter(Boolean);
+  for (const pr of flattened) {
+    if (pr.state !== 'open' || pr.base?.ref !== 'main' ||
+        pr.head?.repo?.full_name !== repository ||
+        !/(native|rider)/i.test(pr.title || '')) continue;
+    try {
+      const output = execFileSync('gh', [
+        'api', '--paginate',
+        '/repos/' + repository + '/pulls/' + pr.number + '/files?per_page=100',
+        '--jq', '.[].filename'
+      ], {encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe']});
+      pr.files = output.split(/\\r?\\n/).map(x => x.trim()).filter(Boolean);
+    } catch (_) {
+      // Missing file evidence is never treated as a trusted Native successor.
+      pr.files = [];
+    }
+  }
+  return pages;
 }
 
 if (require.main === module) {

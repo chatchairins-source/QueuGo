@@ -58,3 +58,26 @@ test('rejects wrong root branch or mismatched repository', () => {
   assert.throws(() => resolveHourlyNativePr({...root, head: {...root.head, ref: 'main'}}, [[p819]], repository), /Trusted Native/);
   assert.throws(() => resolveHourlyNativePr(root, [[p819]], 'different/repo'), /Trusted Native/);
 });
+
+test('selects trusted current-Main Native successor after the legacy #736 chain ends', () => {
+  const current = pr(2084, 'fix/native-shop-scope-gp-current-main-385076', 'main', 'open', repository, '2026-12-30T16:21:30Z');
+  current.files = [
+    'native-android/rider/src/main/java/com/queuego/rider/RiderShopDelivery.kt',
+    'native-android/rider/src/test/java/com/queuego/rider/RiderShopMembershipRosterTest.kt'
+  ];
+  const buildOnly = pr(2087, 'release/forward-port-isolated-signed-testing-aab-385076', 'main', 'open', repository, '2026-12-30T20:18:16Z');
+  buildOnly.files = ['native-android/shared/build.gradle.kts'];
+  const result = resolveHourlyNativePr(root, [[current, buildOnly]], repository);
+  assert.equal(result.pr, 2084);
+  assert.equal(result.sha, current.head.sha);
+  assert.deepEqual(result.chain, ['main', 2084]);
+  assert.equal(result.lineage, 'main-rooted');
+});
+
+test('does not trust a fork or a main-rooted PR without Native app-role paths', () => {
+  const fork = pr(2088, 'fix/native-rider-fork', 'main', 'open', 'attacker/QueuGo');
+  fork.files = ['native-android/rider/src/main/java/X.kt'];
+  const buildOnly = pr(2087, 'release/testing-build', 'main', 'open', repository);
+  buildOnly.files = ['native-android/shared/build.gradle.kts'];
+  assert.throws(() => resolveHourlyNativePr(root, [[fork, buildOnly]], repository), /No trusted open Native successor/);
+});
