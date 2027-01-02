@@ -20,6 +20,7 @@ class RiderShopMembershipRosterTest {
             RiderShopDeliveryOrder("order-2", "shop-revoked", "QG-2", "ร้านสอง", "assigned", null, 10.0, null),
             RiderShopDeliveryOrder("order-3", "shop-pending", "QG-3", "ร้านสาม", "assigned", null, 10.0, null),
             RiderShopDeliveryOrder("order-4", "shop-other", "QG-4", "ร้านอื่น", "assigned", null, 10.0, null)
+            RiderShopDeliveryOrder("order-5", "", "QG-5", "ไม่ทราบร้าน", "assigned", null, 10.0, null)
         )
 
         assertEquals(
